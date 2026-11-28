@@ -2027,7 +2027,7 @@ paths:
         `403` before the body, and a manager revoked while the request waits gets `403`. Pinning an unscheduled milestone is `409`
         `urn:astrolabe:problem:milestone-unscheduled` with nothing written; unpinning one is a no-op. Idempotent, with no
         `expectedRevision`, and it never stales a schedule write. Every accepted PUT, a no-op one included, bumps the plan
-        revision; the answer carries it. A proposal read before a pin flipped is refused when accepted (`409` `stale-scope`).
+        revision; the answer carries it. A proposal read before a pin flipped is refused when accepted (`409` `urn:astrolabe:problem:stale-scope`).
       requestBody:
         required: true
         content:
@@ -8026,8 +8026,8 @@ components:
           type: string
           pattern: '^[0-9a-f]{64}$'
           description: >-
-            The proposal's `scopeHash`, an opaque token (64 lowercase hex digits, else `400`) to send back unchanged. Present =
-            the whole batch is refused (`409`, `stale-scope`) when the team's plan changed since that proposal, or when a changed
+            The proposal's `scopeHash`, an opaque token (64 lowercase hex digits, else `400`), sent back unchanged. Present =
+            the whole batch is refused (`409`, `urn:astrolabe:problem:stale-scope`) when the team's plan changed since that proposal, or when a changed
             holiday dictionary would give an accepted milestone another date; absent = no scope check. A run's `scopeHash` never
             matches.
     TeamScheduleBatchItem:
@@ -8243,8 +8243,8 @@ components:
           type: string
           pattern: '^[0-9a-f]{64}$'
           description: >-
-            The run's `scopeHash`, REQUIRED: an opaque token (64 lowercase hex digits, else `400`) to send back unchanged; a
-            per-team proposal's never matches. The whole accept is refused (`409`, `stale-scope`) when the plan the run read
+            The run's `scopeHash`, REQUIRED: an opaque token (64 hex digits, else `400`), sent back unchanged; a
+            per-team proposal's never matches. The whole accept is refused (`409`, `urn:astrolabe:problem:stale-scope`) when the plan the run read
             changed, a milestone of a listed team that is not an item was scheduled since, or a changed holiday dictionary would
             give an accepted milestone another date.
         teamIds:
@@ -8432,7 +8432,7 @@ components:
           type: string
           pattern: '^[0-9a-f]{64}$'
           description: >-
-            The run's `scopeHash`, sent back unchanged (else `400`). The save is refused (`409`, `stale-scope`) when the run it
+            The run's `scopeHash`, sent back unchanged (else `400`). The save is refused (`409`, `urn:astrolabe:problem:stale-scope`) when the run it
             would compute carries another one, or a milestone of a listed team was scheduled after `expectedRevision`.
         selectedMilestoneIds:
           type: array
@@ -8581,8 +8581,8 @@ components:
             - `urn:astrolabe:problem:run-in-progress` (409) - a sync run of this kind is already unfinished for the connection
             - `urn:astrolabe:problem:stale-deviations` (409) - an acknowledge whose fingerprint is no longer the binding's, or whose binding has no deviation
             - `urn:astrolabe:problem:stale-outline-preview` (409) - an outline apply whose confirmed preview no longer matches the project's milestones
-            - `urn:astrolabe:problem:stale-revision` (409) - a write whose `expectedRevision` is stale (a ranking, schedule, team-order or outline PUT or apply, or a batch schedule from a future revision)
-            - `urn:astrolabe:problem:stale-scope` (409) - a batch accept whose team plan changed since its proposal (a pin flipped meanwhile included)
+            - `urn:astrolabe:problem:stale-revision` (409) - a stale `expectedRevision` (a ranking, schedule, team-order, plan-order or outline PUT or apply, or a batch schedule from a future revision; an outline's must match exactly)
+            - `urn:astrolabe:problem:stale-scope` (409) - a batch accept or proposal save whose plan changed since its proposal (a pin flip too)
             - `urn:astrolabe:problem:unknown-baseline` (400) - a view's `?baseline=` names a baseline that is unknown or deleted: clear the pick and reload
         title:
           type: string

@@ -1116,7 +1116,7 @@ export interface paths {
         get?: never;
         /**
          * Pin or unpin a milestone's dates for the auto-proposal
-         * @description Pins or unpins a milestone's dates for the schedule proposal: a pinned milestone is fixed (its dates stand, its load is booked and its dates bound its successors; `POST /teams/{id}/schedule-proposal` lists the pinned ids). The pin is advice, not a lock: a schedule write still moves the milestone and keeps the pin; an unschedule clears it. Who may pin is who may set the dates: ADMIN or the active manager of the milestone's team, the project's owner alone gets `403`. `404` before `403` before the body, and a manager revoked while the request waits gets `403`. Pinning an unscheduled milestone is `409` `urn:astrolabe:problem:milestone-unscheduled` with nothing written; unpinning one is a no-op. Idempotent, with no `expectedRevision`, and it never stales a schedule write. Every accepted PUT, a no-op one included, bumps the plan revision; the answer carries it. A proposal read before a pin flipped is refused when accepted (`409` `stale-scope`).
+         * @description Pins or unpins a milestone's dates for the schedule proposal: a pinned milestone is fixed (its dates stand, its load is booked and its dates bound its successors; `POST /teams/{id}/schedule-proposal` lists the pinned ids). The pin is advice, not a lock: a schedule write still moves the milestone and keeps the pin; an unschedule clears it. Who may pin is who may set the dates: ADMIN or the active manager of the milestone's team, the project's owner alone gets `403`. `404` before `403` before the body, and a manager revoked while the request waits gets `403`. Pinning an unscheduled milestone is `409` `urn:astrolabe:problem:milestone-unscheduled` with nothing written; unpinning one is a no-op. Idempotent, with no `expectedRevision`, and it never stales a schedule write. Every accepted PUT, a no-op one included, bumps the plan revision; the answer carries it. A proposal read before a pin flipped is refused when accepted (`409` `urn:astrolabe:problem:stale-scope`).
          */
         put: operations["pinMilestone"];
         post?: never;
@@ -5654,7 +5654,7 @@ export interface components {
             expectedRevision: number;
             /** @description One to 1000 entries, one per milestone (an id twice is `400`), applied in this order. An item with one date, a bad date, an end before the start or a span of only weekend days is `400`; a span with no working day on the current holiday calendar is skipped as `NO_WORKING_DAY`. */
             items: components["schemas"]["TeamScheduleBatchItem"][];
-            /** @description The proposal's `scopeHash`, an opaque token (64 lowercase hex digits, else `400`) to send back unchanged. Present = the whole batch is refused (`409`, `stale-scope`) when the team's plan changed since that proposal, or when a changed holiday dictionary would give an accepted milestone another date; absent = no scope check. A run's `scopeHash` never matches. */
+            /** @description The proposal's `scopeHash`, an opaque token (64 lowercase hex digits, else `400`), sent back unchanged. Present = the whole batch is refused (`409`, `urn:astrolabe:problem:stale-scope`) when the team's plan changed since that proposal, or when a changed holiday dictionary would give an accepted milestone another date; absent = no scope check. A run's `scopeHash` never matches. */
             scopeHash?: string;
         };
         /** @description The single schedule PUT's body for one milestone. */
@@ -5835,7 +5835,7 @@ export interface components {
              * @description The run's `revision`. Negative is `400`. An item is skipped as `STALE` only when its milestone's schedule was written after it; above the current plan revision is `409` for the whole accept.
              */
             expectedRevision: number;
-            /** @description The run's `scopeHash`, REQUIRED: an opaque token (64 lowercase hex digits, else `400`) to send back unchanged; a per-team proposal's never matches. The whole accept is refused (`409`, `stale-scope`) when the plan the run read changed, a milestone of a listed team that is not an item was scheduled since, or a changed holiday dictionary would give an accepted milestone another date. */
+            /** @description The run's `scopeHash`, REQUIRED: an opaque token (64 hex digits, else `400`), sent back unchanged; a per-team proposal's never matches. The whole accept is refused (`409`, `urn:astrolabe:problem:stale-scope`) when the plan the run read changed, a milestone of a listed team that is not an item was scheduled since, or a changed holiday dictionary would give an accepted milestone another date. */
             scopeHash: string;
             /** @description The run's teams, exactly the proposal request's (a team whose moves were all unticked stays in the set: it is part of the run's premise and is checked and locked). Writing is guarded by `acceptTeamIds`. */
             teamIds: number[];
@@ -5934,7 +5934,7 @@ export interface components {
              * @description The run's `revision`. Negative is `400`; above the current plan revision is `409`.
              */
             expectedRevision: number;
-            /** @description The run's `scopeHash`, sent back unchanged (else `400`). The save is refused (`409`, `stale-scope`) when the run it would compute carries another one, or a milestone of a listed team was scheduled after `expectedRevision`. */
+            /** @description The run's `scopeHash`, sent back unchanged (else `400`). The save is refused (`409`, `urn:astrolabe:problem:stale-scope`) when the run it would compute carries another one, or a milestone of a listed team was scheduled after `expectedRevision`. */
             scopeHash: string;
             /** @description The ticked moves: milestones the run proposes to move (one that is not a move is `400`), each once. Every move ticked stores no check document; a subset stores the check of exactly those moves. */
             selectedMilestoneIds: number[];
@@ -6059,8 +6059,8 @@ export interface components {
              *     - `urn:astrolabe:problem:run-in-progress` (409) - a sync run of this kind is already unfinished for the connection
              *     - `urn:astrolabe:problem:stale-deviations` (409) - an acknowledge whose fingerprint is no longer the binding's, or whose binding has no deviation
              *     - `urn:astrolabe:problem:stale-outline-preview` (409) - an outline apply whose confirmed preview no longer matches the project's milestones
-             *     - `urn:astrolabe:problem:stale-revision` (409) - a write whose `expectedRevision` is stale (a ranking, schedule, team-order or outline PUT or apply, or a batch schedule from a future revision)
-             *     - `urn:astrolabe:problem:stale-scope` (409) - a batch accept whose team plan changed since its proposal (a pin flipped meanwhile included)
+             *     - `urn:astrolabe:problem:stale-revision` (409) - a stale `expectedRevision` (a ranking, schedule, team-order, plan-order or outline PUT or apply, or a batch schedule from a future revision; an outline's must match exactly)
+             *     - `urn:astrolabe:problem:stale-scope` (409) - a batch accept or proposal save whose plan changed since its proposal (a pin flip too)
              *     - `urn:astrolabe:problem:unknown-baseline` (400) - a view's `?baseline=` names a baseline that is unknown or deleted: clear the pick and reload
              * @default about:blank
              */

@@ -312,7 +312,7 @@ list-page building blocks". The pieces behind them were copied from Lettuce (`pa
 ### Focus after a delete
 
 `focusAfterDelete`'s three targets are `web/CLAUDE.md`'s; the title's ring is `index.css`'s `:focus-visible`, and under `null` `useFocusMainOnNavigation` owns the focus
-(the hook unmounts with the page, so they never fight).
+(the hook unmounts with the page, so they never fight). The title is `tabIndex={-1}`, never a tab stop.
 
 - The kebab and the dialog's Delete button are both gone and the browser would leave the focus on `body`, so the hook tries the target at every render and when
   the modal has exited (`ConfirmDeleteModal` wires `onExitTransitionEnd`; the hook keeps looking for up to half a second while the leaving dialog still holds
@@ -866,7 +866,7 @@ under the title ("N ranked", "M unranked", an ORANGE "K warnings" badge, a gray 
   `timelineRef.current.focusRow(projectId)` (the row-header cell, revealed, mounted or not).
 - A `SegmentedControl` above the open table (a labelled radiogroup: All / Warnings / Infos, each label with its count, default All) filters the LIST by severity: panel-local state,
   never stored or in the URL. The row icons and the disclosure's count stay total, and an empty slice says "No warnings/infos among the flags shown." instead of an empty table (the
-  Programs page has no flag panel).
+  Roadmap's overview mode has no flag panel).
 - **The pending marker:** `FLOW_CAPACITY_PENDING` (a team flag) is drawn neutral by `TeamFlags` (gray, hourglass, no `data-severity`); a project row's `flowPendingTeamIds` makes `FlagCountsCell` (`PlanProjectCells.tsx`) add a gray hourglass (`data-flow-pending`) and the same words to its hidden sentence, never a count; the sentence names the pending teams (`utils/roadmapRows.ts` `pendingTeamNames`, `roadmap.flag.flowCapacityPendingTeams`), unnamed for a team the view does not list.
   The team page's Capacity vs Flow row (`CapacityFact`) reads "Waiting for a complete Flow refresh" for an item with `sprintsComplete` false (never "In line"), and the Capacity from Flow section lists such a team with that note, a hint and a neutral `totals.pending` badge.
 - **The Flow capacity flag:** `flagSentence` phrases `FLOW_CAPACITY_MILESTONES` through `names.team` ("{{count}} milestones on {{team}} are scheduled in sprints whose capacity differs
@@ -889,7 +889,7 @@ matches when `teamIds` has it), owner, and:
   It reads the PROJECT's own `poolId` (the field's description says so): a project with a milestone override into the chosen pool does NOT match, as the row document names no milestone pools.
   It narrows like every other filter (the badge, `activeFilterCount`, so Prioritization's proposal runs over the shown projects' teams, with its "hidden by the current filters" note and "Clear the filters");
   a baseline's removed projects are hidden by it (nothing frozen says their pool);
-- the **program pick** (a `MultiSelect`, empty = all; its memory is the ONE key `planning.programPick`, which the programs page reads and writes through `hooks/useProgramPick.ts`).
+- the **program pick** (a `MultiSelect`, empty = all; its memory is the ONE key `planning.programPick`, which the overview mode reads and writes through `hooks/useProgramPick.ts`).
 
 They apply client-side through `utils/roadmapRows.ts` (`visibleProjects`; an id the address or the memory names and the view no longer has is ignored, `knownFilters`/`knownPick`), and
 to the facts line and the panel too. The pool is known by the REGISTRY, not the view (`knownPoolIds(usePools())`): an id the registry no longer has, a registry of fewer than two pools
@@ -945,7 +945,7 @@ state (`hooks/useCriticalTarget.ts`, never stored - a question, not a setting), 
   (`components/UpstreamTable.tsx`, shared with the project page's `CriticalChain`: hops, the project as a `RouterLink`, program, dates, slack, an "On the chain" badge) over
   `criticalPath.projects`. "Nothing is scheduled in {name}" and "No other project is upstream of {name}" are its empty states, and a project the filters hide stays listed with a dimmed
   "(not shown)".
-- **Shared with the programs page:** `RoadmapCriticalPicker` takes `projects` (the page's `allProjects(view)` / `treeProjects(view)`).
+- **Shared with the overview mode:** `RoadmapCriticalPicker` takes `projects` (the page's `allProjects(view)` / `treeProjects(view)`).
   `RoadmapCriticalChain` takes `{projects, criticalPath, shown, intro, notShown}` (the two strings are the page's typed keys: the roadmap's `roadmap.critical.intro` / `.notShown`),
   with `chainProjects(projects, block)`. The menu item is `CriticalPathItem` (`PlanProjectCells.tsx`).
 - **Said once per pick:** `useCriticalAnnouncement(target, chainProject, announce)` (`hooks/useCriticalTarget.ts`) remembers the TARGET it said the sentence for, forgetting it only when
@@ -1064,7 +1064,7 @@ path"; generic over the cached view: roadmap `["roadmap","view"]` with `applyRoa
   the view, AWAITS the refresh and maps 403/404/400 through `saveErrorMessage` (`roadmap.window.*`).
 - The mutation key is the ranking's exported `ROADMAP_WRITE_KEY`, so `useIsMutating` sees both and each refuses the other: `commit` answers `false`, sets `refused` (`useRefusal`) and
   announces `project.busy`. A change aimed at a project that left the view sets `gone`.
-- The roadmap passes `ranking.announce` as its `announce` (ONE polite region), the programs page its own toggled-suffix announcer.
+- The roadmap passes `ranking.announce` as its `announce` (ONE polite region), the overview mode its own toggled-suffix announcer.
 - `hooks/useRowMenuFocus.ts` is shared by both pages (`keep` = at render and again on the menu's `onClosed`; `restore` = at render only, for a dialog that was opened from the menu).
 - The dialog (`TargetWindowModal`, `returnFocus={false}`: the page puts the focus on the menu button) is kept as `{id}` page state, the project read from the view on every render and the
   dialog closed when it left.
@@ -1137,7 +1137,7 @@ happened in its polite status region ("X expanded, 3 programs", "X collapsed").
 - Defaults: every work stream open, every program closed (narrowed to a work stream: its programs with projects open too). **Expand all / Collapse all** buttons in the facts row. The expanded set is **page state, not persisted**.
 - **The expanded set** is `useState<ReadonlySet<string> | null>(null)`: `null` = the defaults (`defaultOpen(view)`), so a stream that arrives with a refetch opens; any change writes a concrete set.
 - `toggle(key)` finds the row in the CURRENT rows to say what it did (`programs.announce.*` with a plural `count`).
-- **Focus.** A toggle across the virtualisation threshold (80 rows) remounts every row (`timeline.md` "The programs page's use"), so `toggle` records the node key and an effect calls
+- **Focus.** A toggle across the virtualisation threshold (80 rows) remounts every row (`timeline.md` "The overview mode's use"), so `toggle` records the node key and an effect calls
   `timelineRef.focusRow(key)` unless `[data-node-key=<key>]` is already the focused element.
 
 ### The program pick
@@ -1156,7 +1156,7 @@ The roadmap's pick, in the address (`hooks/useProgramPick.ts`): the same rule as
 ### Arrows
 
 `planArrows` over `view.links` between the rows that STAND FOR the projects (`arrowAnchors(view, pick, open)`): the project's own row, else its folded program's, else its folded work
-stream's; a non-project pair gets ONE `rollup:<fromRow>-<toRow>` arrow, END to START. Nothing is opened for the user; the figures are the server's. The rules: `timeline.md` "The programs page's use".
+stream's; a non-project pair gets ONE `rollup:<fromRow>-<toRow>` arrow, END to START. Nothing is opened for the user; the figures are the server's. The rules: `timeline.md` "The overview mode's use".
 
 ### The baseline overlay
 
@@ -1181,7 +1181,7 @@ picked away too), the row menu's `CriticalPathItem`, the panel (`RoadmapCritical
 
 - The target is `useCriticalTarget()` in `Programs()` (page-local, never stored) and the second part of the view's key (`programsViewKey(baseline, criticalPath)` → `?baseline=N&criticalPath=M`).
   `useTargetWindow` gets the keyed entry, so a window write keeps the block; the `keepPreviousData` placeholder shows no chain (`withoutCriticalPath`). A plain 400 for the target clears it during render and shows `roadmap.critical.unknown` (`isRejectedTarget`).
-- **The emphasis lands on the row that stands for the project** (`arrowAnchors`; `timeline.md` "The programs page's use"): a project row on the chain gets `projectTrack`'s `critical`
+- **The emphasis lands on the row that stands for the project** (`arrowAnchors`; `timeline.md` "The overview mode's use"): a project row on the chain gets `projectTrack`'s `critical`
   argument; a FOLDED node row standing for a chain project gets `emphasis: "critical"` and ", holds a project on the critical path" (`programs.barCriticalInside`); an expanded node is not emphasised; nothing is ever opened for the user.
 - The panel's `shown` is the project rows on the timeline; a chain project in a folded row or outside the program pick reads `programs.critical.notShown` "(folded or not picked)", and
   the intro's last sentence is `programs.critical.intro`. "Showing the critical path to X" / "Critical path hidden" go through the page's one status region.
@@ -1675,7 +1675,7 @@ never per row), so the chip is exactly as current as the view and any refresh of
   at ANY count (three deviations read from a connection that failed last night are as doubtful as none); not an `Alert` and not orange - the Deviations page's banner is the warning, the chip
   only qualifies.
 - **One rule with the banner**: both read `isStaleSource` (`utils/staleness.ts`), so, except for a DISABLED site, a chip never qualifies a figure the page it links to leaves unwarned. The
-  Roadmap and Programs pages' facts line reads the same rule over ALL the document's sites ("Roadmap", "Programs"). What still differs is deliberate: a DISABLED site counts on the chip, while
+  Roadmap's facts line (both modes) reads the same rule over ALL the document's sites ("Roadmap", "Programs"). What still differs is deliberate: a DISABLED site counts on the chip, while
   the banner skips a disabled connection (its own row says "Disabled" with a note) so a retired connection raises no permanent banner.
 - **Honest limit:** `CURRENT` means the newest run succeeded and, for a polled connection, not long ago; a manual-only connection stays `CURRENT` after any success however old (its "Last run"
   is on the Deviations page).
@@ -2039,7 +2039,7 @@ Files: `pages/PublicHolidays.tsx`; `api/calendar.ts` (`listPublicHolidays` unwra
   there is no copy at all, which the timelines pass on as `holidaysFailed` so `Timeline` shows its muted "could not be loaded" line (a page test that does not serve `GET /api/v1/public-holidays` sees
   it).
 - **A write refreshes `["calendar"]`, `["plan"]` and `["roadmap"]`** (`refreshQueriesAfterMutation`): the holiday write bumps the plan revision server-side and every view's working-day figures
-  changed. A mounted project view, the roadmap and the programs page (`["roadmap","programs"]`) all follow.
+  changed. A mounted project view, the roadmap and its overview mode (`["roadmap","programs"]`) all follow.
 - **The year picker** shows ONE year at a time, client-side (the endpoint is unpaged): the years in the data, the current year, the year after it (so the Polish preset can be applied to the coming
   year on an empty list) and the viewed year. A successful add jumps the picker to the new row's year.
 - **The Polish preset** (ADMIN): the "Add Polish public holidays for {{year}}" button opens a `ConfirmActionModal` (non-destructive: `confirmColor="astrolabe"`);

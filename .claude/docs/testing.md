@@ -7,11 +7,10 @@ Test-side direct database access is `sharedDatabaseForTests()`. The full referen
 
 #### Parallel forks
 
-`-Pforks=N` sets `maxParallelForks` (an integer 1..3, the number of `ForkWarmup<k>Test` classes; anything else fails any build running `test`; default 1; CI and `scripts/gates.sh` pass 2; `forkEvery` unset).
-Each fork is its own JVM with its OWN container and fixture singletons, so every "shared suite" rule here holds per fork: a test must never assume another class ran before it on the same JVM, or ran at all (class order is not a contract; with `-Pforks>=2` the classes are dealt by `server/test-weights.tsv`, `test-fixtures.md`).
-`PostgresTestSupport` migrates the container itself on start, so no fixture needs its own Flyway guard. Test classes are selected by file name (`**/*Test.class`, `TestClassNamingTest`). **A hung fork is thread-dumped and killed** (`-PtestStallMinutes`, default 5; dumps in `server/build/reports/hung-tests/`); raw JDBC uses `PostgresTestSupport.connect()`, never a bare `DriverManager.getConnection`.
-
-**Fork warm-up.** `ForkWarmup<k>Test` is pinned as the FIRST class of fork k, so the one-time Postgres + Flyway + first-boot cost lands outside `testApplication`'s 60 s limit; a full run fails if one did not run first in its own JVM (`test-fixtures.md` "Fork warm-up"). A reader of the shared Jira/Flow stub fixtures warms them in a `@BeforeClass` (`StubWarmupGuardTest` fails a class that forgets); the stubs take a free port, so the gate runs beside a compose stack (`StubPortGuardTest`).
+`-Pforks=N` sets `maxParallelForks` (an integer 1..3; anything else fails any build running `test`; default 1; CI and `scripts/gates.sh` pass 2).
+Each fork is its own JVM with its OWN container and fixture singletons, so every "shared suite" rule here holds per fork: a test must never assume another class ran before it on the same JVM, or ran at all (class order is not a contract; with `-Pforks>=2` the classes are dealt by `server/test-weights.tsv`). Test classes are selected by file name (`**/*Test.class`, `TestClassNamingTest`).
+**A hung fork is thread-dumped and killed** (`-PtestStallMinutes`, default 5); raw JDBC uses `PostgresTestSupport.connect()`, never a bare `DriverManager.getConnection`.
+`ForkWarmup<k>Test` is the FIRST class of fork k (the one-time Postgres + Flyway + first-boot cost stays outside `testApplication`'s 60 s limit; a full run fails if one did not run first). A reader of the shared Jira/Flow stub fixtures warms them in a `@BeforeClass` (`StubWarmupGuardTest`). Warm-up, balancing, the watchdog: `test-fixtures.md`.
 
 #### The `TestEnvironment.kt` harness
 

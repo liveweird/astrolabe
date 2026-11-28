@@ -231,7 +231,7 @@ Files: `ProjectView.kt`, `ProjectViewService.kt`, route in `PlanViewRoutes.kt`.
 
 - The **revision is read FIRST** (the client sends it back as a schedule write's `expectedRevision`). The project, its program and its work stream must be active, else **404 for every caller**.
 - `scheduled` = the milestones with dates, by (start, end, name case-insensitively, id): the timeline rows. `unscheduled` = the rest, by (name case-insensitively, id): the tray.
-- Each `ProjectMilestone` is the `MilestoneResponse` shape (`teamName` read WITHOUT an `active()` filter: an active milestone's team is always active) plus `can{edit, delete, schedule}`.
+- Each `ProjectMilestone` is the `MilestoneResponse` shape (`teamName` read WITHOUT an `active()` filter: an active milestone's team is always active; `poolId` the override or null, `effectivePoolId` the override else the project's pool, derived at read time and never stored: `capacity-pools.md`) plus `can{edit, delete, schedule}`.
 - **Flags** come from `PlanPermissions` with the guards' arithmetic: `project.can.edit/delete` = `canManage(projectChain)`; `createMilestone` = `canCreateMilestone`; `editTargetWindow` as in the plan view; a milestone's `edit`/`delete` follow the project's chain; **`schedule` = `canSchedule(actor, milestone.teamId)` = ADMIN or the caller manages THAT milestone's team**, never the project's owner (`TeamService.activeManagedTeamIds`, resolved once per request for a non-admin).
 - **Derived, never stored**, in `SpanKernels` (`derivedSpan` also serves programs and the roadmap): `span` = the earliest start to the latest end over the SCHEDULED milestones (null when none); `drift` = the signed calendar-day deltas `span.start − target.start` and `span.end − target.end` (**positive = later than the target**), null unless BOTH the span and the target window exist.
 
@@ -670,7 +670,7 @@ Pinned by: `RoadmapKernelsTest`, `RoadmapViewTest`, `RoadmapCriticalPathTest`, `
 
 Files: `planning/ProgramsView.kt`, `ProgramsTree.kt`, `ProgramsViewService.kt`.
 
-`GET /views/programs` (any authenticated user; no audit, reads the V34 order, `plan-tree.md`) answers the document of "The view documents". The service is the roadmap view's protocol (ONE read-only REPEATABLE READ transaction, `SNAPSHOT`) with one difference: `revision` is the PLAN revision, read first and informational (no flow on the programs page sends it back; the ranking's revision stays on `GET /views/roadmap`).
+`GET /views/programs` (any authenticated user; no audit, reads the V34 order, `plan-tree.md`) answers the document of "The view documents". The service is the roadmap view's protocol (ONE read-only REPEATABLE READ transaction, `SNAPSHOT`) with one difference: `revision` is the PLAN revision, read first and informational (no flow on the Roadmap's overview mode sends it back; the ranking's revision stays on `GET /views/roadmap`).
 
 - **The same loader.** It calls the SAME `loadRoadmapSnapshot` (one set of loaders, one kernel run) plus the active work streams and programs, so `projects[]` are the roadmap's `RoadmapProject` rows exactly (same spans, drift, flags, `can.editTargetWindow`), `teams` and `links` are the roadmap's, and an EMPTY program or work stream is present (with a null `span` and zero `flags`).
 - **The tree** (`ProgramsTree.assemble`, pure) orders and rolls up: streams and programs in the shared order (`plan-tree.md`), a program's projects ranked first in rank order, then by name and id.
@@ -698,7 +698,7 @@ Files: `planning/HomeKernels.kt`, `HomeView.kt`, `HomeViewService.kt`.
 | warnings, infos | `RoadmapKernels.flagCounts` over every project row's `flags` | Roadmap and Programs facts lines |
 | conflicts | the `VIOLATED` checked links, each once, a link inside one project included: `DependencyListKernels.totals(checkedLinks).violated`, the ONE function `HomeKernels.plan` and the dependency list's `totals` share | the red badge of the project and team pages, and the dependency list's `totals.violated`; NOT the Roadmap's arrows (`RoadmapKernels.aggregate` skips a link inside one project) |
 | teams overloaded, teams over the WIP limit | `TeamLoadKernels.totals(teamWeeks)`: teams with at least one `WeekLoad.overloaded` / `wipExceeded` week, where `teamWeeks` must hold EVERY active team with scheduled work for every caller (never only the managed teams) | the team page's two orange badges; the team-load view's `totals` |
-| a work stream's / program's projects and flags | `flagCounts` over the projects below it | its row on the Programs page |
+| a work stream's / program's projects and flags | `flagCounts` over the projects below it | its row in the Roadmap's overview mode |
 | a project's flags, milestones, not scheduled, conflicts | `flagCounts(row.flags)`; `facts` of the project; violated checked links with an end in the project | its Roadmap row, the project page |
 | a team's milestones, not scheduled, conflicts | `facts` of the team; violated checked links with a MILESTONE end in the team (a link with both ends in the team counts once) | the team page's facts line |
 | a team's weeks overloaded / over the WIP limit | `teamWeeks[team]` | the team page's two orange badges |

@@ -11,14 +11,14 @@ Read the page's section before changing the page; a new how-it-works paragraph g
 - Regenerate API types: `cd web && npm run gen:api` (reads `server/src/main/resources/openapi/documentation.yaml`, writes `web/src/api/schema.ts`); run it after
   every spec edit and commit `schema.ts` in the same change. Install with `npm install --legacy-peer-deps` (`openapi-typescript` declares TS `^5`, the scaffold
   uses TS 6).
-- **Quality gates** (zero findings, no baseline): `npm run lint` (eslint + `eslint-plugin-sonarjs` + `eslint-plugin-jsx-a11y` + core size/complexity backstops);
-  rule tuning lives in `eslint.config.js` ONLY, one commented override per deliberate idiom, and any inline `eslint-disable` needs a justifying comment.
-  `npm run knip` is the dead-code gate: keep exports that only the declaring file uses un-exported, and delete what knip flags rather than ignoring it. **API
-  contract**: `npm run lint:api` Spectral-lints the spec and `api-guidelines/examples/conformant.yaml` through `web/spectral.astrolabe.yaml` (a finding is fixed
-  in the spec; the shared `api-guidelines/api-guidelines.spectral.yaml` is never edited; a new local `off` needs an inapplicability comment);
-  `npm run check:api` diffs the in-memory regeneration against `src/api/schema.ts` and must never overwrite it, so `gen:api` stays the one command that updates
-  it. **Size gate**: no `web/src` `.ts`/`.tsx` file passes 400 lines (`wc -l`) — `src/sourceFileSize.test.ts`, twin of the server's `SourceFileSizeTest`, with an exact ratchet
-  for the grandfathered `OVERSIZED` list (generated `schema.ts`, `entries.ts`, tests excluded); split by concern first. Cache, ignore lists and the version stamp: web-internals "Quality gates and the build stamp".
+- **Quality gates** (zero findings, no baseline): `npm run lint` (eslint + sonarjs + jsx-a11y + core size/complexity backstops); rule tuning lives in
+  `eslint.config.js` ONLY, one commented override per deliberate idiom, and any inline `eslint-disable` needs a justifying comment. `npm run knip` is the dead-code
+  gate: keep exports that only the declaring file uses un-exported, and delete what knip flags rather than ignoring it. **API contract**: `npm run lint:api`
+  Spectral-lints the spec and `api-guidelines/examples/conformant.yaml`; a finding is fixed in the spec, the shared `api-guidelines/api-guidelines.spectral.yaml`
+  is never edited, a new local `off` in `web/spectral.astrolabe.yaml` needs an inapplicability comment; `npm run check:api` never overwrites `src/api/schema.ts`
+  (`gen:api` is the one command that updates it). **Size gate**: no `web/src` `.ts`/`.tsx` file passes 400 lines (`wc -l`; `src/sourceFileSize.test.ts`, the twin of the server's `SourceFileSizeTest`, is an exact ratchet
+  for the grandfathered `OVERSIZED` list; generated `schema.ts`, `entries.ts` and tests excluded); split by concern first. Cache, ignore lists and the version stamp:
+  web-internals "Quality gates and the build stamp".
 
 ## Layout conventions
 
@@ -35,11 +35,11 @@ Read the page's section before changing the page; a new how-it-works paragraph g
   toggles: every leaf is always in the DOM, so tests and e2e address the links directly, and in the icon rail a leaf's `aria-label` IS its label so by-name
   locators keep working. Keep every `@mantine/*` package on one version; the palette uses no `highlightQuery`.
 - **Focus on navigation**: `hooks/useFocusMainOnNavigation.ts` owns the focus of `#main-content` when the PATHNAME changes (never for a query/filter change,
-  never on the first render, never over a focus already inside main); a page's own `autoFocus` must keep working beside it.
+  never on the first render, never over a focus already inside main); a page's own `autoFocus` must keep working.
 - **Page chrome**: every page is a `Stack gap="md"` starting with `components/PageHeader.tsx` (`title` is the `order={2}` heading tests locate; `actions?` is
-  the ONE place a page's primary "New …" button lives; `facts?` (an entity's linked meta line, a status) stays visible under the title; `description?` (free text) is never on the page: it opens from the "About this page" info button, tests read it with `test/pageInfo.ts` `openPageInfo`). No `Container`, no page-wrapping `Paper`; widths come from `utils/layout.ts`: full-bleed lists,
+  the ONE place a page's primary "New …" button lives; `facts?` stays visible under the title; `description?` (free text) is never on the page: it opens from the "About this page" info button, tests read it with `test/pageInfo.ts` `openPageInfo`). No `Container`, no page-wrapping `Paper`; widths come from `utils/layout.ts`: full-bleed lists,
   `Box maw={CONTENT_MAX_WIDTH}` for registry tables and the changelog, `Paper withBorder p="xl" maw={FORM_MAX_WIDTH}` (left-aligned) for simple field forms. The
-  one spinner is `components/LoadingBlock.tsx`; `EditPageLoadState` is the edit pages' load-failure triage; `EmptyState` takes the Tabler icon COMPONENT.
+  one spinner is `components/LoadingBlock.tsx`; `EditPageLoadState` is the edit pages' load-failure triage; `EmptyState` takes the Tabler icon COMPONENT (mechanics: web-internals "Page chrome"). **Every page toolbar is size `xs`, from ONE shared constant**, never a per-page literal.
 - **One heading outline everywhere**: the `PageHeader` title is the h2, a page's cards/sections are h3 (`<Title order={3} size="h4">`), their inner blocks h4;
   every `Table` has an accessible name (`aria-label`, the words of the heading above it or a `<area>.tableAria` key); page tests pin the outline with
   `headingOutline()`. **Tab titles**: `PageHeader` (and `AuthCard` outside the shell) is the ONE owner of `document.title` via `hooks/usePageTitle.ts`; a detail
@@ -56,9 +56,8 @@ The OpenAPI spec is the contract (hand-maintained, not generated from routes; Sw
   `fetch` call sites in `api/` must attach it.
 - **`revalidate.ts`**: the ten view GET wrappers use `revalidatedRequest` — `If-None-Match` + the kept text answers a `304` (memory only, per session identity, 16 documents / 8 M characters, emptied at the session boundary); a new view wrapper whose server read has a validator joins it, nothing else does; tests reset it with `forgetRevalidated()` in `afterEach`. Rules: web-internals "`revalidate.ts`".
 - **`session.ts`**: token/roles/userId under the `astrolabe.auth.*` keys; ADMIN-dependent components use `useAdmin()` from `auth.tsx`. **Session boundary**
-  (`components/SessionBoundary.tsx`, `utils/sessionQueryCache.ts`): binds the root `QueryClient` to the logical session identity — a different sign-in, sign-out
-  or cross-tab change must synchronously remove caller-scoped query data before the next account renders, a token rotation within one identity must retain it,
-  and a late request of the previous identity must never repopulate the new account's UI or cache; keep this at the boundary rather than clearing page keys.
+  (`components/SessionBoundary.tsx`): a different sign-in, sign-out or cross-tab change removes caller-scoped query data before the next account renders, a token
+  rotation within one identity retains it, a late request of the previous identity never repopulates the new account; keep this at the boundary, never clear page keys (web-internals "Session boundary").
 - **`auth.ts`**: login + the MFA exchange, password reset, and `logout()` (best-effort: local credentials are cleared first, a delayed completion never clears a later login, it never throws).
 - A new endpoint's wrapper goes into its feature's module (a new feature area gets a new module — never a catch-all file); types come from the generated
   `schema.ts`. No heavyweight client generators (Orval/Kiota): `openapi-typescript` (types only) + hand-written fetch is intentional.
@@ -71,14 +70,14 @@ a non-home page. Mechanics: web-internals "Transport and session layer".
 
 - **Two boundaries only**: `RouteErrorBoundary` wraps the `<Outlet />` (keyed by pathname) and a plain `ErrorBoundary` sits in `main.tsx`; a render crash must
   never white-screen the app, and no per-page boundaries (the telemetry panel's aside carries the one deliberate third: web-internals "Error boundaries, chunk reload and toasts"). `pages/NotFound.tsx` is the LAST `path="*"` child.
-- **Chunk-load recovery** (`vite:preloadError` in `main.tsx`) reloads once per minute at most (`astrolabe.chunkReloadedAt`) so a genuinely missing chunk reaches the ErrorBoundary instead of looping.
-- **Deploy check**: the shell and the three public pages (`AuthCard`) re-read `index.html`'s `astrolabe-build` meta on mount, on focus and every 5 minutes and shows the Reload notice (`UpdateBanner`) when it differs from the bundle's commit; never an automatic reload, never a toast.
+- **Chunk-load recovery** (`vite:preloadError` in `main.tsx`) reloads at most once a minute (`astrolabe.chunkReloadedAt`), so a missing chunk reaches the ErrorBoundary instead of looping.
+- **Deploy check**: the shell and the three public pages (`AuthCard`) re-read `index.html`'s `astrolabe-build` meta on mount, on focus and every 5 minutes and show the Reload notice (`UpdateBanner`) when it differs from the bundle's commit; never an automatic reload, never a toast (web-internals "The deploy check").
 - **Query retry**: `shouldRetryQuery` (`api/http.ts`) NEVER retries a 4xx, a malformed answer or a `database-timeout` `500`, and retries transient failures at most twice.
 - **Messages**: never render `error.message`; map statuses to i18n keys through `utils/saveError.ts` (`saveErrorMessage(err, t, keys)` for mutations,
   `loadErrorMessage(err, t)` for loads). Errors render inline as `color="red" variant="light"` Alerts — never as toasts: a failed QUERY through
   `components/ErrorAlert.tsx`, a form/action failure (an already-mapped string) through `components/FormErrorAlert.tsx`; never an inline
   `<Alert>{loadErrorMessage(…)}</Alert>` or a hand-written red `<Alert>`.
-- The `@mantine/notifications` host is mounted in `main.tsx` only (unit tests never mount it). **Success toasts only, with fixed vocabulary only**:
+- The `@mantine/notifications` host is mounted in `main.tsx` only (unit tests never mount it). **Success toasts only, with fixed vocabulary only** (failures render inline, never as a toast):
   `showSuccessToast(t("<area>.toast.*"))` from `utils/toast.tsx` — never a user-entered value.
 
 ## Shared list-page building blocks (the Users.tsx template)
@@ -87,25 +86,19 @@ Every list page composes the same ported Lettuce blocks — copy `pages/Users.ts
 
 - **State**: filters in `useStoredState` (`astrolabe.viewSettings.<viewKey>.filter.*`, text filters debounced 300 ms — the DEBOUNCED value goes into the query
   key, and any action reading the filters reads it too, so a click never operates on a slice the table isn't showing); sort/page/pageSize from
-  `usePagedSort(initialSort, filterDeps, { key, sortFields })` with `SORT_FIELDS ... as const`; every paged list also calls `useClampPage(page, pageSize, setPage, data, isPlaceholderData)`. Every query of one area keys under that area's prefix
-  (`["users", …]`, `["teams", …]`);
-  `useQuery({ queryKey: ["<area>", page, pageSize, sortParam, ...filters], queryFn: list<Area>(...), placeholderData: keepPreviousData })`.
+  `usePagedSort(initialSort, filterDeps, { key, sortFields })` with `SORT_FIELDS ... as const`; every paged list also calls `useClampPage(...)`. Every query of one area keys under that area's prefix
+  (`["users", …]`): `useQuery({ queryKey: ["<area>", page, pageSize, sortParam, ...filters], queryFn: list<Area>(...), placeholderData: keepPreviousData })`.
 - **Chrome**: `FilterPanel` + `ClearableTextInput`; `SortHeader` renders its OWN `Table.Th` (never wrap it in another); `TableLoadingRow` (`isLoading && !data`)
   / rows / `EmptyState` (`!isError`) in the tbody; a red light Alert with `loadErrorMessage` ABOVE the table on error; `PaginationBar` below.
-- **The colour vocabulary is app-wide, not per-page**: the cyan `astrolabe` brand = the interactive accent only (primary CTA, active nav item, focus); red =
-  hard/blocking (validation errors, destructive confirms, a failed row, a violated constraint); orange = warning / waived (a soft finding, an overload, drift);
-  GREEN = success — never teal; gray = neutral state. A new status colour goes through that vocabulary, not a page-local pick.
-- **Delete**: `useDeleteConfirm` + `ConfirmDeleteModal` (never `window.confirm`) — the hook owns modal state and the success toast, the page owns cache refresh
-  through `refreshQueriesAfterMutation(queryClient, ["area"], ...)` (`utils/queryRefresh.ts`) after success only (it cancels all affected groups before
-  invalidating them). `focusAfterDelete` is required: the page's `PageHeader` `titleRef` (the title is `tabIndex={-1}`, never a tab stop), a section's own h3
-  ref, or `null` where the delete navigates away; a failed delete never arms it. `ConfirmActionModal` is the non-destructive sibling (labels arrive translated).
+- **Delete**: `useDeleteConfirm` + `ConfirmDeleteModal` (never `window.confirm`); the hook owns modal state and the success toast, the page refreshes its cache with
+  `refreshQueriesAfterMutation(queryClient, ["area"], ...)` (`utils/queryRefresh.ts`) after success only. `focusAfterDelete` is required (the `PageHeader` `titleRef`,
+  a section's h3 ref, or `null` where the delete navigates away); a failed delete never arms it (web-internals "Focus after a delete"). `ConfirmActionModal` is the non-destructive sibling (labels arrive translated).
 - **An entity's NAME is the way into its detail page** — `components/EntityLink.tsx` (a real link named `common.entity.open.<kind>`; `entityLinkGuard.test.ts`
   bans a hand-built one; where not to link: web-internals "Entity links"). Route families are spelled out ONCE in `utils/<area>Links.ts`.
 - **Row actions**: aria-labels are interpolated (`<area>.editAria`); table tests query cells by **text**. A row with more than two actions bundles them under
   `components/RowActionsMenu.tsx` (icon-only kebab named `common.table.operationsAria`); a per-row `Switch` is state, not an action. A destructive item is
-  `components/DestructiveMenuItem.tsx`, never `Menu.Item color="red"`; an item's `aria-label` must contain its visible text ("Move to top: {{name}}"). **A
-  dialog mounted with `opened` already true (`{editor && <XModal ... />}`) calls `useDialogFocus(open)`** in its owner. Focus mechanics: web-internals "Shared
-  list-page and dialog mechanics".
+  `components/DestructiveMenuItem.tsx`, never `Menu.Item color="red"`; an item's `aria-label` must contain its visible text. **A
+  dialog mounted with `opened` already true (`{editor && <XModal ... />}`) calls `useDialogFocus(open)`** in its owner (web-internals "Shared list-page and dialog mechanics").
 
 ## Registries (the People.tsx template)
 
@@ -130,11 +123,10 @@ Everything is lazy under `RequireAuth` unless noted.
 
 - `/` — Overview, everyone — "Home" (links, the plan's figures, the open deviation counts and what you manage).
 - `/plan` — Planning, everyone (actions by the view's `can`; one tree table, folds and pins per browser, work streams and programs re-arranged by drag and menu) — "Plan" + `plan-tree.md`.
-- `/roadmap` — Planning, everyone, ONE page in two modes (`?mode=prioritization|overview`, the last one remembered; `/programs`, `/dependencies` and `/schedule-proposals` redirect): Prioritization (`can.editRank`, `can.editTargetWindow`; filters in the URL, remembered) and the overview tree (the target window by `can`; the program pick in the URL, remembered; a work stream narrowing in the URL only; everyone previews a cross-team schedule proposal, a saved one opens by `?proposal=`);
-  both with the dependency panel (add, edit and delete by `can`; filters in the URL; the old Dependencies page) — "Roadmap", "Programs", "The cross-team run", "Dependencies" + `timeline.md` + `projects-view.md`.
-- `/projects`, `/projects/:id` — Planning, everyone (`can`; the picker, the remembered project, `?milestone=` marks a milestone, `?milestones=unscheduled` focuses the Unscheduled section; `/projects/:id/outline[/versions/:versionId]` the outline and its versions, `outlines-web.md`; `/milestones` redirects; Propose previews a cross-team schedule proposal for everyone, accepted only by the teams' managers) — "Project view" + `projects-view.md` + `timeline.md`.
+- `/roadmap` — Planning, everyone, ONE page in two modes (`?mode=prioritization|overview`, the last one remembered; `/programs`, `/dependencies` and `/schedule-proposals` redirect): Prioritization and the overview tree (writes by `can`; everyone previews a cross-team schedule proposal, a saved one opens by `?proposal=`), both with the dependency panel — "Roadmap", "Programs", "The cross-team run", "Dependencies" + `timeline.md` + `projects-view.md`.
+- `/projects`, `/projects/:id` — Planning, everyone (`can`; the picker, the remembered project, `?milestone=` marks a milestone, `?milestones=unscheduled` focuses the Unscheduled section; `/projects/:id/outline[/versions/:versionId]` the outline and its versions, `outlines-web.md`; `/milestones` redirects; Propose previews for everyone) — "Project view" + `projects-view.md` + `timeline.md`.
 - `/baselines`, `/baselines/:id` — Planning, everyone (`can.manage` writes) — "Baselines".
-- `/teams` — Teams and capacity, everyone reads, ADMIN writes: ONE table of the team-load view (`?warning=`; its week badges link to the team's weekly load; `/team-load` redirects) — "Team load"; `/teams/:id` — everyone (`team.can`; `?load=overloaded|wip|nocapacity` opens, focuses and marks the weekly load table's first such week) — "Teams and the team page" + `timeline.md`.
+- `/teams` — Teams and capacity, everyone reads, ADMIN writes: ONE table of the team-load view (`?warning=`; `/team-load` redirects) — "Team load"; `/teams/:id` — everyone (`team.can`; `?load=overloaded|wip|nocapacity` opens and marks the weekly load table's first such week) — "Teams and the team page" + `timeline.md`.
 - `/capacity-pools` — Teams and capacity, everyone reads, ADMIN writes — "Capacity pools".
 - `/people`, `/people/:id` — Teams and capacity, everyone reads, ADMIN writes — "People".
 - `/public-holidays` — Teams and capacity, everyone reads, ADMIN writes — "Public holidays".
@@ -151,32 +143,31 @@ Everything is lazy under `RequireAuth` unless noted.
 
 - **Charts**: only in lazy chunks, each importing `@mantine/charts/styles.css` itself; a legend for two or more series, one axis (never dual), the numbers in a
   table beside the chart (`TableDisclosure`), colour never the only carrier of identity, colours from `utils/chartColors.ts` (no new hue for meaningful series;
-  series keyed by arbitrary names — statuses, columns, people — draw from its `CATEGORY_PALETTE`; every mark clears WCAG 1.4.11, ≥ 3:1). Tests mock
-  `@mantine/charts`.
+  arbitrary-name series draw from `CATEGORY_PALETTE`; every mark ≥ 3:1, WCAG 1.4.11). Tests mock `@mantine/charts`.
+- **Man-days** render trimmed ("14", "8.5") through the ONE number-format util, never `.toFixed(` outside the util (the telemetry units excepted); two decimals only on the Flow capacity-comparison rows, where the server flags that exact figure; units use a plural family (`{{count}}`), right for 1 and for fractions, in EN and PL.
 - **Dates** render deterministically (`YYYY-MM-DD` / `YYYY-MM-DD HH:mm` via `utils/formatDate.ts`), never `toLocaleString()`; date inputs are `PlanDateInput` over ISO strings.
-- **Failures render inline, never as a toast**; success toasts use the fixed vocabulary only.
 - **Planning views are read, not recomputed.** What a row offers comes from the view's `can:{…}` flags, never the session's roles; the server's figures (`span`,
   `drift`, `flags`, dependency `check`, `slackDays`, `idleGaps`, the critical path, baseline movement) are shown as they arrive, never recomputed; show only the
   allowed actions and let the server's 403/409/400 reach the dialog inline.
 - **Writes on a view** go through ONE write path per cached view (optimistic step, the view's `revision`, rollback that AWAITS the refetch,
   `refreshQueriesAfterMutation`); a change made while a write is in flight is REFUSED out loud (`role="note"`, the page's one polite status region is the single
-  announcer — never an `Alert` with its implicit `role="alert"`), never lost silently. The Roadmap's two modes share the project row
-  (`utils/planTrack.ts` `projectTrack`/`planArrows`, `PlanProjectCells.tsx`, `usePlanScale`) and the target-window path, which are never forked.
+  announcer, never an `Alert`), never lost silently. The Roadmap's two modes share the project row (`utils/planTrack.ts`, `PlanProjectCells.tsx`, `usePlanScale`) and the target-window path, never forked.
+- **A drag surface** silences dnd-kit's own announcements and speaks through the page's polite status region (the Plan and outline pattern).
 - **The Timeline** (`components/Timeline*.tsx`, `timeline.md`) draws and proposes; the page decides: `editable` comes from `can`, a drop is only
   `onSchedule(id, start, end)`/`onReorder` on the page's `TimelineDndContext`. Every pointer gesture has a keyboard path announced in the UI language; bars are
   neutral gray (a milestone bar may take a team's `tint`), drift orange, the brand cyan only focus and the held bar; decorative layers are `aria-hidden` with their facts in the page's text; tests read
   `data-*`, never colour; pointer drags are not unit-tested (the e2e does them); a hideable extra column is a hole, never a re-index (`timeline.md` "Hidden columns").
 - **Integration pages** (Jira, Flow): the token is write-only (never pre-filled, logged, shown or echoed; a blank field is omitted from the PUT); the identity
-  (site / base URL) is read-only on edit; a PUT is a full replace, so `pollIntervalMinutes` (a number or an explicit `null`) is never omitted; delete goes
-  through `useDeleteConfirm`; the client never judges a run's age by its own clock, and a poll runs only while the SERVER says a run is running
-  (`409 run-in-progress` is a normal state, not an error); a connection's raw Jira values render as text nodes only; external links are
-  `rel="noopener noreferrer"`, `https` only. A write that moves Jira flags refreshes `["jira"]`, `["plan"]` and `["roadmap"]` (`refreshJiraAndTimelines`).
+  (site / base URL) is read-only on edit; a PUT is a full replace, so `pollIntervalMinutes` (a number or an explicit `null`) is never omitted; the client never
+  judges a run's age by its own clock and polls only while the SERVER says a run is running (`409 run-in-progress` is a normal state); a connection's raw Jira
+  values render as text nodes only; external links are `rel="noopener noreferrer"`, `https` only. A write that moves Jira flags refreshes `["jira"]`, `["plan"]` and
+  `["roadmap"]` (`refreshJiraAndTimelines`). Mechanics: web-internals "Jira connections", "Flow connections".
 - **Admin pages** sit under ONE `RequireAdmin` route in `App.tsx`: no page redirects itself, its queries stay `enabled: isAdmin()` (UX only — the server's
   `requireAdmin` is the rule). A generated password is revealed exactly once (`OneTimePasswordModal`: `closeOnClickOutside={false} closeOnEscape={false}`;
   closing drops the plaintext for good), and the feature-flag PUT is wholesale — a disabled set that omits `MFA` ENABLES it.
 - **Deviations wording**: `totals.bindings` is never worded as "how many are linked"; an empty list is a claim about a READ and is dated; the chips on the
-  project and team pages (and the facts line of the Roadmap's two modes) show the last observation and add "may be out of date" while a site behind them is not `CURRENT` or its mapping does not fit; the banner,
-  the dated claim and the chips share ONE predicate, `isStaleSource` (`utils/staleness.ts`), read off the server's derived state, never the client's clock.
+  project and team pages (and the Roadmap's facts line) show the last observation and add "may be out of date" while a site behind them is not `CURRENT` or its
+  mapping does not fit; the banner, the dated claim and the chips share ONE predicate, `isStaleSource` (`utils/staleness.ts`), never the client's clock.
 - The ADMIN telemetry panel (`components/Telemetry*.tsx`) is the only chart surface; it shares `SyncStatusBadge` / `utils/syncStatus.ts` with the Jira pages.
 
 ## Internationalization (i18n)
@@ -193,7 +184,7 @@ through `const { t } = useTranslation()` / `<Trans>` — **no hardcoded UI text*
 - **Keep key parity vs EN for every shipped language** — a shipped bundle is all-or-nothing (plural variants aside), enforced by `locales/parity.test.ts`. Use
   interpolation (`{{name}}`) and plural keys, never string concatenation.
 - **Adding a language** = a complete `locales/<lang>/` folder + one code in `SUPPORTED_LANGUAGES` + one `NATIVE_LANGUAGE_NAMES` line (server steps: web-internals "Internationalization").
-- **Polish voice**: inclusive slash forms, active/direct voice, same tense and meaning as the English; spell out irregular feminines in full; no impersonal/passive dodges.
+- **Polish voice**: inclusive slash forms, active/direct voice, same tense and meaning as the English; spell out irregular feminines in full; no impersonal/passive dodges, except the impersonal form ("Zapisano", "Utworzono") for completed-action toasts and statuses.
 - The user language is ONE synced property (the switcher also saves it server-side; it drives every email). **Tests render English** (`src/test/setup.ts` forces `en`).
 
 ## Theming
@@ -202,8 +193,9 @@ through `const { t } = useTranslation()` / `<Trans>` — **no hardcoded UI text*
 
 - The brand is the 10-stop **`astrolabe` cyan tuple** with `primaryShade: { light: 8, dark: 9 }` and `autoContrast: true`. **Restrained**: cyan marks only
   primary CTAs, the active nav item, focus and links in tables and Gantt left panes (theme `.anchor`, 1.37); everything else is neutral BY THEME DEFAULT (`Anchor`, `Chip`/`Badge` `variant="light"`, `ActionIcon` `subtle`
-  gray — destructive ones pass `color="red"` —, `Menu` bottom-end in a portal, `verticalSpacing="xs"` tables); pages never pass those props back (`src/theme.defaults.test.tsx` pins the defaults and fails on a `Badge` `variant="light"` or an `ActionIcon` `variant="subtle"`/`color="gray"`). GREEN is
-  success, red blocking, orange warning/waived; **never use teal for success** (`theme.test.ts` pins the distance to the brand tints).
+  gray — destructive ones pass `color="red"` —, `Menu` bottom-end in a portal, `verticalSpacing="xs"` tables); pages never pass those props back (`src/theme.defaults.test.tsx` pins the defaults and fails on a `Badge` `variant="light"` or an `ActionIcon` `variant="subtle"`/`color="gray"`). The vocabulary is app-wide, not per-page: GREEN is
+  success, red hard/blocking (validation errors, destructive confirms, a failed row), orange warning/waived (a soft finding, an overload, drift), gray neutral; a new status colour goes through it, not a page-local pick; **never use teal for success** (`theme.test.ts` pins the distance to the brand tints).
+- **Badge text is sentence case** ("Not scheduled", never upper-case): the theme's `Badge` default sets `tt: "none"`, a page never passes `tt`.
 - **Colour tokens are AA-tested** (`themeVariables.ts`, wired through `cssVariablesResolver` in `main.tsx`): never hand a shade-suffixed colour (`"orange.8"`)
   to a light Badge/Alert — the tint comes from the hue, the ink from the token map.
 - `theme.module.css` is scheme-aware via `light-dark()`; new surface styling follows that, not `[data-mantine-color-scheme]` selectors. Every `Table` inherits
@@ -235,5 +227,4 @@ entry at the top of entries.ts + the bump of that literal** (`entries.test.ts` p
 
 ## Not yet ported from Toadie / Lettuce (port, don't reinvent)
 
-When a feature needs a Lettuce or Covenant `web/` building block, port the sibling's `web/` implementation and its `web/CLAUDE.md` section wholesale — the list
-is in `.claude/docs/web-internals.md` "Not yet ported".
+A feature that needs a Lettuce or Covenant `web/` building block ports the sibling's implementation and `web/CLAUDE.md` section wholesale (list: web-internals "Not yet ported").

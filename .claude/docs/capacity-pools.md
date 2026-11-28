@@ -1,6 +1,6 @@
 # Capacity pools
 
-Owns: the 2.0 capacity pools: the global registry, a capacity period's split between pools, a project's pool and a milestone's override, per-pool load, placement against a pool, what a baseline freezes, the imports and the web half. Not here: the table list and the lock matrix (`persistence.md`), the guards (`authorization.md`), the audit catalogue (`observability.md`), the kernels' general contract (`planning-model.md`, `scheduling.md`). Each section is filled by the slice that builds it; a section that still says so is not built yet.
+Owns: the 2.0 capacity pools: the global registry, a capacity period's split between pools, a project's pool and a milestone's override, per-pool load, placement against a pool, what a baseline freezes, the imports and the web half. Not here: the table list and the lock matrix (`persistence.md`), the guards (`authorization.md`), the audit catalogue (`observability.md`), the kernels' general contract (`planning-model.md`, `scheduling.md`).
 
 ## Rules
 

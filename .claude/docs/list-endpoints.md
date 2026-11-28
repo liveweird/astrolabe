@@ -38,7 +38,7 @@ hand-roll `lowerCase() like containsPattern(...)`, and keep unaccent-before-LOWE
 breaks uppercase-diacritic input under a C-locale database). The SPA mirrors the rule via the
 theme-level `foldedOptionsFilter` (`web/src/utils/text.ts`).
 
-**Repeated keys (`IN`).** A scalar key repeated is a `400` (`singleValue`); a parameter documents `IN` semantics through the `repeatedValues` family (`repeatedLongs`/`repeatedStrings` in `infra/paging/QueryParams.kt`), declared in the spec as `type: array` with `style: form`, `explode: true` and `minItems`/`maxItems`, with duplicates collapsed (`distinct()`) before the bound applies. No endpoint uses `IN` semantics yet; the first consumer adds a per-endpoint ledger line here.
+**Repeated keys (`IN`).** A scalar key repeated is a `400` (`singleValue`); `IN` semantics use the `repeatedValues` family (`repeatedLongs`/`repeatedStrings`, `infra/paging/QueryParams.kt`), declared as `type: array`, `style: form`, `explode: true`, `minItems`/`maxItems`, duplicates collapsed (`distinct()`) before the bound. No endpoint uses it yet; the first consumer adds its ledger line here.
 
 **View endpoints are the one shape-exception.** Each answers one unpaged document:
 
@@ -48,6 +48,8 @@ theme-level `foldedOptionsFilter` (`web/src/utils/text.ts`).
 - The integration views (`GET /views/deviations`, `GET /views/jira-links`, `GET /integrations/flow/teams`, `GET /views/capacity-deviations`).
 
 Every view has capped sub-lists (the spec documents each cap) and, except the links reads (`GET /views/jira-links`, `GET /integrations/flow/teams`: no plan state), a `revision` and `can` flags; the timeline views take `?baseline=N` (the team view also `?criticalChain=true`). Ten of them answer through a validator (`ETag`, `If-None-Match`, `304`; `planning-model.md` "View validators"); shapes: `planning-model.md` "The view documents", `jira-sync.md`, `flow-sync.md`.
+
+The outline reads (`GET /projects/{id}/outline`, `GET /outline-versions/{id}`, `GET /outline-versions/{id}/changes`: ≤ 2,000 changed nodes, ≤ 200 entries) are documents too, and `POST /projects/{id}/outline/apply` is a batch command (`outlines.md`).
 
 Every ordinary resource list keeps the envelope; **work streams, programs, projects and milestones have a paged list**.
 

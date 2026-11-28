@@ -57,18 +57,14 @@ or activate mise. If `./gradlew` resolves the wrong JDK, point it explicitly: `J
 
 ## Running the full stack
 
-`docker compose up --build` serves everything at `http://localhost:8086` (sign in as `admin@astrolabe.local`; the README
-has the initial password). Local dev: `docker compose up postgres mailpit` (Postgres on host port
-**5437**, Mailpit UI **8029**) + `./gradlew :server:run` (API on **8086**) + `cd web && npm run dev` (Vite on **5178**,
-proxying `/api`), each in its own terminal; the ports avoid the sibling repos' and bind to 127.0.0.1 only. The sibling port table, Mailpit and the Kubernetes (OrbStack) `astrolabe`
-namespace: `.claude/docs/ci.md` "Running the full stack".
+`docker compose up --build` serves everything at `http://localhost:8086` (sign in as `admin@astrolabe.local`; the README has the initial password). Local dev:
+`docker compose up postgres mailpit` (Postgres on host port **5437**, Mailpit UI **8029**) + `./gradlew :server:run` (**8086**) + `cd web && npm run dev` (Vite **5178**), one terminal each, ports bound to 127.0.0.1.
+The sibling port table and the Kubernetes (OrbStack) `astrolabe` namespace: `.claude/docs/ci.md` "Running the full stack".
 
 ## Architecture
 
-Astrolabe is Flow's generic foundation under the planning domain: **JWT auth**
-with a sliding refresh pair and a server-side revocation blocklist, opt-in **email MFA**, self-service password reset,
-per-account lockout and per-IP rate limits, **ADMIN-managed users** (`/api/v1/users`, `UserRole`) with per-user **feature flags**
-and a synced UI/email **language** (EN/PL), the **people** directory (the owners and managers of the plan, optionally linked to a login), flat **teams** (the unit milestones belong to) with an optional manager (a person), the ADMIN **telemetry** panel, and the React
+Astrolabe is Flow's generic foundation under the planning domain: **JWT auth** (sliding refresh pair, server-side revocation blocklist), opt-in **email MFA**, self-service password reset,
+per-account lockout and per-IP rate limits, **ADMIN-managed users** (`/api/v1/users`, `UserRole`) with per-user **feature flags** and a synced EN/PL **language**, the **people** directory (the owners and managers of the plan, optionally linked to a login), flat **teams** (the unit milestones belong to) with an optional manager, the ADMIN **telemetry** panel and the React
 shell (nav model, palette, theme, changelog). Every feature follows the feature template below.
 
 Multi-module Gradle build (Kotlin DSL) defined in `settings.gradle.kts` with two Kotlin modules
@@ -80,10 +76,8 @@ plus two standalone npm workspaces (Gradle never touches them):
 - **`web/`** — Vite + React + TypeScript SPA over the server's HTTP API.
 - **`e2e/`** — Playwright blackbox suite against the compose stack.
 
-Group `ch.nokillswit`, version `1.0.0-SNAPSHOT` (the donor's; renaming is out of scope). Dependency
-versions are centralized in `gradle/libs.versions.toml` (every pin carries its rationale; Ktor comes from the separate `ktorLibs`
-catalog). Resolved Gradle dependencies use strict locking and SHA-256 verification; intentional updates follow
-`.claude/docs/dependency-reproducibility.md`.
+Group `ch.nokillswit`, version `1.0.0-SNAPSHOT` (the donor's; renaming is out of scope). Dependency versions are centralized in `gradle/libs.versions.toml` (every pin carries its rationale; Ktor comes from the `ktorLibs`
+catalog); resolved dependencies use strict locking and SHA-256 verification, updates follow `.claude/docs/dependency-reproducibility.md`.
 
 ### Server bootstrap model
 
@@ -103,9 +97,9 @@ Source files sit flat under `server/src/main/kotlin/<area>/` but declare `packag
 (no `ch/nokillswit` directory nesting — the deliberate `InvalidPackageDeclaration` detekt override). One line per package; `ls` gives the files. **Layering is one-way (`PackageBoundaryTest`):** `infra/` imports no feature package except the composition root (`infra/db/Database.kt`, `Bootstrap.kt`); `telemetry/` is imported by nothing; `sync/` imports no connector (`jira/`, `flow/` register themselves); `planning/` reads nothing of `jira/`.
 
 - `plugins/` — cross-cutting Ktor wiring (`configureXxx` that only `install` plugins; Security = JWT, ErrorHandling = RFC 7807; `ReadTimeout` = Netty pipeline code, not a module). `Routing` (the SPA catch-all) is registered strictly last; `Health` (`/api/v1/health`, `/api/v1/ready`) is registered after Database; `RateLimits` holds every per-IP bucket (and the per-user `telemetry` one); `ResponseValidators` holds `respondRevalidated`, the `ETag`/`If-None-Match`/`304` of ten view GETs.
-- `infra/mail/` — outbound email (Lettuce's, ported): `MAIL_TRANSPORT` log/smtp/disabled; the `log` transport is refused in production (fail-closed); a null mailer = email features answer 503.
+- `infra/mail/` — outbound email (Lettuce's, ported): `MAIL_TRANSPORT` log/smtp/disabled, `log` refused in production; a null mailer = email features answer 503.
 - `infra/crypto/` — encryption at rest (Lettuce's, ported): `FieldCipher` (AES-256-GCM `enc:v1:` envelopes, a fresh nonce per value, current + rotation key), `configureCrypto` (`DATA_ENCRYPTION_KEY`; a burned key fails startup closed), `EncryptedAtRest`/`Reencrypt` (the boot backfill).
-- `infra/db/` — Flyway bootstrap, the R2DBC composition root, the seed bootstrap (admin rotation, prod fail-closed), `SoftDelete.kt` (`SoftDeletable`: ONE `active()` predicate, `nowMillis()`, `lockActiveForWrite`), `Sql.kt` (`containsNormalized` — the only substring filter), `Jsonb.kt`, `LocalDateColumn.kt` (the `DATE` column), `MultiRowInsert.kt` (`insertRows`/`upsertRows`/…), `StatementTimeoutCache.kt` (only `queryTimeout` and the pool's default set `STATEMENT_TIMEOUT`), `LeakedSocketGuard.kt`, `DetachingConnectionFactory.kt` (pool hygiene, `persistence.md`).
+- `infra/db/` — Flyway bootstrap, the R2DBC composition root, the seed bootstrap (admin rotation, prod fail-closed), `SoftDelete.kt` (`SoftDeletable`: ONE `active()` predicate, `nowMillis()`, `lockActiveForWrite`), `Sql.kt` (`containsNormalized` — the only substring filter), `Jsonb.kt`, `LocalDateColumn.kt`, `MultiRowInsert.kt`, `StatementTimeoutCache.kt` (only `queryTimeout` and the pool's default set `STATEMENT_TIMEOUT`), `LeakedSocketGuard.kt`, `DetachingConnectionFactory.kt` (pool hygiene, `persistence.md`).
 - `infra/paging/` — the shared list-endpoint machinery (Lettuce's, ported verbatim; `list-endpoints.md`).
 - `infra/validation/` — cross-feature input helpers (`sanitizeSingleLine`: trim + control-char 400; `Dates.kt`: `parseIsoDate`, `requireDateOrder`).
 - `infra/outbound/` — `OutboundGuard.kt`, the SSRF guard for EVERY server-initiated call (address check, `GuardedDns`, origin rule, no proxy/redirects); its consumers are `jira/` and `flow/`, binding guidance in `security.md` "Outbound HTTP calls".
@@ -119,11 +113,10 @@ Source files sit flat under `server/src/main/kotlin/<area>/` but declare `packag
 - `users/` — the user domain (Astrolabe's own login accounts, REST `/api/v1/users`): ADMIN-only CRUD (self-delete 403, last-admin 409), per-user feature flags (`Feature` enum, the V5 disabled-set model; MFA is the inverted-default login-scoped flag), per-user permissions (`Permission`, the V11 grant set read per request, never a token claim), the ONE synced UI+email language (`Languages.kt`: the `SUPPORTED_LANGUAGES` whitelist).
 - `people/` — the people directory (V10; REST `/api/v1/people`): GET any authenticated (emails included), POST/PUT/DELETE ADMIN only; optional email and login link (`people.user_id`), the owners and managers of the plan.
 - `teams/` — flat teams (V6) with an optional manager (a person since V10) and a palette colour (V35; `team-colours.md`) and the capacity pool registry (V36; `capacity-pools.md`): GET any authenticated, POST/PUT/DELETE ADMIN only; and the team's capacity periods (V16, `TeamCapacityRoutes.kt`: man-days per week + an optional WIP limit from any date, written by the team's manager or ADMIN, team data), with its pool split.
-- `planning/` — work streams, programs, projects (V12), milestones (V14), dependencies (V15), the global rank (V13), team order (V17), holidays (V19), baselines (V20; links and capacity V33), saved cross-team proposals (V32), pools (V36–V37), the shared work stream and program order (V34; `plan-tree.md`), project outlines (V38; `outlines.md`);
-  the eight views (the home view since 1.18, the team load since 1.19, the dependency list since 1.20), the auto-proposal and cross-team run over pure kernels (`*Kernels.kt`; `scheduling.md`); owner-scoped writes under the `plan_state` lock, pure `PlanPermissions` (`planning-model.md`).
+- `planning/` — work streams, programs, projects (V12), milestones (V14), dependencies (V15), the global rank (V13), team order (V17), holidays (V19), baselines (V20; links and capacity V33), saved cross-team proposals (V32), pools (V36–V37), the shared work stream and program order (V34; `plan-tree.md`), project outlines (V38; `outlines.md`); the eight views, the auto-proposal and cross-team run over pure kernels (`*Kernels.kt`; `scheduling.md`); owner-scoped writes under the `plan_state` lock, pure `PlanPermissions` (`planning-model.md`).
 - `infra/fetch/` — the bounded outbound transport (Flow's, ported): retry/backoff, permits, size and page ceilings.
 - `jira/` — the Jira sync (V21–V23, V27–V30, `/api/v1/integrations/jira`, `GET /views/deviations`, `GET /views/jira-links`): the ADMIN registry (token encrypted), probes, mapping, 1:1 bindings, observer, census, deviation kernel, import, acknowledge, flag source; routes per concern (`jira-sync.md`).
-- `flow/` — the Flow sync (V24, `/api/v1/integrations/flow`, `GET /teams/{id}/flow`, `GET /views/capacity-deviations`; stub-proven): the ADMIN registry (token encrypted), probes, run, mirror, bindings by name, the capacity import (preview, apply via `teams/`), the deviation kernel, the per-sprint and all-open acknowledge (V26), `FlowFlagSource` (the team view's capacity flag and, for every team at once, the roadmap rows' flag, through `planning`'s seam); `sync/`, `planning/`, `teams/` name nothing of it, nor it of `jira/` (`flow-sync.md`).
+- `flow/` — the Flow sync (V24, `/api/v1/integrations/flow`, `GET /teams/{id}/flow`, `GET /views/capacity-deviations`; stub-proven): the ADMIN registry (token encrypted), probes, run, mirror, bindings by name, the capacity import (preview, apply via `teams/`), the deviation kernel, the per-sprint and all-open acknowledge (V26), `FlowFlagSource` (the capacity flag of the team view and the roadmap rows, through `planning`'s seam); `sync/`, `planning/`, `teams/` name nothing of it, nor it of `jira/` (`flow-sync.md`).
 - `sync/` — the connector-agnostic run registry (`sync_runs`, unique-index claim), its executor, the poll scheduler, the connection status and the shared acknowledge vocabulary (`Acknowledge.kt`) and the one `already-bound` problem type (`Bindings.kt`); `sync.md`.
 - `telemetry/` — per-process JVM/cgroup/request/storage samples in `ops.*` (V9), 90 days, hourly, ADMIN read API (`observability.md`).
 

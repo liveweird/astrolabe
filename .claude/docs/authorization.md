@@ -172,7 +172,7 @@ The inner guard (`withPlanWrite`) re-resolves the caller's person `FOR SHARE` ag
 | `POST /work-streams` | ADMIN | `requireAdmin` first (it addresses no node: guard-before-read) |
 | `PUT`/`DELETE /work-streams/{id}`, `POST /work-streams/{id}/programs` | the stream's owner or ADMIN | chain(stream) ?: 404 → `requireOwnerOrAdmin` |
 | `PUT`/`DELETE /programs/{id}`, `POST /programs/{id}/projects` | the stream's or the program's owner, or ADMIN | chain(program) ?: 404 → `requireOwnerOrAdmin` |
-| `PUT`/`DELETE /projects/{id}` | any of the three owners (the project's own included), or ADMIN | chain(project) ?: 404 → `requireOwnerOrAdmin` |
+| `PUT`/`DELETE /projects/{id}` | any of the three owners (the project's own included), or ADMIN | chain(project) ?: 404 → `requireOwnerOrAdmin`; the project's `poolId` is one of its plan fields: the same guard, 403 before 400, an unknown or deleted pool 400 (`capacity-pools.md` "Project and milestone pools") |
 | `POST /programs/{id}/move` | an owner ABOVE the program (the stream's; NOT the program's own owner) AND an owner of the target, or ADMIN | chain(program) ?: 404 → `requireAncestorOwnerOrAdmin` → body 400 → target stream chain ?: **400** "Unknown or deleted work stream ids: N" (a body field, never a 404) → `requireOwnerOrAdmin` on the TARGET chain |
 | `POST /projects/{id}/move` | an owner ABOVE the project (the program's or stream's; NOT the project's own owner) AND an owner of the target, or ADMIN | chain(project) ?: 404 → `requireAncestorOwnerOrAdmin` → body 400 → target program chain ?: **400** "Unknown or deleted program ids: N" → `requireOwnerOrAdmin` on the TARGET chain; 409 name clash in the target program |
 | `PUT /projects/{id}/target-window` | ADMIN, the stream's or program's owner, or `ROADMAP_EDITOR`; NOT the project's own owner alone | chain(project) ?: 404 → `requireTargetWindowEditorOrAdmin` |
@@ -188,6 +188,8 @@ Pinned by: `PlanStructureTest`, `PlanMoveTest`, `PlanViewTest`, `PlanPermissions
 ### Milestones
 
 A milestone has no owner. Its **plan fields** (name, description, team, estimate) are written by the owner chain of its PROJECT (any of the three, the project's own owner included) or ADMIN; its **dates** only by the manager of its team or ADMIN. A project owner who is not that manager gets 403 on the schedule PUT, and a team manager who owns nothing on the chain gets 403 on every plan-field write. Reads are open. Read-before-guard; the schedule PUT's inner guard uses the milestone's STORED team with the manager re-looked up `FOR SHARE OF teams, people`.
+
+A milestone's **pool override** (`poolId`) is a plan field too: the project chain's owners or ADMIN, never the team's manager as such.
 
 | Operation | Who | Order |
 |---|---|---|

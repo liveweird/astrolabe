@@ -15,7 +15,7 @@ Newest first. Each version: its scope, the user's answers, the defaults that sti
 
 ### v2.1.0 — project outlines: a breakdown tree per project, applied to its milestones
 
-The user's request of 2026-11-28: an outline is a project-rooted tree breakdown of any depth, used to estimate a project and derive its milestones. A leaf has an estimate and a priority and goes to EITHER a milestone OR a "won't do" stash; the milestone list is user-named and user-ordered; an explicit Apply populates the project's milestones and saves the outline's details for inspection; a later review updates milestones and estimates, never dates; no tasks, no new Jira links. Built on `rel/2.1`, 10 commits with this release, local only; feature docs `outlines.md` and `outlines-web.md`.
+The user's request of 2026-11-28: an outline is a project-rooted tree breakdown of any depth, used to estimate a project and derive its milestones. A leaf has an estimate and a priority and goes to EITHER a milestone OR a "won't do" stash; the milestone list is user-named and user-ordered; an explicit Apply populates the project's milestones and saves the outline's details for inspection; a later review updates milestones and estimates, never dates; no tasks, no new Jira links. Built on `rel/2.1`, 10 commits with this release, tagged `v2.1.0`; feature docs `outlines.md` and `outlines-web.md`.
 
 Four answers (each the recommended option): priority is Must/Should/Could as a label, with per-milestone totals; a milestone's estimate is exactly the sum of its leaves; Apply never deletes (an unlisted milestone is left alone and listed); the version is 2.1.0, after pools. Migration V38 (schema 38).
 
@@ -29,7 +29,7 @@ Four answers (each the recommended option): priority is Must/Should/Could as a l
 
 ### v2.0.0 — capacity pools: teams split their capacity, projects and milestones draw on a pool
 
-The user's request of 2026-11-28: teams split capacity into pools by percentage; a project belongs by default to one pool, a milestone may override it and consumes its pool's capacity; visible and manageable in the screens; bump the major. Built on `rel/2.0`, 15 commits, local only; feature doc `capacity-pools.md`.
+The user's request of 2026-11-28: teams split capacity into pools by percentage; a project belongs by default to one pool, a milestone may override it and consumes its pool's capacity; visible and manageable in the screens; bump the major. Built on `rel/2.0`, 15 commits, tagged `v2.0.0`; feature doc `capacity-pools.md`.
 
 Four answers (each the recommended option): one global ADMIN-curated pool list with per-team percentages (0 allowed); the split rides each capacity period and sums to 100; overload is per pool with no borrowing, the total still shown; the version is 2.0.0. Migrations V36 and V37 (schema 37).
 

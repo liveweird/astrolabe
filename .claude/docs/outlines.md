@@ -1,6 +1,6 @@
 # Project outlines
 
-Owns: the project outline: its rules, the stored document and its format discipline, the draft's routes and validation, the kernels (sums, roll-ups, blockers, the preview hash), the draft's concurrency and audit, the apply, the versions, the autosave exceptions. The web half is `outlines-web.md`. Not here: the table list and the lock matrix (`persistence.md`), the guards (`authorization.md`), the audit catalogue (`observability.md`), the plan lock (`planning-model.md`). Each section is filled by the slice that builds it; a section that still says so is not built yet.
+Owns: the project outline: its rules, the stored document and its format discipline, the draft's routes and validation, the kernels (sums, roll-ups, blockers, the preview hash), the draft's concurrency and audit, the apply, the versions, the autosave exceptions. The web half is `outlines-web.md`. Not here: the table list and the lock matrix (`persistence.md`), the guards (`authorization.md`), the audit catalogue (`observability.md`), the plan lock (`planning-model.md`).
 
 ## Rules
 

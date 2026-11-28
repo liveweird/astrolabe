@@ -1,6 +1,6 @@
 # Product backlog
 
-Updated 2026-11-27 (1.34.0 released). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
+Updated 2026-11-28 (2.1.0 tagged; 2.2.0 in progress). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
 - [README.md](README.md);
 - the [application changelog](web/src/changelog/entries.ts);
 - the topic guides under `.claude/docs/`.
