@@ -25,7 +25,6 @@ export default function TeamFlags({ flags }: { flags: readonly PlanFlag[] }) {
           <Badge
             key={`${flag.kind}-${index}`}
             color={warning ? "orange" : "gray"}
-            tt="none"
             miw="max-content"
             leftSection={<Icon size={12} aria-hidden="true" />}
             data-team-flag={flag.kind}

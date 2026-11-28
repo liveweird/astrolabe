@@ -79,7 +79,8 @@ The model is `utils/navigation.ts`, shared by the sidebar and the command palett
   link is the first Tab stop), and a page's own `autoFocus` wins in either mount order.
 - **`components/CommandPalette.tsx`** wraps `@mantine/spotlight` (pinned to the core version) over a module-level store (`utils/commandPalette.ts`): the
   session's pages, plus an ADMIN-only show/hide action for the telemetry panel. No `highlightQuery`: it splits labels into `<mark>` fragments that
-  role/name locators cannot match.
+  role/name locators cannot match. The filter is `utils/paletteFilter.ts`: a page matches on its folded name or a keyword, and a NAME match lists before a keyword match (a prefix before a substring, the nav order breaks ties), so "team" opens Teams, not Roadmap through "cross-team".
+- **A non-admin on an admin page** (`RequireAdmin`) is sent to Home with `ADMIN_ONLY_STATE` in the location state; Home's `components/AdminOnlyNotice.tsx` reads it once, drops the state from the history entry and shows a closable gray `role="note"` ("That page is for administrators, so Home opened instead.").
 
 ### Page chrome
 
@@ -91,17 +92,23 @@ The rules (the `Stack`, the widths, the one spinner, the heading outline, the ta
   - Semantics: `aria-haspopup="dialog"`, `aria-expanded` and, while open, `aria-controls`; the dropdown is a `role="dialog"` named by the button. Focus moves in on open, Escape returns it to the button, an outside click closes it, links inside stay links.
   - Print: the button and the dropdown do not print. A generic intro stays out of print; with `printDescription` (a project's, team's or baseline's own written text) a `data-print="only"` copy sits under the title.
   - Tests open it with `test/pageInfo.ts` `openPageInfo(user)` (e2e: `helpers.ts` `openPageInfo(page)`) and assert INSIDE the dialog; the print copy is in the DOM, so assert absence with `queryByRole("dialog")`. `TelemetryPanel`'s and `AuthCard`'s titles are not page headers.
-- `TableLoadingRow` wraps `LoadingBlock`; `EditPageLoadState` is a centred loader, else a back-to-list alert; `EmptyState` sizes the Tabler icon itself, and an
+- `TableLoadingRow` wraps `LoadingBlock`.
+- **`RecordLoadState`** (`components/RecordLoadState.tsx`, 2.2.0) is the ONE not-found / load-failed state of a detail page. `kind` (`project`, `outline`, `outlineVersion`, `team`, `person`,
+  `baseline`, `user`, `jiraConnection`, `flowConnection`) picks `common.record.<kind>.{heading,notFound,loadFailed}`.
+  - The h2 is the record kind (never the list's name); a 404 is one alert ("This team no longer exists."), any other failure a titled alert ("Could not load the team") over the status-mapped `loadErrorMessage`; the loader sits under the same h2.
+  - `backTo` renders the header's "← Back to …" above the title (`switcher` passes through). Without it (the user edit pages, whose own header already has the way back) only the loader or the alert renders.
+  - `PickedLoadState` adds the baseline/chain escape hatches. The global `NotFound` page uses the same header, its `backTo` being Home.
+- `EmptyState` sizes the Tabler icon itself, and an
   optional `hint` is the next step under the label. Page tests pin the outline with `test/headings.ts`.
-- The tab title is `appShell.documentTitle` = "{{page}} · Astrolabe", the brand alone for Home or a blank title. A detail page's entity name only exists once
-  loaded, so its load and failure states pass a static title. Mantine's `useDocumentTitle` does not restore on unmount, so `test/setup.ts` resets
+- The tab title is `appShell.documentTitle` = "{{page}} · Astrolabe", the brand alone for a blank title (Home reads "Home · Astrolabe", its nav name). A detail page's entity name only exists once
+  loaded, so its load and failure states title themselves with the record kind (`RecordLoadState`). Mantine's `useDocumentTitle` does not restore on unmount, so `test/setup.ts` resets
   `document.title` after each test.
 
 ### Heading outline guard
 
 `pages/headingOutline.test.tsx` renders every route read from `App.tsx` (via `?raw`, so a new route is covered the moment it registers) under an ADMIN
 session with an empty API and asserts the outline starts at h2 and never skips a level going down. A page whose real title needs loaded data passes a
-static `title` to `EditPageLoadState`, so its load/failure state still opens with an h2 (TeamDetails).
+`kind` to `RecordLoadState`, so its load/failure state still opens with the record kind as its h2 (TeamDetails).
 
 ## Quality gates and the build stamp
 
@@ -383,7 +390,7 @@ Files: `components/EntityLink.tsx`, `OpenEntityItem.tsx`, `utils/entityLinks.ts`
 
 One rule, `theme.module.css` `.anchor`: a page passes nothing, no per-site literal; print has no rule of its own.
 
-- A link is text-coloured and underlines on hover (the theme's `Anchor` default); a header or summary link (the facts line) sits in a sentence and is always underlined.
+- A link is text-coloured and underlines on hover (the theme's `Anchor` default); a header or summary link (the facts line) sits in a sentence and is always underlined, and so is a standalone prose link outside a table (an empty state's next step, a dialog's "Open version N", an auth page's "Request another reset link", Home's "Open the People page", "Integrations, Jira" for an admin): they pass `underline="always"`, since a hover-only underline reads as body text.
 - Below a `Table` or in a Gantt's left pane (`.timelineLeft`) every `Anchor` and `EntityLink` takes `--astrolabe-accent-ink` (≥ 5.0:1 on the hover tint, 6.8:1 dark; `theme.test.ts`), underlined on hover and keyboard focus (the ring stays), `LinkText` in forced colours.
 - Semantic colours win: a `BadgeLink` keeps its Badge tint and ink; an explicit `c` beats the rule, but a link is never dimmed (`EntityLink` drops `c="dimmed"` from a link, plain text keeps it).
 - The cyan is 2.83:1 against body text (dark 1.59:1), under axe `link-in-text-block`'s 3:1: a link inline in a sentence in a table cell (e.g. `AckSentence`) still needs `underline="always"`.
@@ -450,8 +457,8 @@ The landing at `/` shows Plan, Roadmap and Deviations in a responsive grid, with
 - Each card has an h3 (the nav's own label, `appShell.nav.*`), the nav's icon, one dimmed sentence, whatever the card shows live and a real `RouterLink` `Anchor` ("Open the plan",
   "Open the roadmap", "Open the deviations": distinct from the sidebar's names, so a by-name locator never meets two links) to `planPath` / `roadmapPath` / `deviationsPath`.
   The links never depend on a read.
-- The outline is `[[2,"Astrolabe"],[3,"Plan"],[3,"Roadmap"],[3,"Deviations"],[3,"Yours"]]`, plus an h4 per "Yours" table shown (a failed first read of `GET /views/home` leaves
-  "Yours" out). The other pages stay in the nav only, and the tab title stays the brand alone (`usePageTitle` of the `home.title`).
+- The outline is `[[2,"Home"],[3,"Plan"],[3,"Roadmap"],[3,"Deviations"],[3,"Yours"]]`, plus an h4 per "Yours" table shown (a failed first read of `GET /views/home` leaves
+  "Yours" out). The other pages stay in the nav only, and the tab title is "Home · Astrolabe" (`usePageTitle` of the nav name `appShell.nav.home`).
 - **Three reads.** (1) `GET /views/home` (`api/home.ts`, key `HOME_VIEW_KEY = ["plan","home"]`, `staleTime` `HOME_STALE_MS` = 60 s like the two deviation counts: coming back to Home
   or refocusing the tab inside the minute makes no request and shows the kept figures; the document, its disclosure rules and its measured figures: `planning-model.md` "The home view")
   feeds the Plan and Roadmap cards and, through its `me` block, "Yours". (2) and (3) the two open-deviation reads feed the Deviations card.
@@ -1318,7 +1325,7 @@ Files: `pages/Baselines.tsx`; `pages/BaselineCompare.tsx`; `hooks/useBaselines.t
 ### The comparison
 
 `/baselines/:id` renders `GET /views/baseline/{id}` under `["baselines","view",id,{against}]` (read, never recomputed - the server counts working days on the CURRENT calendar). A malformed or
-unknown id is the not-found alert (`EditPageLoadState`, under the page's h2); a malformed one never asks the server.
+unknown id is the not-found alert (`RecordLoadState`, under the page's h2); a malformed one never asks the server.
 
 - The facts line: taken, by whom, the plan revision, the counts; "The plan has not changed since this baseline." when the view's `revision` equals the baseline's `planRevision` AND no captured team's capacity differs (a capacity write bumps no revision; else `samePlanCapacity`).
 - The **totals** of milestones and of projects as badges (`movementTotalsParts`: an ORANGE "N end later", gray for the rest, "No schedule changes" at zero).
@@ -2385,7 +2392,7 @@ The rules (restrained cyan, neutral defaults, success green, overlay close names
 
 ### Colour tokens
 
-- **Colour tokens are AA-tested** (`themeVariables.ts`, ported from Lettuce): `LIGHT_TOKENS`/`DARK_TOKENS` (text, dimmed, canvas, border, table hover, error inks) and `LIGHT_VARIANT_INKS` (the per-hue
+- **Colour tokens are AA-tested** (`themeVariables.ts`, ported from Lettuce): `LIGHT_TOKENS`/`DARK_TOKENS` (text, dimmed, placeholder, canvas, border, table hover, error inks; `placeholder` is `--mantine-color-placeholder`, the dimmed ink, because Mantine's gray-5 / dark-3 painted 2.07:1 / 2.47:1) and `LIGHT_VARIANT_INKS` (the per-hue
   ink over a `variant="light"` surface: Mantine's stock light-scheme ink fails 4.5:1 for several hues) go in through `cssVariablesResolver` in `main.tsx` (hence `web/CLAUDE.md`'s no shade-suffixed colour on a light Badge/Alert).
 - **`--astrolabe-accent-ink`** is the brand hue where it must be PERCEIVED against the canvas (the nav marker, the anchor hover underline, focus, and the ink of a table or Gantt left-pane link, "The link look"): the light primary (deep cyan `#0b7285`) in light
   mode, the 4-shade (`#3bc9db`) in dark mode. The light-variant ink for the brand hue is `#095c6b`.

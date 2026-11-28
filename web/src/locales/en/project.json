@@ -1,5 +1,4 @@
 {
-  "pageTitle": "Project",
   "backToProjects": "Back to projects",
   "pickTitle": "Projects",
   "pickIntro": "Pick a project to see its milestones on the timeline.",
@@ -17,7 +16,7 @@
     "milestonesFailed": "Could not search the milestones; matches by project, program and owner are still listed.",
     "milestonesCut": "We check only the first {{limit}} milestones found; type more to narrow the search."
   },
-  "notFound": "This project no longer exists.",
+  "readOnly": "You can read this project. Its owner, the owners above it and administrators change it; a team's manager or an administrator schedules its milestones.",
   "loadFailed": "Could not load the project",
   "ownerLabel": "Owner:",
   "factsAria": "Project facts",

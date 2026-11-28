@@ -75,8 +75,8 @@ test("Tab in the open account menu closes it and moves the focus on from its tri
 // (so the next Tab lands inside the page, past the sidebar). Keep the test name stable: the scenario file mirrors it.
 test("the document title names the page and the focus moves to the main content on navigation", async ({ page }) => {
   await login(page);
-  // Home collapses to the brand alone; every other page reads "<page> · Astrolabe".
-  await expect(page).toHaveTitle("Astrolabe");
+  // Every page, Home included, reads "<page> · Astrolabe".
+  await expect(page).toHaveTitle("Home · Astrolabe");
 
   await page.getByRole("link", { name: "Teams" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Teams" })).toBeVisible();
@@ -87,13 +87,13 @@ test("the document title names the page and the focus moves to the main content 
   await expect(page.locator("#main-content :focus")).toHaveCount(1);
 
   await page.getByRole("link", { name: "Home" }).click();
-  await expect(page).toHaveTitle("Astrolabe");
+  await expect(page).toHaveTitle("Home · Astrolabe");
 });
 
 // The Home landing: three cards, each with a link named after its purpose (distinct from the sidebar's "Plan" / "Roadmap" / "Deviations"). Read-only.
 test("the Home page links to the plan, the roadmap and the deviations", async ({ page }) => {
   await login(page);
-  const home = page.getByRole("heading", { level: 2, name: "Astrolabe" });
+  const home = page.getByRole("heading", { level: 2, name: "Home" });
   await expect(home).toBeVisible();
 
   for (const [link, heading] of [

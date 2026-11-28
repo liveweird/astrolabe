@@ -161,7 +161,7 @@ const homeFigures: Settled = async (page) => {
 // One test per page keeps the report line-per-page. `settled` is the page's data state; a form or static page names none (the heading and
 // the loader check are all there is to wait for).
 const AUTHED_PAGES: { path: string; heading: string; settled?: Settled }[] = [
-  { path: "/", heading: "Astrolabe", settled: homeFigures },
+  { path: "/", heading: "Home", settled: homeFigures },
   // 1.29: the bare Projects page with its picker (nothing is remembered in a fresh browser): the empty state of a plan with projects or without.
   {
     path: "/projects",
@@ -240,7 +240,7 @@ function registerAccountMenuScan(scheme: Scheme): void {
   test(`the open account menu has no WCAG A/AA violations${suffix}`, async ({ page }) => {
     await login(page);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Astrolabe" }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Home" }).first()).toBeVisible();
     await expectScheme(page, scheme);
     const trigger = accountMenu(page);
     await trigger.click();
@@ -268,11 +268,11 @@ function registerPageInfoScan(scheme: Scheme): void {
   test(`the open page description has no WCAG A/AA violations${suffix}`, async ({ page }) => {
     await login(page);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Astrolabe" }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Home" }).first()).toBeVisible();
     await expectScheme(page, scheme);
-    const button = page.getByRole("button", { name: "About this page: Astrolabe" });
+    const button = page.getByRole("button", { name: "About this page: Home" });
     await button.click();
-    const dialog = page.getByRole("dialog", { name: "About this page: Astrolabe" });
+    const dialog = page.getByRole("dialog", { name: "About this page: Home" });
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveCSS("opacity", "1"); // axe measures contrast against the fade-in's partial opacity
     await scan(page);
@@ -294,7 +294,7 @@ function registerMobileShellScan(scheme: Scheme): void {
   test(`the app shell at a mobile width has no WCAG A/AA violations${suffix}`, async ({ page }) => {
     await login(page);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Astrolabe" }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Home" }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Toggle navigation" })).toBeVisible();
     await expectScheme(page, scheme);
     await scan(page);

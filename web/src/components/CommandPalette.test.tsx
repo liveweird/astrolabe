@@ -90,6 +90,17 @@ describe("CommandPalette", () => {
     expect(screen.queryByRole("button", { name: /telemetry/i })).not.toBeInTheDocument();
   });
 
+  test("a name match is listed before a keyword match: \"team\" puts Teams above the Roadmap's \"cross-team\" keyword", async () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const user = userEvent.setup();
+    renderPalette();
+    palette.open();
+    await user.type(await screen.findByRole("textbox"), "team");
+    const names = (await screen.findAllByRole("button", { name: /Teams|Roadmap/ })).map((b) => b.textContent);
+    expect(names.findIndex((n) => /Teams/.test(n ?? ""))).toBeGreaterThanOrEqual(0);
+    expect(names.findIndex((n) => /Roadmap/.test(n ?? ""))).toBeGreaterThan(names.findIndex((n) => /Teams/.test(n ?? "")));
+  });
+
   test("typing narrows the list to pages matching the folded query", async () => {
     vi.stubGlobal("fetch", vi.fn());
     const user = userEvent.setup();

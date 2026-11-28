@@ -1,5 +1,11 @@
 {
   "title": "Users",
+  "intro": "The accounts that can sign in to Astrolabe. Administrators create, edit and delete them, reset passwords, and open each account's feature flags and permissions. A person in the plan is a separate record: link an account to a person on the People page.",
+  "createIntro": "Creates a login. Astrolabe generates the password and shows it once, right after you save: copy it then.",
+  "editIntro": "Change this account's name, email, role and language. The password is changed by the account's owner (Change password) or reset from the Users list.",
+  "featuresIntro": "Switches features on or off for this one account. A change applies from the account's next sign-in or token refresh (within 15 minutes).",
+  "permissionsIntro": "Extra rights for this one account, on top of its role. A grant or a revoke applies from the account's very next request.",
+  "changePasswordIntro": "Change the password of your own account. You need the current one; afterwards you are signed out and sign in again with the new password.",
   "createUser": "New user",
   "editUser": "Edit user",
   "changePasswordTitle": "Change password",
@@ -83,6 +89,7 @@
   "permissionsFailedStatus": "Saving the permissions failed ({{status}})",
   "permissionsFailedNetwork": "Saving the permissions failed. Check your connection and try again.",
   "featureFlags": {
+    "intro": "Which features each account can use. Switch a feature for one account here, or apply it to every account matching the filters at once. A change applies from the account's next sign-in or token refresh (within 15 minutes).",
     "title": "Feature flags",
     "featureLabel": "Feature",
     "stateLabel": "State",

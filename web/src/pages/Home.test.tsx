@@ -20,7 +20,7 @@ const FLOW_URL = "/api/v1/views/capacity-deviations?acknowledged=true";
 const HOME_URL = "/api/v1/views/home";
 
 const CARDS = [
-  [2, "Astrolabe"],
+  [2, "Home"],
   [3, "Plan"],
   [3, "Roadmap"],
   [3, "Deviations"],
@@ -94,7 +94,7 @@ describe("Home", () => {
   test("is a landing: the intro, three cards with their own links, and three reads (the deviation counts asked with acknowledged=true)", async () => {
     const fetchMock = stubViews({ jira: () => jsonResponse(200, jiraView(3, 0)), flow: () => jsonResponse(200, flowView(0, 2)) });
     renderWithProviders(<Home />);
-    expect(screen.getByRole("heading", { level: 2, name: "Astrolabe" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Home" })).toBeInTheDocument();
     expect(screen.queryByText("Review the plan, delivery risks, and the work you own.")).toBeNull();
     expect(within(await openPageInfo(userEvent.setup())).getByText("Review the plan, delivery risks, and the work you own.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open the plan" })).toHaveAttribute("href", "/plan");

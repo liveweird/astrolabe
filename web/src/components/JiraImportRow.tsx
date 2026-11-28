@@ -78,7 +78,7 @@ function ActionCell({
     <>
       <Group gap={6} wrap="nowrap">
         {/* The badge is the part that gives way (min-width 0, an ellipsis, the full label in its title) so a long label never pushes the match button out of the cell. */}
-        <Badge color={color} variant={item.action === "CREATE" ? "outline" : "light"} tt="none" miw={0} title={label}>
+        <Badge color={color} variant={item.action === "CREATE" ? "outline" : "light"} miw={0} title={label}>
           {label}
         </Badge>
         <JiraImportRowMatch part="button" item={item} change={change} disabled={locked} onChange={onMatch} />

@@ -57,7 +57,7 @@ export default function PoolSplitFields({
           <Text size="sm" c="dimmed">
             <PoolName poolId={share.poolId} /> {share.percent} %
           </Text>
-          <Badge color="orange" tt="none">
+          <Badge color="orange">
             {t("teams.view.split.inactive")}
           </Badge>
         </Group>

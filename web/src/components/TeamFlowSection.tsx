@@ -74,7 +74,7 @@ function FlowLinked({
             <Group gap="xs" wrap="wrap">
               <Text size="sm">{binding.flowTeamName}</Text>
               {binding.gone && (
-                <Badge color="orange" tt="none">
+                <Badge color="orange">
                   {t("flow.panel.gone")}
                 </Badge>
               )}

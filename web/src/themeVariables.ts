@@ -17,6 +17,8 @@ import { teamColourVariables } from "./utils/teamColours";
 export const LIGHT_TOKENS = {
   text: "#1f2328",
   dimmed: "#5f6b76",
+  // Input placeholders (Mantine's gray-5 painted 2.07:1): the dimmed ink, 5.6:1 on white inputs and 5.0:1 on the canvas.
+  placeholder: "#5f6b76",
   // A faint cool cast (not Lettuce's neutral #f8f9fb) — dimmed ink stays 5.0:1 on it.
   canvas: "#f5f7fb",
   border: "#dee2e6",
@@ -34,6 +36,8 @@ export const LIGHT_TOKENS = {
 export const DARK_TOKENS = {
   text: "#e6e6e6",
   dimmed: "#a3a3a3",
+  // Mantine's dark-3 painted 2.47:1 on the input (dark-6); the dimmed ink is >= 5.9:1 there.
+  placeholder: "#a3a3a3",
   canvas: "#1f1f1f",
   border: "#424242",
   // dark-6, NOT Mantine's dark-5 (#3b3b3b: dimmed 4.44:1): 1.14:1 against the dark-7 row, dimmed 5.38:1 on it, the minimum.
@@ -66,6 +70,7 @@ function schemeVariables(tokens: typeof LIGHT_TOKENS | typeof DARK_TOKENS): Reco
   return {
     "--mantine-color-text": tokens.text,
     "--mantine-color-dimmed": tokens.dimmed,
+    "--mantine-color-placeholder": tokens.placeholder,
     "--astrolabe-canvas": tokens.canvas,
     "--astrolabe-table-hover": tokens.tableHover,
     "--mantine-color-default-border": tokens.border,

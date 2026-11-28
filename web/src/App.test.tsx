@@ -73,7 +73,7 @@ describe("App shell", () => {
 
     test("renders the brand and the home page at /", async () => {
       renderApp("/");
-      expect(await screen.findByRole("heading", { level: 2, name: "Astrolabe" })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { level: 2, name: "Home" })).toBeInTheDocument();
       expect(screen.getAllByText("Astrolabe").length).toBeGreaterThan(0);
     });
 
@@ -148,7 +148,7 @@ describe("App shell", () => {
     test("a fresh render starts collapsed once the choice was persisted", async () => {
       localStorage.setItem("astrolabe.viewSettings.appShell.navCollapsed", "true");
       renderApp("/");
-      await screen.findByRole("heading", { level: 2, name: "Astrolabe" });
+      await screen.findByRole("heading", { level: 2, name: "Home" });
       expect(screen.queryByText("Overview")).not.toBeInTheDocument();
       const toggle = screen.getByRole("button", { name: "Show or hide the navigation" });
       expect(toggle).not.toHaveAttribute("data-expanded");
@@ -234,12 +234,12 @@ describe("App shell", () => {
       });
     });
 
-    test("the tab title follows the page: brand alone on Home, then \"Teams · Astrolabe\" after navigating", async () => {
+    test("the tab title follows the page: \"Home · Astrolabe\", then \"Teams · Astrolabe\" after navigating", async () => {
       const user = userEvent.setup();
       vi.mocked(fetch).mockImplementation((input) => homeViews(input) ?? emptyPage());
       renderApp("/");
-      await screen.findByRole("heading", { level: 2, name: "Astrolabe" });
-      expect(document.title).toBe("Astrolabe");
+      await screen.findByRole("heading", { level: 2, name: "Home" });
+      expect(document.title).toBe("Home · Astrolabe");
 
       await user.click(screen.getByRole("link", { name: "Teams" }));
       expect(await screen.findByRole("heading", { level: 2, name: "Teams" })).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe("App shell", () => {
       const user = userEvent.setup();
       vi.mocked(fetch).mockImplementation((input) => homeViews(input) ?? emptyPage());
       renderApp("/");
-      await screen.findByRole("heading", { level: 2, name: "Astrolabe" });
+      await screen.findByRole("heading", { level: 2, name: "Home" });
       expect(document.activeElement).toBe(document.body);
 
       await user.click(screen.getByRole("link", { name: "Teams" }));
@@ -266,6 +266,13 @@ describe("App shell", () => {
       await user.click(await screen.findByRole("link", { name: "New user" }));
       const name = await screen.findByRole("textbox", { name: /Name/ });
       await waitFor(() => expect(name).toHaveFocus());
+    });
+
+    test("a regular user opening an administrator's page lands on Home with a note saying why", async () => {
+      vi.mocked(fetch).mockImplementation((input) => homeViews(input) ?? emptyPage());
+      renderApp("/integrations/jira");
+      expect(await screen.findByRole("heading", { level: 2, name: "Home" })).toBeInTheDocument();
+      expect(screen.getByRole("note")).toHaveTextContent("That page is for administrators, so Home opened instead.");
     });
 
     test("the account menu holds the Changelog link; the stamp links there and the trigger carries the dot", async () => {
@@ -296,7 +303,7 @@ describe("App shell", () => {
     test("shows no dot when the current version was already seen", async () => {
       localStorage.setItem("astrolabe.changelog", JSON.stringify({ seenVersion: APP_VERSION }));
       renderApp("/");
-      await screen.findByRole("heading", { level: 2, name: "Astrolabe" });
+      await screen.findByRole("heading", { level: 2, name: "Home" });
       expect(screen.queryByTitle("What's new")).not.toBeInTheDocument();
     });
 

@@ -44,9 +44,7 @@
     "deleted": "Usunięto bazę odniesienia"
   },
   "compare": {
-    "title": "Baza odniesienia",
     "backToList": "Wróć do baz odniesienia",
-    "notFound": "Ta baza odniesienia nie istnieje (albo ktoś ją usunął).",
     "loadFailed": "Nie udało się wczytać porównania",
     "factsAria": "Informacje o bazie odniesienia",
     "taken": "Utworzona {{when}} UTC przez: {{name}}",

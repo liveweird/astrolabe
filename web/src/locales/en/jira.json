@@ -5,7 +5,6 @@
   "editTitle": "Edit Jira connection",
   "empty": "No Jira connections yet",
   "loadFailed": "Could not load the Jira connections",
-  "notFound": "This Jira connection does not exist (or was deleted).",
   "backToConnections": "Back to Jira connections",
   "stub": {
     "badge": "Development stub",

@@ -1,13 +1,13 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { DEFAULT_THEME } from "@mantine/core";
+import { DEFAULT_THEME, mergeMantineTheme } from "@mantine/core";
 import { describe, expect, it } from "vitest";
 import indexCss from "./index.css?raw";
 import { deltaE2000 } from "./test/colorDifference";
 import { contrast } from "./test/contrast";
 import { theme } from "./theme";
-import { DARK_TOKENS, LIGHT_TOKENS, LIGHT_VARIANT_INKS } from "./themeVariables";
+import { cssVariablesResolver, DARK_TOKENS, LIGHT_TOKENS, LIGHT_VARIANT_INKS } from "./themeVariables";
 
 // Mantine's own `darken(color, alpha)`: each channel scaled by (1 - alpha), rounded — the dark
 // scheme's light-variant surface is `darken(<hue>-9, 0.5)` (get-css-color-variables.mjs).
@@ -54,10 +54,18 @@ describe("theme motion", () => {
   });
 });
 
+describe("the resolver's placeholder token", () => {
+  it("emits --mantine-color-placeholder in both schemes, the AA ink", () => {
+    const vars = cssVariablesResolver(mergeMantineTheme(DEFAULT_THEME, theme));
+    expect(vars.light["--mantine-color-placeholder"]).toBe(LIGHT_TOKENS.placeholder);
+    expect(vars.dark["--mantine-color-placeholder"]).toBe(DARK_TOKENS.placeholder);
+  });
+});
+
 describe("theme colour tokens (WCAG AA)", () => {
   it("light text tokens clear 4.5:1 on white and the canvas", () => {
     const surfaces = [WHITE, LIGHT_TOKENS.canvas];
-    for (const ink of [LIGHT_TOKENS.text, LIGHT_TOKENS.dimmed, LIGHT_TOKENS.error, LIGHT_TOKENS.inkError]) {
+    for (const ink of [LIGHT_TOKENS.text, LIGHT_TOKENS.dimmed, LIGHT_TOKENS.placeholder, LIGHT_TOKENS.error, LIGHT_TOKENS.inkError]) {
       for (const surface of surfaces) {
         expect(contrast(ink, surface), `${ink} on ${surface}`).toBeGreaterThanOrEqual(AA);
       }
@@ -86,7 +94,7 @@ describe("theme colour tokens (WCAG AA)", () => {
   it("dark text tokens clear 4.5:1 on the dark surfaces", () => {
     // dark-7 = body, dark-6 = table heads, and the canvas.
     const surfaces = [DEFAULT_THEME.colors.dark[7], DEFAULT_THEME.colors.dark[6], DARK_TOKENS.canvas];
-    for (const ink of [DARK_TOKENS.text, DARK_TOKENS.dimmed, DARK_TOKENS.error, DARK_TOKENS.inkError]) {
+    for (const ink of [DARK_TOKENS.text, DARK_TOKENS.dimmed, DARK_TOKENS.placeholder, DARK_TOKENS.error, DARK_TOKENS.inkError]) {
       for (const surface of surfaces) {
         expect(contrast(ink, surface), `${ink} on ${surface}`).toBeGreaterThanOrEqual(AA);
       }

@@ -68,13 +68,16 @@ export function RequireAuth(): ReactElement {
   return <Outlet />;
 }
 
+/** The location state `RequireAdmin` sends along, so Home can say why it opened (`AdminOnlyNotice`). */
+export const ADMIN_ONLY_STATE = { adminOnly: true } as const;
+
 /**
  * The ADMIN-only route element (wraps the user-management routes in App.tsx): a regular user is sent
- * home instead of watching the page 403. UX only — the server's `requireAdmin` is the rule; the pages'
+ * home (with a note there, `AdminOnlyNotice`) instead of watching the page 403. UX only — the server's `requireAdmin` is the rule; the pages'
  * queries additionally stay `enabled: isAdmin()` so no request fires for a redirected caller.
  */
 export function RequireAdmin(): ReactElement {
-  if (!useAdmin()) return <Navigate to="/" replace />;
+  if (!useAdmin()) return <Navigate to="/" replace state={ADMIN_ONLY_STATE} />;
   return <Outlet />;
 }
 

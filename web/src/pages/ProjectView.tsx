@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Stack } from "@mantine/core";
+import { Stack, Text } from "@mantine/core";
 import { IconCalendarStats } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -58,7 +58,7 @@ import { needsJiraConnections, type Editor } from "../utils/projectEditor";
 import { growSeenRange, type SeenRange } from "../utils/seenRange";
 import { linksOfMilestone } from "../utils/projectDependencies";
 import { refreshJiraAndTimelines, refreshQueriesAfterMutation } from "../utils/queryRefresh";
-import { loadErrorMessage, saveErrorMessage } from "../utils/saveError";
+import { saveErrorMessage } from "../utils/saveError";
 import { dropOutcome } from "../utils/timelineDrag";
 import { defaultRange, makeScale, MILESTONE_ZOOMS, toEpochDay, type Zoom } from "../utils/timelineScale";
 
@@ -141,11 +141,10 @@ function ProjectPage({ id }: { id: number }) {
     const notFound = !Number.isInteger(id) || (query.error instanceof ApiError && query.error.status === 404);
     return (
       <PickedLoadState
+        kind="project"
         isLoading={query.isLoading}
-        message={notFound ? t("project.notFound") : loadErrorMessage(query.error, t)}
-        backTo={projectsPath}
-        backLabel={t("project.backToProjects")}
-        title={t("project.pageTitle")}
+        error={query.error}
+        backTo={{ to: projectsPath, label: t("project.backToProjects") }}
         switcher={<ProjectPicker projectId={notFound ? null : id} />}
         pick={pick}
         isError={query.isError}
@@ -158,6 +157,9 @@ function ProjectPage({ id }: { id: number }) {
 
   const { project } = view;
   const marks = projectMarks(view);
+  // Nothing on the page is the caller's to change: neither the project's own actions (a roadmap editor's target window included) nor any milestone's (a team's manager schedules) nor any link's.
+  const canAct = (can: Record<string, boolean>) => Object.values(can).some(Boolean);
+  const readOnly = !canAct(project.can) && ![...view.scheduled, ...view.unscheduled].some((m) => canAct(m.can)) && !view.dependencies.some((d) => canAct(d.can));
   // Every day the page shows: the milestones, the window and every link end (a ghost row's, so an arrow to a far-away one is in range).
   const linkEnds = view.dependencies.flatMap((d) => [d.predecessor, d.successor]);
   const planDates = [
@@ -261,6 +263,11 @@ function ProjectPage({ id }: { id: number }) {
         onDelete={() => removeProject.requestDelete({ id: project.id, name: project.name, milestones: milestoneCount, links: view.dependencies.length })}
       />
       <ProjectFacts view={view} marks={marks} />
+      {readOnly && (
+        <Text size="sm" c="dimmed" role="note">
+          {t("project.readOnly")}
+        </Text>
+      )}
 
       {query.isError && <ErrorAlert error={query.error} title={t("project.loadFailed")} />}
       <ProjectViewNotices schedule={schedule} />

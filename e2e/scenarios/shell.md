@@ -42,7 +42,7 @@
 ## Scenario: the document title names the page and the focus moves to the main content on navigation
 
 1. The admin signs in.
-   - *Expected*: the tab title is **Astrolabe** (the Home page collapses to the brand alone).
+   - *Expected*: the tab title is **Home · Astrolabe** (every page, Home included, reads "<page> · Astrolabe").
 2. They click **Teams** in the sidebar.
    - *Expected*: the Teams heading shows and the tab title is **Teams · Astrolabe**.
 3. Without touching anything else, they look at where the keyboard focus is.
@@ -50,18 +50,18 @@
 4. They press **Tab**.
    - *Expected*: the focus lands on a control inside the main content area (the Teams page), not back in the sidebar.
 5. They click **Home**.
-   - *Expected*: the tab title is **Astrolabe** again.
+   - *Expected*: the tab title is **Home · Astrolabe** again.
 
 ## Scenario: the Home page links to the plan, the roadmap and the deviations
 
 1. The admin signs in.
-   - *Expected*: the Home page's heading "Astrolabe" (h2) shows.
+   - *Expected*: the Home page's heading "Home" (h2) shows.
 2. They click **Open the plan**.
-   - *Expected*: the "Plan" heading (h2) shows. They click **Home** in the sidebar and the "Astrolabe" heading is back.
+   - *Expected*: the "Plan" heading (h2) shows. They click **Home** in the sidebar and the "Home" heading is back.
 3. They click **Open the roadmap**.
-   - *Expected*: the "Roadmap" heading (h2) shows. They click **Home** in the sidebar and the "Astrolabe" heading is back.
+   - *Expected*: the "Roadmap" heading (h2) shows. They click **Home** in the sidebar and the "Home" heading is back.
 4. They click **Open the deviations**.
-   - *Expected*: the "Deviations" heading (h2) shows. They click **Home** in the sidebar and the "Astrolabe" heading is back. Nothing is written.
+   - *Expected*: the "Deviations" heading (h2) shows. They click **Home** in the sidebar and the "Home" heading is back. Nothing is written.
 
 ## Scenario: a page's description opens from its info button and closes with Escape
 

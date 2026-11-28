@@ -22,7 +22,7 @@ export default function BadgeLink({
   children: ReactNode;
 }) {
   return (
-    <Badge color={color} tt="none" miw={whole ? "max-content" : undefined} component={RouterLink} to={to} aria-label={ariaLabel}>
+    <Badge color={color} miw={whole ? "max-content" : undefined} component={RouterLink} to={to} aria-label={ariaLabel}>
       {children}
     </Badge>
   );

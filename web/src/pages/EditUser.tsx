@@ -9,10 +9,10 @@ import { ApiError } from "../api/http";
 import { getUserId } from "../api/session";
 import { useAdmin } from "../auth";
 import i18n, { asSupportedLanguage } from "../i18n";
-import EditPageLoadState from "../components/EditPageLoadState";
+import RecordLoadState from "../components/RecordLoadState";
 import UserFormFields from "../components/UserFormFields";
 import { EMPTY_USER_FORM, rolesOf, userFormValidation, type UserFormValues } from "../utils/userForm";
-import { loadErrorMessage, saveErrorMessage } from "../utils/saveError";
+import { saveErrorMessage } from "../utils/saveError";
 import { showSuccessToast } from "../utils/toast";
 import PageHeader from "../components/PageHeader";
 import { FORM_MAX_WIDTH } from "../utils/layout";
@@ -96,16 +96,11 @@ export default function EditUser() {
 
   return (
     <Stack gap="md">
-      <PageHeader title={t("users.editUser")} backTo={{ to: usersPath, label: t("users.title") }} />
+      <PageHeader title={t("users.editUser")} description={t("users.editIntro")} backTo={{ to: usersPath, label: t("users.title") }} />
       <Paper withBorder p="xl" maw={FORM_MAX_WIDTH}>
         <Stack>
           {isLoading || isError ? (
-            <EditPageLoadState
-              isLoading={isLoading}
-              message={notFound ? t("users.userNotFound") : loadErrorMessage(fetchError, t)}
-              backTo={usersPath}
-              backLabel={t("users.backToUsers")}
-            />
+            <RecordLoadState kind="user" isLoading={isLoading} notFound={notFound} error={fetchError} />
           ) : (
             <form onSubmit={form.onSubmit(onSubmit)} noValidate>
               <Stack>

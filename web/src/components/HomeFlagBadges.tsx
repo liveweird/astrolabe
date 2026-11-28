@@ -9,12 +9,12 @@ export default function HomeFlagBadges({ flags }: { flags: components["schemas"]
   return (
     <Group gap="xs" wrap="wrap">
       {flags.warnings > 0 && (
-        <Badge color="orange" tt="none">
+        <Badge color="orange">
           {t("roadmap.facts.warnings", { count: flags.warnings })}
         </Badge>
       )}
       {flags.infos > 0 && (
-        <Badge color="gray" tt="none">
+        <Badge color="gray">
           {t("roadmap.facts.infos", { count: flags.infos })}
         </Badge>
       )}

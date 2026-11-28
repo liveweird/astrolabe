@@ -410,6 +410,7 @@ describe("Team view page", () => {
     expect(screen.queryByRole("menuitem", { name: /Move|schedule/i })).toBeNull();
     expect(screen.getByText(/manager or an administrator schedules them/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Operations for Payments|Edit the period/ })).toBeNull();
+    expect(screen.getByText("You can read this team's plan. Its manager and administrators change it.")).toBeInTheDocument();
   });
 
   test("an administrator edits the team from the page and the save refreshes the view", async () => {
@@ -476,7 +477,18 @@ describe("Team view page", () => {
   test("a missing team shows the not-found message with a way back", async () => {
     mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(404, { title: "Not Found", status: 404 })));
     renderPage();
-    expect(await screen.findByText("This team does not exist (or was deleted).")).toBeInTheDocument();
+    expect(await screen.findByText("This team no longer exists.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to teams" })).toHaveAttribute("href", "/teams");
+    // The heading is the record kind, not the list's name.
+    expect(screen.getByRole("heading", { level: 2, name: "Team" })).toBeInTheDocument();
+  });
+
+  test("a failed team read is a titled alert under the same heading, with the status", async () => {
+    mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(500, { title: "Server error", status: 500 })));
+    renderPage();
+    expect(await screen.findByText("Could not load the team")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Load failed (500)");
+    expect(screen.getByRole("heading", { level: 2, name: "Team" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to teams" })).toHaveAttribute("href", "/teams");
   });
 });

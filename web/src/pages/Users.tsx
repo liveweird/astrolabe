@@ -126,6 +126,7 @@ export default function Users() {
       <PageHeader
         titleRef={titleRef}
         title={t("users.title")}
+        description={t("users.intro")}
         actions={
           <>
             <Button component={RouterLink} to={newUserPath} leftSection={<IconPlus size={16} />}>

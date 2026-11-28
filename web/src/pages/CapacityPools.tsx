@@ -148,7 +148,7 @@ export default function CapacityPools() {
                             {pool.name}
                           </Text>
                           {pool.isDefault && (
-                            <Badge color="gray" tt="none">
+                            <Badge color="gray">
                               {t("pools.defaultBadge")}
                             </Badge>
                           )}

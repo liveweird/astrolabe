@@ -122,18 +122,19 @@ describe("Flow connection page", () => {
   test("an unknown connection (404) and a malformed id are the not-found alert under the page's title", async () => {
     serve(mockFetch, null);
     const { unmount } = renderPage();
-    expect(await screen.findByText("This Flow connection does not exist (or was deleted).")).toBeInTheDocument();
+    expect(await screen.findByText("This Flow connection no longer exists.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Flow connection" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Flow connections" })).toBeInTheDocument();
     unmount();
     serve(mockFetch);
     renderPage("/integrations/flow/abc");
-    expect(await screen.findByText("This Flow connection does not exist (or was deleted).")).toBeInTheDocument();
+    expect(await screen.findByText("This Flow connection no longer exists.")).toBeInTheDocument();
   });
 
   test("a failing load (500) is a status-mapped alert, not the not-found sentence", async () => {
     mockFetch.mockResolvedValue(jsonResponse(500, { title: "x", status: 500 }));
     renderPage();
     expect(await screen.findByText(/500/)).toBeInTheDocument();
-    expect(screen.queryByText("This Flow connection does not exist (or was deleted).")).not.toBeInTheDocument();
+    expect(screen.queryByText("This Flow connection no longer exists.")).not.toBeInTheDocument();
   });
 });

@@ -22,7 +22,7 @@ export default function Changelog() {
 
   return (
     <Stack gap="md">
-      <PageHeader title={t("changelog.title")} />
+      <PageHeader title={t("changelog.title")} description={t("changelog.intro")} />
       <Box maw={CONTENT_MAX_WIDTH}>
         <Stack>
           <Timeline bulletSize={12} lineWidth={2}>

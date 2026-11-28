@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { getOutlineVersion, outlineVersionKey, type OutlineEntry, type OutlineVersion as OutlineVersionDocument } from "../api/outline";
 import { ApiError } from "../api/http";
-import EditPageLoadState from "../components/EditPageLoadState";
+import RecordLoadState from "../components/RecordLoadState";
 import EntityLink from "../components/EntityLink";
 import EntitySentence from "../components/EntitySentence";
 import OutlineTree from "../components/OutlineTree";
@@ -17,7 +17,6 @@ import { refOf } from "../utils/entityLinks";
 import { formatDateTime } from "../utils/formatDate";
 import { outlinePath } from "../utils/outlineLinks";
 import { outlineRows } from "../utils/outlineTree";
-import { loadErrorMessage } from "../utils/saveError";
 import { manDaysText } from "../utils/formatNumber";
 
 /** The tree's list entries as a frozen version knows them: one per entry the apply handled, named as it left it, linked to nothing live. */
@@ -67,12 +66,12 @@ function VersionPage({ projectId, versionId }: { projectId: number; versionId: n
   if (query.data === undefined || query.data.version.projectId !== projectId) {
     const gone = !valid || query.data !== undefined || query.error instanceof ApiError && query.error.status === 404;
     return (
-      <EditPageLoadState
+      <RecordLoadState
+        kind="outlineVersion"
         isLoading={valid && query.isLoading}
-        message={gone ? t("outline.version.notFound") : `${t("outline.version.loadFailed")}: ${loadErrorMessage(query.error, t)}`}
-        backTo={outlinePath(projectId)}
-        backLabel={t("outline.version.back")}
-        title={t("outline.version.titleLoading")}
+        notFound={gone}
+        error={query.error}
+        backTo={{ to: outlinePath(projectId), label: t("outline.version.back") }}
       />
     );
   }

@@ -6,7 +6,6 @@
   "editTitle": "Edytuj osobę",
   "empty": "Nie ma jeszcze osób",
   "loadFailed": "Nie udało się wczytać osób",
-  "notFound": "Ta osoba nie istnieje (albo ktoś ją usunął).",
   "backToPeople": "Wróć do osób",
   "column": {
     "login": "Login"

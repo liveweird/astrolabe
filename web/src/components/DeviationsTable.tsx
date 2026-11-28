@@ -99,12 +99,12 @@ function JiraCell({ item, connection, showConnection }: { item: DeviationItem; c
         </Text>
       )}
       {jira.gone && (
-        <Badge color="orange" tt="none" mt={2}>
+        <Badge color="orange" mt={2}>
           {t(GONE_BADGE[badge])}
         </Badge>
       )}
       {connection && !connection.enabled && (
-        <Badge color="gray" tt="none" mt={2}>
+        <Badge color="gray" mt={2}>
           {t("deviations.jira.connectionDisabled")}
         </Badge>
       )}

@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import { getHomeView, HOME_STALE_MS, HOME_VIEW_KEY, type HomePlan } from "../api/home";
+import AdminOnlyNotice from "../components/AdminOnlyNotice";
 import BadgeLink from "../components/BadgeLink";
 import ErrorAlert from "../components/ErrorAlert";
 import HomeMine from "../components/HomeMine";
@@ -62,12 +63,12 @@ function OpenLine({ label, counts, stale }: { label: string; counts: OpenCounts 
       <Group gap="xs">
         <Text size="sm">{label}</Text>
         {counts.warnings > 0 && (
-          <Badge color="orange" tt="none">
+          <Badge color="orange">
             {t("deviations.totals.warnings", { count: counts.warnings })}
           </Badge>
         )}
         {counts.infos > 0 && (
-          <Badge color="gray" tt="none">
+          <Badge color="gray">
             {t("deviations.totals.infos", { count: counts.infos })}
           </Badge>
         )}
@@ -175,7 +176,8 @@ export default function Home() {
   const plan = home.data?.plan;
   return (
     <Stack gap="lg">
-      <PageHeader title={t("home.title")} description={t("home.intro")} />
+      <PageHeader title={t("appShell.nav.home")} description={t("home.intro")} />
+      <AdminOnlyNotice />
       <div className={classes.homeOverview}>
         <HomeCard icon={IconSitemap} title="appShell.nav.plan" text="home.plan.text" open="home.plan.open" to={planPath}>
           <PlanFigures plan={plan} />

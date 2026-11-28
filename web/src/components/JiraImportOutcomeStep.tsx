@@ -45,16 +45,16 @@ export default function JiraImportOutcomeStep({
         {t("jira.import.outcome.title")}
       </Title>
       <Group gap="xs" role="status">
-        <Badge color="green" tt="none">
+        <Badge color="green">
           {t("jira.import.outcome.created", { n: created.length })}
         </Badge>
-        <Badge color="green" tt="none">
+        <Badge color="green">
           {t("jira.import.outcome.bound", { n: bound.length })}
         </Badge>
-        <Badge color="gray" tt="none">
+        <Badge color="gray">
           {t("jira.import.outcome.scheduled", { n: scheduled })}
         </Badge>
-        <Badge color={notable ? "orange" : "gray"} tt="none">
+        <Badge color={notable ? "orange" : "gray"}>
           {t("jira.import.outcome.skipped", { n: skipped.length })}
         </Badge>
       </Group>

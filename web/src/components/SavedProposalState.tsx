@@ -13,7 +13,7 @@ export default function SavedProposalState({ record, fresh, outdated, editable }
   return (
     <>
       <Group gap="sm" align="center" wrap="wrap">
-        <Badge color={current ? "green" : "gray"} tt="none" data-state={record.state}>
+        <Badge color={current ? "green" : "gray"} data-state={record.state}>
           {t(`scheduleProposals.saved.state.${record.state}`)}
         </Badge>
         <Text size="sm" c="dimmed" role="note">

@@ -78,12 +78,12 @@ function DependencyRow({
         <DependencyStatusBadge check={check} />
         {dependency.newSinceBaseline === true && (
           // 1.26: with a baseline picked that froze its links, a link made since is marked - information, so gray, never a warning colour.
-          <Badge color="gray" tt="none" miw="max-content" ml="xs">
+          <Badge color="gray" miw="max-content" ml="xs">
             {t("project.dependency.newSinceBaseline")}
           </Badge>
         )}
         {showCritical && dependency.critical && (
-          <Badge color="gray" tt="none" miw="max-content" ml="xs">
+          <Badge color="gray" miw="max-content" ml="xs">
             {t("project.critical.linkBadge")}
           </Badge>
         )}
@@ -182,7 +182,7 @@ export default function ProjectDependencies({
             {t("dependencyList.facts.links", { count: dependencies.length })}
           </Text>
           {violated > 0 && (
-            <Badge color="red" tt="none">
+            <Badge color="red">
               {t("project.dependency.violatedCount", { count: violated })}
             </Badge>
           )}

@@ -65,7 +65,7 @@ export default function OutlineApplyModal({ projectId, apply }: { projectId: num
         {failure !== null && <FormErrorAlert>{failure}</FormErrorAlert>}
         {(phase === "preview" || busy) && outline !== null && <OutlineApplyPreview outline={outline} />}
         {phase === "done" && result !== null && (
-          <Anchor component={RouterLink} to={outlineVersionPath(projectId, result.version.id)} size="sm" onClick={apply.close}>
+          <Anchor component={RouterLink} to={outlineVersionPath(projectId, result.version.id)} size="sm" underline="always" onClick={apply.close}>
             {t("outline.apply.openVersion", { number: result.version.number })}
           </Anchor>
         )}

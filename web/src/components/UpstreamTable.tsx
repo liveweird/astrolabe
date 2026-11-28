@@ -91,7 +91,7 @@ export default function UpstreamTable({
               {chainBadge && (
                 <Table.Td>
                   {row.critical && (
-                    <Badge color="gray" tt="none">
+                    <Badge color="gray">
                       {t("project.critical.onChain")}
                     </Badge>
                   )}

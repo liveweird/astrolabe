@@ -112,6 +112,7 @@ export default function FeatureFlags() {
     <Stack gap="md">
       <PageHeader
         title={t("users.featureFlags.title")}
+        description={t("users.featureFlags.intro")}
         actions={
           <FeatureFlagBulkButtons state={bulkState} disabled={total === 0} onStart={startBulk} />
         }

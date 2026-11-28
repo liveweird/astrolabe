@@ -11,7 +11,7 @@ import BaselineLinksSection from "../components/BaselineLinksSection";
 import { DateRange, Figures, StatusBadge, TotalsBadges } from "../components/BaselineParts";
 import ClearableTextInput from "../components/ClearableTextInput";
 import ErrorAlert from "../components/ErrorAlert";
-import EditPageLoadState from "../components/EditPageLoadState";
+import RecordLoadState from "../components/RecordLoadState";
 import PageHeader from "../components/PageHeader";
 import ScrollRegion from "../components/ScrollRegion";
 import { useBaselinePick } from "../hooks/useBaselinePick";
@@ -21,7 +21,6 @@ import { movementSentence, movementStatus, movementTotalsParts, signedDays } fro
 import { formatDateTime } from "../utils/formatDate";
 import { refOf } from "../utils/entityLinks";
 import { projectPath, roadmapPath } from "../utils/planLinks";
-import { loadErrorMessage } from "../utils/saveError";
 import EntityLink from "../components/EntityLink";
 import EntitySentence from "../components/EntitySentence";
 
@@ -101,11 +100,10 @@ function Facts({ view }: { view: BaselineView }) {
  * against the live plan).
  */
 export default function BaselineCompare() {
-  const { t } = useTranslation();
   const raw = useParams().id ?? "";
   const id = parseBaselineId(raw);
   // Malformed (or out of the server's int range): the not-found page, no request.
-  if (id === null) return <NotFound message={t("baselines.compare.notFound")} />;
+  if (id === null) return <BaselineLoadState isLoading={false} notFound />;
   // Keyed by id, so the filters of one baseline never leak into the next.
   return <Comparison key={id} id={id} />;
 }
@@ -117,9 +115,10 @@ function parseBaselineId(raw: string): number | null {
   return id <= MAX_INT32 ? id : null;
 }
 
-function NotFound({ message }: { message: string }) {
+/** The page's one not-found / load-failed state (`RecordLoadState`): the baseline's own heading, the way back to the list above it. */
+function BaselineLoadState({ isLoading, notFound, error }: { isLoading: boolean; notFound: boolean; error?: unknown }) {
   const { t } = useTranslation();
-  return <EditPageLoadState isLoading={false} message={message} backTo={baselinesPath} backLabel={t("baselines.compare.backToList")} title={t("baselines.compare.title")} />;
+  return <RecordLoadState kind="baseline" isLoading={isLoading} notFound={notFound} error={error} backTo={{ to: baselinesPath, label: t("baselines.compare.backToList") }} />;
 }
 
 /** The `?against=` value: a well-formed baseline id other than the page's own (a baseline cannot be compared with itself), else the live plan. */
@@ -161,19 +160,19 @@ function Comparison({ id }: { id: number }) {
   }, [dropping, setParams]);
 
   if (!data) {
-    if (isLoading || dropping) return <EditPageLoadState isLoading message="" backTo={baselinesPath} backLabel={t("baselines.compare.backToList")} title={t("baselines.compare.title")} />;
+    if (isLoading || dropping) return <BaselineLoadState isLoading notFound={false} />;
     const gone = error instanceof ApiError && error.status === 404;
     // A newly picked "now" failed (5xx, network - the typed 400 is dropped above): keep the chrome and the picker, so the user can pick the live plan or another baseline.
     if (against !== null && !gone) {
       return (
         <Stack gap="md">
-          <PageHeader title={t("baselines.compare.title")} backTo={{ to: baselinesPath, label: t("baselines.compare.backToList") }} />
+          <PageHeader title={t("common.record.baseline.heading")} backTo={{ to: baselinesPath, label: t("baselines.compare.backToList") }} />
           <BaselineCompareControls id={id} against={against} onChange={setAgainst} dropped={false} />
           <ErrorAlert error={error} title={t("baselines.compare.loadFailed")} />
         </Stack>
       );
     }
-    return <NotFound message={gone ? t("baselines.compare.notFound") : error ? loadErrorMessage(error, t) : t("baselines.compare.loadFailed")} />;
+    return <BaselineLoadState isLoading={false} notFound={gone} error={error} />;
   }
 
   const filters: CompareFilters = { teamId, text, changedOnly };

@@ -128,7 +128,7 @@ export default function Login() {
             <Button type="submit" loading={submitting} disabled={code.length < 6} fullWidth>
               {t("auth.mfaVerify")}
             </Button>
-            <Anchor component="button" type="button" size="sm" ta="center" onClick={backToSignIn}>
+            <Anchor component="button" type="button" size="sm" ta="center" underline="always" onClick={backToSignIn}>
               {t("auth.backToSignIn")}
             </Anchor>
           </Stack>
@@ -168,7 +168,7 @@ export default function Login() {
           <Button type="submit" loading={submitting} fullWidth>
             {t("auth.signIn")}
           </Button>
-          <Anchor component={RouterLink} to="/reset-password" size="sm" ta="center">
+          <Anchor component={RouterLink} to="/reset-password" size="sm" ta="center" underline="always">
             {t("auth.forgotPassword")}
           </Anchor>
         </Stack>

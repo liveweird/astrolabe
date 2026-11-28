@@ -1,5 +1,4 @@
 {
-  "pageTitle": "Projekt",
   "backToProjects": "Wróć do projektów",
   "pickTitle": "Projekty",
   "pickIntro": "Wybierz projekt, aby zobaczyć jego kamienie milowe na osi czasu.",
@@ -17,7 +16,7 @@
     "milestonesFailed": "Nie udało się przeszukać kamieni milowych; wyniki dla projektów, programów i właścicieli/ek są nadal widoczne.",
     "milestonesCut": "Sprawdzamy tylko pierwsze {{limit}} znalezionych kamieni milowych; wpisz więcej, aby zawęzić wyszukiwanie."
   },
-  "notFound": "Ten projekt już nie istnieje.",
+  "readOnly": "Możesz czytać ten projekt. Zmieniają go jego właściciel/ka, właściciele/ki wyżej w hierarchii i administratorzy/rki; terminy kamieni milowych ustala kierownik/czka zespołu albo administrator/ka.",
   "loadFailed": "Nie udało się wczytać projektu",
   "ownerLabel": "Właściciel/ka:",
   "factsAria": "Informacje o projekcie",

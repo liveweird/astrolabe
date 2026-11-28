@@ -8,6 +8,7 @@ import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
 import { clientWithKeptHome, homeReadIsStale } from "../test/home";
 import type { QueryClient } from "@tanstack/react-query";
+import { openPageInfo } from "../test/pageInfo";
 
 const TOKEN_KEY = "astrolabe.auth.token";
 const ROLES_KEY = "astrolabe.auth.roles";
@@ -80,6 +81,13 @@ describe("Users page", () => {
       "colspan",
       String(screen.getAllByRole("columnheader").length),
     );
+  });
+
+  test("the heading has its About this page info", async () => {
+    setupMocks(mockFetch, () => usersPage(SEED_USERS));
+    renderPage();
+    await screen.findByText("Alice Admin");
+    expect(within(await openPageInfo(userEvent.setup())).getByText(/accounts that can sign in to Astrolabe/)).toBeInTheDocument();
   });
 
   test("renders rows with the admin badge and the own-row You marker", async () => {

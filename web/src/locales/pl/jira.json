@@ -5,7 +5,6 @@
   "editTitle": "Edytuj połączenie z Jirą",
   "empty": "Nie ma jeszcze połączeń z Jirą",
   "loadFailed": "Nie udało się wczytać połączeń z Jirą",
-  "notFound": "To połączenie z Jirą nie istnieje (albo ktoś je usunął).",
   "backToConnections": "Wróć do połączeń z Jirą",
   "stub": {
     "badge": "Atrapa deweloperska",

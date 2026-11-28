@@ -91,7 +91,7 @@ export default function CreateUser() {
 
   return (
     <Stack gap="md">
-      <PageHeader title={t("users.createUser")} backTo={{ to: usersPath, label: t("users.title") }} />
+      <PageHeader title={t("users.createUser")} description={t("users.createIntro")} backTo={{ to: usersPath, label: t("users.title") }} />
       <Paper withBorder p="xl" maw={FORM_MAX_WIDTH}>
         <form onSubmit={form.onSubmit(onSubmit)} noValidate>
           <Stack>

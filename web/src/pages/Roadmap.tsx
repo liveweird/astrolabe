@@ -66,12 +66,12 @@ function RoadmapFacts({ ranked, unranked, flags, jiraStale }: { ranked: number; 
       <Text size="sm">{t("roadmap.facts.ranked", { count: ranked })}</Text>
       <Text size="sm">{t("roadmap.facts.unranked", { count: unranked })}</Text>
       {flags.warnings > 0 && (
-        <Badge color="orange" tt="none">
+        <Badge color="orange">
           {t("roadmap.facts.warnings", { count: flags.warnings })}
         </Badge>
       )}
       {flags.infos > 0 && (
-        <Badge color="gray" tt="none">
+        <Badge color="gray">
           {t("roadmap.facts.infos", { count: flags.infos })}
         </Badge>
       )}

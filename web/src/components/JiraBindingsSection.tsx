@@ -204,7 +204,7 @@ export default function JiraBindingsSection({ connection }: { connection: JiraCo
               <Group gap="xs" wrap="nowrap">
                 <JiraKeyWithPrevious issueKey={row.issueKey} previousKey={row.observation?.issueKey} siteUrl={connection.siteUrl} />
                 {row.observation?.gone && (
-                  <Badge color="orange" tt="none">
+                  <Badge color="orange">
                     {t(GONE_BADGE[goneBadge(row.observation.goneReason)])}
                   </Badge>
                 )}

@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { screen, within } from "@testing-library/react";
 import Changelog from "./Changelog";
 import { CHANGELOG } from "../changelog/entries";
 import { APP_VERSION } from "../changelog/version";
 import i18n from "../i18n";
 import { renderWithProviders } from "../test/render";
+import { openPageInfo } from "../test/pageInfo";
 
 const STORAGE_KEY = "astrolabe.changelog";
 
@@ -19,6 +21,11 @@ describe("Changelog page", () => {
       expect(screen.getByText(`v${entry.version}`)).toBeInTheDocument();
       expect(screen.getAllByText(entry.date).length).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  test("the heading has its About this page info", async () => {
+    renderWithProviders(<Changelog />);
+    expect(within(await openPageInfo(userEvent.setup())).getByText(/What changed in each version of Astrolabe/)).toBeInTheDocument();
   });
 
   test("shows the English bodies by default", () => {

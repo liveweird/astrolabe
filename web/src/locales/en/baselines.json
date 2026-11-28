@@ -44,9 +44,7 @@
     "deleted": "Baseline deleted"
   },
   "compare": {
-    "title": "Baseline",
     "backToList": "Back to baselines",
-    "notFound": "This baseline does not exist (or was deleted).",
     "loadFailed": "Could not load the comparison",
     "factsAria": "Baseline facts",
     "taken": "Taken {{when}} UTC by {{name}}",

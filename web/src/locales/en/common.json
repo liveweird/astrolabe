@@ -98,6 +98,18 @@
     "title": "Something went wrong",
     "message": "This part of the app crashed. Reloading the page usually fixes it."
   },
+  "adminOnlyNotice": "That page is for administrators, so Home opened instead.",
+  "record": {
+    "project": { "heading": "Project", "notFound": "This project no longer exists.", "loadFailed": "Could not load the project" },
+    "outline": { "heading": "Outline", "notFound": "This project no longer exists.", "loadFailed": "Could not load the outline" },
+    "outlineVersion": { "heading": "Outline version", "notFound": "This outline version no longer exists.", "loadFailed": "Could not load the outline version" },
+    "team": { "heading": "Team", "notFound": "This team no longer exists.", "loadFailed": "Could not load the team" },
+    "person": { "heading": "Person", "notFound": "This person no longer exists.", "loadFailed": "Could not load the person" },
+    "baseline": { "heading": "Baseline", "notFound": "This baseline no longer exists.", "loadFailed": "Could not load the baseline" },
+    "user": { "heading": "User", "notFound": "This user no longer exists.", "loadFailed": "Could not load the user" },
+    "jiraConnection": { "heading": "Jira connection", "notFound": "This Jira connection no longer exists.", "loadFailed": "Could not load the Jira connection" },
+    "flowConnection": { "heading": "Flow connection", "notFound": "This Flow connection no longer exists.", "loadFailed": "Could not load the Flow connection" }
+  },
   "notFound": {
     "title": "Page not found",
     "message": "This address doesn't match any page. It may have moved, or the link is mistyped.",

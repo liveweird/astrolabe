@@ -6,9 +6,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api/http";
 import { useAdmin } from "../auth";
 import { getUser, PERMISSION_TEXT, PERMISSIONS, type Permission, updateUserPermissions } from "../api/users";
-import EditPageLoadState from "../components/EditPageLoadState";
+import RecordLoadState from "../components/RecordLoadState";
 import { showSuccessToast } from "../utils/toast";
-import { loadErrorMessage, saveErrorMessage } from "../utils/saveError";
+import { saveErrorMessage } from "../utils/saveError";
 import PageHeader from "../components/PageHeader";
 import { FORM_MAX_WIDTH } from "../utils/layout";
 import { usersPath } from "../utils/userLinks";
@@ -78,16 +78,11 @@ export default function UserPermissions() {
 
   return (
     <Stack gap="md">
-      <PageHeader title={t("users.permissionsTitle")} backTo={{ to: usersPath, label: t("users.title") }} />
+      <PageHeader title={t("users.permissionsTitle")} description={t("users.permissionsIntro")} backTo={{ to: usersPath, label: t("users.title") }} />
       <Paper withBorder p="xl" maw={FORM_MAX_WIDTH}>
         <Stack>
           {isLoading || isError || granted == null ? (
-            <EditPageLoadState
-              isLoading={isLoading || (!isError && granted == null)}
-              message={notFound ? t("users.userNotFound") : loadErrorMessage(fetchError, t)}
-              backTo={usersPath}
-              backLabel={t("users.backToUsers")}
-            />
+            <RecordLoadState kind="user" isLoading={isLoading || (!isError && granted == null)} notFound={notFound} error={fetchError} />
           ) : (
             <Stack>
               {data && (

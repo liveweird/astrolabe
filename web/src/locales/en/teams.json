@@ -10,7 +10,6 @@
   "noMatch": "No team matches the filters",
   "shownOf_one": "Showing {{shown}} of {{count}} team",
   "shownOf_other": "Showing {{shown}} of {{count}} teams",
-  "notFound": "This team does not exist (or was deleted).",
   "backToTeams": "Back to teams",
   "column": {
     "manager": "Manager"
@@ -58,6 +57,7 @@
     "deleted": "Team deleted"
   },
   "view": {
+    "readOnly": "You can read this team's plan. Its manager and administrators change it.",
     "loadFailed": "Could not load the team",
     "factsAria": "Team facts",
     "milestones_one": "{{count}} milestone",
@@ -312,7 +312,6 @@
   },
   "run": {
     "pickerLabel": "Plan together with",
-    "pickerPlaceholder": "Plan together with other teams",
     "addLinked": "Add linked teams",
     "reset": "Plan this team alone",
     "intro": "Dashed bars on the timeline show the proposed dates; the other teams' milestones and projects that this team's links name and the run moves are dimmed rows under the team's own. Link warnings and the proposed load follow the moves you tick. Nothing changes until you accept.",

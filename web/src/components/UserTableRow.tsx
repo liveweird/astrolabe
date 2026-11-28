@@ -29,7 +29,11 @@ export default function UserTableRow({
       <Table.Td>
         <Group gap={6} wrap="nowrap">
           <EntityLink entity={{ kind: "user", id: user.id }} name={user.name} size="sm" fw={500} />
-          {self && <Badge size="xs">{t("users.youBadge")}</Badge>}
+          {self && (
+            <Badge size="xs" color="gray" miw="max-content">
+              {t("users.youBadge")}
+            </Badge>
+          )}
         </Group>
       </Table.Td>
       <Table.Td>

@@ -1,5 +1,11 @@
 {
   "title": "Użytkownicy/czki",
+  "intro": "Konta, którymi można logować się do Astrolabe. Administratorzy/rki tworzą je, edytują i usuwają, resetują hasła oraz otwierają flagi funkcji i uprawnienia każdego konta. Osoba w planie to osobny rekord: konto powiąż z osobą na stronie Osoby.",
+  "createIntro": "Tworzy konto do logowania. Astrolabe generuje hasło i pokazuje je jeden raz, zaraz po zapisaniu: skopiuj je wtedy.",
+  "editIntro": "Zmień nazwę, e-mail, rolę i język tego konta. Hasło zmienia właściciel/ka konta (Zmiana hasła) albo administrator/ka resetuje je na liście kont.",
+  "featuresIntro": "Włącza lub wyłącza funkcje tylko dla tego konta. Zmiana zaczyna obowiązywać przy następnym logowaniu lub odświeżeniu tokenu (do 15 minut).",
+  "permissionsIntro": "Dodatkowe prawa tylko dla tego konta, ponad jego rolę. Nadanie lub odebranie działa od najbliższego żądania tego konta.",
+  "changePasswordIntro": "Zmień hasło własnego konta. Potrzebujesz obecnego hasła; po zmianie zostaniesz wylogowany/a i zalogujesz się nowym hasłem.",
   "createUser": "Nowe konto",
   "editUser": "Edytuj konto",
   "changePasswordTitle": "Zmiana hasła",
@@ -83,6 +89,7 @@
   "permissionsFailedStatus": "Zapis uprawnień nie powiódł się ({{status}})",
   "permissionsFailedNetwork": "Zapis uprawnień nie powiódł się. Sprawdź połączenie i spróbuj ponownie.",
   "featureFlags": {
+    "intro": "Z jakich funkcji może korzystać każde konto. Przełącz funkcję dla jednego konta albo zastosuj ją naraz dla wszystkich kont pasujących do filtrów. Zmiana zaczyna obowiązywać przy następnym logowaniu lub odświeżeniu tokenu (do 15 minut).",
     "title": "Flagi funkcji",
     "featureLabel": "Funkcja",
     "stateLabel": "Stan",

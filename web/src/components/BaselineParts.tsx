@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { Badge, Button, Group, Stack, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { BaselineFigures, MovementTotals } from "../api/baselines";
-import EditPageLoadState from "./EditPageLoadState";
+import RecordLoadState from "./RecordLoadState";
 import { movementTotalsParts, type movementStatus } from "../utils/baselineMovement";
 import { rowSuffix, type BaselineRow } from "../utils/baselineOverlay";
 
@@ -131,7 +131,7 @@ export function PickedLoadState({
   chainOn = false,
   onClearChain,
   ...state
-}: ComponentProps<typeof EditPageLoadState> & {
+}: Omit<ComponentProps<typeof RecordLoadState>, "notFound"> & {
   pick: number | null;
   isError: boolean;
   dropping: boolean;
@@ -144,7 +144,7 @@ export function PickedLoadState({
   const stuck = isError && !dropping && !notFound;
   return (
     <Stack gap="md">
-      <EditPageLoadState {...state} isLoading={state.isLoading || dropping} />
+      <RecordLoadState {...state} notFound={notFound} isLoading={state.isLoading || dropping} />
       {pick !== null && stuck && <ShowWithoutBaseline onClick={onClearPick} />}
       {chainOn && stuck && onClearChain !== undefined && (
         <Group justify="flex-end">

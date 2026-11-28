@@ -47,6 +47,15 @@ describe("RunTeamsPicker", () => {
     expect(screen.queryByRole("button", { name: "Use this page's teams" })).toBeNull();
   });
 
+  test("an inline label is a visible <label> bound to the field: its name, no aria-label", async () => {
+    renderWithProviders(<RunTeamsPicker value={[]} onChange={() => undefined} defaultIds={[]} inlineLabel="Plan together with" />);
+    const combobox = await screen.findByRole("combobox", { name: "Plan together with" });
+    expect(combobox).not.toHaveAttribute("aria-label");
+    const label = screen.getByText("Plan together with");
+    expect(label.tagName).toBe("LABEL");
+    expect(label).toHaveAttribute("for", combobox.id);
+  });
+
   test("a disabled picker cannot be changed and offers no reset", () => {
     renderWithProviders(<Harness disabled start={[1]} />);
     expect(picker()).toBeDisabled();

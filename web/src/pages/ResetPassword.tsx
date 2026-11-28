@@ -72,7 +72,7 @@ export default function ResetPassword() {
           </Stack>
         </form>
       )}
-      <Anchor component={RouterLink} to="/login" size="sm" ta="center">
+      <Anchor component={RouterLink} to="/login" size="sm" ta="center" underline="always">
         {t("auth.backToSignIn")}
       </Anchor>
     </AuthCard>

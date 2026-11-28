@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
-import { Group, Stack } from "@mantine/core";
+import { Group, Stack, Text } from "@mantine/core";
 import { IconCalendarStats } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../api/http";
@@ -54,7 +54,6 @@ import { localIsoDate } from "../utils/isoDate";
 import { jiraPageRange, jiraScheduleDates } from "../utils/jiraBars";
 import { teamMarks } from "../utils/jiraMarks";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
-import { loadErrorMessage } from "../utils/saveError";
 import { proposalDays } from "../utils/scheduleProposal";
 import { growSeenRange, type SeenRange } from "../utils/seenRange";
 import { chainDays } from "../utils/teamChain";
@@ -129,11 +128,10 @@ function TeamPage({ id }: { id: number }) {
     const notFound = !Number.isInteger(id) || (query.error instanceof ApiError && query.error.status === 404);
     return (
       <PickedLoadState
+        kind="team"
         isLoading={query.isLoading}
-        message={notFound ? t("teams.notFound") : loadErrorMessage(query.error, t)}
-        backTo={teamsPath}
-        backLabel={t("teams.backToTeams")}
-        title={t("teams.title")}
+        error={query.error}
+        backTo={{ to: teamsPath, label: t("teams.backToTeams") }}
         pick={pick}
         isError={query.isError}
         dropping={dropping}
@@ -198,6 +196,11 @@ function TeamPage({ id }: { id: number }) {
     <Stack gap="md">
       <TeamPageHeader team={team} admin={admin} onEdit={() => setEditing(true)} />
       <TeamFacts view={view} />
+      {!Object.values(team.can).some(Boolean) && (
+        <Text size="sm" c="dimmed" role="note">
+          {t("teams.view.readOnly")}
+        </Text>
+      )}
       <TeamJiraChip teamId={id} marks={teamMarks(view)} />
 
       {query.isError && <ErrorAlert error={query.error} title={t("teams.view.loadFailed")} />}

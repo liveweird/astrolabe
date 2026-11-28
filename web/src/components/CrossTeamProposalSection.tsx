@@ -115,7 +115,7 @@ export default function CrossTeamProposalSection({
           {t("scheduleProposals.section.placed", { position, total })}
         </Text>
         {warnings > 0 && (
-          <Badge color="orange" tt="none" miw="max-content">
+          <Badge color="orange" miw="max-content">
             {t("scheduleProposals.section.warningWeeks", { count: warnings })}
           </Badge>
         )}

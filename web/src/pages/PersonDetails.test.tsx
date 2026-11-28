@@ -114,8 +114,9 @@ describe("PersonDetails page", () => {
   test("a missing person shows the not-found message with a way back", async () => {
     stub({ "GET /api/v1/people/1": jsonResponse(404, { title: "Not Found", status: 404 }) });
     renderPage();
-    expect(await screen.findByText("This person does not exist (or was deleted).")).toBeInTheDocument();
+    expect(await screen.findByText("This person no longer exists.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to people" })).toHaveAttribute("href", "/people");
+    expect(screen.getByRole("heading", { level: 2, name: "Person" })).toBeInTheDocument();
   });
 
   describe("what the person is responsible for", () => {

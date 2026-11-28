@@ -130,7 +130,7 @@ export default function JiraConnections() {
                   {connection.name}
                 </Anchor>
                 {!connection.enabled && (
-                  <Badge color="gray" tt="none">
+                  <Badge color="gray">
                     {t("sync.connection.disabled")}
                   </Badge>
                 )}

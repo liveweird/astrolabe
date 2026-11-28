@@ -177,7 +177,7 @@ export default function UserMenu() {
           leftSection={<IconHistory size={14} />}
           rightSection={
             changelogUnseen ? (
-              <Badge size="xs" color="red" variant="filled">
+              <Badge size="xs" color="gray">
                 {t("changelog.newBadge")}
               </Badge>
             ) : undefined

@@ -199,7 +199,7 @@ function NoConnection({ configured, admin, onClose }: { configured: boolean; adm
       {!configured && (
         <Text size="sm" mt={4}>
           {admin ? (
-            <Anchor component={RouterLink} to={jiraConnectionsPath} onClick={onClose}>
+            <Anchor component={RouterLink} to={jiraConnectionsPath} underline="always" onClick={onClose}>
               {t("jira.bind.noConnectionsAdmin")}
             </Anchor>
           ) : (

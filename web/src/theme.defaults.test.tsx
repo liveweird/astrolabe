@@ -39,7 +39,7 @@ function offenders(name: string, forbidden: RegExp): string[] {
 
 describe("the theme's component defaults are not passed back (web/CLAUDE.md Theming)", () => {
   it("the theme sets what the pages used to pass", () => {
-    expect(theme.components?.Badge?.defaultProps).toMatchObject({ variant: "light", radius: "sm" });
+    expect(theme.components?.Badge?.defaultProps).toMatchObject({ variant: "light", radius: "sm", tt: "none" });
     expect(theme.components?.ActionIcon?.defaultProps).toMatchObject({ variant: "subtle", color: "gray" });
   });
 
@@ -51,6 +51,7 @@ describe("the theme's component defaults are not passed back (web/CLAUDE.md Them
       </MantineProvider>,
     );
     expect(screen.getByText("state").closest(".mantine-Badge-root")).toHaveAttribute("data-variant", "light");
+    expect(screen.getByText("state").closest(".mantine-Badge-root")).toHaveStyle({ textTransform: "none" });
     expect(screen.getByRole("button", { name: "act" })).toHaveAttribute("data-variant", "subtle");
   });
 
@@ -58,5 +59,9 @@ describe("the theme's component defaults are not passed back (web/CLAUDE.md Them
     expect(SOURCES.length).toBeGreaterThan(50); // the glob found the app
     expect(offenders("Badge", /\svariant="light"/)).toEqual([]);
     expect(offenders("ActionIcon", /\s(?:variant="subtle"|color="gray")/)).toEqual([]);
+  });
+
+  it("no Badge passes tt (badge text is sentence case by the theme default)", () => {
+    expect(offenders("Badge", /\stt=/)).toEqual([]);
   });
 });

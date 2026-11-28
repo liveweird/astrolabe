@@ -8,14 +8,13 @@ import { HOME_VIEW_KEY } from "../api/home";
 import { ApiError } from "../api/http";
 import { useAdmin } from "../auth";
 import { getPerson } from "../api/people";
-import EditPageLoadState from "../components/EditPageLoadState";
+import RecordLoadState from "../components/RecordLoadState";
 import PageHeader from "../components/PageHeader";
 import PersonResponsibilities from "../components/PersonResponsibilities";
 import PersonEditorModal from "../components/PersonEditorModal";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { peoplePath } from "../utils/peopleLinks";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
-import { loadErrorMessage } from "../utils/saveError";
 
 /**
  * One person (`/people/:id`): their name, email and login, and what they are responsible for (the teams they manage, the work streams, programs and projects they own). Everyone reads it; an ADMIN edits the person.
@@ -38,12 +37,12 @@ export default function PersonDetails() {
   if (person.isLoading || person.isError || !person.data) {
     const notFound = person.error instanceof ApiError && person.error.status === 404;
     return (
-      <EditPageLoadState
+      <RecordLoadState
+        kind="person"
         isLoading={person.isLoading}
-        message={notFound ? t("people.notFound") : loadErrorMessage(person.error, t)}
-        backTo={peoplePath}
-        backLabel={t("people.backToPeople")}
-        title={t("people.title")}
+        notFound={notFound}
+        error={person.error}
+        backTo={{ to: peoplePath, label: t("people.backToPeople") }}
       />
     );
   }

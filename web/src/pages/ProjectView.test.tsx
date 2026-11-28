@@ -336,6 +336,33 @@ describe("Project view page", () => {
     expect(screen.getByRole("menuitem", { name: "Delete Discovery" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /schedule/i })).toBeNull();
     expect(screen.getByText(/manager or an administrator schedules them/)).toBeInTheDocument();
+    // The owner can edit: no read-only note.
+    expect(screen.queryByText(/You can read this project/)).toBeNull();
+  });
+
+  test("a team manager with only a milestone's schedule right gets no read-only note", async () => {
+    const none = { edit: false, delete: false, schedule: false };
+    view = viewOf({
+      project: { ...viewOf().project, can: { edit: false, delete: false, editTargetWindow: false, createMilestone: false, createDependency: false } },
+      scheduled: [{ ...DISCOVERY, can: { ...none, schedule: true } }],
+      unscheduled: [{ ...ROLLOUT, can: none }],
+    });
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    expect(screen.queryByText(/You can read this project/)).toBeNull();
+  });
+
+  test("a caller who may only delete one link gets no read-only note", async () => {
+    const none = { edit: false, delete: false, schedule: false };
+    view = viewOf({
+      project: { ...viewOf().project, can: { edit: false, delete: false, editTargetWindow: false, createMilestone: false, createDependency: false } },
+      scheduled: [{ ...DISCOVERY, can: none }],
+      unscheduled: [{ ...ROLLOUT, can: none }],
+      dependencies: [{ ...VIOLATED_LINK, can: { edit: false, delete: true } }],
+    });
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    expect(screen.queryByText(/You can read this project/)).toBeNull();
   });
 
   test("a stranger sees the page without any action", async () => {
@@ -348,6 +375,7 @@ describe("Project view page", () => {
     renderPage();
     await screen.findByRole("grid", { name: "Milestone timeline" });
     expect(screen.queryByRole("button", { name: /New milestone|Edit|Delete|Operations/ })).toBeNull();
+    expect(screen.getByText(/^You can read this project\./)).toBeInTheDocument();
   });
 
   test("New milestone posts the plan fields only (no dates) and refreshes the view", async () => {

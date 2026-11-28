@@ -105,12 +105,12 @@ export default function ConfirmPasswordReset() {
       ) : (
         <Stack>
           <FormErrorAlert>{t("auth.resetLinkInvalid")}</FormErrorAlert>
-          <Anchor component={RouterLink} to="/reset-password">
+          <Anchor component={RouterLink} to="/reset-password" underline="always">
             {t("auth.resetRequestAnother")}
           </Anchor>
         </Stack>
       )}
-      <Anchor component={RouterLink} to="/login" size="sm" ta="center">
+      <Anchor component={RouterLink} to="/login" size="sm" ta="center" underline="always">
         {t("auth.backToSignIn")}
       </Anchor>
     </AuthCard>

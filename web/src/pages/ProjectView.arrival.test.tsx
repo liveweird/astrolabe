@@ -235,7 +235,7 @@ describe("the not-scheduled address on the project page (?milestones=unscheduled
       }),
     );
     renderPage("/projects/7?milestones=unscheduled");
-    expect(await screen.findByText(/could not|failed|error/i)).toBeInTheDocument();
+    expect(await screen.findByText("Could not load the project")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3, name: "Unscheduled" })).toBeNull();
     expect(where()).toBe("/projects/7?milestones=unscheduled");
   });

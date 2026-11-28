@@ -16,8 +16,8 @@ interface Props {
  * The shared scaffold of the unauthenticated pages (Login): a soft brand-tinted canvas
  * (scheme-aware — a faint radial cyan wash) holding a lifted card with the brand lockup,
  * a dimmed page title, and the VersionStamp underneath. The deploy notice (UpdateBanner) sits above the card, as wide
- * as it, so a tab left open on a public page learns of a new build too. The child structure and all text
- * are pinned by tests; only the frame is decorative.
+ * as it, so a tab left open on a public page learns of a new build too. The card is 384 px wide at most and
+ * shrinks with the viewport, so the canvas keeps its 16 px gutter at 390 px. The child structure and all text are pinned by tests; only the frame is decorative.
  */
 export default function AuthCard({ title, children }: Props) {
   const { t } = useTranslation();
@@ -34,9 +34,9 @@ export default function AuthCard({ title, children }: Props) {
           "light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-8)) 70%)",
       }}
     >
-      <Stack gap="sm">
+      <Stack gap="sm" w="100%" maw={384}>
         <UpdateBanner />
-        <Paper shadow="lg" p="xl" radius="lg" w={384} withBorder>
+        <Paper shadow="lg" p="xl" radius="lg" withBorder>
           <Stack>
             <Stack align="center" gap="xs">
               <BrandLogo size={48} />

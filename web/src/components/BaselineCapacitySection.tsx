@@ -65,7 +65,7 @@ export default function BaselineCapacitySection({ capacity, sides }: { capacity:
             {t("baselines.compare.capacity.intro")}
           </Text>
           <Group gap="xs" wrap="wrap">
-            <Badge color="gray" tt="none">
+            <Badge color="gray">
               {t("baselines.compare.capacity.totals", { changed: capacity.totals.changedTeams, total: capacity.totals.teams })}
             </Badge>
           </Group>

@@ -30,7 +30,7 @@ export default function ConnectionTestBadge({
     );
   }
   const badge = (
-    <Badge color={lastTestOk ? "green" : "red"} tt="none">
+    <Badge color={lastTestOk ? "green" : "red"}>
       {lastTestOk ? t("sync.test.passed") : t("sync.test.notPassed")}
     </Badge>
   );

@@ -55,7 +55,7 @@ export default function ProjectFacts({ view, marks }: { view: ProjectViewDocumen
       ))}
       {view.baseline !== undefined &&
         spanBadges(view.baseline.project, t).map((badge) => (
-          <Badge key={`baseline-${badge.key}`} color={badge.late ? "orange" : "gray"} tt="none">
+          <Badge key={`baseline-${badge.key}`} color={badge.late ? "orange" : "gray"}>
             {badge.label}
           </Badge>
         ))}

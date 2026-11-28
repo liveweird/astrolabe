@@ -5,7 +5,6 @@
   "editTitle": "Edit Flow connection",
   "empty": "No Flow connections yet",
   "loadFailed": "Could not load the Flow connections",
-  "notFound": "This Flow connection does not exist (or was deleted).",
   "backToConnections": "Back to Flow connections",
   "column": {
     "baseUrl": "Base URL",

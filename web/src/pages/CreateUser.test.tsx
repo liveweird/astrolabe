@@ -5,6 +5,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import CreateUser from "./CreateUser";
 import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
+import { openPageInfo } from "../test/pageInfo";
 import { clientWithKeptHome, homeReadIsStale } from "../test/home";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -71,6 +72,11 @@ describe("CreateUser page", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  test("the heading has its About this page info", async () => {
+    renderCreate();
+    expect(within(await openPageInfo(userEvent.setup())).getByText(/Astrolabe generates the password and shows it once/)).toBeInTheDocument();
   });
 
   test("posts a generated password and reveals it once in the confirmation modal", async () => {

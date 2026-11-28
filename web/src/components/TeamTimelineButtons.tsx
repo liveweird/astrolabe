@@ -55,7 +55,7 @@ export default function TeamTimelineButtons({
       )}
       {!picker.disabled && (
         <>
-          <RunTeamsPicker {...picker} basis="10rem" ariaLabel={t("teams.run.pickerLabel")} placeholder={t("teams.run.pickerPlaceholder")} resetLabel={t("teams.run.reset")} />
+          <RunTeamsPicker {...picker} basis="10rem" inlineLabel={t("teams.run.pickerLabel")} resetLabel={t("teams.run.reset")} />
           {linked.length > 0 && (
             <Button variant="default" size={TOOLBAR_CONTROL_SIZE} leftSection={<IconLink size={14} />} disabled={linked.every((id) => picker.value.includes(id))} onClick={addLinked}>
               {t("teams.run.addLinked")}

@@ -11,9 +11,8 @@ import { useAdmin } from "../auth";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { CONTENT_MAX_WIDTH } from "../utils/layout";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
-import { loadErrorMessage } from "../utils/saveError";
 import { IDLE_REFRESH_MS } from "../utils/syncRuns";
-import EditPageLoadState from "./EditPageLoadState";
+import RecordLoadState from "./RecordLoadState";
 import PageHeader from "./PageHeader";
 
 /** What differs between the connector pages: the registry's name (query-key root and `<kind>.*` i18n namespace), its list route, the read, the sections, the editor. */
@@ -60,12 +59,12 @@ function ConnectionPage<C extends { name: string }>({
   if (!idIsValid || connection.isLoading || connection.isError || !connection.data) {
     const notFound = !idIsValid || (connection.error instanceof ApiError && connection.error.status === 404);
     return (
-      <EditPageLoadState
+      <RecordLoadState
+        kind={kind === "jira" ? "jiraConnection" : "flowConnection"}
         isLoading={idIsValid && connection.isLoading}
-        message={notFound ? t(`${kind}.notFound`) : loadErrorMessage(connection.error, t)}
-        backTo={connectionsPath}
-        backLabel={t(`${kind}.backToConnections`)}
-        title={t(`${kind}.title`)}
+        notFound={notFound}
+        error={connection.error}
+        backTo={{ to: connectionsPath, label: t(`${kind}.backToConnections`) }}
       />
     );
   }

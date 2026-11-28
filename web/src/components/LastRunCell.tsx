@@ -20,7 +20,7 @@ export default function LastRunCell({ run }: { run: SyncStatus["lastRun"] }) {
   const state = runState(run);
   return (
     <Group gap="xs" wrap="nowrap">
-      <Badge color={RUN_STATE_COLOR[state]} tt="none">
+      <Badge color={RUN_STATE_COLOR[state]}>
         {t(`sync.runs.state.${state}`)}
       </Badge>
       <Text size="sm">{formatDateTime(run.startedAt)}</Text>

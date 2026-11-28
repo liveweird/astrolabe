@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { notifications } from "@mantine/notifications";
 import { Route, Routes } from "react-router-dom";
 import { consumeSignedOut, pendingSignedOut } from "../auth";
 import ChangePassword from "./ChangePassword";
 import { jsonResponse, routeFetch } from "../test/http";
 import { renderWithProviders } from "../test/render";
+import { openPageInfo } from "../test/pageInfo";
 
 const TOKEN_KEY = "astrolabe.auth.token";
 const USER_ID_KEY = "astrolabe.auth.userId";
@@ -49,6 +50,11 @@ describe("ChangePassword page", () => {
       </Routes>,
     );
   }
+
+  test("the heading has its About this page info", async () => {
+    renderPage();
+    expect(within(await openPageInfo(userEvent.setup())).getByText(/Change the password of your own account/)).toBeInTheDocument();
+  });
 
   test("PUTs to the caller's own password endpoint, toasts and signs this device out", async () => {
     const toast = vi.spyOn(notifications, "show").mockReturnValue("id");

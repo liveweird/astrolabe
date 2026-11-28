@@ -49,7 +49,7 @@ export default function OutlineVersionMilestones({ version }: { version: Outline
                   </Table.Td>
                   <Table.Td>{entry.teamName}</Table.Td>
                   <Table.Td>
-                    <Badge color={entry.action === "CREATED" ? "green" : entry.action === "UPDATED" ? "cyan" : "gray"}>
+                    <Badge color={entry.action === "CREATED" ? "green" : "gray"}>
                       {t(`outline.version.action.${entry.action}`)}
                     </Badge>
                   </Table.Td>

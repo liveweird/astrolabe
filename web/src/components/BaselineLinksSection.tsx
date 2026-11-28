@@ -57,7 +57,7 @@ export default function BaselineLinksSection({ links, sides }: { links: Baseline
               </Text>
             )}
             {parts.map((key) => (
-              <Badge key={key} color="gray" tt="none">
+              <Badge key={key} color="gray">
                 {t(`baselines.compare.links.totals.${key}`, { count: totals[key] })}
               </Badge>
             ))}
@@ -78,7 +78,7 @@ export default function BaselineLinksSection({ links, sides }: { links: Baseline
                   {items.map((item) => (
                     <Table.Tr key={item.dependencyId}>
                       <Table.Td style={NO_WRAP}>
-                        <Badge color="gray" tt="none" miw="max-content">
+                        <Badge color="gray" miw="max-content">
                           {t(`baselines.compare.links.change.${item.change}`)}
                         </Badge>
                       </Table.Td>

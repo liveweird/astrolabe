@@ -94,7 +94,7 @@ function MineBody({ view, flowStale }: { view: HomeView; flowStale: boolean }) {
         <Text size="sm">{t("home.mine.noPerson")}</Text>
         {/* UX only: the People page is readable by everyone and the server gates its writes; the administrator is who can link a login to a person. */}
         {admin && (
-          <Anchor component={RouterLink} to={peoplePath} size="sm" fw={500}>
+          <Anchor component={RouterLink} to={peoplePath} size="sm" fw={500} underline="always">
             {t("home.mine.openPeople")}
           </Anchor>
         )}

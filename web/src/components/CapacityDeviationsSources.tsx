@@ -96,7 +96,7 @@ export default function CapacityDeviationsSources({ connections, admin, readAt }
                     </Text>
                   )}
                   {!connection.enabled && (
-                    <Badge color="gray" tt="none" ml="xs">
+                    <Badge color="gray" ml="xs">
                       {t("deviations.sources.disabled")}
                     </Badge>
                   )}

@@ -7,6 +7,7 @@ import { QueryClient } from "@tanstack/react-query";
 import FeatureFlags from "./FeatureFlags";
 import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
+import { openPageInfo } from "../test/pageInfo";
 
 const TOKEN_KEY = "astrolabe.auth.token";
 const ROLES_KEY = "astrolabe.auth.roles";
@@ -94,6 +95,13 @@ describe("FeatureFlags page", () => {
         body: JSON.parse((init as { body: string }).body) as Record<string, unknown>,
       }));
   }
+
+  test("the heading has its About this page info", async () => {
+    mockApi();
+    renderPage();
+    await screen.findByRole("switch", { name: "Toggle Email MFA for Alice Admin" });
+    expect(within(await openPageInfo(userEvent.setup())).getByText(/Which features each account can use/)).toBeInTheDocument();
+  });
 
   test("renders rows with switches reflecting each user's disabled set", async () => {
     mockApi();

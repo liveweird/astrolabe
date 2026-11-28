@@ -98,6 +98,18 @@
     "title": "Coś poszło nie tak",
     "message": "Ta część aplikacji uległa awarii. Odświeżenie strony zwykle pomaga."
   },
+  "adminOnlyNotice": "Ta strona jest dostępna tylko dla administratorów/rek. Otwarto stronę główną.",
+  "record": {
+    "project": { "heading": "Projekt", "notFound": "Ten projekt już nie istnieje.", "loadFailed": "Nie udało się wczytać projektu" },
+    "outline": { "heading": "Zarys", "notFound": "Ten projekt już nie istnieje.", "loadFailed": "Nie udało się wczytać zarysu" },
+    "outlineVersion": { "heading": "Wersja zarysu", "notFound": "Ta wersja zarysu już nie istnieje.", "loadFailed": "Nie udało się wczytać wersji zarysu" },
+    "team": { "heading": "Zespół", "notFound": "Ten zespół już nie istnieje.", "loadFailed": "Nie udało się wczytać zespołu" },
+    "person": { "heading": "Osoba", "notFound": "Ta osoba już nie istnieje.", "loadFailed": "Nie udało się wczytać osoby" },
+    "baseline": { "heading": "Baza odniesienia", "notFound": "Ta baza odniesienia już nie istnieje.", "loadFailed": "Nie udało się wczytać bazy odniesienia" },
+    "user": { "heading": "Konto", "notFound": "To konto już nie istnieje.", "loadFailed": "Nie udało się wczytać konta" },
+    "jiraConnection": { "heading": "Połączenie z Jirą", "notFound": "To połączenie z Jirą już nie istnieje.", "loadFailed": "Nie udało się wczytać połączenia z Jirą" },
+    "flowConnection": { "heading": "Połączenie z Flow", "notFound": "To połączenie z Flow już nie istnieje.", "loadFailed": "Nie udało się wczytać połączenia z Flow" }
+  },
   "notFound": {
     "title": "Nie znaleziono strony",
     "message": "Ten adres nie pasuje do żadnej strony. Mogła zostać przeniesiona albo link zawiera literówkę.",

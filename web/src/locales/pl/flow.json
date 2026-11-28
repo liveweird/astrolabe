@@ -5,7 +5,6 @@
   "editTitle": "Edycja połączenia z Flow",
   "empty": "Nie ma jeszcze połączeń z Flow",
   "loadFailed": "Nie udało się wczytać połączeń z Flow",
-  "notFound": "To połączenie z Flow nie istnieje (albo ktoś je usunął).",
   "backToConnections": "Wróć do połączeń z Flow",
   "column": {
     "baseUrl": "Adres bazowy",

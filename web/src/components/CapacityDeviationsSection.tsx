@@ -67,24 +67,24 @@ function Totals({ view, status }: { view: CapacityDeviationView; status: ReturnT
   return (
     <Stack gap="xs">
       <Group gap="sm" role="group" aria-label={t("deviations.flowSection.list.title")}>
-        <Badge color="orange" tt="none">
+        <Badge color={totals.warnings > 0 ? "orange" : "gray"}>
           {t("deviations.totals.warnings", { count: totals.warnings })}
         </Badge>
-        <Badge color="gray" tt="none">
+        <Badge color="gray">
           {t("deviations.totals.infos", { count: totals.infos })}
         </Badge>
         {totals.gone > 0 && (
           // `totals.warnings` already counts these (a gone team is one WARNING row), so the badge reads as part of them.
-          <Badge color="orange" tt="none">
+          <Badge color="orange">
             {t("deviations.flowSection.totals.gone", { count: totals.gone })}
           </Badge>
         )}
-        <Badge color="gray" tt="none">
+        <Badge color="gray">
           {t("deviations.flowSection.totals.acknowledged", { count: totals.acknowledged })}
         </Badge>
         {totals.pending > 0 && (
           // Neutral: a team with an incomplete Flow sprint snapshot has no row to count; it waits for a complete refresh.
-          <Badge color="gray" tt="none" data-pending-teams={totals.pending}>
+          <Badge color="gray" data-pending-teams={totals.pending}>
             {t("deviations.flowSection.totals.pending", { count: totals.pending })}
           </Badge>
         )}

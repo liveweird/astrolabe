@@ -67,7 +67,7 @@ export default function ChangePassword() {
 
   return (
     <Stack gap="md">
-      <PageHeader title={t("users.changePasswordTitle")} />
+      <PageHeader title={t("users.changePasswordTitle")} description={t("users.changePasswordIntro")} />
       <Paper withBorder p="xl" maw={FORM_MAX_WIDTH}>
         <form onSubmit={form.onSubmit(onSubmit)} noValidate>
           <Stack>

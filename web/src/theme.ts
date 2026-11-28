@@ -123,7 +123,8 @@ export const theme = createTheme({
     Autocomplete: Autocomplete.extend({ defaultProps: comboboxDefaults, classNames: comboboxClassNames }),
     MultiSelect: MultiSelect.extend({ defaultProps: comboboxDefaults, classNames: comboboxClassNames }),
     TagsInput: TagsInput.extend({ defaultProps: comboboxDefaults, classNames: comboboxClassNames }),
-    Badge: Badge.extend({ defaultProps: { radius: "sm", variant: "light" } }),
+    // Sentence case, never Mantine's upper-case default ("Not scheduled", web/CLAUDE.md Theming); a page never passes `tt`.
+    Badge: Badge.extend({ defaultProps: { radius: "sm", variant: "light", tt: "none" } }),
     // Form sections (contract and registry forms): flat, headed by a small caps
     // legend over a hairline — the fieldset/legend semantics stay, the boxes go.
     Fieldset: Fieldset.extend({

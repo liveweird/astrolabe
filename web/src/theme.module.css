@@ -120,6 +120,18 @@ table.table {
   max-inline-size: 70ch;
 }
 
+/* Markdown the app carries (the changelog): code, a code block or a long link breaks inside the column instead of widening the page (2 px at 390 px); ordinary
+   text keeps its normal word breaks, so a future table never breaks letter by letter. */
+.markdown code,
+.markdown pre,
+.markdown a {
+  overflow-wrap: anywhere;
+}
+
+.markdown pre {
+  white-space: pre-wrap;
+}
+
 .homeOverview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));

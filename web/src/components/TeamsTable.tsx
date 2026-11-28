@@ -18,7 +18,7 @@ import TeamSwatch from "./TeamSwatch";
 /** One orange warning badge, only while positive (a zero figure is not a claim); `text` is the worded figure. */
 function WarningBadge({ text }: { text: string | null }) {
   return text === null ? null : (
-    <Badge color="orange" tt="none">
+    <Badge color="orange">
       {text}
     </Badge>
   );

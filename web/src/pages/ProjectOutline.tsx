@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { getProjectOutline, outlineKey, type ProjectOutline as ProjectOutlineDocument } from "../api/outline";
 import { ApiError } from "../api/http";
 import ConfirmActionModal from "../components/ConfirmActionModal";
-import EditPageLoadState from "../components/EditPageLoadState";
+import RecordLoadState from "../components/RecordLoadState";
 import EntityLink from "../components/EntityLink";
 import EntitySentence from "../components/EntitySentence";
 import OutlineApply from "../components/OutlineApply";
@@ -25,7 +25,6 @@ import { refOf } from "../utils/entityLinks";
 import { formatDateTime } from "../utils/formatDate";
 import { projectPath } from "../utils/planLinks";
 import { outlineRows } from "../utils/outlineTree";
-import { loadErrorMessage } from "../utils/saveError";
 
 /** The newest apply, and whether the draft has moved since: the header's facts line. */
 function AppliedFacts({ outline }: { outline: ProjectOutlineDocument }) {
@@ -141,12 +140,12 @@ function OutlinePage({ id }: { id: number }) {
     // A non-numeric address is a project that does not exist, as on the project page (and asks nothing).
     const gone = !Number.isInteger(id) || (query.error instanceof ApiError && query.error.status === 404);
     return (
-      <EditPageLoadState
+      <RecordLoadState
+        kind="outline"
         isLoading={query.isLoading}
-        message={gone ? t("outline.notFound") : `${t("outline.loadFailed")}: ${loadErrorMessage(query.error, t)}`}
-        backTo={projectPath(id)}
-        backLabel={t("outline.backToProject")}
-        title={t("outline.title")}
+        notFound={gone}
+        error={query.error}
+        backTo={{ to: projectPath(id), label: t("outline.backToProject") }}
       />
     );
   }

@@ -3,19 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ActionIcon, Kbd, Text, UnstyledButton } from "@mantine/core";
 import { useOs } from "@mantine/hooks";
-import { Spotlight, type SpotlightActionData, type SpotlightActionGroupData, type SpotlightFilterFunction } from "@mantine/spotlight";
+import { Spotlight, type SpotlightActionGroupData } from "@mantine/spotlight";
 import { IconActivity, IconSearch } from "@tabler/icons-react";
 import { useAdmin } from "../auth";
 import { ACCOUNT_NAV, visibleSections } from "../utils/navigation";
 import { setTelemetryPanelOpen, useTelemetryPanelOpen } from "../hooks/useTelemetryPanel";
 import { palette, paletteStore } from "../utils/commandPalette";
-import { foldDiacritics } from "../utils/text";
+import { filterPaletteActions } from "../utils/paletteFilter";
 import classes from "../theme.module.css";
 
 /**
  * The command palette: ⌘K / Ctrl K, or the search-looking trigger in the header. One group —
  * every page the session may see (the same nav model as the sidebar plus the account leaves),
- * matched client-side by folded label. Renders BOTH the trigger and the Spotlight, mounted
+ * matched client-side by folded label or keyword, a name match first (`utils/paletteFilter.ts`). Renders BOTH the trigger and the Spotlight, mounted
  * once in the shell header. No `highlightQuery`: it splits a label into `<mark>` + text
  * fragments, and tests/e2e locate results by their full name.
  */
@@ -61,18 +61,6 @@ export default function CommandPalette() {
       },
     ],
   };
-  // Pages match the folded query on their label or one of their extra keywords.
-  const filter: SpotlightFilterFunction = (q, actions) => {
-    const folded = foldDiacritics(q.trim());
-    return actions.flatMap((entry): (SpotlightActionData | SpotlightActionGroupData)[] => {
-      if (!("actions" in entry)) return [entry];
-      const group = entry as SpotlightActionGroupData;
-      const items = group.actions.filter((a: SpotlightActionData) =>
-        [String(a.label ?? ""), ...[a.keywords ?? []].flat()].some((term) => foldDiacritics(term).includes(folded)),
-      );
-      return items.length > 0 ? [{ ...group, actions: items }] : [];
-    });
-  };
   const shortcut = os === "macos" ? "⌘ K" : "Ctrl K";
   return (
     <>
@@ -93,7 +81,7 @@ export default function CommandPalette() {
         query={query}
         onQueryChange={setQuery}
         actions={admin ? [pages, actions] : [pages]}
-        filter={filter}
+        filter={filterPaletteActions}
         nothingFound={t("appShell.palette.nothingFound")}
         scrollable
         maxHeight={420}

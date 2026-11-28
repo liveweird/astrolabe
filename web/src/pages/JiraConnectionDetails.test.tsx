@@ -449,8 +449,9 @@ describe("Jira connection page", () => {
   test("an unknown connection (404) and a malformed id are the not-found alert under the page's title", async () => {
     serve(mockFetch, { connection: undefined });
     renderPage();
-    expect(await screen.findByRole("alert")).toHaveTextContent("This Jira connection does not exist");
-    expect(screen.getByRole("heading", { level: 2, name: "Jira connections" })).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("This Jira connection no longer exists");
+    expect(screen.getByRole("heading", { level: 2, name: "Jira connection" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Jira connections" })).toBeInTheDocument();
   });
 
   test("Edit opens the editor on the connection", async () => {
