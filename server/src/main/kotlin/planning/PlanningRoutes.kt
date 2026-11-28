@@ -31,7 +31,8 @@ import io.ktor.server.routing.routing
  * module function and split per entity (`WorkStreamRoutes.kt`, `ProgramRoutes.kt`, `ProjectRoutes.kt`, `MilestoneRoutes.kt`,
  * `DependencyRoutes.kt`, `PlanViewRoutes.kt`, `RoadmapRoutes.kt`, `TeamOrderRoutes.kt`, since V34 `PlanOrderRoutes.kt` (`PUT
  * /work-stream-order` and `PUT /work-streams/{id}/program-order`), `TeamScheduleRoutes.kt`,
- * `CrossTeamScheduleRoutes.kt`, since 1.26 `SavedProposalRoutes.kt` (`/saved-schedule-proposals`, not plan state), and since V19
+ * `CrossTeamScheduleRoutes.kt`, since 1.26 `SavedProposalRoutes.kt` (`/saved-schedule-proposals`, not plan state), since V38
+ * `OutlineRoutes.kt` (`/projects/{id}/outline`, the draft: not plan state), and since V19
  * `PublicHolidayRoutes.kt` - the ADMIN registry `/public-holidays`, guard-before-read, whose writes are plan writes, and since V20
  * `BaselineRoutes.kt` - the registry `/baselines`, written by ADMIN or a `ROADMAP_EDITOR`, guard-before-read like the ranking) — the first
  * deliberate exception to the one-routes-file template (`conventions.md`): twelve resources with different guards would blow the
@@ -72,12 +73,13 @@ fun Application.configurePlanningRoutes() {
             crossTeam = attributes[CrossTeamProposalServiceKey],
         ),
     )
-    // Not in PlanRouteDeps: the registries and the plan order, each read by ONE route file (the baselines', the saved proposals' and the
-    // plan order's routes take the deps for the caller's flags and guards).
+    // Not in PlanRouteDeps: the registries, the plan order and the outlines, each read by ONE route file (the baselines', the saved
+    // proposals', the plan order's and the outlines' routes take the deps for the caller's flags and guards).
     val holidays = attributes[PublicHolidayServiceKey]
     val baselines = attributes[BaselineServiceKey]
     val savedProposals = attributes[SavedProposalServiceKey]
     val planOrder = attributes[PlanOrderServiceKey]
+    val outlines = attributes[OutlineServiceKey]
     routing {
         authenticate {
             workStreamRoutes(deps)
@@ -94,6 +96,7 @@ fun Application.configurePlanningRoutes() {
             publicHolidayRoutes(holidays)
             baselineRoutes(deps, baselines)
             savedProposalRoutes(deps, savedProposals)
+            outlineRoutes(deps, outlines)
         }
     }
 }

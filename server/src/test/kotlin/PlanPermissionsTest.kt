@@ -215,6 +215,21 @@ class PlanPermissionsTest {
     }
 
     @Test
+    fun `the outline edit and apply flags equal requireOwnerOrAdmin on the project's chain - the manage arithmetic`() {
+        for (actor in actors) for ((level, chain) in chains.filter { it.second.owners.size == 3 }) {
+            val guard = allowed { requireOwnerOrAdmin(actor.caller, actor.personId, chain) }
+            assertEquals(guard, PlanPermissions.canEditOutline(actor.asPlanActor(), chain), "${actor.label} edits at the $level")
+            assertEquals(guard, PlanPermissions.canApplyOutline(actor.asPlanActor(), chain), "${actor.label} applies at the $level")
+        }
+        val projectChain = chains.first { it.first == "project" }.second
+        // The project's own owner edits and applies; a roadmap editor or a team manager who owns nothing on the chain does not.
+        assertTrue(PlanPermissions.canEditOutline(actors.first { it.label == "project owner" }.asPlanActor(), projectChain))
+        assertFalse(PlanPermissions.canEditOutline(actors.first { it.label == "roadmap editor, no person" }.asPlanActor(), projectChain))
+        assertFalse(PlanPermissions.canApplyOutline(actors.first { it.label == "manager of team A, no person" }.asPlanActor(),
+            projectChain))
+    }
+
+    @Test
     fun `the create-dependency flag equals requireOwnerOrAdmin on the successor's chain - the predecessor's owner is refused`() {
         for (actor in actors) for ((level, chain) in chains.filter { it.second.owners.size == 3 }) {
             val guard = allowed { requireOwnerOrAdmin(actor.caller, actor.personId, chain) }

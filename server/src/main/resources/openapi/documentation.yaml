@@ -1697,6 +1697,72 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/v1/projects/{id}/outline:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [plan]
+      operationId: getProjectOutline
+      summary: Read a project's outline
+      description: >-
+        The project's outline draft: a breakdown tree whose leaves carry an estimate and a priority and are assigned to a list of
+        milestones (or set aside), and the verdict on it. Any authenticated user; `404` when the project, its program or its work
+        stream is missing or deleted. A project whose outline was never saved answers `exists: false`, `revision: 0`, its active
+        milestones as a linked list (scheduled ones by start, end, name, then unscheduled ones by name; the entry keys are derived
+        from the milestone ids) and no nodes. `preview` is the server's verdict on the saved draft against the project's milestones
+        as they are now: what an apply would create, change and leave alone, and what blocks it. `unlisted` are the active
+        milestones no entry points at (at most 500).
+      responses:
+        '200':
+          description: The draft with its verdict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectOutline'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    put:
+      tags: [plan]
+      operationId: saveProjectOutline
+      summary: Save a project's outline draft
+      description: >-
+        Replaces the whole draft (the list of milestones and the tree). An owner on the project's chain (the project's own owner
+        included) or ADMIN; `404` before `403` before the body (a forbidden caller's malformed body is `403`); the guard is
+        re-checked under the write, so an owner removed meanwhile gets `403`, nothing stored. `expectedRevision` must equal the
+        stored revision (0 for a project never saved): a different one, above or below, is `409`
+        `urn:astrolabe:problem:stale-revision` and nothing is stored, which is also the answer to the loser of two first saves. The
+        save takes no plan lock and does not move the plan revision. Only a malformed document is refused, `400`: a key that is
+        not a lower-case UUID or repeats, a name or note out of range, a level more than one below the item before it, an item
+        with sub-items that carries an estimate, priority or milestone, both a milestone and "won't do", a key or milestone the
+        document does not have or of another project, an unknown team, a bad estimate, over 1000 items or 100 entries. What a
+        user can have mid-edit (an unassigned leaf, a missing estimate, a clashing name) is saved and shown as a blocker.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutlineSaveRequest'
+      responses:
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '200':
+          description: The draft was stored; the body carries its new revision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutlineSaveResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`expectedRevision` is not the stored revision (`type` is `urn:astrolabe:problem:stale-revision`)'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/v1/milestones:
     get:
       tags: [plan]
@@ -10010,3 +10076,234 @@ components:
           maxItems: 50
           items:
             $ref: '#/components/schemas/SyncRun'
+    OutlinePriority:
+      type: string
+      nullable: true
+      enum: [MUST, SHOULD, COULD]
+      description: A leaf's priority, a label with per-milestone totals; null when it has none.
+    OutlineEntryDoc:
+      type: object
+      required: [key]
+      description: >-
+        One entry of the milestone list as written. A linked entry names `milestoneId` (a milestone of this project), an optional
+        `name` (a pending rename; absent = it follows the milestone's own name) and no `teamId`; a new entry needs a `name` and,
+        before an apply, a `teamId`.
+      properties:
+        key: { type: string, minLength: 36, maxLength: 36, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', description: "A client-made key, a lower-case UUID." }
+        milestoneId: { type: integer, format: int32, minimum: 0, nullable: true }
+        name: { type: string, minLength: 1, maxLength: 100, nullable: true }
+        teamId: { type: integer, format: int32, minimum: 0, nullable: true }
+    OutlineNodeDoc:
+      type: object
+      required: [key, level, name]
+      description: >-
+        One node of the tree. The nodes are a flat list in document order and `level` says where each hangs: the first is 1, each at
+        most one more than the one before. Only a leaf (no deeper node follows) carries an estimate, a priority and an assignment:
+        `entryKey` (a list entry) or `wontDo`, never both, or neither yet.
+      properties:
+        key: { type: string, minLength: 36, maxLength: 36, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$', description: "A client-made key, a lower-case UUID." }
+        level: { type: integer, format: int32, minimum: 1, maximum: 1000 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        note: { type: string, maxLength: 500, nullable: true }
+        estimateMd: { type: number, format: double, minimum: 0, exclusiveMaximum: true, maximum: 1000000, nullable: true, description: Man-days with at most two decimals. }
+        priority: { $ref: '#/components/schemas/OutlinePriority' }
+        entryKey: { type: string, minLength: 36, maxLength: 36, nullable: true, description: The list entry this leaf is assigned to. }
+        wontDo: { type: boolean, description: The leaf is set aside; it counts in no milestone and in no roll-up. }
+    OutlineSaveRequest:
+      type: object
+      required: [expectedRevision, entries, nodes]
+      properties:
+        expectedRevision: { type: integer, format: int64, minimum: 0, description: The outline revision the client's document was read at; 0 for a project never saved. }
+        entries:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OutlineEntryDoc' }
+        nodes:
+          type: array
+          maxItems: 1000
+          items: { $ref: '#/components/schemas/OutlineNodeDoc' }
+    OutlineSaveResponse:
+      type: object
+      required: [revision]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1, description: "The outline revision after this save, the next `expectedRevision`." }
+    OutlineMilestone:
+      type: object
+      required: [id, name, teamId, teamName, estimateMd, startDate, endDate]
+      description: An active milestone of the project as it is now.
+      properties:
+        id: { type: integer, format: int32, minimum: 0 }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        teamId: { type: integer, format: int32, minimum: 0 }
+        teamName: { type: string }
+        estimateMd: { type: number, format: double, minimum: 0 }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+    OutlineEntry:
+      type: object
+      required: [key, milestoneId, name, teamId, milestone, gone, byPriority]
+      description: >-
+        A list entry with what it points at: `milestone` is the linked milestone as it is now, null for a new entry and for a linked
+        one that is `gone` (deleted in the plan). `byPriority` is the man-days of the leaves assigned to it, by priority.
+      properties:
+        key: { type: string, minLength: 36, maxLength: 36 }
+        milestoneId: { type: integer, format: int32, minimum: 0, nullable: true }
+        name: { type: string, nullable: true, description: "A new entry's name, or a linked entry's pending rename." }
+        teamId: { type: integer, format: int32, minimum: 0, nullable: true, description: A new entry's team. }
+        milestone: { allOf: [{ $ref: '#/components/schemas/OutlineMilestone' }], nullable: true }
+        gone: { type: boolean }
+        byPriority: { $ref: '#/components/schemas/OutlineFigures' }
+    OutlineBlockerKind:
+      type: string
+      enum: [OUTLINE_EMPTY, LEAF_UNASSIGNED, LEAF_WITHOUT_ESTIMATE, ENTRY_WITHOUT_TEAM, ENTRY_TEAM_GONE, ENTRY_MILESTONE_GONE, ENTRY_NAME_DUPLICATE, ENTRY_NAME_TAKEN, ENTRY_ESTIMATE_TOO_LARGE]
+      description: >-
+        What keeps an apply from running. A leaf is unassigned or, assigned to a milestone, has no estimate; a new entry has no team
+        or a deleted one; a linked entry's milestone is deleted; two entries end with the same name; a new or renamed entry's name is
+        held by another active milestone of the project; a milestone's summed estimate reaches 1000000; the tree is empty.
+    OutlineBlocker:
+      type: object
+      required: [kind]
+      description: One blocker, with the leaf's `nodeKey` or the entry's `entryKey` it concerns (neither for an empty outline).
+      properties:
+        kind: { $ref: '#/components/schemas/OutlineBlockerKind' }
+        nodeKey: { type: string, nullable: true }
+        entryKey: { type: string, nullable: true }
+    OutlineBlockerCount:
+      type: object
+      required: [kind, count]
+      properties:
+        kind: { $ref: '#/components/schemas/OutlineBlockerKind' }
+        count: { type: integer, format: int32, minimum: 1 }
+    OutlineCreate:
+      type: object
+      required: [entryKey, name, teamId, teamName, estimateMd]
+      description: A milestone an apply would create, unscheduled, with the summed estimate of the leaves assigned to its entry.
+      properties:
+        entryKey: { type: string }
+        name: { type: string }
+        teamId: { type: integer, format: int32, minimum: 0, nullable: true }
+        teamName: { type: string, nullable: true }
+        estimateMd: { type: number, format: double, minimum: 0 }
+    OutlineUpdate:
+      type: object
+      required: [entryKey, milestoneId, nameFrom, nameTo, estimateFrom, estimateTo]
+      description: A linked milestone an apply would change; `nameTo` and `estimateTo` are null where that part stays as it is.
+      properties:
+        entryKey: { type: string }
+        milestoneId: { type: integer, format: int32, minimum: 0 }
+        nameFrom: { type: string }
+        nameTo: { type: string, nullable: true }
+        estimateFrom: { type: number, format: double, minimum: 0 }
+        estimateTo: { type: number, format: double, minimum: 0, nullable: true }
+    OutlineKeptReason:
+      type: string
+      enum: [UNCHANGED, NOTHING_ASSIGNED]
+      description: UNCHANGED = nothing differs; NOTHING_ASSIGNED = no leaf is assigned to the entry, so the milestone's estimate stays.
+    OutlineKept:
+      type: object
+      required: [entryKey, milestoneId, name, estimateMd, reason]
+      description: A linked milestone an apply leaves as it is.
+      properties:
+        entryKey: { type: string }
+        milestoneId: { type: integer, format: int32, minimum: 0 }
+        name: { type: string }
+        estimateMd: { type: number, format: double, minimum: 0 }
+        reason: { $ref: '#/components/schemas/OutlineKeptReason' }
+    OutlineFigures:
+      type: object
+      required: [must, should, could, none]
+      description: Man-days by priority; `none` is the leaves without one.
+      properties:
+        must: { type: number, format: double, minimum: 0 }
+        should: { type: number, format: double, minimum: 0 }
+        could: { type: number, format: double, minimum: 0 }
+        none: { type: number, format: double, minimum: 0 }
+    OutlineTotals:
+      type: object
+      required: [leafCount, assignedMd, wontDoMd, unassignedMd, unassignedCount, byPriority]
+      description: >-
+        The outline's figures, summed in hundredths of a man-day: `assignedMd` is what the list entries total (`byPriority` splits
+        it), `wontDoMd` what is set aside, `unassignedMd` what no leaf has a place for yet (`unassignedCount` leaves).
+      properties:
+        leafCount: { type: integer, format: int32, minimum: 0 }
+        assignedMd: { type: number, format: double, minimum: 0 }
+        wontDoMd: { type: number, format: double, minimum: 0 }
+        unassignedMd: { type: number, format: double, minimum: 0 }
+        unassignedCount: { type: integer, format: int32, minimum: 0 }
+        byPriority: { $ref: '#/components/schemas/OutlineFigures' }
+    OutlinePreview:
+      type: object
+      required: [hash, ready, blockers, blockerCounts, blockersTruncated, creates, updates, kept, totals]
+      description: >-
+        The server's verdict on the saved draft: `ready` when nothing blocks an apply. `hash` fingerprints everything an apply would do
+        and every blocker, so a plan that changed under a confirmed preview no longer matches it. `blockers` lists at most 200
+        (`blockersTruncated`); `blockerCounts` are whole.
+      properties:
+        hash: { type: string, minLength: 64, maxLength: 64 }
+        ready: { type: boolean }
+        blockers:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/OutlineBlocker' }
+        blockerCounts:
+          type: array
+          maxItems: 9
+          items: { $ref: '#/components/schemas/OutlineBlockerCount' }
+        blockersTruncated: { type: boolean }
+        creates:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OutlineCreate' }
+        updates:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OutlineUpdate' }
+        kept:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OutlineKept' }
+        totals: { $ref: '#/components/schemas/OutlineTotals' }
+    OutlineLastApplied:
+      type: object
+      required: [versionId, number, at, by]
+      description: The newest apply.
+      properties:
+        versionId: { type: integer, format: int32, minimum: 0 }
+        number: { type: integer, format: int32, minimum: 1 }
+        at: { type: integer, format: int64, description: Epoch millis }
+        by: { allOf: [{ $ref: '#/components/schemas/BaselineCreator' }], nullable: true, description: Null when the login is gone. }
+    OutlineCan:
+      type: object
+      required: [edit, apply]
+      description: The caller's rights on this outline, the same arithmetic as the guards.
+      properties:
+        edit: { type: boolean }
+        apply: { type: boolean }
+    ProjectOutline:
+      type: object
+      required: [projectId, exists, revision, appliedRevision, can, entries, nodes, unlisted, unlistedTruncated, preview, lastApplied]
+      description: >-
+        A project's outline draft. While `exists` is false it is the project's active milestones as a linked list with no tree.
+        `appliedRevision` is the outline revision the last apply used, null when it was never applied.
+      properties:
+        projectId: { type: integer, format: int32, minimum: 0 }
+        exists: { type: boolean }
+        revision: { type: integer, format: int64, minimum: 0 }
+        appliedRevision: { type: integer, format: int64, minimum: 1, nullable: true }
+        can: { $ref: '#/components/schemas/OutlineCan' }
+        entries:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OutlineEntry' }
+        nodes:
+          type: array
+          maxItems: 1000
+          items: { $ref: '#/components/schemas/OutlineNodeDoc' }
+        unlisted:
+          type: array
+          maxItems: 500
+          description: Active milestones of the project no entry points at.
+          items: { $ref: '#/components/schemas/OutlineMilestone' }
+        unlistedTruncated: { type: boolean }
+        preview: { $ref: '#/components/schemas/OutlinePreview' }
+        lastApplied: { allOf: [{ $ref: '#/components/schemas/OutlineLastApplied' }], nullable: true }

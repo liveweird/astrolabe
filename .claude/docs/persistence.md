@@ -73,6 +73,7 @@ One row a file. The files are the DDL; `MigrationChecksumTest` pins their bytes.
 | V35 | `teams.colour` (a palette key, `team-colours.md`) | `teams/` |
 | V36 | `capacity_pools` (seeded default "General"); `projects.pool_id`, `milestones.pool_id`, `team_capacity_periods.pool_split` (JSONB); three SQL functions; REWRITES `projects` and `team_capacity_periods` (`capacity-pools.md`) | `teams/`, `planning/` |
 | V37 | the frozen side of V36: three nullable columns on the baseline tables, NULL = not captured | `planning/` |
+| V38 | `project_outlines` (the draft, never deleted), `outline_versions` (trigger-frozen) (`outlines.md`) | `planning/` |
 
 ## Connection pool
 
@@ -172,6 +173,7 @@ A feature service MAY query, or WRITE, another feature's Exposed table objects d
 | `public_holidays` | `planning/PublicHolidayService` | `planning/`, `jira/` (`DeviationViewService`, `JiraImportService`), `flow/` (`CapacityImportService`, `CapacityDeviationService`), all through `loadWorkingCalendar()` | none | planning views |
 | `saved_schedule_proposals` | `planning/SavedProposalService` | none | none (not plan state: no plan write, no lock but its own table lock) | planning proposals and baselines |
 | `baselines` and its four frozen row tables | `planning/BaselineService` | the timeline views with `?baseline=N` (`BaselineRows.kt`, `BaselineCaptures.kt`), `BaselineViewService` | none (frozen: the V20 and V33 triggers refuse any change) | planning views, planning proposals and baselines |
+| `project_outlines`, `outline_versions` | `planning/OutlineService` | none | none (the draft is not plan state: no plan lock; the versions are frozen by the V38 triggers) | `outlines.md` |
 
 ### The matrix: integrations and telemetry
 
@@ -499,6 +501,8 @@ Join and token tables, registries, mirrors and operational history. A new one ne
 The four row tables (`baseline_projects`, `baseline_milestones`, V33's `baseline_dependencies`, `baseline_capacity_periods`) are never updated, soft-deleted or hard-deleted. A `BEFORE UPDATE OR DELETE … FOR EACH ROW` trigger plus a `BEFORE TRUNCATE … FOR EACH STATEMENT` one (`forbid_baseline_row_change`, Flow's `metrics.forbid_snapshot_change` ported WITHOUT its purge bypass) raises for every such statement.
 The header `baselines` has the TRUNCATE twin and its own `forbid_baseline_header_change`: DELETE refused, and `id`, `plan_revision`, `created_by_user_id`, the counts and `created_at` immutable; name, description, `updated_at` and the flag stay writable.
 The rows of a soft-deleted baseline are kept as history (no purge exists; a future one adds its own bypass in its own migration). They hold no FK to a live row, so a frozen copy reads the same whatever happens to the live milestone, project or team.
+
+`outline_versions` (V38) is frozen the same way (`forbid_outline_version_change`: UPDATE, DELETE, TRUNCATE) and holds no FK to a live milestone or team (it references projects and users); its draft `project_outlines` is never deleted (`outlines.md` "Storage").
 
 #### Unique among the active rows
 

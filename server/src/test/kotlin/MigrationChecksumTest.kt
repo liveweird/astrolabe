@@ -59,6 +59,7 @@ class MigrationChecksumTest {
         "V35__team_colour.sql" to -871049159,
         "V36__capacity_pools.sql" to 54577494,
         "V37__baseline_capacity_pools.sql" to 1796934184,
+        "V38__project_outlines.sql" to -1614029853,
     )
 
     @Test

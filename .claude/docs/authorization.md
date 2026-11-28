@@ -203,6 +203,17 @@ A milestone has no owner. Its **plan fields** (name, description, team, estimate
 
 Pinned by: `MilestoneTest`, `MilestoneScheduleTest`, `MilestonePinTest`, `PlanPermissionsTest`, `ProjectViewTest`.
 
+### Project outlines
+
+The draft is not plan state (`outlines.md`): the owner chain of the project (the project's own owner included) or ADMIN writes it, every login reads; `can.edit` and `can.apply` are `canManage`'s arithmetic under their own names.
+
+| Operation | Who | Order |
+|---|---|---|
+| `GET /projects/{id}/outline` | any authenticated user | the project chain ?: 404 (project, program or work stream gone) → 200 with the caller's `can` |
+| `PUT /projects/{id}/outline` | the project chain's owners or ADMIN | **read-before-guard**: chain ?: 404 → `requireOwnerOrAdmin` 403 → body decodes ?: 400 → the document's shape 400 → (one short transaction, no plan lock) chain re-read 404 → the guard again with the person `FOR SHARE` 403 → references 400 → `expectedRevision` not the stored one 409 `stale-revision` → 200 `{revision}` |
+
+Pinned by: `OutlineTest`, `PlanPermissionsTest`.
+
 ### Dependencies
 
 **The SUCCESSOR's project chain is the guard.** A link is a plan field of its successor (the constrained side), so it is written by an owner on the SUCCESSOR's project chain (the project's own owner included) or ADMIN. The PREDECESSOR's owner is asked nothing (a link never moves a date) and may neither create, edit nor delete a link another project depends on; a team manager as such has no say.

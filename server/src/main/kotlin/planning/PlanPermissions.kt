@@ -94,6 +94,15 @@ object PlanPermissions {
     fun canDeleteDependency(actor: PlanActor, successorProjectChain: OwnerChain): Boolean = canManage(actor, successorProjectChain)
 
     /**
+     * `PUT /projects/{id}/outline`: the owner chain of the project, the project's own owner included, or ADMIN (`requireOwnerOrAdmin`) -
+     * [canManage]'s arithmetic under its own name, so a later version may split the rights without a wire change.
+     */
+    fun canEditOutline(actor: PlanActor, projectChain: OwnerChain): Boolean = canManage(actor, projectChain)
+
+    /** `POST /projects/{id}/outline/apply`: the same audience as the edit (`requireOwnerOrAdmin`), [canEditOutline]'s arithmetic. */
+    fun canApplyOutline(actor: PlanActor, projectChain: OwnerChain): Boolean = canManage(actor, projectChain)
+
+    /**
      * `PUT /milestones/{id}/schedule`: ADMIN or the ACTIVE manager of the milestone's [teamId] (`requireTeamManagerOrAdmin`) — never
      * the project's owner as such.
      */

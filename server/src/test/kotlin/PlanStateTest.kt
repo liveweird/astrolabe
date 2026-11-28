@@ -127,6 +127,21 @@ class PlanStateTest {
     }
 
     @Test
+    fun `an outline save, a rejected one and a read leave the plan revision alone`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("olrev")
+        val owner = w.projectOwner.client
+        val before = TestPlan.revision()
+        val document = TestOutlines.request(0, emptyList(), listOf(TestOutlines.node(1, "Only")))
+        assertEquals(HttpStatusCode.OK, owner.putOutline(w.projectId, document).status)
+        assertEquals(HttpStatusCode.OK, owner.putOutline(w.projectId, document.copy(expectedRevision = 1)).status)
+        assertEquals(HttpStatusCode.Conflict, owner.putOutline(w.projectId, document).status)
+        assertEquals(HttpStatusCode.Forbidden, w.stranger.client.putOutline(w.projectId, document.copy(expectedRevision = 2)).status)
+        assertEquals(HttpStatusCode.OK, owner.getOutline(w.projectId).status)
+        assertEquals(before, TestPlan.revision(), "a draft is not plan state: no lock, no bump")
+    }
+
+    @Test
     fun `every milestone write bumps the revision by one and a rejected or read-only request leaves it alone`() = testApplication {
         usePostgresTestcontainer()
         val w = planWorld("msrev", teams = true)

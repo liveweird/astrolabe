@@ -918,6 +918,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a project's outline
+         * @description The project's outline draft: a breakdown tree whose leaves carry an estimate and a priority and are assigned to a list of milestones (or set aside), and the verdict on it. Any authenticated user; `404` when the project, its program or its work stream is missing or deleted. A project whose outline was never saved answers `exists: false`, `revision: 0`, its active milestones as a linked list (scheduled ones by start, end, name, then unscheduled ones by name; the entry keys are derived from the milestone ids) and no nodes. `preview` is the server's verdict on the saved draft against the project's milestones as they are now: what an apply would create, change and leave alone, and what blocks it. `unlisted` are the active milestones no entry points at (at most 500).
+         */
+        get: operations["getProjectOutline"];
+        /**
+         * Save a project's outline draft
+         * @description Replaces the whole draft (the list of milestones and the tree). An owner on the project's chain (the project's own owner included) or ADMIN; `404` before `403` before the body (a forbidden caller's malformed body is `403`); the guard is re-checked under the write, so an owner removed meanwhile gets `403`, nothing stored. `expectedRevision` must equal the stored revision (0 for a project never saved): a different one, above or below, is `409` `urn:astrolabe:problem:stale-revision` and nothing is stored, which is also the answer to the loser of two first saves. The save takes no plan lock and does not move the plan revision. Only a malformed document is refused, `400`: a key that is not a lower-case UUID or repeats, a name or note out of range, a level more than one below the item before it, an item with sub-items that carries an estimate, priority or milestone, both a milestone and "won't do", a key or milestone the document does not have or of another project, an unknown team, a bad estimate, over 1000 items or 100 entries. What a user can have mid-edit (an unassigned leaf, a missing estimate, a clashing name) is saved and shown as a blocker.
+         */
+        put: operations["saveProjectOutline"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/milestones": {
         parameters: {
             query?: never;
@@ -7693,6 +7719,214 @@ export interface components {
         SyncRunList: {
             items: components["schemas"]["SyncRun"][];
         };
+        /**
+         * @description A leaf's priority, a label with per-milestone totals; null when it has none.
+         * @enum {string|null}
+         */
+        OutlinePriority: "MUST" | "SHOULD" | "COULD" | null;
+        /** @description One entry of the milestone list as written. A linked entry names `milestoneId` (a milestone of this project), an optional `name` (a pending rename; absent = it follows the milestone's own name) and no `teamId`; a new entry needs a `name` and, before an apply, a `teamId`. */
+        OutlineEntryDoc: {
+            /** @description A client-made key, a lower-case UUID. */
+            key: string;
+            /** Format: int32 */
+            milestoneId?: number | null;
+            name?: string | null;
+            /** Format: int32 */
+            teamId?: number | null;
+        };
+        /** @description One node of the tree. The nodes are a flat list in document order and `level` says where each hangs: the first is 1, each at most one more than the one before. Only a leaf (no deeper node follows) carries an estimate, a priority and an assignment: `entryKey` (a list entry) or `wontDo`, never both, or neither yet. */
+        OutlineNodeDoc: {
+            /** @description A client-made key, a lower-case UUID. */
+            key: string;
+            /** Format: int32 */
+            level: number;
+            name: string;
+            note?: string | null;
+            /**
+             * Format: double
+             * @description Man-days with at most two decimals.
+             */
+            estimateMd?: number | null;
+            priority?: components["schemas"]["OutlinePriority"];
+            /** @description The list entry this leaf is assigned to. */
+            entryKey?: string | null;
+            /** @description The leaf is set aside; it counts in no milestone and in no roll-up. */
+            wontDo?: boolean;
+        };
+        OutlineSaveRequest: {
+            /**
+             * Format: int64
+             * @description The outline revision the client's document was read at; 0 for a project never saved.
+             */
+            expectedRevision: number;
+            entries: components["schemas"]["OutlineEntryDoc"][];
+            nodes: components["schemas"]["OutlineNodeDoc"][];
+        };
+        OutlineSaveResponse: {
+            /**
+             * Format: int64
+             * @description The outline revision after this save, the next `expectedRevision`.
+             */
+            revision: number;
+        };
+        /** @description An active milestone of the project as it is now. */
+        OutlineMilestone: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            teamId: number;
+            teamName: string;
+            /** Format: double */
+            estimateMd: number;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+        };
+        /** @description A list entry with what it points at: `milestone` is the linked milestone as it is now, null for a new entry and for a linked one that is `gone` (deleted in the plan). `byPriority` is the man-days of the leaves assigned to it, by priority. */
+        OutlineEntry: {
+            key: string;
+            /** Format: int32 */
+            milestoneId: number | null;
+            /** @description A new entry's name, or a linked entry's pending rename. */
+            name: string | null;
+            /**
+             * Format: int32
+             * @description A new entry's team.
+             */
+            teamId: number | null;
+            milestone: components["schemas"]["OutlineMilestone"] | null;
+            gone: boolean;
+            byPriority: components["schemas"]["OutlineFigures"];
+        };
+        /**
+         * @description What keeps an apply from running. A leaf is unassigned or, assigned to a milestone, has no estimate; a new entry has no team or a deleted one; a linked entry's milestone is deleted; two entries end with the same name; a new or renamed entry's name is held by another active milestone of the project; a milestone's summed estimate reaches 1000000; the tree is empty.
+         * @enum {string}
+         */
+        OutlineBlockerKind: "OUTLINE_EMPTY" | "LEAF_UNASSIGNED" | "LEAF_WITHOUT_ESTIMATE" | "ENTRY_WITHOUT_TEAM" | "ENTRY_TEAM_GONE" | "ENTRY_MILESTONE_GONE" | "ENTRY_NAME_DUPLICATE" | "ENTRY_NAME_TAKEN" | "ENTRY_ESTIMATE_TOO_LARGE";
+        /** @description One blocker, with the leaf's `nodeKey` or the entry's `entryKey` it concerns (neither for an empty outline). */
+        OutlineBlocker: {
+            kind: components["schemas"]["OutlineBlockerKind"];
+            nodeKey?: string | null;
+            entryKey?: string | null;
+        };
+        OutlineBlockerCount: {
+            kind: components["schemas"]["OutlineBlockerKind"];
+            /** Format: int32 */
+            count: number;
+        };
+        /** @description A milestone an apply would create, unscheduled, with the summed estimate of the leaves assigned to its entry. */
+        OutlineCreate: {
+            entryKey: string;
+            name: string;
+            /** Format: int32 */
+            teamId: number | null;
+            teamName: string | null;
+            /** Format: double */
+            estimateMd: number;
+        };
+        /** @description A linked milestone an apply would change; `nameTo` and `estimateTo` are null where that part stays as it is. */
+        OutlineUpdate: {
+            entryKey: string;
+            /** Format: int32 */
+            milestoneId: number;
+            nameFrom: string;
+            nameTo: string | null;
+            /** Format: double */
+            estimateFrom: number;
+            /** Format: double */
+            estimateTo: number | null;
+        };
+        /**
+         * @description UNCHANGED = nothing differs; NOTHING_ASSIGNED = no leaf is assigned to the entry, so the milestone's estimate stays.
+         * @enum {string}
+         */
+        OutlineKeptReason: "UNCHANGED" | "NOTHING_ASSIGNED";
+        /** @description A linked milestone an apply leaves as it is. */
+        OutlineKept: {
+            entryKey: string;
+            /** Format: int32 */
+            milestoneId: number;
+            name: string;
+            /** Format: double */
+            estimateMd: number;
+            reason: components["schemas"]["OutlineKeptReason"];
+        };
+        /** @description Man-days by priority; `none` is the leaves without one. */
+        OutlineFigures: {
+            /** Format: double */
+            must: number;
+            /** Format: double */
+            should: number;
+            /** Format: double */
+            could: number;
+            /** Format: double */
+            none: number;
+        };
+        /** @description The outline's figures, summed in hundredths of a man-day: `assignedMd` is what the list entries total (`byPriority` splits it), `wontDoMd` what is set aside, `unassignedMd` what no leaf has a place for yet (`unassignedCount` leaves). */
+        OutlineTotals: {
+            /** Format: int32 */
+            leafCount: number;
+            /** Format: double */
+            assignedMd: number;
+            /** Format: double */
+            wontDoMd: number;
+            /** Format: double */
+            unassignedMd: number;
+            /** Format: int32 */
+            unassignedCount: number;
+            byPriority: components["schemas"]["OutlineFigures"];
+        };
+        /** @description The server's verdict on the saved draft: `ready` when nothing blocks an apply. `hash` fingerprints everything an apply would do and every blocker, so a plan that changed under a confirmed preview no longer matches it. `blockers` lists at most 200 (`blockersTruncated`); `blockerCounts` are whole. */
+        OutlinePreview: {
+            hash: string;
+            ready: boolean;
+            blockers: components["schemas"]["OutlineBlocker"][];
+            blockerCounts: components["schemas"]["OutlineBlockerCount"][];
+            blockersTruncated: boolean;
+            creates: components["schemas"]["OutlineCreate"][];
+            updates: components["schemas"]["OutlineUpdate"][];
+            kept: components["schemas"]["OutlineKept"][];
+            totals: components["schemas"]["OutlineTotals"];
+        };
+        /** @description The newest apply. */
+        OutlineLastApplied: {
+            /** Format: int32 */
+            versionId: number;
+            /** Format: int32 */
+            number: number;
+            /**
+             * Format: int64
+             * @description Epoch millis
+             */
+            at: number;
+            /** @description Null when the login is gone. */
+            by: components["schemas"]["BaselineCreator"] | null;
+        };
+        /** @description The caller's rights on this outline, the same arithmetic as the guards. */
+        OutlineCan: {
+            edit: boolean;
+            apply: boolean;
+        };
+        /** @description A project's outline draft. While `exists` is false it is the project's active milestones as a linked list with no tree. `appliedRevision` is the outline revision the last apply used, null when it was never applied. */
+        ProjectOutline: {
+            /** Format: int32 */
+            projectId: number;
+            exists: boolean;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            appliedRevision: number | null;
+            can: components["schemas"]["OutlineCan"];
+            entries: components["schemas"]["OutlineEntry"][];
+            nodes: components["schemas"]["OutlineNodeDoc"][];
+            /** @description Active milestones of the project no entry points at. */
+            unlisted: components["schemas"]["OutlineMilestone"][];
+            unlistedTruncated: boolean;
+            preview: components["schemas"]["OutlinePreview"];
+            lastApplied: components["schemas"]["OutlineLastApplied"] | null;
+        };
     };
     responses: {
         /** @description The view's `ETag` is listed in `If-None-Match` (weak comparison), or `If-None-Match` is `*` and the view succeeded: the document is the one the caller already holds, and there is no body. Carries the same `ETag` and `Cache-Control` as the `200` would. (Over HTTP/1.1 the engine adds `Content-Length: 0`.) */
@@ -9813,6 +10047,74 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    getProjectOutline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The draft with its verdict */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOutline"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    saveProjectOutline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutlineSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description The draft was stored; the body carries its new revision */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineSaveResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `expectedRevision` is not the stored revision (`type` is `urn:astrolabe:problem:stale-revision`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             500: components["responses"]["InternalServerError"];

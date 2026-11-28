@@ -56,6 +56,8 @@ import ch.nokillswit.planning.HomeViewService
 import ch.nokillswit.planning.HomeViewServiceKey
 import ch.nokillswit.planning.MilestoneService
 import ch.nokillswit.planning.MilestoneServiceKey
+import ch.nokillswit.planning.OutlineService
+import ch.nokillswit.planning.OutlineServiceKey
 import ch.nokillswit.planning.PlanOrderService
 import ch.nokillswit.planning.PlanOrderServiceKey
 import ch.nokillswit.planning.PlanViewService
@@ -163,6 +165,7 @@ private fun Application.wirePlan(database: R2dbcDatabase) {
     attributes.put(BaselineServiceKey, BaselineService(database))
     attributes.put(BaselineViewServiceKey, BaselineViewService(database))
     attributes.put(SavedProposalServiceKey, SavedProposalService(database))
+    attributes.put(OutlineServiceKey, OutlineService(database))
 }
 
 /** The connector-agnostic sync side: the run registry (answered, both connectors' registries read it) and the empty connector registry. */
