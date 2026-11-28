@@ -76,6 +76,7 @@ beforeEach(() => {
     routeFetch({
       "GET /api/v1/views/project/7": () => project,
       "GET /api/v1/public-holidays": { items: [] },
+      "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
       "GET /api/v1/views/plan": planView(),
       "GET /api/v1/baselines": { items: [], can: { manage: false } },
@@ -148,6 +149,7 @@ describe("a milestone's address on the project page", () => {
       routeFetch({
         "GET /api/v1/views/project/7": () => jsonResponse(500, { title: "Server error", status: 500 }),
         "GET /api/v1/public-holidays": { items: [] },
+        "GET /api/v1/capacity-pools": { items: [] },
         "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
         "GET /api/v1/views/plan": planView(),
         "GET /api/v1/baselines": { items: [], can: { manage: false } },
@@ -225,6 +227,7 @@ describe("the not-scheduled address on the project page (?milestones=unscheduled
       routeFetch({
         "GET /api/v1/views/project/7": () => jsonResponse(500, { title: "Server error", status: 500 }),
         "GET /api/v1/public-holidays": { items: [] },
+        "GET /api/v1/capacity-pools": { items: [] },
         "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
         "GET /api/v1/views/plan": planView(),
         "GET /api/v1/baselines": { items: [], can: { manage: false } },

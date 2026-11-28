@@ -4,8 +4,10 @@ import { useForm } from "@mantine/form";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/http";
 import { createProject, setProjectTargetWindow, updateProject, updateProjectDetails } from "../api/plan";
+import { usePools } from "../hooks/usePools";
 import PlanDateInput from "./PlanDateInput";
 import PlanNodeFields from "./PlanNodeFields";
+import PoolSelect from "./PoolSelect";
 import RegistryEditorActions from "./RegistryEditorActions";
 import {
   EMPTY_PROJECT_FORM,
@@ -25,6 +27,8 @@ import { showSuccessToast } from "../utils/toast";
  * the server guards them differently: the FIELDS (name, description, owner — `can.edit`, the owner chain) and the TARGET WINDOW
  * (`can.editTargetWindow` — an administrator, an owner ABOVE the project or a roadmap editor, never the project's own owner).
  * Each part is enabled by its own flag. A combined edit saves both parts in one request. A creator is always a window editor.
+ * The project's capacity pool (2.0) is one of the FIELDS, shown only while the registry holds two or more pools: a create preselects the default
+ * pool, an edit sends the pool only when it was changed (a PUT without it keeps the stored one).
  */
 export default function ProjectEditorModal({
   program,
@@ -42,18 +46,21 @@ export default function ProjectEditorModal({
   const [error, setError] = useState<string | null>(null);
   const canEditFields = target?.can.edit ?? true;
   const canEditWindow = target?.can.editTargetWindow ?? true;
+  const pools = usePools();
+  // The pool as the editor OPENED: the "changed?" test compares against it, never against a live `target` a refetch has updated meanwhile (a name edit must not write back over another session's pool change).
+  const [openedPool] = useState(target?.poolId ?? null);
 
   const form = useForm<ProjectFormValues>({
     initialValues: target ? toProjectFormValues(target) : EMPTY_PROJECT_FORM,
     validate: projectFormValidation(t),
   });
   const [initial] = useState(() => ({
-    fields: JSON.stringify(toProjectUpdateBody(form.values)),
+    fields: JSON.stringify(toProjectUpdateBody(form.values, openedPool)),
     window: JSON.stringify(toTargetWindowBody(form.values)),
   }));
 
   async function saveExisting(project: ProjectEditTarget, values: ProjectFormValues): Promise<boolean> {
-    const fields = toProjectUpdateBody(values);
+    const fields = toProjectUpdateBody(values, openedPool);
     const window = toTargetWindowBody(values);
     const fieldsChanged = canEditFields && JSON.stringify(fields) !== initial.fields;
     const windowChanged = canEditWindow && JSON.stringify(window) !== initial.window;
@@ -76,7 +83,8 @@ export default function ProjectEditorModal({
       if (target) {
         wrote = await saveExisting(target, values);
       } else {
-        await createProject(program.id, toProjectCreateBody(values));
+        // What the viewer saw preselected is what is saved: the default pool, while the field is shown.
+        await createProject(program.id, toProjectCreateBody({ ...values, poolId: values.poolId ?? (pools.multiple ? pools.defaultId : null) }));
       }
       if (wrote) {
         showSuccessToast(t(target ? "plan.project.toast.saved" : "plan.project.toast.created"));
@@ -127,6 +135,14 @@ export default function ProjectEditorModal({
               form.clearFieldError("ownerPersonId");
             }}
           />
+          {pools.multiple && (
+            <PoolSelect
+              label={t("pools.field")}
+              value={form.values.poolId ?? pools.defaultId}
+              onChange={(poolId) => form.setFieldValue("poolId", poolId)}
+              disabled={!canEditFields}
+            />
+          )}
           <Fieldset legend={t("common.field.targetWindow")} disabled={!canEditWindow}>
             <Stack gap="xs">
               <Text size="xs" c="dimmed">

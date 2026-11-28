@@ -51,7 +51,7 @@ describe("planForm validation", () => {
 
   test("a target window is both dates or neither, ordered", () => {
     const rules = projectFormValidation(t);
-    const values = (targetStart: string | null, targetEnd: string | null): ProjectFormValues => ({ ...node, targetStart, targetEnd });
+    const values = (targetStart: string | null, targetEnd: string | null): ProjectFormValues => ({ ...node, targetStart, targetEnd, poolId: null });
     expect(rules.targetStart(null, values(null, null))).toBeNull();
     expect(rules.targetEnd(null, values(null, null))).toBeNull();
     expect(rules.targetStart(null, values(null, "2026-03-01"))).toBe("Set both target dates or neither");
@@ -102,10 +102,19 @@ describe("planForm wire bodies", () => {
   });
 
   test("the target window is a pair or a null pair; a create body carries it beside the fields", () => {
-    const set: ProjectFormValues = { ...node, targetStart: "2026-02-01", targetEnd: "2026-03-31" };
+    const set: ProjectFormValues = { ...node, targetStart: "2026-02-01", targetEnd: "2026-03-31", poolId: null };
     expect(toTargetWindowBody(set)).toEqual({ targetStart: "2026-02-01", targetEnd: "2026-03-31" });
-    expect(toTargetWindowBody({ ...node, targetStart: null, targetEnd: null })).toEqual({ targetStart: null, targetEnd: null });
+    expect(toTargetWindowBody({ ...node, targetStart: null, targetEnd: null, poolId: null })).toEqual({ targetStart: null, targetEnd: null });
     expect(toProjectCreateBody(set)).toEqual({ name: "Alpha", description: null, ownerPersonId: 4, targetStart: "2026-02-01", targetEnd: "2026-03-31" });
+  });
+
+  test("the pool rides a create body when picked, and an update body only when it differs from the stored one", () => {
+    const set: ProjectFormValues = { ...node, targetStart: null, targetEnd: null, poolId: 2 };
+    expect(toProjectCreateBody(set)).toMatchObject({ poolId: 2 });
+    expect(toProjectCreateBody({ ...set, poolId: null })).not.toHaveProperty("poolId");
+    expect(toProjectUpdateBody(set, 1)).toEqual({ name: "Alpha", description: null, ownerPersonId: 4, poolId: 2 });
+    expect(toProjectUpdateBody(set, 2)).not.toHaveProperty("poolId");
+    expect(toProjectUpdateBody({ ...set, poolId: null }, 2)).not.toHaveProperty("poolId");
   });
 
   test("form values come from the view rows (owner label = the owner's name)", () => {
@@ -122,7 +131,7 @@ describe("planForm wire bodies", () => {
       can: { edit: true, delete: true, editTargetWindow: false, move: true, createMilestone: true, createDependency: true },
     } satisfies PlanProject;
     expect(toProjectFormValues(project)).toEqual({
-      name: "P", description: "", ownerPersonId: "5", ownerLabel: "Piotr", targetStart: "2026-02-01", targetEnd: "2026-03-01",
+      name: "P", description: "", ownerPersonId: "5", ownerLabel: "Piotr", targetStart: "2026-02-01", targetEnd: "2026-03-01", poolId: 1,
     });
   });
 });

@@ -15,6 +15,8 @@ import {
   type MilestoneFormValues,
 } from "../utils/milestoneForm";
 import { showSuccessToast } from "../utils/toast";
+import { usePools } from "../hooks/usePools";
+import PoolSelect from "./PoolSelect";
 import RegistryEditorActions from "./RegistryEditorActions";
 import RegistryMetadataFields from "./RegistryMetadataFields";
 import TeamSelect from "./TeamSelect";
@@ -24,6 +26,8 @@ import TeamSelect from "./TeamSelect";
  * man-day estimate. There are no dates here, for anyone: a new milestone is always unscheduled, and the dates are the team's
  * manager's (the schedule dialog or a drag). Changing the team keeps the dates — the new team's manager inherits the bar.
  * A 409 is the name clash within the project and marks the name field; everything else is an inline alert.
+ * The milestone's own capacity pool (2.0) is offered while the registry holds two or more pools: its first option, "Same as the project (X)", is
+ * null (inherit); the PUT is a full replace, so an edit sends the stored override back.
  */
 export default function MilestoneEditorModal({
   project,
@@ -31,7 +35,7 @@ export default function MilestoneEditorModal({
   onClose,
   onSaved,
 }: {
-  project: { id: number; name: string };
+  project: { id: number; name: string; poolId: number };
   target: ProjectMilestone | null;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -39,6 +43,8 @@ export default function MilestoneEditorModal({
   const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const pools = usePools();
+  const projectPool = pools.byId.get(project.poolId)?.name ?? t("pools.unknown", { id: project.poolId });
 
   const form = useForm<MilestoneFormValues>({
     initialValues: target ? toMilestoneFormValues(target) : EMPTY_MILESTONE_FORM,
@@ -102,6 +108,14 @@ export default function MilestoneEditorModal({
             allowNegative={false}
             {...form.getInputProps("estimate")}
           />
+          {pools.multiple && (
+            <PoolSelect
+              label={t("pools.field")}
+              value={form.values.poolId}
+              onChange={(poolId) => form.setFieldValue("poolId", poolId)}
+              emptyLabel={t("pools.sameAsProject", { name: projectPool })}
+            />
+          )}
           <RegistryEditorActions error={error} submitting={submitting} isEdit={Boolean(target)} onClose={onClose} gap="sm" />
         </Stack>
       </form>

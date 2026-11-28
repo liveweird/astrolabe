@@ -6,6 +6,7 @@ import { useTeamColours } from "../hooks/useTeamColours";
 import { useTimelineColumns } from "../hooks/useTimelineColumns";
 import { jiraTrayNote } from "../utils/flagSentences";
 import { jiraTrayBars, siteUrls, type JiraWindow } from "../utils/jiraBars";
+import { namesTwoPools } from "../utils/poolColumn";
 import type { ProjectPreview } from "../utils/planProposal";
 import { arrowSpecs, conflictsByBar, ghostEndpoints, summaryRowNeeded, upstreamIndex } from "../utils/projectDependencies";
 import type { TimelineColumn } from "../utils/timelineModel";
@@ -23,7 +24,7 @@ import TimelineUnscheduledTray, { type TrayItem } from "./TimelineUnscheduledTra
 
 /** The Flags column grows to `FLAGS_WITH_ROLLUP_WIDTH` while a scheduled row shows a Jira roll-up ("5/12 · 34 pt"). */
 const FLAGS_WITH_ROLLUP_WIDTH = 210;
-const COLUMN_WIDTHS = { name: 220, team: 130, estimate: 120, flags: 130, slack: 130, actions: 56 } as const;
+const COLUMN_WIDTHS = { name: 220, team: 130, estimate: 120, pool: 150, flags: 130, slack: 130, actions: 56 } as const;
 
 /**
  * The project's timeline rows: the summary row (only while the project itself is a link endpoint), one row per scheduled milestone
@@ -35,6 +36,9 @@ const COLUMN_WIDTHS = { name: 220, team: 130, estimate: 120, flags: 130, slack: 
  * `NO_WORKING_DAY`, as the roadmap's icons, the sentences as the accessible label; a cell is empty only for a row that is neither linked nor flagged), and with `jira` (the page's window, the "Jira dates" toggle on) each linked row gets a dashed shadow bar
  * of the dates Jira holds; a TRAY milestone that Jira dates gets a dimmed row of its own for that bar (1.16, after the baseline's appended rows), whose menu
  * schedules it on those dates for whoever may (1.17).
+ *
+ * Pools (2.0): while the scheduled rows name two or more effective pools there is a hideable Pool column after Estimate (the effective pool's name, and "own" on a
+ * milestone that overrides its project's pool); with one pool in play it is not drawn at all.
  */
 export default function ProjectTimeline({
   view,
@@ -78,25 +82,27 @@ export default function ProjectTimeline({
   // The Flags column exists while some scheduled milestone is linked to Jira or carries a flag (the view says so: no stored answer, no second request).
   const flagsColumn = view.scheduled.some((milestone) => milestone.jira !== null || milestone.flags.length > 0);
   const flagsWidth = view.scheduled.some((milestone) => milestone.jira?.rollup != null) ? FLAGS_WITH_ROLLUP_WIDTH : COLUMN_WIDTHS.flags;
+  const poolColumn = namesTwoPools(view.scheduled);
   const columns: TimelineColumn[] = [
     { id: "name", header: t("project.column.milestone"), width: COLUMN_WIDTHS.name },
     { id: "team", header: t("project.column.team"), width: COLUMN_WIDTHS.team, hideable: true },
     { id: "estimate", header: t("project.column.estimate"), width: COLUMN_WIDTHS.estimate, hideable: true },
+    ...(poolColumn ? [{ id: "pool", header: t("pools.column"), width: COLUMN_WIDTHS.pool, hideable: true }] : []),
     ...(flagsColumn ? [{ id: "flags", header: t("roadmap.column.flags"), width: flagsWidth, hideable: true }] : []),
     ...(criticalPath ? [{ id: "slack", header: t("project.column.slack"), width: COLUMN_WIDTHS.slack, hideable: true }] : []),
     { id: "actions", header: t("common.table.operations"), width: COLUMN_WIDTHS.actions, iconOnly: true },
   ];
   const columnView = useTimelineColumns("project", columns);
   const upstream = criticalPath ? upstreamIndex(view) : null;
-  const appended = { criticalPath, flagsColumn, trayBars: jiraTrayBars(view.unscheduled, jira, t), scheduleOnJira: actions.scheduleOnJira };
+  const appended = { criticalPath, flagsColumn, poolColumn, trayBars: jiraTrayBars(view.unscheduled, jira, t), scheduleOnJira: actions.scheduleOnJira };
   const built = [
-    ...(summaryRowNeeded(view) || proposal !== undefined ? [summaryRow(view, t, conflicts, criticalPath, flagsColumn)] : []),
-    ...milestoneRows(view, t, { actions, jira, conflicts, criticalPath, flagsColumn, colours, current }),
+    ...(summaryRowNeeded(view) || proposal !== undefined ? [summaryRow(view, t, conflicts, criticalPath, flagsColumn, poolColumn)] : []),
+    ...milestoneRows(view, t, { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current }),
     ...baselineRows(view, t, appended),
     ...jiraRows(view, t, appended),
-    ...ghostEndpoints(view).map((endpoint) => ghostRow(endpoint, t, upstream, flagsColumn, colours)),
+    ...ghostEndpoints(view).map((endpoint) => ghostRow(endpoint, t, upstream, flagsColumn, colours, poolColumn)),
   ];
-  const rows = proposal === undefined ? built : previewRows(built, view, proposal, t, { colours, flagsColumn, criticalPath });
+  const rows = proposal === undefined ? built : previewRows(built, view, proposal, t, { colours, flagsColumn, criticalPath, poolColumn });
   const arrows = arrowSpecs(view, criticalPath);
   return (
     <Timeline

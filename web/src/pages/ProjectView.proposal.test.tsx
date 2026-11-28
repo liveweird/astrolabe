@@ -136,6 +136,7 @@ beforeEach(() => {
   mockFetch = routeFetch({
     "GET /api/v1/views/project/7": () => project,
     "GET /api/v1/public-holidays": { items: [] },
+    "GET /api/v1/capacity-pools": { items: [] },
     "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
     "GET /api/v1/views/plan": planView(),
     "GET /api/v1/baselines": { items: [], can: { manage: false } },
@@ -205,6 +206,7 @@ describe("asking for the proposal", () => {
     mockFetch = routeFetch({
       "GET /api/v1/views/project/7": () => project,
       "GET /api/v1/public-holidays": { items: [] },
+      "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
       "GET /api/v1/views/plan": planView(),
       "GET /api/v1/baselines": { items: [], can: { manage: false } },
@@ -515,6 +517,7 @@ describe("the rest of the run's life", () => {
     mockFetch = routeFetch({
       "GET /api/v1/views/project/7": () => project,
       "GET /api/v1/public-holidays": { items: [] },
+      "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
       "GET /api/v1/views/plan": planView(),
       "GET /api/v1/baselines": { items: [], can: { manage: false } },
@@ -532,6 +535,7 @@ describe("the rest of the run's life", () => {
     mockFetch = routeFetch({
       "GET /api/v1/views/project/7": () => project,
       "GET /api/v1/public-holidays": { items: [] },
+      "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
       "GET /api/v1/views/plan": planView(),
       "GET /api/v1/baselines": { items: [], can: { manage: false } },

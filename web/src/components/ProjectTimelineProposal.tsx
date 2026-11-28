@@ -9,6 +9,7 @@ import type { TeamColour } from "../utils/teamColours";
 import type { RovingTarget, TimelineRowData } from "../utils/timelineModel";
 import NameCell from "./MilestoneNameCell";
 import { estimateText, withOptional } from "./ProjectTimelineRows";
+import PoolCell from "./PoolCell";
 import TeamNameCell from "./TeamNameCell";
 
 /**
@@ -21,7 +22,7 @@ export function previewRows(
   view: ProjectView,
   preview: ProjectPreview,
   t: TFunction,
-  { colours, flagsColumn, criticalPath }: { colours: ReadonlyMap<number, TeamColour>; flagsColumn: boolean; criticalPath: boolean },
+  { colours, flagsColumn, criticalPath, poolColumn }: { colours: ReadonlyMap<number, TeamColour>; flagsColumn: boolean; criticalPath: boolean; poolColumn: boolean },
 ): TimelineRowData[] {
   const proposed = proposalBars(preview.drawn ?? preview.moves, t);
   const summary = projectRowId(view.project.id);
@@ -41,6 +42,7 @@ export function previewRows(
       ],
       flagsColumn ? "" : null,
       criticalPath ? "" : null,
+      poolColumn ? <PoolCell key="pool" poolId={milestone.effectivePoolId} own={milestone.poolId !== null} /> : null,
     ),
     bars: barList(proposed.get(milestone.id)),
   }));

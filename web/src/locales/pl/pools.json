@@ -14,6 +14,12 @@
   "loadFailed": "Nie udało się wczytać pul przepustowości",
   "deleted": "Usunięta pula",
   "unknown": "Pula {{id}}",
+  "field": "Pula",
+  "column": "Pula",
+  "sameAsProject": "Jak w projekcie ({{name}})",
+  "factLine": "Pula:",
+  "own": "własna",
+  "ownTitle": "Ten kamień milowy ma własną pulę, inną niż projekt",
   "validation": {
     "nameLength": "Nazwa musi mieć od 1 do 100 znaków",
     "descriptionLength": "Opis może mieć co najwyżej 500 znaków"

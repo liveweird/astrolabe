@@ -11,15 +11,17 @@ import { arrowSpecsFor, conflictsByBarFor, ghostRowId, markCriticalArrows } from
 import { idleBands } from "../utils/idleGaps";
 import { withPinned } from "../utils/pinText";
 import { teamColourVar } from "../utils/teamColours";
+import { teamColumnPlan, teamTimelineColumns } from "../utils/teamTimelineColumns";
 import { proposalBars, proposalRows, type TeamProposalView } from "../utils/scheduleProposal";
 import { chainArrowSpecs, chainProjectNames } from "../utils/teamChain";
 import type { TeamRunPreview } from "../utils/teamRunPreview";
-import type { BarId, RovingTarget, TimelineBarData, TimelineColumn, TimelineRowData } from "../utils/timelineModel";
+import type { BarId, RovingTarget, TimelineBarData, TimelineRowData } from "../utils/timelineModel";
 import type { TimelineScale, Zoom } from "../utils/timelineScale";
 import { jiraTrayNote } from "../utils/flagSentences";
 import { jiraBar, jiraTrayBars, siteUrls, type JiraWindow } from "../utils/jiraBars";
 import { MilestoneFlags, NameWithFlags } from "./MilestoneFlags";
 import PinMark from "./PinMark";
+import PoolCell from "./PoolCell";
 import SlackCell from "./SlackCell";
 import MilestoneMenu, { type TeamActions } from "./TeamTimelineMenu";
 import { baselineAppendedRows, chainGhostRows, estimateText, jiraTrayAppendedRows, runDashedBars, runPreviewRows } from "./TeamTimelineRows";
@@ -32,10 +34,6 @@ import TimelineUnscheduledTray, { type TrayItem } from "./TimelineUnscheduledTra
 import EntityLink from "./EntityLink";
 
 export type { TeamActions } from "./TeamTimelineMenu";
-
-/** The Flags column grows to `FLAGS_WITH_ROLLUP_WIDTH` while a scheduled row shows a Jira roll-up ("5/12 · 34 pt"). */
-const FLAGS_WITH_ROLLUP_WIDTH = 210;
-const COLUMN_WIDTHS = { name: 220, project: 150, estimate: 120, flags: 130, slack: 130, actions: 56 } as const;
 
 /**
  * The name with the description as dimmed text after it; one line (rows are a fixed height), the cell clips the rest. A row a preview appends is
@@ -121,6 +119,8 @@ const proposalBarOf = (proposed: ReadonlyMap<number, TimelineBarData>, milestone
  * dates Jira holds, beside the baseline's; a TRAY milestone that Jira dates gets a dimmed row of its own for that bar (1.16, after the baseline's rows, before a preview's),
  * whose menu schedules it on those dates for whoever may schedule the team's milestones (1.17).
  *
+ * Pools (2.0): while the scheduled rows name two or more effective pools there is a hideable Pool column after Estimate (the effective pool, "own" on an override of the project's pool); the bars keep the team's tint.
+ *
  * With `criticalPath` (1.7, the page's toggle; the server's `slackDays`/`critical` per milestone toward ITS OWN project's end and the links' `critical`) a Slack
  * column appears after Flags (the project page's cell), a critical milestone's bar is emphasised (and its accessible name says so) and the critical links' arrows
  * are drawn heavier. Off, none of it is in the DOM. With the view's `criticalChain` (1.27, requested only while the toggle is on) the other teams' milestones and
@@ -170,29 +170,23 @@ export default function TeamTimeline({
   // The page's own team is the view's (always read, always coloured); the chain's other teams come from the cached teams read (1.29).
   const ownTint = teamColourVar(view.team.colour);
   const previewing = proposal !== undefined;
-  // The Flags column exists while some scheduled milestone is linked to Jira or carries a flag (the view says so: no stored answer, no second request).
-  const flagsColumn = view.scheduled.some((milestone) => milestone.jira !== null || milestone.flags.length > 0);
-  const flagsWidth = view.scheduled.some((milestone) => milestone.jira?.rollup != null) ? FLAGS_WITH_ROLLUP_WIDTH : COLUMN_WIDTHS.flags;
+  // The optional columns (`teamColumnPlan`): Flags while some scheduled milestone is linked or flagged, Pool while the scheduled rows name two or more pools.
+  const plan = teamColumnPlan(view);
+  const { flagsColumn, poolColumn } = plan;
   const sites = siteUrls(view.jiraSites);
   /**
-   * The optional cells go just before the operations cell, Flags then Slack, each only while its column exists; `milestone` null = a row with nothing of
+   * The optional cells go just before the operations cell, Pool, Flags then Slack, each only while its column exists; `milestone` null = a row with nothing of
    * its own (empty cells). A tray milestone a preview appends has no slack (the cell renders nothing).
    */
   const withOptional = (cells: TimelineRowData["cells"], milestone: TeamMilestone | null, own?: ReactNode): TimelineRowData["cells"] => {
-    if (!flagsColumn && !criticalPath) return cells;
+    if (!poolColumn && !flagsColumn && !criticalPath) return cells;
+    const pool = milestone === null ? "" : <PoolCell key="pool" poolId={milestone.effectivePoolId} own={milestone.poolId !== null} />;
     const flags = milestone === null ? "" : <MilestoneFlags key="flags" flags={milestone.flags} link={milestone.jira} sites={sites} />;
     const slack = milestone === null ? (own ?? "") : <SlackCell key="slack" slackDays={milestone.slackDays} critical={milestone.critical} />;
-    return [...cells.slice(0, -1), ...(flagsColumn ? [flags] : []), ...(criticalPath ? [slack] : []), ...cells.slice(-1)];
+    return [...cells.slice(0, -1), ...(poolColumn ? [pool] : []), ...(flagsColumn ? [flags] : []), ...(criticalPath ? [slack] : []), ...cells.slice(-1)];
   };
   const proposed = proposalBars(proposal?.drawn ?? proposal?.moves ?? [], t);
-  const columns: TimelineColumn[] = [
-    { id: "name", header: t("project.column.milestone"), width: COLUMN_WIDTHS.name },
-    { id: "project", header: t("teams.view.column.project"), width: COLUMN_WIDTHS.project, hideable: true },
-    { id: "estimate", header: t("teams.view.column.estimate"), width: COLUMN_WIDTHS.estimate, hideable: true },
-    ...(flagsColumn ? [{ id: "flags", header: t("roadmap.column.flags"), width: flagsWidth, hideable: true }] : []),
-    ...(criticalPath ? [{ id: "slack", header: t("project.column.slack"), width: COLUMN_WIDTHS.slack, hideable: true }] : []),
-    { id: "actions", header: t("common.table.operations"), width: COLUMN_WIDTHS.actions, iconOnly: true },
-  ];
+  const columns = teamTimelineColumns(t, plan, criticalPath);
   const columnView = useTimelineColumns("team", columns);
   const rowIds = new Set<BarId>(view.scheduled.map((milestone) => milestone.id));
   // The critical chain (1.27, only while the toggle is on): the ghost rows of the other teams' members, so a link to one is an arrow like any other.

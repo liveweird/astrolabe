@@ -29,12 +29,13 @@ export type PlanNodeFormValues = {
 
 /** Dates are `YYYY-MM-DD` strings on the form and on the wire; null = unset. */
 export type WorkStreamFormValues = PlanNodeFormValues & { startDate: string | null; endDate: string | null };
-export type ProjectFormValues = PlanNodeFormValues & { targetStart: string | null; targetEnd: string | null };
+/** A project also names its capacity pool: the pool's id, null = not picked (a create then takes the default, an edit keeps the stored one). */
+export type ProjectFormValues = PlanNodeFormValues & { targetStart: string | null; targetEnd: string | null; poolId: number | null };
 
 const EMPTY_NODE: PlanNodeFormValues = { name: "", description: "", ownerPersonId: null, ownerLabel: null };
 export const EMPTY_PROGRAM_FORM: PlanNodeFormValues = EMPTY_NODE;
 export const EMPTY_WORK_STREAM_FORM: WorkStreamFormValues = { ...EMPTY_NODE, startDate: null, endDate: null };
-export const EMPTY_PROJECT_FORM: ProjectFormValues = { ...EMPTY_NODE, targetStart: null, targetEnd: null };
+export const EMPTY_PROJECT_FORM: ProjectFormValues = { ...EMPTY_NODE, targetStart: null, targetEnd: null, poolId: null };
 
 type NodeLike = Pick<PlanProgram, "name" | "description" | "ownerPersonId" | "ownerName">;
 
@@ -47,12 +48,12 @@ export function toWorkStreamFormValues(stream: PlanWorkStream): WorkStreamFormVa
 }
 
 /** What the project editor needs of a project: the Plan page's `PlanProject` and the project view's own project both satisfy it. */
-export type ProjectEditTarget = Pick<PlanProject, "id" | "name" | "description" | "ownerPersonId" | "ownerName" | "targetStart" | "targetEnd"> & {
+export type ProjectEditTarget = Pick<PlanProject, "id" | "name" | "description" | "ownerPersonId" | "ownerName" | "targetStart" | "targetEnd" | "poolId"> & {
   can: Pick<PlanProject["can"], "edit" | "editTargetWindow">;
 };
 
 export function toProjectFormValues(project: ProjectEditTarget): ProjectFormValues {
-  return { ...toNodeFormValues(project), targetStart: project.targetStart, targetEnd: project.targetEnd };
+  return { ...toNodeFormValues(project), targetStart: project.targetStart, targetEnd: project.targetEnd, poolId: project.poolId };
 }
 
 const present = (value: string | null): value is string => value !== null && value !== "";
@@ -140,8 +141,16 @@ export function toWorkStreamBody(values: WorkStreamFormValues): WorkStreamBody {
   return { ...nodeBody(values), startDate: values.startDate ?? "", endDate: present(values.endDate) ? values.endDate : null };
 }
 
-export function toProjectUpdateBody(values: PlanNodeFormValues): ProjectUpdateBody {
-  return nodeBody(values);
+/**
+ * The pool rides along only when the viewer picked one other than `stored` (the project's pool as the editor opened it): a PUT without `poolId` KEEPS
+ * the stored pool, so an unchanged pool is never written back over a change another session made meanwhile.
+ */
+function poolPart(poolId: number | null | undefined, stored: number | null): { poolId?: number } {
+  return typeof poolId === "number" && poolId !== stored ? { poolId } : {};
+}
+
+export function toProjectUpdateBody(values: PlanNodeFormValues & { poolId?: number | null }, storedPoolId: number | null = null): ProjectUpdateBody {
+  return { ...nodeBody(values), ...poolPart(values.poolId, storedPoolId) };
 }
 
 /** Both dates or neither (validation guarantees it); a null pair clears the window. */
@@ -151,7 +160,7 @@ export function toTargetWindowBody(values: ProjectFormValues): Required<TargetWi
 }
 
 export function toProjectCreateBody(values: ProjectFormValues): ProjectCreateBody {
-  return { ...nodeBody(values), ...toTargetWindowBody(values) };
+  return { ...nodeBody(values), ...toTargetWindowBody(values), ...poolPart(values.poolId, null) };
 }
 
 /** The plan save vocabulary — a 409 is the name clash of the level and is handled by the editor. */

@@ -123,17 +123,23 @@ const plainView = (): TeamView => ({
   idleGaps: [],
 });
 
+const pool = (id: number, name: string, isDefault: boolean) => ({ id, name, description: null, isDefault, createdAt: 1, updatedAt: 1 });
+const TWO_POOLS = [pool(1, "Product", true), pool(2, "Maintenance", false)];
+
 let server: TeamView;
+let pools = [pool(1, "Product", true)];
 const documentFor = (url: string): TeamView => ({ ...server, ...(url.includes("baseline=5") ? { baseline: BASELINE } : {}), ...(url.includes("criticalChain=true") ? { criticalChain: CHAIN } : {}) });
 
 beforeEach(() => {
   server = plainView();
+  pools = [pool(1, "Product", true)];
   vi.stubGlobal(
     "fetch",
     vi.fn((url: string, init?: RequestInit) => {
       const method = init?.method ?? "GET";
       if (method === "GET" && url.startsWith("/api/v1/views/team/1")) return Promise.resolve(jsonResponse(200, documentFor(url)));
       if (method === "GET" && url === "/api/v1/teams/1/flow") return Promise.resolve(jsonResponse(200, READ_ONLY_PANEL));
+      if (method === "GET" && url === "/api/v1/capacity-pools") return Promise.resolve(jsonResponse(200, { items: pools }));
       if (method === "GET" && url === "/api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: [] }));
       if (method === "GET" && url === "/api/v1/baselines") return Promise.resolve(jsonResponse(200, { items: [{ id: 5, name: "Q1 plan", description: null, planRevision: 4, createdAt: 2, createdBy: null, milestoneCount: 1, projectCount: 1 }], can: { manage: false } }));
       if (method === "POST" && url === "/api/v1/teams/1/schedule-proposal") return Promise.resolve(jsonResponse(200, PROPOSAL));
@@ -182,6 +188,52 @@ describe("the team page's hideable columns", () => {
     await user.click(screen.getByRole("button", { name: "Critical path" }));
     await waitFor(() => expect(headers(grid)).toEqual(["Milestone", "Project", "Estimate", "Slack", "Operations"]));
     expect((await menuItems(user)).map((item) => item.textContent)).toEqual(["Project", "Estimate", "Slack"]);
+  });
+
+  test("Pool is drawn only while the scheduled rows name two or more effective pools, with \"own\" on an override, and hides through the menu", async () => {
+    const user = userEvent.setup();
+    pools = TWO_POOLS;
+    server = { ...plainView(), scheduled: [TV_A, { ...TV_B, poolId: 2, effectivePoolId: 2 }] };
+    renderPage();
+    const grid = await timeline();
+    expect(headers(grid)).toEqual(["Milestone", "Project", "Estimate", "Pool", "Flags", "Operations"]);
+    const a = within(grid).getByRole("row", { name: /tv-a/ });
+    const b = within(grid).getByRole("row", { name: /tv-b/ });
+    await waitFor(() => expect(within(b).getByText("Maintenance")).toBeInTheDocument());
+    expect(within(a).getByText("Product")).toBeInTheDocument();
+    expect(within(b).getByText("own")).toBeInTheDocument();
+    expect(within(a).queryByText("own")).not.toBeInTheDocument();
+    const items = await menuItems(user);
+    expect(items.map((item) => item.textContent)).toEqual(["Project", "Estimate", "Pool", "Flags"]);
+    await user.click(items[2]);
+    expect(headers(grid)).toEqual(["Milestone", "Project", "Estimate", "Flags", "Operations"]);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "null")).toEqual({ collapsed: false, hidden: ["pool"] });
+  });
+
+  test("one effective pool among the rows draws no Pool column, whatever the registry holds", async () => {
+    const user = userEvent.setup();
+    pools = TWO_POOLS;
+    server = { ...plainView(), scheduled: [TV_A, { ...TV_B, poolId: 1, effectivePoolId: 1 }] };
+    renderPage();
+    const grid = await timeline();
+    expect(headers(grid)).toEqual(["Milestone", "Project", "Estimate", "Flags", "Operations"]);
+    expect((await menuItems(user)).map((item) => item.textContent)).toEqual(["Project", "Estimate", "Flags"]);
+  });
+
+  test("with the pool column, the chain's and the baseline's rows keep a cell in it, and hiding the columns leaves the row header, Operations and the track", async () => {
+    const user = userEvent.setup();
+    pools = TWO_POOLS;
+    server = { ...plainView(), scheduled: [TV_A, { ...TV_B, effectivePoolId: 2 }] };
+    localStorage.setItem(CRITICAL_KEY, "true");
+    localStorage.setItem(BASELINE_KEY, "5");
+    renderPage();
+    const grid = await timeline();
+    await waitFor(() => expect(within(grid).getAllByRole("row")).toHaveLength(1 + 5));
+    expect(headers(grid)).toEqual(["Milestone", "Project", "Estimate", "Pool", "Flags", "Slack", "Operations"]);
+    // Milestone, Project, Estimate, Pool, Flags, Slack, Operations + the track
+    expect(cellCounts(grid)).toEqual([8, 8, 8, 8, 8]);
+    await user.click(toggle());
+    expect(cellCounts(grid)).toEqual([3, 3, 3, 3, 3]);
   });
 
   test("the toggle keeps the milestone and Operations, writes the page's key, and the row menu still reaches the project", async () => {

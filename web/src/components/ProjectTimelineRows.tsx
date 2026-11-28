@@ -17,6 +17,7 @@ import JiraRowMenu from "./JiraRowMenu";
 import { MilestoneFlags } from "./MilestoneFlags";
 import MilestoneMenu, { type MilestoneActions } from "./MilestoneMenu";
 import NameCell from "./MilestoneNameCell";
+import PoolCell from "./PoolCell";
 import SlackCell from "./SlackCell";
 import TeamNameCell from "./TeamNameCell";
 import EntityLink from "./EntityLink";
@@ -56,11 +57,12 @@ const emphasized = (t: TFunction, critical: boolean, describe: string): Pick<Tim
   critical ? { describe: `${describe}, ${t("timeline.bar.critical")}`, emphasis: "critical" } : { describe };
 
 /**
- * The cells of a row with the optional Flags cell (1.3, while some scheduled milestone is linked to Jira or flagged) and then the Slack cell (while the toggle is on)
+ * The cells of a row with the optional Pool cell (2.0, while the rows name two or more pools), the Flags cell (1.3, while some scheduled milestone is linked to Jira or flagged) and then the Slack cell (while the toggle is on)
  * before the actions cell (the last one): `null` = that column is not shown, `""` = shown and empty.
  */
-export const withOptional = (cells: TimelineRowData["cells"], flags: ReactNode | null, slack: ReactNode | null): TimelineRowData["cells"] => [
+export const withOptional = (cells: TimelineRowData["cells"], flags: ReactNode | null, slack: ReactNode | null, pool: ReactNode | null = null): TimelineRowData["cells"] => [
   ...cells.slice(0, -1),
+  ...(pool === null ? [] : [pool]),
   ...(flags === null ? [] : [flags]),
   ...(slack === null ? [] : [slack]),
   ...cells.slice(-1),
@@ -73,7 +75,7 @@ const withConflicts = (t: TFunction, describe: string, count: number) => (count 
  * The summary row: the project itself as a dependency endpoint (its name, its derived span as a hollow bar; no bar while nothing is
  * scheduled). Present only while some link ends on the whole project.
  */
-export function summaryRow(view: ProjectView, t: TFunction, conflicts: ReadonlyMap<BarId, number>, criticalPath: boolean, flagsColumn: boolean): TimelineRowData {
+export function summaryRow(view: ProjectView, t: TFunction, conflicts: ReadonlyMap<BarId, number>, criticalPath: boolean, flagsColumn: boolean, poolColumn: boolean): TimelineRowData {
   const id = projectRowId(view.project.id);
   const { name } = view.project;
   return {
@@ -95,6 +97,7 @@ export function summaryRow(view: ProjectView, t: TFunction, conflicts: ReadonlyM
       ],
       flagsColumn ? "" : null,
       criticalPath ? "" : null,
+      poolColumn ? "" : null,
     ),
     bars:
       view.span === null
@@ -124,6 +127,7 @@ export function ghostRow(
   upstream: ReadonlyMap<string, UpstreamEntity> | null,
   flagsColumn: boolean,
   colours: ReadonlyMap<number, TeamColour>,
+  poolColumn: boolean,
 ): TimelineRowData {
   const id = ghostRowId(endpoint);
   const start = endpoint.startDate ?? "";
@@ -155,6 +159,7 @@ export function ghostRow(
       ],
       flagsColumn ? "" : null,
       upstream === null ? null : <SlackCell key="slack" slackDays={entry?.slackDays ?? null} critical={entry?.critical === true} absent={entry === undefined} />,
+      poolColumn ? "" : null,
     ),
     bars: [
       {
@@ -175,8 +180,8 @@ export function ghostRow(
   };
 }
 
-/** What the milestone and baseline rows need beyond the view: the page's critical-path toggle and whether the Flags column is shown. */
-type RowOptions = { criticalPath: boolean; flagsColumn: boolean };
+/** What the milestone and baseline rows need beyond the view: the page's critical-path toggle and whether the Flags and Pool columns are shown. */
+type RowOptions = { criticalPath: boolean; flagsColumn: boolean; poolColumn: boolean };
 
 /**
  * One row per scheduled milestone (name, team, estimate, the row menu; one bar, editable only with the milestone's `can.schedule`), each with its
@@ -185,7 +190,7 @@ type RowOptions = { criticalPath: boolean; flagsColumn: boolean };
 export function milestoneRows(
   view: ProjectView,
   t: TFunction,
-  { actions, jira, conflicts, criticalPath, flagsColumn, colours, current }: RowOptions & { actions: MilestoneActions; jira: JiraWindow | null; conflicts: ReadonlyMap<BarId, number>; colours: ReadonlyMap<number, TeamColour>; current: number | null },
+  { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current }: RowOptions & { actions: MilestoneActions; jira: JiraWindow | null; conflicts: ReadonlyMap<BarId, number>; colours: ReadonlyMap<number, TeamColour>; current: number | null },
 ): TimelineRowData[] {
   const canLink = view.project.can.createDependency;
   const sites = siteUrls(view.jiraSites);
@@ -207,6 +212,8 @@ export function milestoneRows(
       ],
       flagsColumn ? <MilestoneFlags key="flags" flags={milestone.flags} link={milestone.jira} sites={sites} /> : null,
       criticalPath ? <SlackCell key="slack" slackDays={milestone.slackDays} critical={milestone.critical} /> : null,
+      // The effective pool, with the "own" word on an override (2.0).
+      poolColumn ? <PoolCell key="pool" poolId={milestone.effectivePoolId} own={milestone.poolId !== null} /> : null,
     ),
     bars: [
       ...(milestone.startDate !== null && milestone.endDate !== null
@@ -266,7 +273,7 @@ function jiraRowMenu(milestone: ProjectMilestone | undefined, scheduleOnJira: (m
  * The baseline's milestones that are gone, and the ones now in the tray that it had scheduled: dimmed rows appended after the current ones, the shadow bar
  * only - plus, on an "unscheduled" row whose milestone Jira dates (1.16), that milestone's dashed Jira bar after the shadow.
  */
-export function baselineRows(view: ProjectView, t: TFunction, { criticalPath, flagsColumn, trayBars, scheduleOnJira }: AppendedOptions): TimelineRowData[] {
+export function baselineRows(view: ProjectView, t: TFunction, { criticalPath, flagsColumn, poolColumn, trayBars, scheduleOnJira }: AppendedOptions): TimelineRowData[] {
   const overlay = view.baseline;
   if (overlay === undefined) return [];
   return removedRows(overlay, view.unscheduled, t).map((row) => ({
@@ -284,6 +291,7 @@ export function baselineRows(view: ProjectView, t: TFunction, { criticalPath, fl
       ],
       flagsColumn ? "" : null,
       criticalPath ? "" : null,
+      poolColumn ? "" : null,
     ),
     bars: [row.bar, ...barList(row.reason === "unscheduled" ? trayBars.get(row.milestoneId) : undefined)],
   }));
@@ -293,7 +301,7 @@ export function baselineRows(view: ProjectView, t: TFunction, { criticalPath, fl
  * The rows of the tray milestones that Jira dates (1.16) and that have no baseline row: dimmed, the dashed Jira bar only, never an arrow end,
  * after the baseline's rows. Its menu (for whoever may schedule the milestone) is "Schedule on Jira's dates"; once scheduled the milestone's own row carries the same bar.
  */
-export function jiraRows(view: ProjectView, t: TFunction, { criticalPath, flagsColumn, trayBars, scheduleOnJira }: AppendedOptions): TimelineRowData[] {
+export function jiraRows(view: ProjectView, t: TFunction, { criticalPath, flagsColumn, poolColumn, trayBars, scheduleOnJira }: AppendedOptions): TimelineRowData[] {
   const taken = baselineUnscheduledIds(view.baseline === undefined ? [] : removedRows(view.baseline, view.unscheduled, t));
   return jiraTrayRows(view.unscheduled, trayBars, taken).map((milestone) => ({
     id: jiraTrayRowId(milestone.id),
@@ -308,6 +316,7 @@ export function jiraRows(view: ProjectView, t: TFunction, { criticalPath, flagsC
       ],
       flagsColumn ? "" : null,
       criticalPath ? "" : null,
+      poolColumn ? "" : null,
     ),
     bars: barList(trayBars.get(milestone.id)),
   }));

@@ -14,6 +14,12 @@
   "loadFailed": "Could not load the capacity pools",
   "deleted": "Deleted pool",
   "unknown": "Pool {{id}}",
+  "field": "Pool",
+  "column": "Pool",
+  "sameAsProject": "Same as the project ({{name}})",
+  "factLine": "Pool:",
+  "own": "own",
+  "ownTitle": "This milestone has its own pool, not its project's",
   "validation": {
     "nameLength": "Name must be 1–100 characters",
     "descriptionLength": "Description must be at most 500 characters"

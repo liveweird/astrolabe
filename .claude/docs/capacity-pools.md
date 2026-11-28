@@ -86,4 +86,9 @@ Filled by the slice that makes a baseline freeze and compare the split and the p
 
 **The page** (`/capacity-pools`, `web-internals.md` "Capacity pools"): everyone reads the registry, ADMIN writes (New pool, Edit, Make default, Delete); the name is plain text, the default carries a gray badge. The shared pieces for the other web slices: `api/capacityPools.ts`, `hooks/usePools.ts` (`["capacity-pools","list"]`: `byId`, `defaultId`, `multiple`), `components/PoolName.tsx`, `components/PoolSelect.tsx`. A dialog shows its pool fields only while `multiple` is true; the e2e rule: only `capacity-pools.spec.ts` writes pools.
 
-The rest is filled by the later web slices (the pool on the editors and the Gantt columns, the split in the capacity editor, the load strip and the proposals, the baseline section, the Prioritization filter).
+**The forms and the Gantt rows** (`web-internals.md` "Capacity pools"):
+- **Project editor:** a "Pool" select while the registry holds two or more pools, the default preselected on a create (the saved body names it, so what the viewer saw is what is stored); an edit sends `poolId` only when it differs from the project's pool as the editor opened (a PUT without it keeps the stored one), and the field is read-only without `can.edit`. The project page's facts line reads "Pool: X" under the same rule.
+- **Milestone editor:** the same select, its first option "Same as the project (X)" (null = inherit); an edit sends the stored override back (a full replace), choosing the first option clears it.
+- **Gantts:** the project and team Gantts get a hideable "Pool" column after Estimate while their scheduled rows name two or more EFFECTIVE pools (a registry of two pools with one in play draws nothing); the cell is the effective pool's name and, on a milestone with its own `poolId`, the word "own" (text, not colour; the title explains it). It hides through the 1.34 column menu like the others; the bars keep the team tint.
+
+The rest is filled by the later web slices (the split in the capacity editor, the load strip and the proposals, the baseline section, the Prioritization filter).

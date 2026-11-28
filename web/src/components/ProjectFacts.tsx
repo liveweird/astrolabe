@@ -2,6 +2,7 @@ import { Badge, Group, Text } from "@mantine/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { ProjectView as ProjectViewDocument } from "../api/milestones";
+import { usePools } from "../hooks/usePools";
 import { spanBadges } from "../utils/baselineOverlay";
 import type { JiraMarks } from "../utils/jiraMarks";
 import { conflictCount } from "../utils/projectDependencies";
@@ -18,16 +19,30 @@ function driftBadges(drift: NonNullable<ProjectViewDocument["drift"]>, t: TFunct
     .map(({ key, days, late, early }) => ({ key, late: days > 0, label: t(days > 0 ? late : early, { count: Math.abs(days) }) }));
 }
 
-/** The facts line under the title: the target window, the derived span and how the span drifts from the target. */
+/** "Pool: X", drawn only once the name is known (the registry answered and has the pool): never a dangling "Pool:" while it loads. */
+function PoolFact({ poolId }: { poolId: number }) {
+  const { t } = useTranslation();
+  const { byId } = usePools();
+  const name = byId.get(poolId)?.name;
+  return name === undefined ? null : (
+    <Text size="sm">
+      {t("pools.factLine")} {name}
+    </Text>
+  );
+}
+
+/** The facts line under the title: the target window, the derived span, how the span drifts from the target and, while the registry holds two or more pools, the project's pool. */
 export default function ProjectFacts({ view, marks }: { view: ProjectViewDocument; marks: JiraMarks }) {
   const { t } = useTranslation();
   const { targetStart, targetEnd } = view.project;
   const badges = view.drift === null ? [] : driftBadges(view.drift, t);
   const conflicts = conflictCount(view);
+  const { multiple } = usePools();
   return (
     <Group gap="md" role="group" aria-label={t("project.factsAria")}>
       <Text size="sm">{targetStart !== null && targetEnd !== null ? t("project.windowLine", { start: targetStart, end: targetEnd }) : t("project.noWindow")}</Text>
       <Text size="sm">{view.span !== null ? t("project.spanLine", { start: view.span.start, end: view.span.end }) : t("project.nothingScheduled")}</Text>
+      {multiple && <PoolFact poolId={view.project.poolId} />}
       {view.drift !== null && badges.length === 0 && (
         <Badge color="gray">
           {t("project.drift.onTarget")}
