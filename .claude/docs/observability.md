@@ -125,6 +125,11 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
   `team.capacity_period_created` gains `sourceTo=FLOW`, `team.capacity_period_updated` the same fields with `effectiveFromFrom=effectiveFromTo`, `wipLimitFrom=wipLimitTo` (the import keeps both), `sourceFrom=sourceTo=FLOW` and the sprint it was re-pointed or renamed to: `flowSprintIdFrom/To` (the id, `none` when the period had none) and `flowSprintNameFrom/To` (so an update that only re-points or renames is visible), `team.capacity_period_deleted` gains `sourceFrom=FLOW` (`flow/CapacityImportAudit.kt`; a hand-entered period never appears in any of them); a rejected one
   (403/404/409/400) emits nothing of its own (a 403 is the central `authz.denied`).
 
+### Capacity pools
+
+- `capacity_pool.created` (byUserId/poolId/name) / `capacity_pool.updated` (byUserId/poolId/name; only when a PUT actually changes the name or description, a same-values PUT writes and emits nothing) / `capacity_pool.default_changed` (byUserId/poolFrom/poolTo — the default pool ids as STORED, only when the flag actually moves; a `PUT /capacity-pools/{id}/default` on the current default is an idempotent no-op and emits nothing) / `capacity_pool.deleted` (byUserId/poolId) — every registry mutation (`teams/CapacityPoolRoutes.kt`, ADMIN only);
+  a rejected one (400, 404, 409) emits nothing, a 403 is the central `authz.denied`.
+
 ### Plan nodes
 
 - `work_stream.created` (byUserId/workStreamId/name/ownerPersonId) / `work_stream.updated` (byUserId/workStreamId/name) / `work_stream.owner_changed`

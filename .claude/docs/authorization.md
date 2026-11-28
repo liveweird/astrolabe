@@ -142,6 +142,21 @@ Pinned by: `PersonTest`.
 
 Pinned by: `TeamTest`, `TeamCapacityTest`, `TeamCapacityLifecycleTest`, `GuardsTest`.
 
+### Capacity pools
+
+The registry (`teams/CapacityPoolRoutes.kt`, `capacity-pools.md` "The registry") has the registry's shape: reads for any login, every write ADMIN only, guard-before-read.
+
+| Operation | Who | Order |
+|---|---|---|
+| `GET /capacity-pools`, `GET /capacity-pools/{id}` | any authenticated user | the pool ACTIVE ?: 404 for every caller |
+| `POST /capacity-pools` | ADMIN only | `requireAdmin` BEFORE the body (a non-admin's malformed body stays 403) → body 400 (name 1-100, description at most 500, control characters) → (registry locked) cap 409 `capacity-pool-limit`, name clash 409 `capacity-pool-name-taken` → 201 + `Location` |
+| `PUT /capacity-pools/{id}` | ADMIN only | `requireAdmin` BEFORE the body and the id lookup → body 400 → (registry locked) gone 404 → name clash 409 → 204 (same values: nothing written) |
+| `PUT /capacity-pools/{id}/default` | ADMIN only | `requireAdmin` first → (registry locked) gone 404 → 204, idempotent (the default itself changes nothing) |
+| `DELETE /capacity-pools/{id}` | ADMIN only | `requireAdmin` first → (registry locked) gone 404 → the default 409 `capacity-pool-default` → still named 409 `capacity-pool-in-use` (the detail counts ACTIVE projects, milestone overrides and periods with a positive share) → 204 |
+
+- **No confidentiality at stake:** the pool names are readable by every login (a project's and a capacity table's own pickers), so the 404 of a GET is plain. A non-admin's 403 never depends on the id.
+- Writes are NOT plan writes: no plan lock, no revision. Audit: `observability.md` "Capacity pools". Pinned by: `CapacityPoolTest`.
+
 ### Plan nodes
 
 Work streams, programs, projects (`planning/*Routes.kt`; the matrix is `product.md` "Domain decisions"). ADMIN everything; ownership cascades down; reads are open to every authenticated user.

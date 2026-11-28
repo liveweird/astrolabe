@@ -92,6 +92,8 @@ import ch.nokillswit.sync.SyncConnectors
 import ch.nokillswit.sync.SyncConnectorsKey
 import ch.nokillswit.sync.SyncRunService
 import ch.nokillswit.sync.SyncRunServiceKey
+import ch.nokillswit.teams.CapacityPoolService
+import ch.nokillswit.teams.CapacityPoolServiceKey
 import ch.nokillswit.teams.CapacityWriteListeners
 import ch.nokillswit.teams.CapacityWriteListenersKey
 import ch.nokillswit.teams.TeamCapacityService
@@ -137,6 +139,7 @@ private fun Application.wireRegistries(database: R2dbcDatabase): Pair<TeamServic
     // Empty: a connector's module (`configureFlow`) registers its part in a capacity write (the lock before the team row, the settle).
     val capacityListeners = CapacityWriteListeners()
     attributes.put(CapacityWriteListenersKey, capacityListeners)
+    attributes.put(CapacityPoolServiceKey, CapacityPoolService(database))
     val teamCapacity = TeamCapacityService(database, capacityListeners)
     attributes.put(TeamCapacityServiceKey, teamCapacity)
     return teamService to teamCapacity

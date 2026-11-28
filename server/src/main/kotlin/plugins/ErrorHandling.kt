@@ -51,6 +51,9 @@ const val PERSON_EMAIL_TAKEN_PROBLEM = "urn:astrolabe:problem:person-email-taken
 /** The `type` of the `409` that answers a person linked to a login another active person already holds (`uq_people_user_id_active`). */
 const val PERSON_LOGIN_TAKEN_PROBLEM = "urn:astrolabe:problem:person-login-taken"
 
+/** The `type` of the `409` that answers a capacity pool name another ACTIVE pool already holds (`uq_capacity_pools_name_active`). */
+const val CAPACITY_POOL_NAME_TAKEN_PROBLEM = "urn:astrolabe:problem:capacity-pool-name-taken"
+
 /** One cause-chain walk for every predicate below (self included). */
 private inline fun Throwable.anyInChain(predicate: (Throwable) -> Boolean): Boolean {
     var cur: Throwable? = this
@@ -90,12 +93,14 @@ private val UNIQUE_CONSTRAINT_DETAILS = mapOf(
     "uq_baselines_name_active" to "A baseline with this name already exists",
     "uq_jira_connections_name_active" to "A Jira connection with this name already exists",
     "uq_flow_connections_name_active" to "A Flow connection with this name already exists",
+    "uq_capacity_pools_name_active" to "A capacity pool with this name already exists",
 )
 
 // The problem `type` of the few indexes whose clash a client must tell apart; every other index answers `about:blank`.
 private val UNIQUE_CONSTRAINT_TYPES = mapOf(
     "uq_people_email_active" to PERSON_EMAIL_TAKEN_PROBLEM,
     "uq_people_user_id_active" to PERSON_LOGIN_TAKEN_PROBLEM,
+    "uq_capacity_pools_name_active" to CAPACITY_POOL_NAME_TAKEN_PROBLEM,
 )
 
 /** The violated index's name, found in the cause chain's messages; null when none of the mapped indexes is named. */

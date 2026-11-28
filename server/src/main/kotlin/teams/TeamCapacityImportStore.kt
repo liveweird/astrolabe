@@ -110,7 +110,9 @@ internal class TeamCapacityImportStore(
 
     private suspend fun createImported(teamId: UInt, creates: List<CapacityImportCreate>, stamp: Long): List<CapacityImportCreated> {
         if (creates.isEmpty()) return emptyList()
+        val split = singlePoolSplit(lockedDefaultPoolId()) // the pool's row lock, never the SQL DEFAULT (`requireActivePools`)
         CapacityPeriods.insertRows(creates) { c ->
+            this[CapacityPeriods.poolSplit] = split
             this[CapacityPeriods.teamId] = teamId
             this[CapacityPeriods.effectiveFrom] = c.effectiveFrom
             this[CapacityPeriods.mdPerWeek] = c.mdPerWeek

@@ -470,6 +470,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/capacity-pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the capacity pools
+         * @description Lists the active capacity pools by name, then id: the named shares a team's capacity is split between. Any authenticated user. A bounded `{items}` list (at most 20 active pools), not paged.
+         */
+        get: operations["listCapacityPools"];
+        put?: never;
+        /**
+         * Create a capacity pool
+         * @description Creates a pool, never the default one. ADMIN only; a non-admin's malformed body is still `403`. A case-insensitive name clash with an active pool is `409` (`urn:astrolabe:problem:capacity-pool-name-taken`); the 21st active pool is `409` (`urn:astrolabe:problem:capacity-pool-limit`): delete one first.
+         */
+        post: operations["createCapacityPool"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capacity-pools/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a capacity pool
+         * @description Any authenticated user. `404` for a missing or deleted pool.
+         */
+        get: operations["getCapacityPool"];
+        /**
+         * Rename or re-describe a capacity pool
+         * @description Replaces the name and the description; the default flag moves only through `PUT /capacity-pools/{id}/default`. ADMIN only; a non-admin gets `403` whether or not the id exists. A case-insensitive name clash with another active pool is `409` (`urn:astrolabe:problem:capacity-pool-name-taken`). Registry data: no plan revision moves. A PUT that changes nothing writes nothing.
+         */
+        put: operations["updateCapacityPool"];
+        post?: never;
+        /**
+         * Delete a capacity pool (soft)
+         * @description Soft-deletes a pool and frees its name. ADMIN only; a non-admin gets `403` whether or not the id exists. `409` while an active project, an active milestone override or a positive share of an active capacity period (past periods included) names the pool (`urn:astrolabe:problem:capacity-pool-in-use`, the detail counts the three); `409` for the default pool (`urn:astrolabe:problem:capacity-pool-default`), which also keeps the last pool.
+         */
+        delete: operations["deleteCapacityPool"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capacity-pools/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make a capacity pool the default
+         * @description Moves the default flag to this pool in one transaction; the default serves an omitted `poolId`. No body. Idempotent: the pool that already is the default answers `204` and changes nothing. ADMIN only; a non-admin gets `403` whether or not the id exists.
+         */
+        put: operations["makeCapacityPoolDefault"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work-streams": {
         parameters: {
             query?: never;
@@ -2680,6 +2756,38 @@ export interface components {
         /** @description A team's ACTIVE capacity periods in `effectiveFrom` order - a bounded list (a handful per team per year), not paged. */
         CapacityPeriodList: {
             items: components["schemas"]["CapacityPeriodResponse"][];
+        };
+        /** @description A capacity pool, a named share of a team's capacity (Product, Maintenance, ...). */
+        CapacityPoolResponse: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            description?: string | null;
+            /** @description Exactly one active pool is the default; it serves an omitted `poolId` and cannot be deleted. */
+            isDefault: boolean;
+            /**
+             * Format: int64
+             * @description Epoch millis
+             */
+            createdAt: number;
+            /**
+             * Format: int64
+             * @description Epoch millis
+             */
+            updatedAt: number;
+        };
+        /** @description The active capacity pools by name, then id - a bounded list (at most 20), not paged. */
+        CapacityPoolList: {
+            items: components["schemas"]["CapacityPoolResponse"][];
+        };
+        CapacityPoolCreateRequest: {
+            name: string;
+            description?: string | null;
+        };
+        /** @description A full replace of the name and the description. */
+        CapacityPoolUpdateRequest: {
+            name: string;
+            description?: string | null;
         };
         PublicHolidayResponse: {
             /** Format: int32 */
@@ -5618,6 +5726,10 @@ export interface components {
              *     (status, when):
              *     - `urn:astrolabe:problem:already-bound` (409) - a bind finds its target taken: the node or team already has a link, or the Jira issue or Flow team is already linked elsewhere
              *     - `urn:astrolabe:problem:baseline-limit` (409) - a baseline create at the cap of 100 active baselines: delete one first
+             *     - `urn:astrolabe:problem:capacity-pool-default` (409) - a delete of the default capacity pool: make another pool the default first
+             *     - `urn:astrolabe:problem:capacity-pool-in-use` (409) - a delete of a capacity pool an active project, milestone override or capacity period still names; the detail counts them
+             *     - `urn:astrolabe:problem:capacity-pool-limit` (409) - a capacity pool create at the cap of 20 active pools: delete one first
+             *     - `urn:astrolabe:problem:capacity-pool-name-taken` (409) - an active capacity pool already has this name (case-insensitively)
              *     - `urn:astrolabe:problem:database-timeout` (500) - a statement the database cancelled at its time limit: try again shortly
              *     - `urn:astrolabe:problem:dependency-cycle` (409) - a dependency that would close a cycle; `cycle` lists the entities
              *     - `urn:astrolabe:problem:jira-mapping-invalid` (409) - the connection's stored mapping no longer fits the site's discovery: an administrator must fix it
@@ -8570,6 +8682,194 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    listCapacityPools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The capacity pools */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapacityPoolList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    createCapacityPool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapacityPoolCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created; `Location` points at the new pool */
+            201: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapacityPoolResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The name is taken by another active pool (`type` is `urn:astrolabe:problem:capacity-pool-name-taken`), or 20 active pools exist (`type` is `urn:astrolabe:problem:capacity-pool-limit`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    getCapacityPool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The capacity pool */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapacityPoolResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    updateCapacityPool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapacityPoolUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The name is taken by another active pool (`type` is `urn:astrolabe:problem:capacity-pool-name-taken`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    deleteCapacityPool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The pool is the default (`type` is `urn:astrolabe:problem:capacity-pool-default`), or an active project, milestone override or capacity period still names it (`type` is `urn:astrolabe:problem:capacity-pool-in-use`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    makeCapacityPoolDefault: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pool is the default */
             204: {
                 headers: {
                     [name: string]: unknown;

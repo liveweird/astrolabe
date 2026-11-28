@@ -11,6 +11,8 @@ import ch.nokillswit.infra.paging.PageRequest
 import ch.nokillswit.infra.paging.applyPaging
 import ch.nokillswit.infra.paging.pagedRead
 import ch.nokillswit.people.PersonService
+import ch.nokillswit.teams.CapacityPoolService
+import ch.nokillswit.teams.lockedDefaultPoolId
 import io.ktor.util.AttributeKey
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.*
@@ -47,6 +49,12 @@ class ProjectService(private val database: R2dbcDatabase) {
         /** Both set or both null (`ck_projects_target_window`), end not before start (`ck_projects_target_order`). */
         val targetStart = localDate("target_start").nullable()
         val targetEnd = localDate("target_end").nullable()
+
+        /**
+         * V36: the project's capacity pool, NOT NULL. Inserted with the default pool's id, locked by `lockedDefaultPoolId()` (the SQL
+         * `DEFAULT` is only the rollback fallback); the pool on the wire is a later slice.
+         */
+        val poolId = reference("pool_id", CapacityPoolService.CapacityPools)
         val createdAt = long("created_at")
         val updatedAt = long("updated_at")
         override val markedAsDeleted = bool("marked_as_deleted").default(false)
@@ -149,7 +157,8 @@ class ProjectService(private val database: R2dbcDatabase) {
             guard(programChain(programId).orNotFound("Program"))
             requireActiveOwner(request.ownerPersonId)
             val stamp = nowMillis()
-            val id = insertProjectRow(programId, request.name, request.description, request.ownerPersonId, window, stamp)
+            val poolId = lockedDefaultPoolId()
+            val id = insertProjectRow(programId, request.name, request.description, request.ownerPersonId, window, poolId, stamp)
             result(id)
         }.value
     }

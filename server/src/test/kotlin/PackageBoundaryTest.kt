@@ -112,7 +112,8 @@ class PackageBoundaryTest {
         FeatureEdge("planning", "people", "PersonService.People: the owners' names and the active-owner check (OwnerChains)"),
         FeatureEdge(
             "planning", "teams",
-            "TeamService.Teams (a milestone's team), TeamCapacityService / CapacitySource (the team view), TeamGuard",
+            "TeamService.Teams (a milestone's team), TeamCapacityService / CapacitySource (the team view), TeamGuard, " +
+                "CapacityPoolService.CapacityPools (a project's pool and a milestone's override)",
         ),
         FeatureEdge("planning", "users", "UserService.Users (the baselines' created_by) and Permission (the roadmap-editor lookup)"),
         FeatureEdge("sync", "authz", "requireAdmin, caller, ConflictException on the run routes and the scheduler"),
@@ -120,7 +121,8 @@ class PackageBoundaryTest {
         FeatureEdge("teams", "people", "PersonService.People: a team's manager is a person"),
         FeatureEdge(
             "teams", "planning",
-            "hasActiveMilestones (a team with milestones cannot be deleted) and validateManDays (capacity bounds)",
+            "hasActiveMilestones (a team with milestones cannot be deleted), capacityPoolPlanUsage (a pool in use cannot be deleted) and " +
+                "validateManDays (capacity bounds)",
         ),
         FeatureEdge("teams", "users", "UserService.Users: the manager's login behind the team manager guard and the managed-teams lookup"),
         FeatureEdge("telemetry", "authz", "requireAdmin, caller on the ADMIN read API"),

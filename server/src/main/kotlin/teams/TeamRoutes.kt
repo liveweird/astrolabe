@@ -34,6 +34,7 @@ class TeamsRoute {
 fun Application.configureTeamRoutes() {
     val teamService = attributes[TeamServiceKey]
     val capacityService = attributes[TeamCapacityServiceKey]
+    val poolService = attributes[CapacityPoolServiceKey]
 
     routing {
         authenticate {
@@ -113,6 +114,8 @@ fun Application.configureTeamRoutes() {
             }
             // The team's capacity periods: the second routes file of `teams/` (the manager guard differs from the ADMIN-only registry).
             teamCapacityRoutes(teamService, capacityService)
+            // The capacity pool registry: the third routes file of `teams/` (ADMIN-only writes, no team in the path).
+            capacityPoolRoutes(poolService)
         }
     }
 }

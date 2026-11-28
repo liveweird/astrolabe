@@ -5,6 +5,7 @@ import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.infra.db.SoftDeletable
 import ch.nokillswit.infra.db.active
 import ch.nokillswit.infra.db.existsActive
+import ch.nokillswit.infra.db.jsonb
 import ch.nokillswit.infra.db.localDate
 import ch.nokillswit.infra.db.lockActiveForWrite
 import ch.nokillswit.infra.db.nowMillis
@@ -66,6 +67,13 @@ class TeamCapacityService(
         /** V24: the Flow sprint a `FLOW` period was imported for (its id and name); both null on a manual period. */
         val flowSprintId = long("flow_sprint_id").nullable()
         val flowSprintName = varchar("flow_sprint_name", length = 255).nullable()
+
+        /**
+         * V36: the period's split between the capacity pools, JSON `{"<pool id>": <percent>}` (whole percents, only positive shares,
+         * totalling 100: `ck_team_capacity_periods_pool_split`). A create writes the whole capacity to the locked
+         * default pool (`singlePoolSplit`); the SQL `DEFAULT default_capacity_split()` is only the rollback fallback.
+         */
+        val poolSplit = jsonb("pool_split")
         val createdAt = long("created_at")
         val updatedAt = long("updated_at")
         override val markedAsDeleted = bool("marked_as_deleted").default(false)
@@ -136,6 +144,7 @@ class TeamCapacityService(
         val locks = listeners.lockBeforeTeam(teamId)
         if (!TeamService.Teams.lockActiveForWrite(teamId)) throw NotFoundException(TEAM_NOT_FOUND)
         guard(teamId)
+        val poolId = lockedDefaultPoolId() // the pool's row lock, never the SQL DEFAULT (`requireActivePools`)
         val stamp = nowMillis()
         val id = CapacityPeriods.insert {
             it[this.teamId] = teamId
@@ -143,6 +152,7 @@ class TeamCapacityService(
             it[mdPerWeek] = values.mdPerWeek
             it[wipLimit] = values.wipLimit
             it[capacitySource] = CapacitySource.MANUAL.name
+            it[poolSplit] = singlePoolSplit(poolId)
             it[createdAt] = stamp
             it[updatedAt] = stamp
         }[CapacityPeriods.id].value

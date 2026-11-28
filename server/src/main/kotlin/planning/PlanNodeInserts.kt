@@ -28,13 +28,17 @@ internal suspend fun insertProgramRow(workStreamId: UInt, name: String, descript
     }[programs.id].value
 }
 
-/** Inserts a project under [programId] with an optional validated [window]; the name's uniqueness is the partial index's 409. */
+/**
+ * Inserts a project under [programId] with an optional validated [window] in the pool [poolId] (the caller's `lockedDefaultPoolId()`,
+ * taken under the pool row lock; never the SQL `DEFAULT`); the name's uniqueness is the partial index's 409.
+ */
 internal suspend fun insertProjectRow(
     programId: UInt,
     name: String,
     description: String?,
     ownerPersonId: UInt,
     window: TargetWindow?,
+    poolId: UInt,
     stamp: Long,
 ): UInt {
     val projects = ProjectService.Projects
@@ -45,6 +49,7 @@ internal suspend fun insertProjectRow(
         it[projects.ownerPersonId] = ownerPersonId
         it[projects.targetStart] = window?.start
         it[projects.targetEnd] = window?.end
+        it[projects.poolId] = poolId
         it[projects.createdAt] = stamp
         it[projects.updatedAt] = stamp
     }[projects.id].value

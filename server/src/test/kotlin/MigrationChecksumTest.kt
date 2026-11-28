@@ -57,6 +57,8 @@ class MigrationChecksumTest {
         "V33__baseline_links_and_capacity.sql" to 1458802957,
         "V34__plan_tree_order.sql" to 1128241177,
         "V35__team_colour.sql" to -871049159,
+        "V36__capacity_pools.sql" to 54577494,
+        "V37__baseline_capacity_pools.sql" to 1796934184,
     )
 
     @Test

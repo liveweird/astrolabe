@@ -18,6 +18,7 @@ import ch.nokillswit.planning.requireActiveOwner
 import ch.nokillswit.planning.requireActiveTeam
 import ch.nokillswit.planning.writeSchedules
 import ch.nokillswit.teams.TeamService
+import ch.nokillswit.teams.lockedDefaultPoolId
 import io.ktor.server.plugins.BadRequestException
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.*
@@ -99,6 +100,8 @@ internal class LockedApply(
     private val caller = ctx.caller
 
     /** The per-row owners (1.14) by Jira id: used only for a PROGRAM or PROJECT the apply CREATES, ignored on every other row. */
+    private var defaultPoolId: UInt? = null
+
     private val ownerOverrides: Map<String, UInt> =
         request.items.mapNotNull { item -> item.overrides?.ownerPersonId?.let { item.jiraId to it } }.toMap()
 
@@ -246,7 +249,7 @@ internal class LockedApply(
         return when (item.level) {
             JiraLevel.PROGRAM -> insertProgramRow(request.workStreamId, item.name, null, ownerOf(item), stamp)
             JiraLevel.PROJECT -> insertProjectRow(
-                checkNotNull(parent) { "a project has a parent" }, item.name, null, ownerOf(item), row.window, stamp,
+                checkNotNull(parent) { "a project has a parent" }, item.name, null, ownerOf(item), row.window, defaultPool(), stamp,
             )
             JiraLevel.MILESTONE -> insertMilestoneRow(
                 checkNotNull(parent) { "a milestone has a parent" }, checkNotNull(item.team) { "a milestone has a team" }.id,
@@ -255,6 +258,9 @@ internal class LockedApply(
             )
         }
     }
+
+    /** The default pool of the projects this import creates: locked `FOR SHARE` once, under the plan lock, on the first project. */
+    private suspend fun defaultPool(): UInt = defaultPoolId ?: lockedDefaultPoolId().also { defaultPoolId = it }
 
     /** The owner of a created program or project: the row's own override, else the dialog's owner. */
     private fun ownerOf(item: JiraImportItem): UInt = ownerOverrides[item.jiraId] ?: request.ownerPersonId

@@ -10,6 +10,7 @@ import ch.nokillswit.infra.db.nowMillis
 import ch.nokillswit.infra.paging.PageRequest
 import ch.nokillswit.infra.paging.applyPaging
 import ch.nokillswit.infra.paging.pagedRead
+import ch.nokillswit.teams.CapacityPoolService
 import ch.nokillswit.teams.TeamService
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.util.AttributeKey
@@ -49,6 +50,9 @@ class MilestoneService(private val database: R2dbcDatabase) {
 
         /** Required; always an ACTIVE team while the milestone is active (`TeamService.delete` refuses while it names the team). */
         val teamId = reference("team_id", TeamService.Teams)
+
+        /** V36: the milestone's OWN capacity pool; null = it inherits its project's (`effectivePool`, `PoolUsage.kt`). */
+        val poolId = optReference("pool_id", CapacityPoolService.CapacityPools)
         val name = varchar("name", length = MAX_PLAN_NAME_LENGTH)
         val description = varchar("description", length = MAX_PLAN_DESCRIPTION_LENGTH).nullable()
 
