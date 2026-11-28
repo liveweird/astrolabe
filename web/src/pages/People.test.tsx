@@ -96,6 +96,16 @@ describe("People page", () => {
     expect(mockFetch.mock.calls.some(([url]) => typeof url === "string" && url.startsWith("/api/v1/users"))).toBe(false);
   });
 
+  test("the table scrolls in its own labelled region, so a phone's page never scrolls sideways", async () => {
+    localStorage.setItem(ROLES_KEY, "[]");
+    serve(mockFetch);
+    renderPage();
+    const table = await screen.findByRole("table", { name: "People" });
+    const region = screen.getByRole("region", { name: "People" });
+    expect(region).toContainElement(table);
+    expect(region).toHaveAttribute("tabindex", "0");
+  });
+
   test("the empty state spans every column", async () => {
     mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(200, { ...PAGE, items: [], total: 0 })));
     renderPage();

@@ -7,13 +7,17 @@ import type { ProjectView as ProjectViewDocument } from "../api/milestones";
 import type { JiraMark, JiraMarks } from "../utils/jiraMarks";
 import { outlinePath } from "../utils/outlineLinks";
 import { ProjectJiraButton, ProjectJiraImportButton } from "./JiraChips";
+import DestructiveMenuItem from "./DestructiveMenuItem";
 import EntityLink from "./EntityLink";
 import PageHeader from "./PageHeader";
 import ProjectPicker from "./ProjectPicker";
+import RowActionsMenu from "./RowActionsMenu";
 
 type ProjectHeaderProps = {
   project: ProjectViewDocument["project"];
   marks: JiraMarks;
+  /** An enabled Jira connection exists: only then is "Link to Jira…" offered (`ProjectJiraButton`). */
+  canLinkJira: boolean;
   titleRef: Ref<HTMLHeadingElement>;
   onNewMilestone: () => void;
   onEdit: () => void;
@@ -25,16 +29,17 @@ type ProjectHeaderProps = {
 
 /**
  * The project page's header: the picker above the name (1.29: it replaced the back link), the name, the program · work stream · owner line (visible `facts`; the project's own written description is behind the info button), and the actions the project's own `can:{…}` offers (New
- * milestone, Edit, the Jira link/unlink, Import from Jira, Delete).
+ * milestone, Outline, Edit, the Jira link/unlink, Import from Jira) and, in the operations menu, Delete (never a red button beside the primary action, as everywhere else).
+ * The info button holds the project's own written description, else the page's generic words.
  */
-export default function ProjectPageHeader({ project, marks, titleRef, onNewMilestone, onEdit, onLinkJira, onImportJira, onUnlinkJira, onDelete }: ProjectHeaderProps) {
+export default function ProjectPageHeader({ project, marks, canLinkJira, titleRef, onNewMilestone, onEdit, onLinkJira, onImportJira, onUnlinkJira, onDelete }: ProjectHeaderProps) {
   const { t } = useTranslation();
   return (
     <PageHeader
       titleRef={titleRef}
       title={project.name}
-      description={project.description ?? undefined}
-      printDescription
+      description={project.description ?? t("project.intro")}
+      printDescription={project.description != null}
       facts={
         <>
           <EntityLink entity={{ kind: "program", id: project.programId }} name={project.programName} underline="always" />
@@ -60,12 +65,14 @@ export default function ProjectPageHeader({ project, marks, titleRef, onNewMiles
               {t("common.action.edit")}
             </Button>
           )}
-          <ProjectJiraButton project={project} marks={marks} onLink={onLinkJira} onUnlink={onUnlinkJira} />
+          <ProjectJiraButton project={project} marks={marks} canLink={canLinkJira} onLink={onLinkJira} onUnlink={onUnlinkJira} />
           <ProjectJiraImportButton project={project} marks={marks} onImport={onImportJira} />
           {project.can.delete && (
-            <Button color="red" variant="light" leftSection={<IconTrash size={16} />} onClick={onDelete}>
-              {t("common.action.delete")}
-            </Button>
+            <RowActionsMenu label={t("common.table.operationsAria", { name: project.name })}>
+              <DestructiveMenuItem leftSection={<IconTrash size={14} />} onClick={onDelete} aria-label={t("common.action.deleteAria", { name: project.name })}>
+                {t("common.action.delete")}
+              </DestructiveMenuItem>
+            </RowActionsMenu>
           )}
         </>
       }

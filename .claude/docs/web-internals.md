@@ -302,6 +302,7 @@ list-page building blocks". The pieces behind them were copied from Lettuce (`pa
 
 - `SortHeader`'s own `Table.Th` carries `aria-sort` (why it is never wrapped); its button inherits the cell's 12 px font and line height (Mantine's own is 16 px), `minHeight: 24`.
 - **`useClampPage`** (`hooks/usePagedSort.ts`): when a SETTLED answer's `total` falls below the current page (a delete emptied the last page, a filter narrowed it elsewhere) it returns to the last real page; a failed or placeholder (`keepPreviousData`) answer never moves the user.
+- `PaginationBar` is empty at `total` 0.
 - `FilterPanel` is collapsed by default, remembers open or closed per view, and badges the number of active filters; `ClearableTextInput` debounces.
 - **A filter select is complete, or says what it lacks.** The team options are ALL teams: `api/teams.ts` `listEveryTeam` reads pages of 100 by name until
   they reach `total` or a page is empty, at most 20 pages, and `hooks/useTeamOptions.ts` answers `{ teams, settled }` under the one key
@@ -685,7 +686,7 @@ Files:
 
 `ProjectPage` composes child components, split for the complexity backstop (`complexity: 35`, `eslint.config.js`):
 
-- `ProjectPageHeader` (name, the program · work stream · owner line as links, the `can`-gated actions), `ProjectViewNotices` (notes, inline write failures, the polite status region), `ProjectEditors` (the dialogs for the
+- `ProjectPageHeader` (name, the program · work stream · owner line as links, the `can`-gated actions; `projects-view.md` "The header"), `ProjectViewNotices` (notes, inline write failures, the polite status region), `ProjectEditors` (the dialogs for the
   open `editor`), `TimelineTitle` and `UnscheduledTraySection` (shared with the team page; the project page passes `headingRef` so `?milestones=unscheduled` can focus its h3: `projects-view.md` "The page's address words").
 - The team page has the same shape (`TeamPageHeader.tsx`, `TeamViewNotices.tsx`, `TeamResetConfirm.tsx`, `TeamFlowSection.tsx`).
 - A split moves markup, never ARIA, focus or queries.
@@ -2034,10 +2035,9 @@ The co-located `People*.test.tsx`, `PersonDetails.test.tsx`, `PersonSelect.test.
 ## Public holidays
 
 `/public-holidays` is a leaf of the Teams and capacity section after People (`IconCalendarOff`, palette "Public holidays" / PL "Święta państwowe") that **everyone sees** (reads are open, like Teams and
-People; the dictionary is global and read by every timeline). The page is a year `Select`, one table per year (date, weekday, name; a plain `Table` in a `ScrollRegion`) and, for an ADMIN only, an add
-strip, a row delete behind `ConfirmDeleteModal` and the Polish preset button (`POST /public-holidays/apply-preset`). The dictionary is handed to `Timeline`'s `holidays` prop.
+People; the dictionary is global and read by every timeline). The page is a year `Select`, one table per year (date, weekday, name; a plain `Table` in a `ScrollRegion`) and, for an ADMIN only, a header "New holiday" button (`HolidayEditorModal`), a row menu (Delete) and the Polish preset button (`POST /public-holidays/apply-preset`). The dictionary is handed to `Timeline`'s `holidays` prop.
 
-Files: `pages/PublicHolidays.tsx`; `api/calendar.ts` (`listPublicHolidays` unwraps `{items}`); `hooks/useHolidays.ts`; `utils/publicHolidays.ts`, `utils/calendarLinks.ts`;
+Files: `pages/PublicHolidays.tsx`, `components/HolidayEditorModal.tsx`; `api/calendar.ts` (`listPublicHolidays` unwraps `{items}`); `hooks/useHolidays.ts`; `utils/publicHolidays.ts`, `utils/calendarLinks.ts`;
 `locales/{en,pl}/calendar.json` (`calendar.*`).
 
 - **ONE cached query, two consumers.** The dictionary is `["calendar","holidays"]` (`HOLIDAYS_QUERY_KEY`, `staleTime` 1 min, so another admin's edit reaches a mounted page soon). The page reads it
@@ -2053,9 +2053,7 @@ Files: `pages/PublicHolidays.tsx`; `api/calendar.ts` (`listPublicHolidays` unwra
   `POST /public-holidays/apply-preset {preset: "POLISH", year}` for the VIEWED year. On success the toast `calendar.toast.presetAdded` and a `role="status"` line "Polish holidays of 2027: 12 added, 2
   already present." under the picker (cleared when the year changes or a holiday is added); a 400/403/other failure closes the dialog and shows the same inline `FormErrorAlert` as an add
   (`calendar.error.preset*`), never a toast. A holiday on a weekend is stored and shown; it changes no figure.
-- **Add / delete.** The add strip is a `<form>` (Enter submits; the button is disabled until the date is a real calendar date and the name is 1..100 characters); a 409 reads the fixed
-  `calendar.duplicateDate`, a 400 `calendar.invalid`, a 403 `calendar.error.forbidden`: the server's `detail` is never rendered. Delete is `useDeleteConfirm` + `ConfirmDeleteModal` with an
-  interpolated row aria-label (`calendar.deleteAria`); a 404 on delete reads "This holiday no longer exists".
+- **Add / delete.** "New holiday" opens `HolidayEditorModal` (Enter submits; Create waits for a real date and a 1..100 character name); a 409 reads `calendar.duplicateDate`, a 400 `calendar.invalid`, a 403 `calendar.error.forbidden`, in the dialog, never the server's `detail`. Delete: `useDeleteConfirm` + `ConfirmDeleteModal`; a 404 reads "This holiday no longer exists".
 
 The co-located `PublicHolidays.test.tsx`, `utils/publicHolidays.test.ts`, `api/calendar.test.ts`; the wiring into the pages is one test each in `ProjectView|TeamDetails|Roadmap|Programs.test.tsx`;
 `MilestoneScheduleModal`'s pre-check is `ProjectView.test.tsx` and `milestoneForm.test.ts`.
@@ -2394,6 +2392,7 @@ The rules (restrained cyan, neutral defaults, success green, overlay close names
 
 - **Colour tokens are AA-tested** (`themeVariables.ts`, ported from Lettuce): `LIGHT_TOKENS`/`DARK_TOKENS` (text, dimmed, placeholder, canvas, border, table hover, error inks; `placeholder` is `--mantine-color-placeholder`, the dimmed ink, because Mantine's gray-5 / dark-3 painted 2.07:1 / 2.47:1) and `LIGHT_VARIANT_INKS` (the per-hue
   ink over a `variant="light"` surface: Mantine's stock light-scheme ink fails 4.5:1 for several hues) go in through `cssVariablesResolver` in `main.tsx` (hence `web/CLAUDE.md`'s no shade-suffixed colour on a light Badge/Alert).
+- **Dark orange** (`DARK_ORANGE_TINT`): the 5-shade darkened; no dimmed text on it.
 - **`--astrolabe-accent-ink`** is the brand hue where it must be PERCEIVED against the canvas (the nav marker, the anchor hover underline, focus, and the ink of a table or Gantt left-pane link, "The link look"): the light primary (deep cyan `#0b7285`) in light
   mode, the 4-shade (`#3bc9db`) in dark mode. The light-variant ink for the brand hue is `#095c6b`.
 - Success GREEN has the ink `#236b34`; the colour vocabulary is `web/CLAUDE.md`'s.

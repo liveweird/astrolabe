@@ -29,6 +29,8 @@ const SORT_FIELDS = ["name", "email", "updatedAt"] as const;
 type SortField = (typeof SORT_FIELDS)[number];
 
 const SETTINGS_KEY = "people";
+/** Below this the table scrolls in its own region (390 px phones), never the page. */
+const PEOPLE_MIN_WIDTH = 560;
 
 /**
  * The People registry (`/people`): everyone gets the paged list, emails included (the owners and managers of the plan);
@@ -97,6 +99,7 @@ export default function People() {
         hasData={Boolean(data)}
         rowCount={data?.items.length ?? 0}
         columnCount={columnCount}
+        scrollMinWidth={PEOPLE_MIN_WIDTH}
         emptyIcon={IconAddressBook}
         emptyLabel={t("people.empty")}
         header={

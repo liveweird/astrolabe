@@ -40,6 +40,7 @@ import { useBaselinePick, useDropUnknownPick } from "../hooks/useBaselinePick";
 import { useCriticalPathPick } from "../hooks/useCriticalPathPick";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { useJiraLinks } from "../hooks/useDeviations";
+import { useJiraPlanLinks } from "../hooks/useJiraPlanLinks";
 import { useJiraBarsPick } from "../hooks/useJiraBarsPick";
 import { useLocalToday } from "../hooks/useLocalToday";
 import { useJiraUnlink } from "../hooks/useJiraUnlink";
@@ -99,6 +100,9 @@ function ProjectPage({ id }: { id: number }) {
   const [editor, setEditor] = useState<Editor | null>(null);
   // What is linked comes from the view itself; the bind and the import dialogs alone need the connections to offer, asked while one is open.
   const links = useJiraLinks(id, needsJiraConnections(editor));
+  // "Link to Jira…" is offered only where a connection can take the link: the shared links read (any signed-in user; the Plan page's), asked only of someone who may edit.
+  const jiraSites = useJiraPlanLinks(view?.project.can.edit === true);
+  const canLinkJira = jiraSites.connections?.some((connection) => connection.enabled) === true;
   const [scheduling, setScheduling] = useState<Scheduling | null>(null);
   useDialogFocus(editor !== null);
   useDialogFocus(scheduling !== null);
@@ -255,6 +259,7 @@ function ProjectPage({ id }: { id: number }) {
         titleRef={titleRef}
         project={project}
         marks={marks}
+        canLinkJira={canLinkJira}
         onNewMilestone={() => setEditor({ kind: "create" })}
         onEdit={() => setEditor({ kind: "project" })}
         onLinkJira={() => setEditor({ kind: "jira", target: { level: "PROJECT", id: project.id, name: project.name } })}

@@ -45,7 +45,7 @@ describe("OutlineVersion", () => {
     expect(textOf(design)).toContain("M 3 · S 1.5 · C 0");
     expect(textOf(done.getByText("Build").closest("tr") as HTMLElement)).toContain("Created");
     expect(screen.getByText("Not in the outline (1)")).toBeTruthy();
-    expect(screen.getByText("Legacy (Delivery, 2 man-days, not scheduled)")).toBeTruthy();
+    expect(textOf(screen.getByRole("list", { name: "Milestones of the project that the list does not name" }))).toBe("Legacy (Delivery, 2 man-days, not scheduled)");
     // The frozen tree is the read-only grid, its leaves named after what the apply left.
     const grid = screen.getByRole("treegrid", { name: "Outline breakdown" });
     expect(grid.getAttribute("aria-readonly")).toBe("true");
@@ -158,8 +158,20 @@ describe("OutlineVersion", () => {
     expect(done.getByText("Unchanged")).toBeTruthy();
     expect(screen.getByText(/Applied as version 1 on/)).toBeTruthy();
     expect(screen.getByText("Not in the outline (3)")).toBeTruthy();
-    expect(screen.getByText(/Legacy \(Delivery, 2 man-days, starts /)).toBeTruthy();
+    expect(textOf(screen.getByRole("list", { name: "Milestones of the project that the list does not name" }))).toMatch(/^Legacy \(Delivery, 2 man-days, starts /);
     expect(screen.getByText("Only the first 1 are shown.")).toBeTruthy();
+  });
+
+  test("the milestones are links by id; the teams stay text, because the version froze names, not ids", async () => {
+    renderVersion(loaded);
+    const done = within(await screen.findByRole("table", { name: "What the apply did to each milestone" }));
+    expect(done.getByRole("link", { name: "Open milestone Design" })).toHaveAttribute("href", "/projects/7?milestone=11");
+    expect(done.getByRole("link", { name: "Open milestone Build" })).toHaveAttribute("href", "/projects/7?milestone=21");
+    // "Delivery" is a live team's name too, and still no link: a name looked up now could be another team after a rename.
+    expect(done.getAllByText("Delivery")[0].closest("a")).toBeNull();
+    const unlisted = within(screen.getByRole("list", { name: "Milestones of the project that the list does not name" }));
+    expect(unlisted.getByRole("link", { name: "Open milestone Legacy" })).toHaveAttribute("href", "/projects/7?milestone=12");
+    expect(screen.queryByRole("link", { name: /^Open team/ })).toBeNull();
   });
 
   test("a version with no milestones in its list says the list was empty", async () => {

@@ -9,6 +9,9 @@ import { DEV_CONNECTION, view as deviationsView } from "../test/deviations";
 import { jsonResponse } from "../test/http";
 import { previewOf } from "../test/jiraImport";
 import { renderWithProviders } from "../test/render";
+import { linksView } from "../test/jiraLinks";
+
+const jiraLinks = linksView();
 
 // "Import from Jira…" on the project page (1.14): the header button for a LINKED project the caller may add milestones to, the dialog rooted at the
 // project (the connections are read only then), and the rooted preview body. The page's other Jira markers are in ProjectView.jira.test.tsx.
@@ -49,6 +52,7 @@ beforeEach(() => {
   mockFetch = vi.fn((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method === "GET" && url === "/api/v1/views/project/7") return Promise.resolve(jsonResponse(200, project));
+    if (method === "GET" && url === "/api/v1/views/jira-links") return Promise.resolve(jsonResponse(200, jiraLinks));
     if (method === "GET" && url === "/api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: [] }));
     if (method === "GET" && url === "/api/v1/views/deviations?projectId=7") return Promise.resolve(jsonResponse(200, deviationsView({ items: [] })));
     if (method === "POST" && url === "/api/v1/integrations/jira/connections/1/import-preview") {

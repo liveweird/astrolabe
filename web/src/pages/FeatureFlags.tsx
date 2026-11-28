@@ -11,6 +11,7 @@ import FeatureFlagRow from "../components/FeatureFlagRow";
 import FormErrorAlert from "../components/FormErrorAlert";
 import PageHeader from "../components/PageHeader";
 import PaginationBar from "../components/PaginationBar";
+import ScrollRegion from "../components/ScrollRegion";
 import SortHeader from "../components/SortHeader";
 import TableLoadingRow from "../components/TableLoadingRow";
 import { listUsers, updateUserFeatures } from "../api/users";
@@ -22,6 +23,9 @@ import { isFeatureEnabled, withFeatureEnabled, type UserRow } from "../utils/fea
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
 import { saveErrorMessage } from "../utils/saveError";
 import { showSuccessToast } from "../utils/toast";
+
+/** Below this the table scrolls in its own region (390 px phones), never the page. */
+const FLAGS_MIN_WIDTH = 520;
 
 const SORT_FIELDS = ["id", "name", "email"] as const;
 type SortField = (typeof SORT_FIELDS)[number];
@@ -123,39 +127,41 @@ export default function FeatureFlags() {
       {error && <FormErrorAlert>{error}</FormErrorAlert>}
       <FeatureFlagBulkFeedback state={bulkState} featureLabel={featureLabel} />
 
-      <Table aria-label={t("users.featureFlags.title")}>
-        <Table.Thead>
-          <Table.Tr>
-            <SortHeader field="name" label={t("common.field.name")} {...sortProps} />
-            <SortHeader field="email" label={t("common.field.email")} {...sortProps} />
-            <Table.Th style={{ width: 1, whiteSpace: "nowrap" }}>
-              {t("users.featureFlags.enabledHeader")}
-            </Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {isLoading && !data ? (
-            <TableLoadingRow colSpan={columnCount} />
-          ) : data && data.items.length > 0 ? (
-            data.items.map((u) => (
-              <FeatureFlagRow
-                key={u.id}
-                user={u}
-                feature={feature}
-                featureLabel={featureLabel}
-                pending={pendingId === u.id}
-                onToggle={() => void toggle(u)}
-              />
-            ))
-          ) : !isError ? (
+      <ScrollRegion label={t("users.featureFlags.title")} minWidth={FLAGS_MIN_WIDTH}>
+        <Table aria-label={t("users.featureFlags.title")}>
+          <Table.Thead>
             <Table.Tr>
-              <Table.Td colSpan={columnCount}>
-                <EmptyState icon={IconUsers} label={t("users.noUsers")} />
-              </Table.Td>
+              <SortHeader field="name" label={t("common.field.name")} {...sortProps} />
+              <SortHeader field="email" label={t("common.field.email")} {...sortProps} />
+              <Table.Th style={{ width: 1, whiteSpace: "nowrap" }}>
+                {t("users.featureFlags.enabledHeader")}
+              </Table.Th>
             </Table.Tr>
-          ) : null}
-        </Table.Tbody>
-      </Table>
+          </Table.Thead>
+          <Table.Tbody>
+            {isLoading && !data ? (
+              <TableLoadingRow colSpan={columnCount} />
+            ) : data && data.items.length > 0 ? (
+              data.items.map((u) => (
+                <FeatureFlagRow
+                  key={u.id}
+                  user={u}
+                  feature={feature}
+                  featureLabel={featureLabel}
+                  pending={pendingId === u.id}
+                  onToggle={() => void toggle(u)}
+                />
+              ))
+            ) : !isError ? (
+              <Table.Tr>
+                <Table.Td colSpan={columnCount}>
+                  <EmptyState icon={IconUsers} label={t("users.noUsers")} />
+                </Table.Td>
+              </Table.Tr>
+            ) : null}
+          </Table.Tbody>
+        </Table>
+      </ScrollRegion>
 
       <PaginationBar
         total={total}

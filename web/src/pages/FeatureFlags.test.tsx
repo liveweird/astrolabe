@@ -103,6 +103,15 @@ describe("FeatureFlags page", () => {
     expect(within(await openPageInfo(userEvent.setup())).getByText(/Which features each account can use/)).toBeInTheDocument();
   });
 
+  test("the table scrolls in its own labelled region, so a phone's page never scrolls sideways", async () => {
+    mockApi();
+    renderPage();
+    const table = await screen.findByRole("table", { name: "Feature flags" });
+    const region = screen.getByRole("region", { name: "Feature flags" });
+    expect(region).toContainElement(table);
+    expect(region).toHaveAttribute("tabindex", "0");
+  });
+
   test("renders rows with switches reflecting each user's disabled set", async () => {
     mockApi();
     renderPage();

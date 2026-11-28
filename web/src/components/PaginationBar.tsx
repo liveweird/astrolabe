@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Group, Pagination, Select, Text } from "@mantine/core";
 import { PAGE_SIZE_OPTIONS } from "../hooks/usePagedSort";
 
-/** The shared list footer: total count, rows-per-page picker, and the pager. */
+/** The shared list footer: total count, rows-per-page picker, and the pager. An empty list (`total` 0) has none: "0 total" and a page 1 of 1 say nothing the empty state does not. */
 export default function PaginationBar({
   total,
   page,
@@ -17,6 +17,7 @@ export default function PaginationBar({
   onPageSizeChange: (size: number) => void;
 }) {
   const { t } = useTranslation();
+  if (total === 0) return null;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <Group justify="space-between" align="center">

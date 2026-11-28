@@ -4,8 +4,12 @@ import type { OutlineVersion } from "../api/outline";
 import { formatDate } from "../utils/formatDate";
 import { isoDateToEpochMillis } from "../utils/isoDate";
 import { formatMd, manDaysText } from "../utils/formatNumber";
+import EntityLink from "./EntityLink";
+import EntitySentence from "./EntitySentence";
+import NoBreak from "./NoBreak";
 import OutlineFigures from "./OutlineFigures";
 import ScrollRegion from "./ScrollRegion";
+import classes from "../theme.module.css";
 
 /**
  * What an apply did, per list entry, as the version froze it (`outlines-web.md` "Web"): the milestone, what happened to it, its estimate (from and to where it changed), the
@@ -14,6 +18,8 @@ import ScrollRegion from "./ScrollRegion";
 export default function OutlineVersionMilestones({ version }: { version: OutlineVersion }) {
   const { t } = useTranslation();
   const { applied, unlisted, unlistedCount } = version;
+  const { projectId } = version.version;
+  // A team stays TEXT here: the version froze its name, not its id, and a name looked up now can be another team after a rename.
   return (
     <Stack gap="xs">
       <Title order={3} size="h4">
@@ -40,7 +46,9 @@ export default function OutlineVersionMilestones({ version }: { version: Outline
               {applied.map((entry) => (
                 <Table.Tr key={entry.key}>
                   <Table.Td>
-                    <Text size="sm">{entry.name}</Text>
+                    <Text size="sm">
+                      <EntityLink entity={{ kind: "milestone", id: entry.milestoneId, projectId }} name={entry.name} />
+                    </Text>
                     {entry.nameFrom !== null && (
                       <Text size="xs" c="dimmed">
                         {t("outline.milestones.renamedFrom", { name: entry.nameFrom })}
@@ -53,7 +61,7 @@ export default function OutlineVersionMilestones({ version }: { version: Outline
                       {t(`outline.version.action.${entry.action}`)}
                     </Badge>
                   </Table.Td>
-                  <Table.Td ta="right">
+                  <Table.Td ta="right" className={classes.noBreak}>
                     {entry.estimateFromMd != null && entry.estimateFromMd !== entry.estimateMd
                       ? t("outline.apply.change", { from: formatMd(entry.estimateFromMd), to: formatMd(entry.estimateMd) })
                       : formatMd(entry.estimateMd)}
@@ -77,9 +85,17 @@ export default function OutlineVersionMilestones({ version }: { version: Outline
           <List size="sm" aria-label={t("outline.apply.unlistedAria")}>
             {unlisted.map((milestone) => (
               <List.Item key={milestone.id}>
-                {milestone.startDate === null
-                  ? t("outline.version.unlistedUnscheduled", { name: milestone.name, team: milestone.teamName, md: manDaysText(t, milestone.estimateMd) })
-                  : t("outline.version.unlistedScheduled", { name: milestone.name, team: milestone.teamName, md: manDaysText(t, milestone.estimateMd), start: formatDate(isoDateToEpochMillis(milestone.startDate)) })}
+                <EntitySentence
+                  text={(marks) =>
+                    milestone.startDate === null
+                      ? t("outline.version.unlistedUnscheduled", { name: marks.name, team: milestone.teamName, md: marks.md })
+                      : t("outline.version.unlistedScheduled", { name: marks.name, team: milestone.teamName, md: marks.md, start: formatDate(isoDateToEpochMillis(milestone.startDate)) })
+                  }
+                  slots={{
+                    name: <EntityLink entity={{ kind: "milestone", id: milestone.id, projectId }} name={milestone.name} underline="always" />,
+                    md: <NoBreak>{manDaysText(t, milestone.estimateMd)}</NoBreak>,
+                  }}
+                />
               </List.Item>
             ))}
           </List>

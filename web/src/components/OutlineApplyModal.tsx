@@ -7,11 +7,13 @@ import { outlineVersionPath } from "../utils/outlineLinks";
 import FormErrorAlert from "./FormErrorAlert";
 import OutlineApplyPreview from "./OutlineApplyPreview";
 import { InlineLoading } from "./LoadingBlock";
+import classes from "../theme.module.css";
 
 /**
  * The apply dialog (`outlines-web.md` "Web"), the WAI-ARIA modal dialog: Mantine's own `role="dialog"`, `aria-modal`, title label, focus trap and Escape; the focus
  * returns to the opener. When what it shows changes (the preview arrived, was reloaded after a 409, the apply is done) the focus moves to the lead sentence, so
  * a screen reader hears the new state. Confirm is there only while the server says the draft is ready; a blocked draft lists its blockers and offers Close.
+ * The button row is sticky (`dialogFooter`): a long preview scrolls under it, so Apply is never below the fold.
  */
 export default function OutlineApplyModal({ projectId, apply }: { projectId: number; apply: ReturnType<typeof useOutlineApply> }) {
   const { t } = useTranslation();
@@ -69,7 +71,7 @@ export default function OutlineApplyModal({ projectId, apply }: { projectId: num
             {t("outline.apply.openVersion", { number: result.version.number })}
           </Anchor>
         )}
-        <Group justify="flex-end" gap="sm">
+        <Group justify="flex-end" gap="sm" className={classes.dialogFooter}>
           {(phase === "preview" || phase === "loadFailed" || phase === "unsaved") && (
             <Button variant="default" onClick={apply.reload}>
               {t(phase === "preview" ? "outline.apply.reload" : "outline.apply.retry")}

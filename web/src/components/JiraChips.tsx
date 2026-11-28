@@ -88,12 +88,26 @@ export function TeamJiraChip({ teamId, marks }: { teamId: number; marks: JiraMar
 
 /**
  * The project header's Jira action, offered with the project's own `can.edit` (the bind's and the unbind's guard is the owner chain or ADMIN, the same
- * arithmetic as `canManage`): "Link to Jira…" while the project is not linked (the view says so), "Unlink from Jira" once it is (the chip names the key).
+ * arithmetic as `canManage`): "Link to Jira…" while the project is not linked (the view says so) AND a Jira connection can take the link (`canLink`: an enabled one exists, read
+ * with `useJiraPlanLinks`; without one the button leads nowhere), "Unlink from Jira" once it is linked (the chip names the key), whatever the connections are now.
  */
-export function ProjectJiraButton({ project, marks, onLink, onUnlink }: { project: { id: number; can: { edit: boolean } }; marks: JiraMarks; onLink: () => void; onUnlink: (mark: JiraMark) => void }) {
+export function ProjectJiraButton({
+  project,
+  marks,
+  canLink,
+  onLink,
+  onUnlink,
+}: {
+  project: { id: number; can: { edit: boolean } };
+  marks: JiraMarks;
+  canLink: boolean;
+  onLink: () => void;
+  onUnlink: (mark: JiraMark) => void;
+}) {
   const { t } = useTranslation();
   if (!project.can.edit) return null;
   const own = marks.byNode.get(markKey("PROJECT", project.id));
+  if (own === undefined && !canLink) return null;
   return own === undefined ? (
     <Button variant="default" leftSection={<IconBrandJira size={16} />} onClick={onLink}>
       {t("deviations.link.action")}

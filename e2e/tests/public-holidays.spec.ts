@@ -60,23 +60,29 @@ test("an administrator adds a holiday in 2040, meets the duplicate message, appl
   await page.goto("/public-holidays");
   await expect(page.getByRole("heading", { level: 2, name: "Public holidays", exact: true })).toBeVisible();
 
-  // Add one: the table follows the new row to its year (2040 is not offered until a row exists in it).
-  await page.getByRole("textbox", { name: "Date", exact: true }).fill(date);
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+  // Add one through the header's "New holiday" dialog: the table follows the new row to its year (2040 is not offered until a row exists in it).
+  await page.getByRole("button", { name: "New holiday", exact: true }).click();
+  const newDialog = page.getByRole("dialog", { name: "New public holiday" });
+  await newDialog.getByRole("textbox", { name: "Date", exact: true }).fill(date);
+  await newDialog.getByRole("textbox", { name: "Name", exact: true }).fill(name);
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/v1/public-holidays") && r.status() === 201),
-    page.getByRole("button", { name: "Add holiday", exact: true }).click(),
+    newDialog.getByRole("button", { name: "Create", exact: true }).click(),
   ]);
+  await expect(newDialog).toHaveCount(0);
   await expect(page.getByText("Public holiday added", { exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Year", exact: true })).toHaveValue(YEAR);
   await expect(yearTable(page).getByRole("row", { name: new RegExp(`^${date} .* ${name}`) })).toBeVisible();
   await expect(yearTable(page).getByRole("row")).toHaveCount(2); // the header and the one row
 
-  // The same date again is refused inline (409): the message, no toast, no second row.
-  await page.getByRole("textbox", { name: "Date", exact: true }).fill(date);
-  await page.getByRole("textbox", { name: "Name", exact: true }).fill(`${name} again`);
-  await page.getByRole("button", { name: "Add holiday", exact: true }).click();
-  await expect(page.getByText("A holiday already exists on this date.")).toBeVisible();
+  // The same date again is refused inline in the dialog (409): the message, no toast, no second row; Cancel leaves the page as it was.
+  await page.getByRole("button", { name: "New holiday", exact: true }).click();
+  await newDialog.getByRole("textbox", { name: "Date", exact: true }).fill(date);
+  await newDialog.getByRole("textbox", { name: "Name", exact: true }).fill(`${name} again`);
+  await newDialog.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(newDialog.getByText("A holiday already exists on this date.")).toBeVisible();
+  await newDialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(newDialog).toHaveCount(0);
   await expect(yearTable(page).getByRole("row")).toHaveCount(2);
 
   // The Polish preset for the year being viewed: the 14 statutory days of 2040 are added (this spec's own row is not one of them).
@@ -102,8 +108,9 @@ test("an administrator adds a holiday in 2040, meets the duplicate message, appl
   await expect(yearTable(page).getByRole("row")).toHaveCount(16);
   await expect(confirm).toHaveCount(0);
 
-  // Delete this spec's row behind the confirmation; the statutory days stay.
-  await page.getByRole("button", { name: `Delete the holiday ${name}`, exact: true }).click();
+  // Delete this spec's row from its row menu, behind the confirmation; the statutory days stay.
+  await page.getByRole("button", { name: `Operations for ${name}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: `Delete the holiday ${name}`, exact: true }).click();
   const deleteDialog = page.getByRole("dialog", { name: "Delete holiday?" });
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().includes("/api/v1/public-holidays/") && r.status() === 204),
@@ -112,7 +119,7 @@ test("an administrator adds a holiday in 2040, meets the duplicate message, appl
   await expect(page.getByText("Public holiday deleted", { exact: true })).toBeVisible();
   await expect(yearTable(page).getByText(name, { exact: true })).toHaveCount(0);
   await expect(yearTable(page).getByRole("row")).toHaveCount(15);
-  // The administrator's page with a full table, the add strip and the preset button, scanned once the toasts (whose close buttons carry no
+  // The administrator's page with a full table, the header's New holiday button and the preset button, scanned once the toasts (whose close buttons carry no
   // name) and the dialogs' fade-out are gone.
   await expect(page.locator(".mantine-Notification-root")).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
@@ -145,11 +152,11 @@ test("a regular user reads the 2040 holidays but cannot change them", async ({ p
   await page.getByRole("option", { name: YEAR, exact: true }).click();
   await expect(yearTable(page).getByRole("row", { name: new RegExp(`^2040-05-02 .* ${name}`) })).toBeVisible();
 
-  // Read-only: no add strip, no preset, no delete.
-  await expect(page.getByRole("button", { name: "Add holiday", exact: true })).toHaveCount(0);
+  // Read-only: no New holiday, no preset, no row menu to delete from.
+  await expect(page.getByRole("button", { name: "New holiday", exact: true })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Date", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Add Polish public holidays/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Delete the holiday / })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Operations for / })).toHaveCount(0);
   expect(await axeViolations(page)).toEqual([]);
 });
 

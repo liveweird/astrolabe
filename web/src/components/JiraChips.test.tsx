@@ -98,19 +98,30 @@ describe("ProjectJiraButton", () => {
   test("Link to Jira… while the project is not linked; Unlink from Jira, handing over the mark, once it is", () => {
     const linked: string[] = [];
     const unlinked: JiraMark[] = [];
-    const { unmount } = show(<ProjectJiraButton project={project} marks={marks([])} onLink={() => linked.push("x")} onUnlink={(m) => unlinked.push(m)} />);
+    const { unmount } = show(<ProjectJiraButton project={project} marks={marks([])} canLink onLink={() => linked.push("x")} onUnlink={(m) => unlinked.push(m)} />);
     screen.getByRole("button", { name: "Link to Jira…" }).click();
     expect(linked).toEqual(["x"]);
     unmount();
     const own = mark({ bindingId: 9 });
-    show(<ProjectJiraButton project={project} marks={marks([[markKey("PROJECT", 7), own]])} onLink={() => undefined} onUnlink={(m) => unlinked.push(m)} />);
+    show(<ProjectJiraButton project={project} marks={marks([[markKey("PROJECT", 7), own]])} canLink onLink={() => undefined} onUnlink={(m) => unlinked.push(m)} />);
     expect(screen.queryByRole("button", { name: "Link to Jira…" })).not.toBeInTheDocument();
     screen.getByRole("button", { name: "Unlink from Jira" }).click();
     expect(unlinked).toEqual([own]);
   });
 
   test("nothing without the project's can.edit", () => {
-    show(<ProjectJiraButton project={{ id: 7, can: { edit: false } }} marks={marks([])} onLink={() => undefined} onUnlink={() => undefined} />);
+    show(<ProjectJiraButton project={{ id: 7, can: { edit: false } }} marks={marks([])} canLink onLink={() => undefined} onUnlink={() => undefined} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  test("no Link to Jira… while no connection can take the link; Unlink from Jira stays for a project already linked", () => {
+    const unlinked: JiraMark[] = [];
+    const { unmount } = show(<ProjectJiraButton project={project} marks={marks([])} canLink={false} onLink={() => undefined} onUnlink={() => undefined} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    unmount();
+    const own = mark({ bindingId: 9 });
+    show(<ProjectJiraButton project={project} marks={marks([[markKey("PROJECT", 7), own]])} canLink={false} onLink={() => undefined} onUnlink={(m) => unlinked.push(m)} />);
+    screen.getByRole("button", { name: "Unlink from Jira" }).click();
+    expect(unlinked).toEqual([own]);
   });
 });

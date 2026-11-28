@@ -88,7 +88,8 @@ export default function Baselines() {
 
       {error !== null && <ErrorAlert error={error} title={t("baselines.loadFailed")} />}
 
-      {!loading && error === null && (
+      {/* No baseline yet: the empty state below says so, "0 of 100 baselines" would say it twice. */}
+      {!loading && error === null && items.length > 0 && (
         <Text size="sm" c="dimmed" role="status">
           {atCap ? t("baselines.capReached", { max: BASELINE_CAP }) : t("baselines.count", { count: items.length, max: BASELINE_CAP })}
         </Text>

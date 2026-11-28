@@ -9,6 +9,10 @@ import type { JiraLink, PlanFlag } from "../api/roadmap";
 import { DEV_CONNECTION, detail, endLater, evidence, view as deviationsView } from "../test/deviations";
 import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
+import { linksView } from "../test/jiraLinks";
+
+/** What `GET /views/jira-links` answers: a test with no Jira connection replaces it. */
+let jiraLinks = linksView();
 
 // The Jira markers of the project page (1.3), all read from the project VIEW: the chip, the Flags column, the tray rows' icon and note, the shadow bars
 // and their toggle, the milestone menu's Link/Unlink item. The one request left is the bind dialog's `connections[]`, asked while it is open.
@@ -79,6 +83,7 @@ function serve(mockFetch: FetchMock) {
   mockFetch.mockImplementation((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method === "GET" && url === "/api/v1/views/project/7") return Promise.resolve(jsonResponse(200, project));
+    if (method === "GET" && url === "/api/v1/views/jira-links") return Promise.resolve(jsonResponse(200, jiraLinks));
     if (method === "GET" && url === "/api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: [] }));
     if (method === "GET" && url === "/api/v1/views/deviations?projectId=7") return Promise.resolve(jsonResponse(deviations.status, deviations.body));
     if (method === "DELETE" && url.startsWith("/api/v1/integrations/jira/bindings/")) {
@@ -103,6 +108,7 @@ describe("the project page's Jira markers", () => {
     post = { status: 201, body: { id: 90 } };
     del = { status: 204 };
     afterUnlink = null;
+    jiraLinks = linksView();
     serve(mockFetch);
   });
   afterEach(() => {

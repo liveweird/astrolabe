@@ -134,7 +134,6 @@
   },
   "keys": {
     "button": "Klawiatura",
-    "aria": "Klawisze zarysu",
     "moveKeys": "Strzałki, Home, End, Ctrl+Home, Ctrl+End",
     "move": "Ruch między komórkami; Tab opuszcza tabelę.",
     "foldKeys": "Lewo, Prawo w nazwie",

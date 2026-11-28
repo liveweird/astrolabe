@@ -8,6 +8,7 @@ import { ApiError } from "../api/http";
 import RecordLoadState from "../components/RecordLoadState";
 import EntityLink from "../components/EntityLink";
 import EntitySentence from "../components/EntitySentence";
+import NoBreak from "../components/NoBreak";
 import OutlineTree from "../components/OutlineTree";
 import OutlineVersionChanges from "../components/OutlineVersionChanges";
 import OutlineVersionMilestones from "../components/OutlineVersionMilestones";
@@ -47,7 +48,11 @@ function VersionBody({ projectId, version: loaded }: { projectId: number; versio
                 slots={{ by: <EntityLink entity={refOf("person", createdBy.personId)} name={createdBy.name} underline="always" /> }}
               />
             )}
-            {` · ${t("outline.version.counts", { created: version.createdCount, updated: version.updatedCount, total: manDaysText(t, version.totalMd), wontDo: manDaysText(t, version.wontDoMd) })}`}
+            {" · "}
+            <EntitySentence
+              text={(marks) => t("outline.version.counts", { created: version.createdCount, updated: version.updatedCount, total: marks.total, wontDo: marks.wontDo })}
+              slots={{ total: <NoBreak>{manDaysText(t, version.totalMd)}</NoBreak>, wontDo: <NoBreak>{manDaysText(t, version.wontDoMd)}</NoBreak> }}
+            />
           </>
         }
       />

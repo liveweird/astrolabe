@@ -1,4 +1,5 @@
 {
+  "intro": "The project's milestones on one timeline, the unscheduled ones below it. Drag or resize a bar to reschedule a milestone, or use its row menu; dependencies only warn, nothing moves on its own. The list above the title switches to another project.",
   "backToProjects": "Back to projects",
   "pickTitle": "Projects",
   "pickIntro": "Pick a project to see its milestones on the timeline.",

@@ -148,6 +148,9 @@ describe("Flow connections page", () => {
     renderPage();
     const empty = await screen.findByText("No Flow connections yet");
     expect(empty.closest("td")).toHaveAttribute("colspan", String(screen.getAllByRole("columnheader").length));
+    // An empty list has no pager: "0 total" and a page 1 of 1 say nothing the empty state does not.
+    expect(screen.queryByText("0 total")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Rows per page" })).not.toBeInTheDocument();
   });
 
   test("a failed load shows the alert", async () => {

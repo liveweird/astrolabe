@@ -29,6 +29,7 @@
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",
     "targetWindowLabel": "Target window:",
+    "noOwnDates": "No dates of its own: they come from its projects",
     "contextCue": "Contains a match"
   },
   "announce": {

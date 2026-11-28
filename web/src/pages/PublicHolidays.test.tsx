@@ -33,6 +33,18 @@ function serve(mockFetch: FetchMock, rows: Row[], reply?: { status: number; body
   });
 }
 
+/** The row's operations menu, then its Delete item (the holiday's delete is a menu item, never a button in the row). */
+async function chooseDelete(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole("button", { name: `Operations for ${name}` }));
+  await user.click(await screen.findByRole("menuitem", { name: `Delete the holiday ${name}` }));
+}
+
+/** The header's "New holiday" dialog, opened. */
+async function openNewHoliday(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "New holiday" }));
+  return screen.findByRole("dialog", { name: "New public holiday" });
+}
+
 const writes = (mockFetch: FetchMock) => mockFetch.mock.calls.filter(([, init]) => ((init as RequestInit | undefined)?.method ?? "GET") !== "GET");
 const bodyOf = (call: unknown[]) => JSON.parse((call[1] as RequestInit).body as string) as unknown;
 
@@ -56,7 +68,7 @@ describe("PublicHolidays page", () => {
     localStorage.clear();
   });
 
-  test("a USER reads the current year's holidays with their weekday, and gets no add strip, preset or delete", async () => {
+  test("a USER reads the current year's holidays with their weekday, and gets no New holiday button, preset or row menu", async () => {
     signIn("USER");
     serve(mockFetch, [CHRISTMAS_LAST, NEW_YEAR, EPIPHANY]);
     renderWithProviders(<PublicHolidays />);
@@ -65,12 +77,14 @@ describe("PublicHolidays page", () => {
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);
     expect(within(rows[0]).getByText(NEW_YEAR.date)).toBeInTheDocument();
+    // A date never breaks across lines ("2026-01-/01" at 390 px).
+    expect(within(rows[0]).getByText(NEW_YEAR.date).className).toContain("noBreak");
     expect(within(rows[0]).getByText(/^[A-Z][a-z]+day$/)).toBeInTheDocument();
     expect(within(rows[0]).getByText("New Year's Day")).toBeInTheDocument();
     expect(within(rows[1]).getByText("Epiphany")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add holiday" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "New holiday" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Add Polish public holidays/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Delete the holiday/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Operations for/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/The list is maintained by administrators/)).toBeNull();
     expect(within(await openPageInfo(userEvent.setup())).getByText(/The list is maintained by administrators/)).toBeInTheDocument();
     expect(headingOutline()).toEqual([[2, "Public holidays"]]);
@@ -103,7 +117,7 @@ describe("PublicHolidays page", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  test("an admin adds a holiday: POST, a toast, the list refetched on the new row's year", async () => {
+  test("an admin adds a holiday in a dialog: POST, a toast, the list refetched on the new row's year, the dialog closed", async () => {
     signIn("ADMIN");
     const rows: Row[] = [NEW_YEAR];
     serve(mockFetch, rows);
@@ -111,13 +125,16 @@ describe("PublicHolidays page", () => {
     const toast = vi.spyOn(notifications, "show");
     renderWithProviders(<PublicHolidays />);
     await screen.findByRole("table", { name: `Public holidays of ${YEAR}` });
+    // The form is not on the page: the header's button opens it.
+    expect(screen.queryByRole("textbox", { name: "Date" })).not.toBeInTheDocument();
 
-    expect(screen.getByRole("button", { name: "Add holiday" })).toBeDisabled();
-    await user.type(screen.getByRole("textbox", { name: "Date" }), "not a date");
-    expect(screen.getByText("Enter a real date as YYYY-MM-DD.")).toBeInTheDocument();
-    await user.clear(screen.getByRole("textbox", { name: "Date" }));
-    await user.type(screen.getByRole("textbox", { name: "Date" }), `${YEAR + 1}-03-04`);
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "  E2E Holiday ");
+    const dialog = within(await openNewHoliday(user));
+    expect(dialog.getByRole("button", { name: "Create" })).toBeDisabled();
+    await user.type(dialog.getByRole("textbox", { name: "Date" }), "not a date");
+    expect(dialog.getByText("Enter a real date as YYYY-MM-DD.")).toBeInTheDocument();
+    await user.clear(dialog.getByRole("textbox", { name: "Date" }));
+    await user.type(dialog.getByRole("textbox", { name: "Date" }), `${YEAR + 1}-03-04`);
+    await user.type(dialog.getByRole("textbox", { name: "Name" }), "  E2E Holiday ");
 
     const created: Row = { id: 9, date: `${YEAR + 1}-03-04`, name: "E2E Holiday" };
     mockFetch.mockImplementation((_url: string, init?: RequestInit) => {
@@ -127,17 +144,43 @@ describe("PublicHolidays page", () => {
       }
       return Promise.resolve(jsonResponse(200, { items: rows }));
     });
-    await user.click(screen.getByRole("button", { name: "Add holiday" }));
+    await user.click(dialog.getByRole("button", { name: "Create" }));
 
     await waitFor(() => expect(writes(mockFetch)).toHaveLength(1));
     expect(bodyOf(writes(mockFetch)[0])).toEqual({ date: `${YEAR + 1}-03-04`, name: "E2E Holiday" });
     expect(await screen.findByRole("table", { name: `Public holidays of ${YEAR + 1}` })).toBeInTheDocument();
     expect(screen.getByText("E2E Holiday")).toBeInTheDocument();
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ message: "Public holiday added" }));
-    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
-  test("Enter in the name field submits the add form; an incomplete form does not submit", async () => {
+  test("an add clears the message an earlier preset left above the table", async () => {
+    signIn("ADMIN");
+    const rows: Row[] = [NEW_YEAR];
+    serve(mockFetch, rows, { status: 500, body: { title: "x", status: 500 } });
+    const user = userEvent.setup();
+    renderWithProviders(<PublicHolidays />);
+    await user.click(await screen.findByRole("button", { name: `Add Polish public holidays for ${YEAR}` }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Add holidays" }));
+    expect(await screen.findByText("Adding the holidays failed (500)")).toBeInTheDocument();
+
+    const created: Row = { id: 9, date: `${YEAR}-06-24`, name: "Midsummer" };
+    mockFetch.mockImplementation((_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        rows.push(created);
+        return Promise.resolve(jsonResponse(201, created));
+      }
+      return Promise.resolve(jsonResponse(200, { items: rows }));
+    });
+    const dialog = within(await openNewHoliday(user));
+    await user.type(dialog.getByRole("textbox", { name: "Date" }), created.date);
+    await user.type(dialog.getByRole("textbox", { name: "Name" }), created.name);
+    await user.click(dialog.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(screen.queryByText("Adding the holidays failed (500)")).not.toBeInTheDocument());
+    expect(await screen.findByText("Midsummer")).toBeInTheDocument();
+  });
+
+  test("Enter in the name field submits the dialog; an incomplete form does not submit", async () => {
     signIn("ADMIN");
     const rows: Row[] = [NEW_YEAR];
     serve(mockFetch, rows);
@@ -145,7 +188,8 @@ describe("PublicHolidays page", () => {
     renderWithProviders(<PublicHolidays />);
     await screen.findByRole("table", { name: `Public holidays of ${YEAR}` });
 
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "Midsummer{Enter}");
+    const dialog = within(await openNewHoliday(user));
+    await user.type(dialog.getByRole("textbox", { name: "Name" }), "Midsummer{Enter}");
     expect(writes(mockFetch)).toHaveLength(0);
 
     const created: Row = { id: 9, date: `${YEAR}-06-24`, name: "Midsummer" };
@@ -156,17 +200,28 @@ describe("PublicHolidays page", () => {
       }
       return Promise.resolve(jsonResponse(200, { items: rows }));
     });
-    await user.type(screen.getByRole("textbox", { name: "Date" }), `${created.date}{Enter}`);
+    await user.type(dialog.getByRole("textbox", { name: "Date" }), `${created.date}{Enter}`);
 
     await waitFor(() => expect(writes(mockFetch)).toHaveLength(1));
     expect(bodyOf(writes(mockFetch)[0])).toEqual({ date: created.date, name: "Midsummer" });
+  });
+
+  test("Cancel closes the dialog and writes nothing", async () => {
+    signIn("ADMIN");
+    serve(mockFetch, [NEW_YEAR]);
+    const user = userEvent.setup();
+    renderWithProviders(<PublicHolidays />);
+    const dialog = within(await openNewHoliday(user));
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(writes(mockFetch)).toHaveLength(0);
   });
 
   test.each([
     [409, "A holiday already exists on this date."],
     [400, "The holiday is invalid — check the date and the name."],
     [403, "Only administrators can change the public holidays."],
-  ])("a %i on add shows its fixed message inline, never a toast", async (status, message) => {
+  ])("a %i on add shows its fixed message inline in the dialog, never a toast", async (status, message) => {
     signIn("ADMIN");
     serve(mockFetch, [NEW_YEAR], { status, body: { title: "x", status, detail: "server words", instance: "/x", type: "about:blank" } });
     const user = userEvent.setup();
@@ -174,11 +229,12 @@ describe("PublicHolidays page", () => {
     renderWithProviders(<PublicHolidays />);
     await screen.findByRole("table", { name: `Public holidays of ${YEAR}` });
 
-    await user.type(screen.getByRole("textbox", { name: "Date" }), NEW_YEAR.date);
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "Again");
-    await user.click(screen.getByRole("button", { name: "Add holiday" }));
+    const dialog = within(await openNewHoliday(user));
+    await user.type(dialog.getByRole("textbox", { name: "Date" }), NEW_YEAR.date);
+    await user.type(dialog.getByRole("textbox", { name: "Name" }), "Again");
+    await user.click(dialog.getByRole("button", { name: "Create" }));
 
-    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(await dialog.findByText(message)).toBeInTheDocument();
     expect(screen.queryByText("server words")).not.toBeInTheDocument();
     expect(toast).not.toHaveBeenCalled();
   });
@@ -191,7 +247,7 @@ describe("PublicHolidays page", () => {
     const toast = vi.spyOn(notifications, "show");
     renderWithProviders(<PublicHolidays />);
 
-    await user.click(await screen.findByRole("button", { name: "Delete the holiday Epiphany" }));
+    await chooseDelete(user, "Epiphany");
     const dialog = await screen.findByRole("dialog", { name: "Delete holiday?" });
     expect(within(dialog).getByText(new RegExp(`${EPIPHANY.date} · Epiphany`))).toBeInTheDocument();
     expect(writes(mockFetch)).toHaveLength(0);
@@ -219,7 +275,7 @@ describe("PublicHolidays page", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     queryClient.setQueryData(["flow", "deviations", "view", {}], { stale: false });
     renderWithProviders(<PublicHolidays />, { queryClient });
-    await user.click(await screen.findByRole("button", { name: "Delete the holiday Epiphany" }));
+    await chooseDelete(user, "Epiphany");
     mockFetch.mockImplementation((_url: string, init?: RequestInit) =>
       Promise.resolve(init?.method === "DELETE" ? new Response(null, { status: 204 }) : jsonResponse(200, { items: rows })),
     );
@@ -233,7 +289,7 @@ describe("PublicHolidays page", () => {
     const user = userEvent.setup();
     renderWithProviders(<PublicHolidays />);
 
-    await user.click(await screen.findByRole("button", { name: "Delete the holiday New Year's Day" }));
+    await chooseDelete(user, "New Year's Day");
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("Delete failed (500)")).toBeInTheDocument();
     expect(screen.queryByText(/Save failed/)).not.toBeInTheDocument();
@@ -245,12 +301,12 @@ describe("PublicHolidays page", () => {
     const user = userEvent.setup();
     renderWithProviders(<PublicHolidays />);
 
-    await user.click(await screen.findByRole("button", { name: "Delete the holiday New Year's Day" }));
+    await chooseDelete(user, "New Year's Day");
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(writes(mockFetch)).toHaveLength(0);
 
-    await user.click(screen.getByRole("button", { name: "Delete the holiday New Year's Day" }));
+    await chooseDelete(user, "New Year's Day");
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("This holiday no longer exists.")).toBeInTheDocument();
     // The row is stale: the list is reloaded.

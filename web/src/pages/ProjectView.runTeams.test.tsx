@@ -14,6 +14,7 @@ import { jsonResponse } from "../test/http";
 import { roadmapProject, roadmapView } from "../test/roadmapView";
 import { renderWithProviders } from "../test/render";
 import { localIsoDate } from "../utils/isoDate";
+import { linksView } from "../test/jiraLinks";
 
 // The project page's team picker (1.38): the run starts over the teams of the project's milestones and may be asked over any other active teams; an untouched picker asks exactly that
 // set, a changed one has a reset, the picker is off while a run is open, and an empty choice keeps Propose off with its reason.
@@ -86,6 +87,7 @@ let roadmap: () => unknown = () => roadmapView();
 beforeEach(() => {
   mockFetch = routeFetch({
     "GET /api/v1/views/project/7": () => view,
+    "GET /api/v1/views/jira-links": linksView(),
     "GET /api/v1/views/roadmap": () => roadmap(),
     "GET /api/v1/public-holidays": { items: [] },
     "GET /api/v1/capacity-pools": { items: [] },
@@ -397,6 +399,7 @@ describe("the dependency closure of the run on the project page", () => {
     const upstream = move(80, "Tax rules", "2027-01-04", "2027-01-08", { projectId: 8, projectName: "Taxes" });
     mockFetch = routeFetch({
       "GET /api/v1/views/project/7": () => view,
+      "GET /api/v1/views/jira-links": linksView(),
       "GET /api/v1/views/roadmap": () => roadmap(),
       "GET /api/v1/public-holidays": { items: [] },
       "GET /api/v1/capacity-pools": { items: [] },

@@ -22,6 +22,14 @@ Owns: the Projects nav leaf and its two routes, the project picker, the remember
   - **Honesty**: "No project matches" only once the search for this term has completed (never while it is debouncing or loading). `total` above 100 adds a disabled last line saying only the first 100 milestones are checked; a failed search adds one saying so, and the matches by project, program and owner stay listed. The disabled line is no choice (`ProjectPickerItem.notice`, kept by every filter).
   - Files: `components/ProjectPicker.tsx` (query, state, notices), `ProjectPickerOption.tsx` (`renderOption`, draws the check mark Mantine drops), `utils/projectPicker.ts` (`milestoneNamesByProject`, `withMilestoneHits`, `pickedLabel`, the filter).
 
+## The header
+
+`components/ProjectPageHeader.tsx` (in `PageHeader`): the picker above the title (its place is unchanged), the title with its info button (the project's own written description, else the page's generic words `project.intro`), the program, work stream and owner line, and the actions.
+
+- **Delete** is never a button beside the primary action: it is the only item of the operations menu ("Operations for {name}", `RowActionsMenu`, a `DestructiveMenuItem`), as on every other page.
+- **"Link to Jira…"** is offered with `can.edit` while the project is unlinked AND an enabled Jira connection exists (`useJiraPlanLinks`: the Plan page's `GET /views/jira-links`, asked only of someone who may edit).
+- **"Unlink from Jira"** shows for a linked project whatever the connections are now.
+
 ## The remembered project
 
 - **`projects.last`** (`astrolabe.viewSettings.projects.last`, `hooks/useLastProject.ts`): a project id. It is written once a project page has LOADED (any way in: the picker, a link, the address; a project that does not exist is never remembered), never read as state: only the bare page reads it, once on arrival.

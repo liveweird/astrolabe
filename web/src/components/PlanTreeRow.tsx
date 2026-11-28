@@ -142,14 +142,24 @@ function RowName({ row, label, highlight, onToggle }: { row: PlanTreeRow; label:
   );
 }
 
-/** A work stream's start (and end once closed), a project's target window behind a hidden label; a program has no dates of its own. */
+/**
+ * A work stream's start (and end once closed), a project's target window behind a hidden label. A program has no dates of its own (its span is derived from its projects,
+ * `plan-tree.md`): the same dimmed dash a missing figure takes elsewhere, its words hidden, so every level answers in the column.
+ */
 function Dates({ row }: { row: PlanTreeRow }) {
   const { t } = useTranslation();
   if (row.kind === "workStream") {
     const { startDate, endDate } = row.stream;
     return <Text size="sm">{endDate === null ? t("plan.datesOpen", { start: startDate }) : t("plan.window", { start: startDate, end: endDate })}</Text>;
   }
-  if (row.kind === "program") return null;
+  if (row.kind === "program") {
+    return (
+      <Text size="sm" c="dimmed">
+        <span aria-hidden="true">—</span>
+        <VisuallyHidden>{t("plan.tree.noOwnDates")}</VisuallyHidden>
+      </Text>
+    );
+  }
   const { targetStart, targetEnd } = row.project;
   if (targetStart === null || targetEnd === null) {
     return (

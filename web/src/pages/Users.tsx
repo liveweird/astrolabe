@@ -17,6 +17,7 @@ import EmptyState from "../components/EmptyState";
 import FilterPanel from "../components/FilterPanel";
 import OneTimePasswordModal from "../components/OneTimePasswordModal";
 import PaginationBar from "../components/PaginationBar";
+import ScrollRegion from "../components/ScrollRegion";
 import SortHeader from "../components/SortHeader";
 import TableLoadingRow from "../components/TableLoadingRow";
 import UserTableRow from "../components/UserTableRow";
@@ -37,6 +38,8 @@ const SORT_FIELDS = ["name", "email"] as const;
 type SortField = (typeof SORT_FIELDS)[number];
 
 const SETTINGS_KEY = "users";
+/** Below this the table scrolls in its own region (390 px phones), never the page. */
+const USERS_MIN_WIDTH = 640;
 
 export default function Users() {
   const { t } = useTranslation();
@@ -166,59 +169,61 @@ export default function Users() {
       {isError && <ErrorAlert error={error} title={t("users.loadFailed")} />}
       {personError && <FormErrorAlert title={t("users.createPersonFailedTitle")}>{personError}</FormErrorAlert>}
 
-      <Table aria-label={t("users.title")}>
-        <Table.Thead>
-          <Table.Tr>
-            <SortHeader
-              field="name"
-              label={t("common.field.name")}
-              activeField={sortField}
-              activeDir={sortDir}
-              onToggle={toggleSort}
-            />
-            <SortHeader
-              field="email"
-              label={t("common.field.email")}
-              activeField={sortField}
-              activeDir={sortDir}
-              onToggle={toggleSort}
-            />
-            <Table.Th>{t("common.field.role")}</Table.Th>
-            <Table.Th aria-label={t("common.table.operations")} style={{ width: 1 }} />
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {isLoading && !data ? (
-            <TableLoadingRow colSpan={columnCount} />
-          ) : data && data.items.length > 0 ? (
-            data.items.map((user) => (
-              <UserTableRow
-                key={user.id}
-                user={user}
-                self={user.id === currentUserId}
-                onCreatePerson={() => void createPersonFor(user)}
-                onResetPassword={() => {
-                  setPersonFailure(null);
-                  reset.request(user);
-                }}
-                onDelete={() => {
-                  setPersonFailure(null);
-                  deleteConfirm.requestDelete(user);
-                }}
-              />
-            ))
-          ) : !isError ? (
+      <ScrollRegion label={t("users.title")} minWidth={USERS_MIN_WIDTH}>
+        <Table aria-label={t("users.title")}>
+          <Table.Thead>
             <Table.Tr>
-              <Table.Td colSpan={columnCount}>
-                <EmptyState
-                  icon={IconUsers}
-                  label={t("users.noUsers")}
-                />
-              </Table.Td>
+              <SortHeader
+                field="name"
+                label={t("common.field.name")}
+                activeField={sortField}
+                activeDir={sortDir}
+                onToggle={toggleSort}
+              />
+              <SortHeader
+                field="email"
+                label={t("common.field.email")}
+                activeField={sortField}
+                activeDir={sortDir}
+                onToggle={toggleSort}
+              />
+              <Table.Th>{t("common.field.role")}</Table.Th>
+              <Table.Th aria-label={t("common.table.operations")} style={{ width: 1 }} />
             </Table.Tr>
-          ) : null}
-        </Table.Tbody>
-      </Table>
+          </Table.Thead>
+          <Table.Tbody>
+            {isLoading && !data ? (
+              <TableLoadingRow colSpan={columnCount} />
+            ) : data && data.items.length > 0 ? (
+              data.items.map((user) => (
+                <UserTableRow
+                  key={user.id}
+                  user={user}
+                  self={user.id === currentUserId}
+                  onCreatePerson={() => void createPersonFor(user)}
+                  onResetPassword={() => {
+                    setPersonFailure(null);
+                    reset.request(user);
+                  }}
+                  onDelete={() => {
+                    setPersonFailure(null);
+                    deleteConfirm.requestDelete(user);
+                  }}
+                />
+              ))
+            ) : !isError ? (
+              <Table.Tr>
+                <Table.Td colSpan={columnCount}>
+                  <EmptyState
+                    icon={IconUsers}
+                    label={t("users.noUsers")}
+                  />
+                </Table.Td>
+              </Table.Tr>
+            ) : null}
+          </Table.Tbody>
+        </Table>
+      </ScrollRegion>
 
       <PaginationBar
         total={total}

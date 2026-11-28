@@ -94,6 +94,8 @@ describe("Baselines page", () => {
     renderPage();
     expect(await screen.findByText("No baselines yet")).toBeInTheDocument();
     expect(screen.getByText(/Take a baseline to freeze the plan/)).toBeInTheDocument();
+    // The empty state says it once: no "0 of 100 baselines" line beside it.
+    expect(screen.queryByText(/0 of 100 baselines/)).not.toBeInTheDocument();
   });
 
   test("a reader's empty state says who takes baselines", async () => {

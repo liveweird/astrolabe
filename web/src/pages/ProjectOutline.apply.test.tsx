@@ -66,6 +66,20 @@ describe("applying an outline", () => {
     await waitFor(() => expect(document.activeElement?.textContent).toContain("Milestones to create"));
   });
 
+  test("the buttons are one sticky footer, so Apply is never below the fold of a long preview; the figures and rows are laid out for a phone", async () => {
+    renderOutlinePage(readyDocument());
+    const { modal } = await openApply();
+    const view = within(modal);
+    await view.findByText("Milestones to create: 1. To update: 1. To leave as they are: 1.");
+    const footer = view.getByRole("button", { name: "Apply to the plan" }).parentElement as HTMLElement;
+    expect(footer.className).toContain("dialogFooter");
+    expect(within(footer).getByRole("button", { name: "Cancel" })).toBeTruthy();
+    // A row is a grid on a phone (the name, then its figures) and a figure never breaks across lines ("6 man-/days").
+    const row = view.getByText("Build").closest("tr") as HTMLElement;
+    expect(row.className).toContain("previewRow");
+    expect(view.getByText("2.25 man-days").className).toContain("noBreak");
+  });
+
   test("a draft with blockers lists them and offers no way to confirm", async () => {
     renderOutlinePage(vectorOne());
     const { modal, user } = await openApply();

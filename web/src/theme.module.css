@@ -1262,3 +1262,38 @@ table.table {
     outline-offset: -2px;
   }
 }
+
+/* A figure that must not break across lines ("6 man-days", never "6 man-/days"): a `NoBreak` span in a sentence, or the cell of a table that holds only figures. */
+.noBreak {
+  white-space: nowrap;
+}
+
+/* The outline apply dialog's footer (`OutlineApplyModal`): Cancel and Apply stay at the bottom of the dialog's scroller however long the preview is, so the
+   confirm is never below the fold. It sits over the rows it hides, so it has the surface colour and a hairline. */
+.dialogFooter {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding-block: var(--mantine-spacing-xs);
+  background-color: var(--mantine-color-body);
+  border-top: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+}
+
+/* A preview row (`OutlineApplyPreview`): on a phone the name takes the whole first line and the figures sit under it, instead of four cramped columns wrapping
+   a sentence over five lines. Below the breakpoint the row is a grid, so its cells keep their order and the figures stay right-aligned. */
+@media (max-width: 36em) {
+  .previewRow {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+  }
+
+  .previewRow > :first-child {
+    grid-column: 1 / -1;
+    padding-bottom: 0;
+  }
+
+  .previewRow > :not(:first-child) {
+    border-top: none;
+  }
+}

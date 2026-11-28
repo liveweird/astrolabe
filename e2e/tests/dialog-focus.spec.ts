@@ -1,6 +1,6 @@
 // The focus round trip of a dialog, once per page that owns a `useDialogFocus` call: the keyboard focus moves into the dialog when it opens and,
 // after Escape, is back on what opened it. The hook's own unit tests and `teams.spec.ts` (Teams) pin the mechanism; this sweep pins that each OTHER
-// owner (Plan, ProjectView, TeamDetails, TeamCapacity, People, PersonDetails, Baselines, Users) still calls it: a dialog mounted already open
+// owner (Plan, ProjectView, TeamDetails, TeamCapacity, People, PersonDetails, Baselines, PublicHolidays, Users) still calls it: a dialog mounted already open
 // (`{editor && <XModal opened />}`) records no opener for Mantine's own focus return, so without the owner's hook the focus ends on `body`.
 // Owns: one API-seeded fixture, shared by the tests and removed in the afterAll: a person, a user, a team, a work stream, a program and a project
 // (unique `e2e-dlg-*` names, nothing dated). The tests only open a dialog and dismiss it with Escape: they write nothing.
@@ -114,6 +114,12 @@ test("Baselines: the Take baseline dialog takes the focus in and gives it back t
   await login(page);
   await page.goto("/baselines");
   await expectFocusRoundTrip(page, page.getByRole("button", { name: "Take baseline", exact: true }));
+});
+
+test("PublicHolidays: the New holiday dialog takes the focus in and gives it back to its button", async ({ page }) => {
+  await login(page);
+  await page.goto("/public-holidays");
+  await expectFocusRoundTrip(page, page.getByRole("button", { name: "New holiday", exact: true }));
 });
 
 test("Users: the reset-password confirmation takes the focus in and gives it back to the row's kebab", async ({ page }) => {

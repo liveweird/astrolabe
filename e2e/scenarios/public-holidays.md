@@ -12,19 +12,19 @@
 
 ## Scenario: an administrator adds a holiday in 2040, meets the duplicate message, applies the Polish preset twice and deletes a row
 
-1. The administrator opens **Public holidays** and fills Date 2040-03-14 and a unique Name, then **Add holiday**.
-   - *Expected*: the POST answers 201 and the toast "Public holiday added" shows; the Year picker moved to 2040 (a year with no row is not
+1. The administrator opens **Public holidays**, presses the header's **New holiday**, fills Date 2040-03-14 and a unique Name in the dialog "New public holiday", then **Create**.
+   - *Expected*: the POST answers 201, the dialog closes and the toast "Public holiday added" shows; the Year picker moved to 2040 (a year with no row is not
      offered until one exists) and the table "Public holidays of 2040" has the one row.
-2. They enter the same date with another name and press **Add holiday**.
-   - *Expected*: the inline message "A holiday already exists on this date." shows; the table still has one row.
+2. They open **New holiday** again, enter the same date with another name and press **Create**.
+   - *Expected*: the message "A holiday already exists on this date." shows inside the dialog; they press **Cancel**; the table still has one row.
 3. They press **Add Polish public holidays for 2040** and confirm "Add holidays".
    - *Expected*: the call answers 200; the status line reads "Polish holidays of 2040: 14 added, 0 already present."; the table has 15 rows
      (the 14 statutory days of 2040 - including "Nowy Rok" on 2040-01-01 and the first day of Christmas on 2040-12-25 - and the step-1 row).
 4. They apply the preset a second time.
    - *Expected*: "0 added, 14 already present."; still 15 rows.
-5. They delete the step-1 row from its trash button and confirm "Delete holiday?".
+5. They delete the step-1 row from its row menu (**Operations for** the holiday, then **Delete**) and confirm "Delete holiday?".
    - *Expected*: the DELETE answers 204; the toast "Public holiday deleted" shows; the row is gone and 14 remain. Once the toasts have faded
-     an axe scan of the page (a full table, the add strip, the preset button) reports no violations.
+     an axe scan of the page (a full table, the New holiday button, the preset button) reports no violations.
 
 ## Scenario: a regular user reads the 2040 holidays but cannot change them
 
@@ -32,8 +32,8 @@
    Teams and capacity group of the navigation.
    - *Expected*: the page opens at `/public-holidays` with the read-only hint "The list is maintained by administrators." in its "About this page" popover
 2. They pick 2040 in the Year picker.
-   - *Expected*: the table has the 2040-05-02 row; there is no add strip (no Date textbox, no Add holiday button), no Polish-preset button
-     and no delete button; an axe scan of the page reports no violations.
+   - *Expected*: the table has the 2040-05-02 row; there is no **New holiday** button (and no Date textbox), no Polish-preset button
+     and no row menu to delete from; an axe scan of the page reports no violations.
 
 ## Scenario: a holiday on the Monday after a finish moves the dependency's needed date and tints the header day; deleting it restores both
 

@@ -9,6 +9,7 @@ import { projectViewKey } from "../hooks/useMilestoneSchedule";
 import { jsonResponse, routeFetch } from "../test/http";
 import { planView } from "../test/planView";
 import { renderWithProviders } from "../test/render";
+import { linksView } from "../test/jiraLinks";
 
 // A milestone's address on the project page (1.31): `?milestone=M` marks and focuses its timeline row (or its tray row), then leaves
 // the address; a milestone the project does not have is a notice, not an error page. The hook's own cases: hooks/useMilestoneArrival.test.tsx.
@@ -75,6 +76,7 @@ beforeEach(() => {
     "fetch",
     routeFetch({
       "GET /api/v1/views/project/7": () => project,
+      "GET /api/v1/views/jira-links": linksView(),
       "GET /api/v1/public-holidays": { items: [] },
       "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
@@ -143,6 +145,15 @@ describe("a milestone's address on the project page", () => {
     await waitFor(() => expect(screen.getAllByRole("status").map((region) => region.textContent).join("")).not.toMatch(/That milestone/));
   });
 
+  test("a milestone an outline version named and a later edit deleted (its link from the version page): the same quiet notice, no error, the page works", async () => {
+    renderPage("/projects/7?milestone=12345");
+    expect(await screen.findByRole("note")).toHaveTextContent(/That milestone is not in this project any more/);
+    expect(await screen.findByRole("grid", { name: "Milestone timeline" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(document.querySelectorAll("[aria-current]")).toHaveLength(0);
+    await waitFor(() => expect(where()).toBe("/projects/7"));
+  });
+
   test("a failed refetch behind a cached copy that lacks the milestone says nothing: no notice, the address is left as it came", async () => {
     vi.stubGlobal(
       "fetch",
@@ -151,6 +162,7 @@ describe("a milestone's address on the project page", () => {
         "GET /api/v1/public-holidays": { items: [] },
         "GET /api/v1/capacity-pools": { items: [] },
         "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
+        "GET /api/v1/views/jira-links": linksView(),
         "GET /api/v1/views/plan": planView(),
         "GET /api/v1/baselines": { items: [], can: { manage: false } },
         "GET /api/v1/schedule-proposals/teams": { items: [], truncated: false },

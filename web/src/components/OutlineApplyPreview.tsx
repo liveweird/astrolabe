@@ -4,6 +4,7 @@ import { List, Stack, Table, Text } from "@mantine/core";
 import type { ProjectOutline } from "../api/outline";
 import { outlineBlockerWords } from "../utils/outlineBlockers";
 import { formatMd, manDaysText } from "../utils/formatNumber";
+import classes from "../theme.module.css";
 import FormErrorAlert from "./FormErrorAlert";
 
 /** One titled part of the preview: its label and a table (or list) named after it. */
@@ -50,10 +51,10 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
           <Table aria-label={t("outline.apply.createsAria")}>
             <Table.Tbody>
               {preview.creates.map((create) => (
-                <Table.Tr key={create.entryKey}>
+                <Table.Tr key={create.entryKey} className={classes.previewRow}>
                   <Table.Td>{create.name}</Table.Td>
                   <Table.Td>{create.teamName ?? t("outline.milestones.teamUnknown")}</Table.Td>
-                  <Table.Td ta="right">{manDaysText(t, create.estimateMd)}</Table.Td>
+                  <Table.Td ta="right" className={classes.noBreak}>{manDaysText(t, create.estimateMd)}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -65,9 +66,9 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
           <Table aria-label={t("outline.apply.updatesAria")}>
             <Table.Tbody>
               {preview.updates.map((update) => (
-                <Table.Tr key={update.entryKey}>
+                <Table.Tr key={update.entryKey} className={classes.previewRow}>
                   <Table.Td>{update.nameTo === null ? update.nameFrom : t("outline.apply.change", { from: update.nameFrom, to: update.nameTo })}</Table.Td>
-                  <Table.Td ta="right">
+                  <Table.Td ta="right" className={classes.noBreak}>
                     {update.estimateTo === null
                       ? manDaysText(t, update.estimateFrom)
                       : t("outline.apply.change", { from: formatMd(update.estimateFrom), to: manDaysText(t, update.estimateTo) })}
@@ -83,10 +84,10 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
           <Table aria-label={t("outline.apply.keptAria")}>
             <Table.Tbody>
               {preview.kept.map((kept) => (
-                <Table.Tr key={kept.entryKey}>
+                <Table.Tr key={kept.entryKey} className={classes.previewRow}>
                   <Table.Td>{kept.name}</Table.Td>
                   <Table.Td>{t(`outline.apply.keptReason.${kept.reason}`)}</Table.Td>
-                  <Table.Td ta="right">{manDaysText(t, kept.estimateMd)}</Table.Td>
+                  <Table.Td ta="right" className={classes.noBreak}>{manDaysText(t, kept.estimateMd)}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>

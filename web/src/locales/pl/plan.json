@@ -33,6 +33,7 @@
     "expandAll": "Rozwiń wszystko",
     "collapseAll": "Zwiń wszystko",
     "targetWindowLabel": "Okno docelowe:",
+    "noOwnDates": "Brak własnych dat: wynikają z jej projektów",
     "contextCue": "Zawiera dopasowanie"
   },
   "announce": {

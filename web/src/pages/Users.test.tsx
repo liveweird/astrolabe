@@ -90,6 +90,15 @@ describe("Users page", () => {
     expect(within(await openPageInfo(userEvent.setup())).getByText(/accounts that can sign in to Astrolabe/)).toBeInTheDocument();
   });
 
+  test("the table scrolls in its own labelled region, so a phone's page never scrolls sideways", async () => {
+    setupMocks(mockFetch, () => usersPage(SEED_USERS));
+    renderPage();
+    const table = await screen.findByRole("table", { name: "Users" });
+    const region = screen.getByRole("region", { name: "Users" });
+    expect(region).toContainElement(table);
+    expect(region).toHaveAttribute("tabindex", "0");
+  });
+
   test("renders rows with the admin badge and the own-row You marker", async () => {
     setupMocks(mockFetch, () => usersPage(SEED_USERS));
     renderPage();

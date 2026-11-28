@@ -1,4 +1,4 @@
-import type { CSSVariablesResolver } from "@mantine/core";
+import { darken, type CSSVariablesResolver } from "@mantine/core";
 import { teamColourVariables } from "./utils/teamColours";
 
 /**
@@ -66,6 +66,13 @@ export const LIGHT_VARIANT_INKS = {
   pink: "#a61e4d",
 } as const;
 
+/**
+ * The dark scheme's ORANGE light-variant surface (an orange Alert or Badge). Mantine's own is `darken(orange-9, .5)`, a brown at 17 degrees of hue that reads as red
+ * beside a red one (the overview proposal's "Not settled" note), while the vocabulary says orange is the soft warning and red the hard stop. The 5-shade darkened keeps
+ * the same depth at 29 degrees, an amber-brown that stays on the orange side; the 0-shade ink stays far above AA on it, but the dimmed text token does NOT (about 4.0:1): no dimmed text on an orange surface (`theme.test.ts` pins all three).
+ */
+export const DARK_ORANGE_TINT = { surface: 0.62, hover: 0.5, shade: 5 } as const;
+
 function schemeVariables(tokens: typeof LIGHT_TOKENS | typeof DARK_TOKENS): Record<string, string> {
   return {
     "--mantine-color-text": tokens.text,
@@ -90,5 +97,10 @@ export const cssVariablesResolver: CSSVariablesResolver = (theme) => ({
       Object.entries(LIGHT_VARIANT_INKS).map(([hue, ink]) => [`--mantine-color-${hue}-light-color`, ink]),
     ),
   },
-  dark: { ...schemeVariables(DARK_TOKENS), ...teamColourVariables("dark", theme.colors) },
+  dark: {
+    ...schemeVariables(DARK_TOKENS),
+    ...teamColourVariables("dark", theme.colors),
+    "--mantine-color-orange-light": darken(theme.colors.orange[DARK_ORANGE_TINT.shade], DARK_ORANGE_TINT.surface),
+    "--mantine-color-orange-light-hover": darken(theme.colors.orange[DARK_ORANGE_TINT.shade], DARK_ORANGE_TINT.hover),
+  },
 });

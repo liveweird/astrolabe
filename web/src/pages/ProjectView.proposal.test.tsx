@@ -14,6 +14,7 @@ import { jsonResponse, routeFetch } from "../test/http";
 import { planView } from "../test/planView";
 import { renderWithProviders } from "../test/render";
 import { localIsoDate } from "../utils/isoDate";
+import { linksView } from "../test/jiraLinks";
 
 // The project page previews a cross-team schedule proposal (1.33): Propose over the teams of the project's milestones (a click), the dashed bars on its rows, the "(new)" row of a tray
 // milestone the run places, the summary row's proposed span, the sentence about the project's end, the run's sections cut to this project, an accept that names only this project's
@@ -135,6 +136,7 @@ beforeEach(() => {
   checkAnswer = () => ({ teams: [] });
   mockFetch = routeFetch({
     "GET /api/v1/views/project/7": () => project,
+    "GET /api/v1/views/jira-links": linksView(),
     "GET /api/v1/public-holidays": { items: [] },
     "GET /api/v1/capacity-pools": { items: [] },
     "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
@@ -205,6 +207,7 @@ describe("asking for the proposal", () => {
     });
     mockFetch = routeFetch({
       "GET /api/v1/views/project/7": () => project,
+      "GET /api/v1/views/jira-links": linksView(),
       "GET /api/v1/public-holidays": { items: [] },
       "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
@@ -516,6 +519,7 @@ describe("the rest of the run's life", () => {
   test("a rights read that failed says so, and the run still previews", async () => {
     mockFetch = routeFetch({
       "GET /api/v1/views/project/7": () => project,
+      "GET /api/v1/views/jira-links": linksView(),
       "GET /api/v1/public-holidays": { items: [] },
       "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
@@ -534,6 +538,7 @@ describe("the rest of the run's life", () => {
   test("an accept answered by a stale-revision 409 closes the preview and says the plan changed", async () => {
     mockFetch = routeFetch({
       "GET /api/v1/views/project/7": () => project,
+      "GET /api/v1/views/jira-links": linksView(),
       "GET /api/v1/public-holidays": { items: [] },
       "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },

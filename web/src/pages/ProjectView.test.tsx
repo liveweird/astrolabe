@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { DndContext } from "@dnd-kit/core";
 import { Route, Routes } from "react-router-dom";
@@ -17,6 +17,10 @@ import { deferred } from "../test/deferred";
 import { jsonResponse } from "../test/http";
 import { requestsAnswered } from "../test/requestsAnswered";
 import { renderWithProviders } from "../test/render";
+import { LINK_CONNECTION, linksView } from "../test/jiraLinks";
+
+/** What `GET /views/jira-links` answers (a connection that can take a link, unless a test replaces it). */
+let jiraLinks = linksView();
 
 type FetchMock = ReturnType<typeof vi.fn>;
 
@@ -126,6 +130,7 @@ function serve(mockFetch: FetchMock) {
   mockFetch.mockImplementation((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method === "GET" && url === "/api/v1/views/project/7") return Promise.resolve(jsonResponse(200, view));
+    if (method === "GET" && url === "/api/v1/views/jira-links") return Promise.resolve(jsonResponse(200, jiraLinks));
     if (method === "GET" && url === "/api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: holidays }));
     const schedule = /^\/api\/v1\/milestones\/(\d+)\/schedule$/.exec(url);
     if (method === "PUT" && schedule) {
@@ -192,6 +197,7 @@ let mockFetch: FetchMock;
 
 beforeEach(() => {
   view = viewOf();
+  jiraLinks = linksView();
   holidays = [];
   putStatus = { status: 200 };
   dependencyPost = { status: 201 };
@@ -861,11 +867,42 @@ describe("Project view page: schedule write outcomes", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Invoices" })).toHaveFocus();
   });
 
+  test("the header's info button holds the project's written description, else the page's own words; Delete is in the operations menu, never a button beside the actions", async () => {
+    const user = userEvent.setup();
+    const first = renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    expect(within(await openPageInfo(user)).getByText("Monthly invoicing")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    first.unmount();
+    view = viewOf({ project: { ...viewOf().project, description: null } });
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    expect(within(await openPageInfo(user)).getByText(/The project's milestones on one timeline/)).toBeInTheDocument();
+  });
+
+  test("the header's 'Link to Jira…' needs an enabled Jira connection: with none, or only a disabled one, there is no button", async () => {
+    const linkButton = () => screen.queryByRole("button", { name: "Link to Jira…" });
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    expect(await screen.findByRole("button", { name: "Link to Jira…" })).toBeInTheDocument();
+    cleanup();
+    for (const connections of [[], [{ ...LINK_CONNECTION, enabled: false }]]) {
+      jiraLinks = linksView({ connections });
+      mockFetch.mockClear();
+      renderPage();
+      await screen.findByRole("grid", { name: "Milestone timeline" });
+      await waitFor(() => expect(calls(mockFetch, "GET", /\/views\/jira-links$/)).toHaveLength(1));
+      expect(linkButton()).toBeNull();
+      cleanup();
+    }
+  });
+
   test("deleting the project states how many milestones go with it, then returns to the plan", async () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByRole("grid", { name: "Milestone timeline" });
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Operations for Invoices" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete Invoices" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete project?" });
     expect(dialog).toHaveTextContent('Project “Invoices” and its 4 milestones will be deleted.');
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
@@ -879,7 +916,8 @@ describe("Project view page: schedule write outcomes", () => {
     renderPage();
     await screen.findByRole("grid", { name: "Milestone timeline" });
     await waitFor(() => expect(remembered()).toBe("7"));
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Operations for Invoices" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete Invoices" }));
     await user.click(within(await screen.findByRole("dialog", { name: "Delete project?" })).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("The plan")).toBeInTheDocument();
     expect(remembered()).toBe("null");
@@ -922,7 +960,8 @@ describe("Project view page: rows, rights and edge cases", () => {
     const user = userEvent.setup();
     renderPage();
     const grid = await screen.findByRole("grid", { name: "Milestone timeline" });
-    expect(screen.queryByRole("button", { name: /^Operations for/ })).toBeNull();
+    // (the project's own menu, with Delete, is the header's: only a milestone row has none)
+    expect(screen.queryByRole("button", { name: /^Operations for (Discovery|Build)/ })).toBeNull();
     // name -> team -> estimate -> the (menu-less) actions cell, a plain stop -> the bar
     const name = screen.getByRole("rowheader", { name: /^Discovery/ });
     act(() => name.focus());
@@ -1414,7 +1453,8 @@ describe("Project view page: dependencies", () => {
     expect(await screen.findByRole("dialog", { name: "Delete milestone?" })).toHaveTextContent('Milestone “Discovery” will be deleted. Its 2 dependencies will be deleted too.');
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Operations for Invoices" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete Invoices" }));
     expect(await screen.findByRole("dialog", { name: "Delete project?" })).toHaveTextContent(
       'Project “Invoices” and its 4 milestones will be deleted. Its 2 dependencies will be deleted too.',
     );

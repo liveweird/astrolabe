@@ -28,11 +28,14 @@ The page is `/projects/:id/outline` (`pages/ProjectOutline.tsx`, lazy, beside `p
 
 "Apply to the plan…" (`OutlineApply.tsx`, in the header, only for `can.apply`, always enabled) opens `OutlineApplyModal.tsx`: Mantine's modal (`role="dialog"`, `aria-modal`, title, focus trap, Escape, the focus back to the opener; it moves to the lead sentence when a state settles). `hooks/useOutlineApply.ts` runs it:
 - `flush()` first; a draft that is not clean is not previewed ("could not be saved", "Try again"). Then a fresh read of the outline whose `preview` is shown (`OutlineApplyPreview.tsx`): creates, updates from to, kept, the milestones left as they are, Won't do and the fixed sentences (dates never change, nothing is deleted, Jira links stay). Blockers replace Confirm.
+- **Layout.** The buttons are ONE sticky footer (`dialogFooter`), so a long preview scrolls under them and Apply is never below the fold; a figure never breaks (`noBreak`: "6 man-days"); below 36em a preview row stacks (`previewRow`: the name takes the first line, its figures sit under it).
 - Confirm posts the `{expectedRevision, previewHash}` shown. Each of the three 409s (`outlineApplyConflict`) reloads the preview in place under a notice, nothing written. On success it names version N with a link, takes the relinked draft (`reload`) and refreshes `["jira"]`, `["plan"]`, `["roadmap"]`.
 
 ### The versions
 
-`OutlineVersions.tsx` (a paged table, newest first, everyone) links each to `pages/OutlineVersion.tsx` (`projects/:id/outline/versions/:versionId`, lazy; another project's version is not found): what the apply did per milestone (`OutlineVersionMilestones.tsx`), the frozen tree in the same read-only `OutlineTree`, and "Changes since" (`OutlineVersionChanges.tsx`: the differing items by kind, the entries then and now, "Changed only" on by default).
+`OutlineVersions.tsx` (a paged table, newest first, everyone) links each to `pages/OutlineVersion.tsx` (`projects/:id/outline/versions/:versionId`, lazy; another project's version is not found): what the apply did per milestone (`OutlineVersionMilestones.tsx`: see below), the frozen tree in the same read-only `OutlineTree`, and "Changes since" (`OutlineVersionChanges.tsx`: the differing items by kind, the entries then and now, "Changed only" on by default).
+
+A version's milestone names link to their milestone by id (one since deleted lands on the project page's quiet "no longer in this project" notice: `useMilestoneArrival`). Its teams stay TEXT: the version freezes names, not ids, and a name looked up now can be another team after a rename. The facts line's figures never break (`NoBreak`).
 
 Tests: `outlineTotals.test.ts`, `outlineTree.test.ts`, `ProjectOutline.test.tsx` and `.apply.test.tsx`, `OutlineVersion.test.tsx`, `OutlineVersions.test.tsx` (`test/outline.ts` builds a document, `test/outlinePage.tsx` a page over a fake server, `test/outlineVersion.ts` a version), and the routes in `headingOutline.test.tsx`'s fetch table.
 
@@ -42,7 +45,7 @@ Only the owner chain edits (`can.edit`); a reader keeps the read-only page: no t
 
 ### The keys
 
-`utils/outlineKeys.ts` maps them (`OUTLINE_KEY_HELP` is the popover).
+`utils/outlineKeys.ts` maps them (`OUTLINE_KEY_HELP` is the popover, `OutlineKeyHelp.tsx`: capped at the room the viewport leaves it by the popover's `size` middleware and scrolling inside, a focusable stop).
 
 | Keys | Effect |
 |---|---|

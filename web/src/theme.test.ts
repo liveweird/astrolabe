@@ -7,7 +7,7 @@ import indexCss from "./index.css?raw";
 import { deltaE2000 } from "./test/colorDifference";
 import { contrast } from "./test/contrast";
 import { theme } from "./theme";
-import { cssVariablesResolver, DARK_TOKENS, LIGHT_TOKENS, LIGHT_VARIANT_INKS } from "./themeVariables";
+import { cssVariablesResolver, DARK_ORANGE_TINT, DARK_TOKENS, LIGHT_TOKENS, LIGHT_VARIANT_INKS } from "./themeVariables";
 
 // Mantine's own `darken(color, alpha)`: each channel scaled by (1 - alpha), rounded — the dark
 // scheme's light-variant surface is `darken(<hue>-9, 0.5)` (get-css-color-variables.mjs).
@@ -89,6 +89,25 @@ describe("theme colour tokens (WCAG AA)", () => {
       const scale = scaleOf(hue);
       expect(contrast(scale[0], darken(scale[9], 0.5)), `${hue} dark light-variant`).toBeGreaterThanOrEqual(AA);
     }
+  });
+
+  it("the dark orange light-variant surface reads as orange, not red, and its ink clears AA on it and on its hover", () => {
+    const orange = scaleOf("orange");
+    const hueOf = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((o) => Number.parseInt(hex.slice(o, o + 2), 16));
+      const spread = Math.max(r, g, b) - Math.min(r, g, b);
+      return (60 * (g - b)) / spread; // red is the max channel here: 0 is pure red, 60 pure yellow
+    };
+    const surface = darken(orange[DARK_ORANGE_TINT.shade], DARK_ORANGE_TINT.surface);
+    const hover = darken(orange[DARK_ORANGE_TINT.shade], DARK_ORANGE_TINT.hover);
+    // Mantine's own surface (orange-9 darkened by half) sits near 17 degrees, beside red's ~0: the note that read as red.
+    expect(hueOf(darken(orange[9], 0.5))).toBeLessThan(20);
+    expect(hueOf(surface)).toBeGreaterThanOrEqual(25);
+    expect(contrast(orange[0], surface)).toBeGreaterThanOrEqual(AA);
+    expect(contrast(orange[0], hover)).toBeGreaterThanOrEqual(AA);
+    // The ink is the 0-shade (`--mantine-color-orange-light-color`) and nothing else: the dimmed text token falls short on this surface (about 4.0:1), so an
+    // orange Alert or Badge never holds dimmed text (a page passes no `c="dimmed"` inside one; the light scheme's tint is far lighter and unaffected).
+    expect(contrast(DARK_TOKENS.dimmed, surface)).toBeLessThan(AA);
   });
 
   it("dark text tokens clear 4.5:1 on the dark surfaces", () => {

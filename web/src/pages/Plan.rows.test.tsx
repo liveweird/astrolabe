@@ -67,6 +67,9 @@ test("renders ONE table: a row per node in the server's order with its parent, c
   expect(within(invoices).getByText("Monthly invoicing")).toHaveAttribute("title", "Monthly invoicing");
   expect(rows[3]).toHaveTextContent("Tania Tax");
   expect(rows[3]).toHaveTextContent("Not set");
+  // A program has no dates of its own: a dimmed dash with its words, not an empty cell.
+  expect(within(rows[1]).getByText("No dates of its own: they come from its projects")).toBeInTheDocument();
+  expect(within(rows[1]).getByText("—")).toHaveAttribute("aria-hidden", "true");
 });
 
 test("a closed work stream shows the Closed badge and its dates; an open one does not; a childless one has no disclosure button, its kind said by its link", async () => {

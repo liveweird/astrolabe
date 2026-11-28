@@ -1,36 +1,38 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActionIcon, Button, Group, Paper, Select, Stack, Table, Text, TextInput, VisuallyHidden } from "@mantine/core";
+import { Button, Group, Select, Stack, Table, Text, VisuallyHidden } from "@mantine/core";
 import { IconCalendarOff, IconCalendarPlus, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { applyHolidayPreset, createPublicHoliday, deletePublicHoliday, listPublicHolidays, type PublicHoliday } from "../api/calendar";
+import { applyHolidayPreset, deletePublicHoliday, listPublicHolidays, type PublicHoliday } from "../api/calendar";
 import { ApiError } from "../api/http";
 import { useAdmin } from "../auth";
 import ConfirmActionModal from "../components/ConfirmActionModal";
 import ConfirmDeleteModal from "../components/ConfirmDeleteModal";
 import EmptyState from "../components/EmptyState";
+import DestructiveMenuItem from "../components/DestructiveMenuItem";
 import ErrorAlert from "../components/ErrorAlert";
 import FormErrorAlert from "../components/FormErrorAlert";
+import HolidayEditorModal from "../components/HolidayEditorModal";
 import LoadingBlock from "../components/LoadingBlock";
 import PageHeader from "../components/PageHeader";
+import RowActionsMenu from "../components/RowActionsMenu";
 import ScrollRegion from "../components/ScrollRegion";
 import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { HOLIDAYS_QUERY_KEY } from "../hooks/useHolidays";
-import { isValidIsoDate } from "../utils/isoDate";
 import { CONTENT_MAX_WIDTH } from "../utils/layout";
 import { holidaysOfYear, holidayYears, localYear, weekdayName, yearOf } from "../utils/publicHolidays";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
 import { saveErrorMessage } from "../utils/saveError";
+import classes from "../theme.module.css";
 import { showSuccessToast } from "../utils/toast";
-
-const MAX_NAME = 100;
 
 /** What the last preset call did, kept under the year picker until the viewer moves on. */
 type PresetResult = { year: string; added: number; skipped: number };
 
 /**
- * The global public-holiday dictionary (`/public-holidays`, Flow's page ported): every signed-in user reads it, only an ADMIN adds or
- * deletes (the strip above the table, the row's delete button) or applies the Polish preset for the year being viewed. A holiday is a
+ * The global public-holiday dictionary (`/public-holidays`, Flow's page ported): every signed-in user reads it, only an ADMIN adds (the header's "New holiday" dialog),
+ * deletes (the row menu) or applies the Polish preset for the year being viewed. A holiday is a
  * day nobody works, in every team's calendar: the timelines hatch it and the server's views leave it out of every working-day figure,
  * so a write refreshes the dictionary AND the plan views (`["calendar"]`, `["plan"]`, `["roadmap"]`; the server bumps the plan revision).
  * The dictionary spans many years, so the table shows ONE year at a time (client-side: the endpoint is unpaged), defaulting to the
@@ -42,10 +44,9 @@ export default function PublicHolidays() {
   const admin = useAdmin();
   const [currentYear] = useState(localYear);
   const [year, setYear] = useState(currentYear);
-  const [date, setDate] = useState("");
-  const [name, setName] = useState("");
+  const [adding, setAdding] = useState(false);
+  useDialogFocus(adding);
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
   const [presetOpen, setPresetOpen] = useState(false);
   const [presetting, setPresetting] = useState(false);
   const [presetResult, setPresetResult] = useState<PresetResult | null>(null);
@@ -68,37 +69,15 @@ export default function PublicHolidays() {
     focusAfterDelete: titleRef,
   });
 
-  const dateInvalid = date !== "" && !isValidIsoDate(date);
-  const canAdd = isValidIsoDate(date) && name.trim().length > 0 && name.trim().length <= MAX_NAME;
-
-  async function add(event: FormEvent) {
-    event.preventDefault();
-    if (!canAdd || submitting) return;
-    setSubmitting(true);
+  /** The dialog saved: the table follows the new row to its year, whatever year was open. */
+  async function added(date: string) {
+    setAdding(false);
+    // A failed preset or delete left its message above the table: the add that follows clears it, as the old inline add did.
     setError(null);
-    try {
-      await createPublicHoliday({ date, name: name.trim() });
-      await refresh();
-      showSuccessToast(t("calendar.toast.added"));
-      // Show where the new row landed, whatever year was open.
-      setYear(yearOf(date));
-      setPresetResult(null);
-      setName("");
-      setDate("");
-    } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 409
-          ? t("calendar.duplicateDate")
-          : saveErrorMessage(err, t, {
-              forbidden: "calendar.error.forbidden",
-              invalid: "calendar.invalid",
-              failedStatus: "calendar.error.failedStatus",
-              failed: "calendar.error.failed",
-            }),
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    await refresh();
+    showSuccessToast(t("calendar.toast.added"));
+    setYear(yearOf(date));
+    setPresetResult(null);
   }
 
   async function applyPreset() {
@@ -128,26 +107,18 @@ export default function PublicHolidays() {
 
   return (
     <Stack gap="md">
-      <PageHeader titleRef={titleRef} title={t("calendar.title")} description={t(admin ? "calendar.hint" : "calendar.hintReadOnly")} />
-
-      {admin && (
-        <Paper withBorder p="md" maw={CONTENT_MAX_WIDTH}>
-          <Group component="form" onSubmit={(event) => void add(event)} align="flex-end" gap="md" wrap="wrap">
-            <TextInput
-              label={t("calendar.date")}
-              placeholder={t("common.dateFormatHint")}
-              value={date}
-              onChange={(e) => setDate(e.currentTarget.value.trim())}
-              error={dateInvalid ? t("calendar.dateInvalid") : undefined}
-              w={180}
-            />
-            <TextInput label={t("calendar.name")} value={name} onChange={(e) => setName(e.currentTarget.value)} maxLength={MAX_NAME} w={300} />
-            <Button type="submit" leftSection={<IconPlus size={16} />} loading={submitting} disabled={!canAdd}>
-              {t("calendar.addHoliday")}
+      <PageHeader
+        titleRef={titleRef}
+        title={t("calendar.title")}
+        description={t(admin ? "calendar.hint" : "calendar.hintReadOnly")}
+        actions={
+          admin && (
+            <Button leftSection={<IconPlus size={16} />} onClick={() => setAdding(true)}>
+              {t("calendar.newHoliday")}
             </Button>
-          </Group>
-        </Paper>
-      )}
+          )
+        }
+      />
 
       {error && (
         <Stack maw={CONTENT_MAX_WIDTH}>
@@ -203,7 +174,7 @@ export default function PublicHolidays() {
                 <Table.Tbody>
                   {rows.map((holiday) => (
                     <Table.Tr key={holiday.id}>
-                      <Table.Td>{holiday.date}</Table.Td>
+                      <Table.Td className={classes.noBreak}>{holiday.date}</Table.Td>
                       <Table.Td>
                         <Text size="sm" c="dimmed" component="span">
                           {weekdayName(holiday.date, i18n.language)}
@@ -212,14 +183,15 @@ export default function PublicHolidays() {
                       <Table.Td>{holiday.name}</Table.Td>
                       {admin && (
                         <Table.Td style={{ width: 1 }} ta="right">
-                          <ActionIcon
-                            color="red"
-                            size="sm"
-                            aria-label={t("calendar.deleteAria", { name: holiday.name })}
-                            onClick={() => deleteConfirm.requestDelete(holiday)}
-                          >
-                            <IconTrash size={16} />
-                          </ActionIcon>
+                          <RowActionsMenu label={t("common.table.operationsAria", { name: holiday.name })}>
+                            <DestructiveMenuItem
+                              leftSection={<IconTrash size={14} />}
+                              onClick={() => deleteConfirm.requestDelete(holiday)}
+                              aria-label={t("calendar.deleteAria", { name: holiday.name })}
+                            >
+                              {t("common.action.delete")}
+                            </DestructiveMenuItem>
+                          </RowActionsMenu>
                         </Table.Td>
                       )}
                     </Table.Tr>
@@ -233,6 +205,7 @@ export default function PublicHolidays() {
         </Stack>
       ) : null}
 
+      {adding && <HolidayEditorModal onClose={() => setAdding(false)} onSaved={added} />}
       <ConfirmActionModal
         opened={presetOpen}
         onClose={() => setPresetOpen(false)}

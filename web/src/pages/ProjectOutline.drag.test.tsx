@@ -288,6 +288,21 @@ describe("dragging a row in the outline", () => {
     await waitFor(() => expect(names(grid)).toEqual(["1:A", "2:A1", "2:A2", "1:C", "2:C1", "2:C2", "2:B"]));
   });
 
+  test("the key help is capped at the room the screen leaves it and scrolls inside: it takes the focus on open and gives it back on Escape", async () => {
+    renderOutlinePage(vectorOne());
+    await treegrid();
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    const opener = screen.getByRole("button", { name: "Keyboard" });
+    await user.click(opener);
+    const help = (await screen.findByText("Drag the grip")).closest("[tabindex='0']") as HTMLElement;
+    expect(help.style.overflowY).toBe("auto");
+    // Named by the button that opened it, never by a label of its own.
+    expect(help).not.toHaveAttribute("aria-label");
+    await waitFor(() => expect(help).toHaveFocus());
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
   test("the key help lists the grip", async () => {
     renderOutlinePage(vectorOne());
     await treegrid();

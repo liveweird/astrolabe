@@ -130,7 +130,6 @@
   },
   "keys": {
     "button": "Keyboard",
-    "aria": "Keys of the outline",
     "moveKeys": "Arrows, Home, End, Ctrl+Home, Ctrl+End",
     "move": "Move between cells; Tab leaves the grid.",
     "foldKeys": "Left, Right on the name",

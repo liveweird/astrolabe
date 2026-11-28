@@ -54,6 +54,11 @@ ProjectView's and TeamDetails' schedule dialogs, the Jira/Flow pages) are not co
 1. On `/baselines` the **Take baseline** button is focused and Enter opens its dialog; Escape dismisses it (no baseline is taken).
    - *Expected*: the focus is inside the dialog, then back on **Take baseline**.
 
+## Scenario: PublicHolidays: the New holiday dialog takes the focus in and gives it back to its button
+
+1. On `/public-holidays` the **New holiday** button is focused and Enter opens its dialog; Escape dismisses it.
+   - *Expected*: the focus is inside the dialog, then back on **New holiday**.
+
 ## Scenario: Users: the reset-password confirmation takes the focus in and gives it back to the row's kebab
 
 1. On `/users` the administrator filters by the fixture user's name and waits for the filtered answer. They focus the row's **Operations for <name>** kebab,
