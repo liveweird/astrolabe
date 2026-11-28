@@ -12,7 +12,7 @@ import { renderWithProviders } from "../test/render";
 // The team page's Flow section (1.5): composed after Capacity, read from its OWN endpoint, and an import refreshes the team view (the capacity table
 // and the weekly load) without a reload.
 
-const FLOW_PERIOD: CapacityPeriod = { id: 40, teamId: 1, effectiveFrom: "2026-11-09", mdPerWeek: 20, wipLimit: null, createdAt: 1, updatedAt: 2, source: "FLOW", flowSprintName: "Sprint 101" };
+const FLOW_PERIOD: CapacityPeriod = { id: 40, teamId: 1, effectiveFrom: "2026-11-09", mdPerWeek: 20, wipLimit: null, createdAt: 1, updatedAt: 2, source: "FLOW", flowSprintName: "Sprint 101", pools: [{ poolId: 1, percent: 100, mdPerWeek: 20 }] };
 
 const TEAM_VIEW: TeamView = {
   jiraSites: [],

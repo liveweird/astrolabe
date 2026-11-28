@@ -33,7 +33,8 @@ Files: `teams/CapacityPool.kt` (DTOs, validation, the problem types), `CapacityP
 - **Lock protocol** (`persistence.md` "Capacity pools"). Every registry write first locks every ACTIVE pool row, ascending id, `FOR NO KEY UPDATE` (`lockRegistry`), then counts and writes with plain reads: the cap is counted after the lock, so two creates racing for the last place leave one winner.
   Every write that names a pool calls `requireActivePools(ids, includeDefault)` inside its own transaction, which takes the rows `FOR SHARE` in one statement, ascending id, and answers `400 "Unknown or deleted pool ids: N"` for an unknown or inactive id.
   The two conflict: a delete waits for a writer that named the pool and then counts its row (409); a writer that meets a delete in flight waits and then reads the pool as gone (400). **The deadlock rule:** a registry writer waits on nothing but pool rows, so a transaction names ALL its pools (its ids and the default) in ONE call.
-- **The default is never taken from the SQL `DEFAULT`.** That takes only the foreign key's `KEY SHARE` (which the registry lock does not conflict with), and a split has no foreign key, so a move of the default plus a delete could count 0 and a write commit on a deleted pool. A project create, the Flow import's created periods, a period create and the Jira import's created projects call `lockedDefaultPoolId()` (`requireActivePools` with `includeDefault`; one more try if a concurrent move dropped the row) and pass the id, or `singlePoolSplit(id)`, to the insert.
+- **The default is never taken from the SQL `DEFAULT`.** That takes only the foreign key's `KEY SHARE` (which the registry lock does not conflict with), and a split has no foreign key, so a move of the default plus a delete could count 0 and a write commit on a deleted pool. A project create and the Jira import's created projects call `lockedDefaultPoolId()` (`requireActivePools` with `includeDefault`; one more try if a concurrent move dropped the row) and pass the id to the insert;
+  a period create and the Flow import's creates name the default in the same one call as the pools they inherit ("The split", "Imports").
   `CapacityPoolDefaultPathTest` holds the lock open and shows the move and the delete waiting.
 - **Usage** is the delete's count: `planning/PoolUsage.kt`'s `capacityPoolPlanUsage(poolId)` (ACTIVE projects and ACTIVE milestone overrides, plain reads in the caller's transaction) plus the ACTIVE periods whose stored split gives the pool a share above zero (decoded in Kotlin). A soft-deleted row never counts, past periods do.
 - **`effectivePool(override, projectPool)`** (`planning/PoolUsage.kt`) is the ONE derivation of a milestone's pool. An override equal to the project's pool stays as given.
@@ -41,7 +42,15 @@ Files: `teams/CapacityPool.kt` (DTOs, validation, the problem types), `CapacityP
 
 ## The split
 
-Filled by the slice that builds the period split (the `pools` member of a capacity period, `PUT /capacity-periods/{id}/pool-split`).
+A capacity period carries its split, `team_capacity_periods.pool_split`. Files: `teams/CapacityPoolSplit.kt` (wire types, validator, codec), `TeamCapacitySplit.kt` (the inherit rule, the split-only write), the period files of `teams/` (`planning-model.md` "Team capacity periods").
+
+- **Wire.** `CapacityPeriodRequest.pools?` = `[{poolId, percent}]`; `CapacityPeriodResponse.pools` is always present (the team view's periods too): the pools with a share, by pool id, each `{poolId, percent, mdPerWeek}` where `mdPerWeek` is the server's `round2(period mdPerWeek x percent / 100)` (`HALF_UP` at `MAN_DAY_SCALE`; 10.01 at 50/50 reads 5.01 and 5.01, so the figures may not add up to the total).
+- **Rules** (`validatePoolSplit` in the route, `requireValidPoolSplit` again in the service; the CHECK of V36 is the backstop, never the answer): at most 20 entries, no pool twice, each percent a whole number 1..100, the sum exactly 100 (so never empty): `400`. A pool left out has 0 %. That every pool is ACTIVE is `requireActivePools`' `400 "Unknown or deleted pool ids: N"`, under the pool row locks, after the guard. Stored by `encodePoolSplit` (canonical JSON, only positive shares).
+- **A POST without `pools`** stores the split in force just before `effectiveFrom` (the latest ACTIVE period of the team starting strictly before it, `splitBefore`; its percents at the NEW figure), else 100 % to the default. **A PUT without `pools` keeps** the stored split; one with it replaces it. A PUT is still a takeover of a Flow period.
+- **`PUT /capacity-periods/{id}/pool-split` `{pools, applyToLater?}`** (`TeamCapacitySplitStore`): the team's manager or ADMIN, read-before-guard (404, 403, then the body), re-guarded under the team row lock; then `requireActivePools`, then `pool_split` and `updated_at` of the period, with `applyToLater` of every later ACTIVE period of the team too, in one transaction.
+  **`source` and the sprint are never touched**, so a Flow period stays Flow's and the import keeps updating it. A period already holding the split is not written; none changed = `204` that writes and audits nothing. No plan lock, no revision, no connector listener (no figure a connector compares moves).
+- **Audit** (`observability.md`): `team.capacity_split_changed` one line per period written; `pools` on `team.capacity_period_created`, `poolsFrom`/`poolsTo` on `..._updated`; a split is audited as `id:percent` pairs by pool id (`1:75,2:25`).
+- **Pinned by:** `TeamCapacityTest` (inherit, keep, 400s, the CHECK), `TeamCapacityPoolSplitTest` (guards, a Flow period stays Flow, `applyToLater`, no-op, the delete's usage), `PlanStateTest` (no bump); helpers `CapacitySplitSupport.kt` (`test-fixtures.md`).
 
 ## Project and milestone pools
 
@@ -68,7 +77,10 @@ Filled by the slice that makes a baseline freeze and compare the split and the p
 
 ## Imports
 
-Filled by the slices that make the Flow capacity import inherit a split and the Jira import use the default pool.
+- **The Flow capacity import** (`TeamCapacityImportStore.createImported`; `flow/` is unchanged apart from a `pools` audit field): a CREATE whose Flow sprint matches a period of the team (active, or removed in the same batch) CARRIES that period's split (`carriedSplits`: a sprint that moved is a remove plus a create, and the manager's split must survive it);
+  otherwise it inherits the split in force just before its date, chained in date order (`chainedSplits`: the periods that remain after the deletes, and the creates before it), else 100 % to the default.
+  ONE `requireActivePools` call names exactly the pools handed out, with the default. An UPDATE keeps the split as it keeps the WIP limit, and its `team.capacity_period_updated` audits `poolsFrom` = `poolsTo`. Flow's preview, apply and deviation DTOs and kernels, and the fingerprints, are untouched. Pinned by `CapacityImportApplyTest`.
+- The Jira import's created projects: filled by the project and milestone pool slice.
 
 ## Web
 

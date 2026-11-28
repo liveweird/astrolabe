@@ -5,8 +5,8 @@ import { renderWithProviders, screen, waitFor, within } from "../test/render";
 import type { CapacityPeriod, TeamView } from "../api/teams";
 import TeamCapacity from "./TeamCapacity";
 
-const MANUAL: CapacityPeriod = { id: 11, teamId: 1, effectiveFrom: "2027-02-03", mdPerWeek: 8, wipLimit: 1, createdAt: 1, updatedAt: 2, source: "MANUAL", flowSprintName: null };
-const FLOW: CapacityPeriod = { ...MANUAL, id: 12, effectiveFrom: "2027-03-01", mdPerWeek: 20, wipLimit: null, source: "FLOW", flowSprintName: "Sprint 12" };
+const MANUAL: CapacityPeriod = { id: 11, teamId: 1, effectiveFrom: "2027-02-03", mdPerWeek: 8, wipLimit: 1, createdAt: 1, updatedAt: 2, source: "MANUAL", flowSprintName: null, pools: [{ poolId: 1, percent: 100, mdPerWeek: 8 }] };
+const FLOW: CapacityPeriod = { ...MANUAL, id: 12, effectiveFrom: "2027-03-01", mdPerWeek: 20, wipLimit: null, source: "FLOW", flowSprintName: "Sprint 12", pools: [{ poolId: 1, percent: 100, mdPerWeek: 20 }] };
 
 const view = (periods: CapacityPeriod[]): TeamView =>
   ({ team: { id: 1, name: "Payments", can: { schedule: true, editCapacity: true, editOrder: true } }, capacity: { periods } }) as unknown as TeamView;

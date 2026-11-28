@@ -2,6 +2,9 @@ package ch.nokillswit
 
 import ch.nokillswit.plugins.ProblemDetail
 import ch.nokillswit.teams.CapacityPeriodList
+import ch.nokillswit.teams.CapacityPeriodPool
+import ch.nokillswit.teams.CapacityPeriodValues
+import ch.nokillswit.teams.PoolShare
 import ch.nokillswit.teams.CapacityPeriodRequest
 import ch.nokillswit.teams.CapacityPeriodResponse
 import ch.nokillswit.teams.CapacitySource
@@ -9,6 +12,7 @@ import ch.nokillswit.teams.CapacityWriteListener
 import ch.nokillswit.teams.CapacityWriteListenersKey
 import ch.nokillswit.teams.CapacityWriteTrail
 import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.spi.ILoggingEvent
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
@@ -21,11 +25,14 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import java.sql.SQLException
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -92,9 +99,12 @@ class TeamCapacityTest {
         assertEquals(listOf(early, late), list.body<CapacityPeriodList>().items.map { it.id }, "ordered by effectiveFrom, this team's only")
         val one = w.personless.client.read(late)
         assertEquals(
-            CapacityPeriodResponse(late, t.teamId, "2027-06-07", 20.0, 4, one.createdAt, one.updatedAt, CapacitySource.MANUAL, null),
+            CapacityPeriodResponse(
+                late, t.teamId, "2027-06-07", 20.0, 4, one.createdAt, one.updatedAt, CapacitySource.MANUAL, null,
+                listOf(CapacityPeriodPool(TestPools.defaultId(), 100, 20.0)),
+            ),
             one,
-            "every period carries its source: a hand-entered one is MANUAL with no sprint",
+            "every period carries its source (a hand-entered one is MANUAL with no sprint) and its split (the whole of the default pool)",
         )
         assertNull(w.stranger.client.read(early).wipLimit)
         assertEquals(t.otherTeamId, w.stranger.client.read(otherTeam).teamId)
@@ -355,6 +365,7 @@ class TeamCapacityTest {
             assertTrue(createdEvent.hasKeyValue("effectiveFrom", "2027-02-03"))
             assertTrue(createdEvent.hasKeyValue("mdPerWeek", 8.0))
             assertTrue(createdEvent.hasKeyValue("wipLimit", 2))
+            assertTrue(createdEvent.hasKeyValue("pools", "${TestPools.defaultId()}:100"), "the created period's split is audited")
             val unlimited = client.add(t.teamId, "2027-03-03", 8.0).body<CapacityPeriodResponse>()
             val unlimitedId = unlimited.id.toLong()
             assertNotNull(capture.awaitEvent {
@@ -369,6 +380,8 @@ class TeamCapacityTest {
             assertTrue(updated.hasKeyValue("mdPerWeekFrom", 8.0) && updated.hasKeyValue("mdPerWeekTo", 9.5))
             assertTrue(updated.hasKeyValue("wipLimitFrom", 2) && updated.hasKeyValue("wipLimitTo", "none"), "the PUT cleared the limit")
             assertTrue(updated.hasKeyValue("teamId", t.teamId.toLong()) && updated.hasKeyValue("byUserId", t.manager.userId.toLong()))
+            val whole = "${TestPools.defaultId()}:100"
+            assertTrue(updated.hasKeyValue("poolsFrom", whole) && updated.hasKeyValue("poolsTo", whole), "a PUT without pools keeps them")
 
             assertEquals(HttpStatusCode.NoContent, client.replace(created.id, "2027-02-04", 9.5, null).status)
             assertEquals(HttpStatusCode.Conflict, client.replace(created.id, "2027-03-03", 9.5, null).status)
@@ -383,6 +396,183 @@ class TeamCapacityTest {
             assertEquals(2, mine.count { it.message == "team.capacity_period_created" }, "refused creates emit nothing")
             assertEquals(1, mine.count { it.message == "team.capacity_period_updated" }, "the no-op and the 409 emit nothing")
             assertEquals(1, mine.count { it.message == "team.capacity_period_deleted" })
+        }
+    }
+
+    private suspend fun HttpClient.addWithPools(teamId: UInt, from: String, md: Double, pools: List<PoolShare>?): HttpResponse =
+        postJson(collection(teamId), CapacityPeriodRequest(from, md, null, pools))
+
+    @Test
+    fun `a new period inherits the split in force just before its date - else the default's - and a sent split wins`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("capinh", teams = true)
+        val t = w.requireTeams()
+        val client = t.manager.client
+        withPools(3) { (a, b, c) ->
+            val default = TestPools.defaultId()
+            val first = client.add(t.teamId, "2027-02-01", 10.0).body<CapacityPeriodResponse>()
+            assertEquals(listOf(CapacityPeriodPool(default, 100, 10.0)), first.pools, "no earlier period: all to the default")
+            val sent = client.addWithPools(t.teamId, "2027-03-01", 7.25, shares(c to 34, a to 33, b to 33))
+            assertEquals(HttpStatusCode.Created, sent.status)
+            assertEquals(
+                listOf(CapacityPeriodPool(a, 33, 2.39), CapacityPeriodPool(b, 33, 2.39), CapacityPeriodPool(c, 34, 2.47)),
+                sent.body<CapacityPeriodResponse>().pools,
+                "by pool id, each figure round2(7.25 x percent / 100)",
+            )
+            val later = client.add(t.teamId, "2027-05-03", 12.0).body<CapacityPeriodResponse>()
+            assertEquals(
+                listOf(CapacityPeriodPool(a, 33, 3.96), CapacityPeriodPool(b, 33, 3.96), CapacityPeriodPool(c, 34, 4.08)),
+                later.pools,
+                "the split in force just before the date, at the new figure",
+            )
+            val between = client.add(t.teamId, "2027-02-15", 4.0).body<CapacityPeriodResponse>()
+            assertEquals(listOf(CapacityPeriodPool(default, 100, 4.0)), between.pools, "between two periods: the earlier one's")
+            val earliest = client.add(t.teamId, "2027-01-04", 6.0).body<CapacityPeriodResponse>()
+            assertEquals(listOf(CapacityPeriodPool(default, 100, 6.0)), earliest.pools, "before every period: the default")
+            val own = client.addWithPools(t.teamId, "2027-06-07", 8.0, shares(b to 100)).body<CapacityPeriodResponse>()
+            assertEquals(listOf(CapacityPeriodPool(b, 100, 8.0)), own.pools, "a sent split wins over the inherited one")
+            assertEquals(mapOf(b to 100), storedSplit(own.id))
+            assertEquals(own.pools, client.read(own.id).pools, "the read answers the stored split")
+        }
+    }
+
+    @Test
+    fun `a PUT keeps the split it does not send and replaces the one it sends - audited, and a same-values PUT is a no-op`() =
+        testApplication {
+            usePostgresTestcontainer()
+            val w = planWorld("capkeep", teams = true)
+            val t = w.requireTeams()
+            val client = t.manager.client
+            withPools(2) { (a, b) ->
+                val id = client.addWithPools(t.teamId, "2027-02-01", 10.0, shares(a to 75, b to 25)).body<CapacityPeriodResponse>().id
+                withAuditCapture { capture ->
+                    assertEquals(HttpStatusCode.NoContent, client.replace(id, "2027-02-01", 20.0).status)
+                    assertEquals(
+                        listOf(CapacityPeriodPool(a, 75, 15.0), CapacityPeriodPool(b, 25, 5.0)),
+                        client.read(id).pools,
+                        "no pools sent: the split is kept, its figures follow the new man-days",
+                    )
+                    fun isUpdate(e: ILoggingEvent) = e.message == "team.capacity_period_updated" && e.hasKeyValue("periodId", id.toLong())
+                    fun updates() = capture.events.filter(::isUpdate)
+                    val kept = capture.awaitEvent(::isUpdate)
+                    assertNotNull(kept)
+                    assertTrue(kept.hasKeyValue("poolsFrom", "$a:75,$b:25") && kept.hasKeyValue("poolsTo", "$a:75,$b:25"))
+
+                    val sent = client.putJson(period(id), CapacityPeriodRequest("2027-02-01", 20.0, null, shares(a to 10, b to 90)))
+                    assertEquals(HttpStatusCode.NoContent, sent.status)
+                    assertEquals(mapOf(a to 10, b to 90), storedSplit(id), "a PUT that sends the split alone changes it")
+                    val changed = capture.awaitEvent {
+                        it.message == "team.capacity_period_updated" && it.hasKeyValue("periodId", id.toLong()) &&
+                            it.hasKeyValue("poolsTo", "$a:10,$b:90")
+                    }
+                    assertNotNull(changed)
+                    assertTrue(changed.hasKeyValue("poolsFrom", "$a:75,$b:25"))
+
+                    val before = periodUpdatedAt(id)
+                    val same = client.putJson(period(id), CapacityPeriodRequest("2027-02-01", 20.0, null, shares(b to 90, a to 10)))
+                    assertEquals(HttpStatusCode.NoContent, same.status)
+                    assertEquals(before, periodUpdatedAt(id), "the same values and the same split (in any order) write nothing")
+                    assertEquals(2, updates().size, "the no-op PUT audited nothing")
+                }
+            }
+        }
+
+    @Test
+    fun `a split that is wrong is 400 and stores nothing - on a POST, a PUT and a service call - and the CHECK is only the backstop`() =
+        testApplication {
+            usePostgresTestcontainer()
+            val w = planWorld("capsplit400", teams = true)
+            val t = w.requireTeams()
+            val client = t.manager.client
+            withPools(2) { (a, b) ->
+                val gone = TestPools.seed()
+                TestPools.remove(gone)
+                val id = TestPlan.capacityPeriod(t.teamId, "2027-02-01", 10.0)
+                val default = TestPools.defaultId()
+                fun pools(vararg entries: String) = entries.joinToString(",", "[", "]")
+                fun entry(pool: UInt, percent: String) = """{"poolId":$pool,"percent":$percent}"""
+                val bad = listOf(
+                    pools() to "The pool percents must add up to 100",
+                    pools(entry(a, "99")) to "The pool percents must add up to 100",
+                    pools(entry(a, "60"), entry(b, "41")) to "The pool percents must add up to 100",
+                    pools(entry(a, "101")) to "Each pool's percent must be a whole number from 1 to 100",
+                    pools(entry(a, "0"), entry(b, "100")) to "Each pool's percent must be a whole number from 1 to 100",
+                    pools(entry(a, "-5"), entry(b, "105")) to "Each pool's percent must be a whole number from 1 to 100",
+                    pools(entry(a, "50"), entry(a, "50")) to "pools names a pool twice",
+                    pools(entry(a, "2.5")) to "",
+                    pools("""{"poolId":$a}""") to "",
+                    pools("""{"poolId":-1,"percent":100}""") to "",
+                    pools(entry(999999u, "100")) to "Unknown or deleted pool ids: 999999",
+                    pools(entry(gone, "50"), entry(a, "50")) to "Unknown or deleted pool ids: $gone",
+                    List(21) { entry(a + it.toUInt() + 1000u, "1") }.joinToString(",", "[", "]") to "pools lists at most 20 pools",
+                )
+                for ((list, detail) in bad) {
+                    val head = """"effectiveFrom":"2027-03-01","mdPerWeek":5,"pools":$list"""
+                    val created = client.rawPost(collection(t.teamId), "{$head}")
+                    assertEquals(HttpStatusCode.BadRequest, created.status, "POST $list")
+                    if (detail.isNotEmpty()) assertEquals(detail, created.problem().detail, "POST $list")
+                    val replaced = client.put(period(id)) {
+                        contentType(ContentType.Application.Json)
+                        setBody("{$head}")
+                    }
+                    assertEquals(HttpStatusCode.BadRequest, replaced.status, "PUT $list")
+                    if (detail.isNotEmpty()) assertEquals(detail, replaced.problem().detail, "PUT $list")
+                }
+                val stored = client.get(collection(t.teamId)).body<CapacityPeriodList>().items.map { it.id }
+                assertEquals(listOf(id), stored, "no POST stored a period")
+                assertEquals(mapOf(default to 100), storedSplit(id), "no PUT changed the split")
+                assertEquals(10.0, client.read(id).mdPerWeek)
+
+                // The service re-checks what it is handed: a 400, never the CHECK's 500.
+                val service = capacityService(sharedDatabaseForTests())
+                fun values(split: Map<UInt, Int>) =
+                    CapacityPeriodValues(java.time.LocalDate.parse("2027-04-05"), java.math.BigDecimal("5.00"), null, split)
+                for (split in listOf(emptyMap(), mapOf(a to 99), mapOf(a to 100, b to 0), mapOf(999999u to 100))) {
+                    assertFailsWith<BadRequestException>("$split") { service.create(t.teamId, values(split)) { } }
+                    assertFailsWith<BadRequestException>("$split") { service.update(id, values(split)) { } }
+                }
+                assertEquals(1, client.get(collection(t.teamId)).body<CapacityPeriodList>().items.size)
+
+                // The backstop: a write that gets past the service still cannot store a split that does not total 100.
+                val message = assertFailsWith<SQLException> { seedSplit(id, mapOf(a to 99)) }.message.orEmpty()
+                assertTrue(message.contains("ck_team_capacity_periods_pool_split"), message)
+                assertEquals(mapOf(default to 100), storedSplit(id))
+            }
+        }
+
+
+    @Test
+    fun `a new period inherits from the latest ACTIVE earlier period - a deleted one is skipped`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("capinhdel", teams = true)
+        val t = w.requireTeams()
+        val client = t.manager.client
+        withPools(1) { (a) ->
+            val default = TestPools.defaultId()
+            client.add(t.teamId, "2027-02-01", 10.0)
+            val middle = client.addWithPools(t.teamId, "2027-03-01", 10.0, shares(a to 100)).body<CapacityPeriodResponse>()
+            assertEquals(a, client.add(t.teamId, "2027-04-05", 10.0).body<CapacityPeriodResponse>().pools.single().poolId, "the live one")
+            assertEquals(HttpStatusCode.NoContent, client.delete(period(middle.id)).status)
+            val after = client.add(t.teamId, "2027-04-12", 10.0).body<CapacityPeriodResponse>()
+            val inherited = client.add(t.teamId, "2027-03-15", 10.0).body<CapacityPeriodResponse>()
+            assertEquals(a, after.pools.single().poolId, "04-05 (still active) is the latest before 04-12")
+            assertEquals(default, inherited.pools.single().poolId, "03-01 is deleted: the split before 03-15 is 02-01's")
+        }
+    }
+
+    @Test
+    fun `a full PUT that sends pools on a Flow period takes it over - it becomes manual with the new split`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("capflowpools", teams = true)
+        val t = w.requireTeams()
+        withPools(2) { (a, b) ->
+            val id = TestPlan.capacityPeriod(t.teamId, "2047-05-04", 20.0)
+            jbSql("UPDATE team_capacity_periods SET source = 'FLOW', flow_sprint_id = 5, flow_sprint_name = 'S5' WHERE id = ?", id.toInt())
+            val response = t.manager.client.putJson(period(id), CapacityPeriodRequest("2047-05-04", 20.0, null, shares(a to 50, b to 50)))
+            assertEquals(HttpStatusCode.NoContent, response.status)
+            val taken = t.manager.client.read(id)
+            assertEquals(listOf(CapacitySource.MANUAL, null), listOf(taken.source, taken.flowSprintName))
+            assertEquals(mapOf(a to 50, b to 50), storedSplit(id))
         }
     }
 

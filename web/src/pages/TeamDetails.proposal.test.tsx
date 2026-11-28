@@ -82,6 +82,7 @@ const viewOf = (over: Partial<TeamView> = {}): TeamView => ({
         updatedAt: 2,
         source: "MANUAL",
         flowSprintName: null,
+        pools: [{ poolId: 1, percent: 100, mdPerWeek: 8 }],
       },
     ],
   },

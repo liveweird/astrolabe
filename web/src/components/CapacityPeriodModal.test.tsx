@@ -18,6 +18,7 @@ const PERIOD: CapacityPeriod = {
   updatedAt: 2,
   source: "MANUAL",
   flowSprintName: null,
+  pools: [{ poolId: 1, percent: 100, mdPerWeek: 8 }],
 };
 /** Text only the SERVER sends: it must never reach the screen (the dialog speaks its own, translated, fixed vocabulary). */
 const LEAK = "SERVER-DETAIL-MUST-NOT-SHOW";

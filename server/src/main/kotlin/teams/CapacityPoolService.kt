@@ -71,9 +71,6 @@ suspend fun requireActivePools(ids: Collection<UInt>, includeDefault: Boolean = 
 /** The default pool's id, locked `FOR SHARE` (`requireActivePools` with nothing else named): the pool of a project a write creates. */
 suspend fun lockedDefaultPoolId(): UInt = checkNotNull(requireActivePools(emptyList(), includeDefault = true))
 
-/** A split that gives the whole capacity to one pool: `{"<id>":100}`, what a period created without a split stores. */
-fun singlePoolSplit(poolId: UInt): String = """{"$poolId":100}"""
-
 /** What a PUT did: [affected] 0 = the pool is missing or deleted (404); [changed] false = the values were already stored (a no-op). */
 data class CapacityPoolUpdateOutcome(val affected: Int, val changed: Boolean = false)
 

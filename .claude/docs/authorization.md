@@ -133,6 +133,7 @@ Pinned by: `PersonTest`.
 | `GET /teams/{id}/capacity`, `GET /capacity-periods/{id}` | any authenticated user | 404 when the team (or the period, or its team) is deleted |
 | `POST /teams/{id}/capacity` | the team's ACTIVE manager or ADMIN | team active ?: 404 → `requireTeamManagerOrAdmin` → body 400 (date shape or year, `mdPerWeek` range and decimals, `wipLimit` outside 1..99) → (in the transaction) team locked, gone 404 → the guard again 403 → insert (409 on the partial index); 201 + `Location` |
 | `PUT /capacity-periods/{id}` | the period's team manager or ADMIN | the period's team ?: 404 → the guard on THAT team → body 400 → (locked) re-read 404 → the guard again 403 → replace (409 on a date clash) → 204 |
+| `PUT /capacity-periods/{id}/pool-split` | the same | the same, then the body 400 (percents, duplicates), then (locked) the pools active 400 → 204; never changes `source` (`capacity-pools.md` "The split") |
 | `DELETE /capacity-periods/{id}` | the same | the same → 204 |
 
 - **Teams.** A case-insensitive name clash with an active team is `409` (the V6 partial index). The optional `managerPersonId` (create and the full-replace PUT; omitted = no manager) must be an ACTIVE person of the people directory, else `400` ("Unknown or deleted manager ids"); an unknown `colour` is `400` after `requireAdmin`.

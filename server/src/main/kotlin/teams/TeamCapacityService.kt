@@ -45,6 +45,7 @@ class TeamCapacityService(
     private val listeners: CapacityWriteListeners,
 ) {
     private val importStore = TeamCapacityImportStore(database, listeners)
+    private val splitStore = TeamCapacitySplitStore(database)
 
     object CapacityPeriods : UIntIdTable("team_capacity_periods"), SoftDeletable {
         val teamId = reference("team_id", TeamService.Teams)
@@ -70,8 +71,8 @@ class TeamCapacityService(
 
         /**
          * V36: the period's split between the capacity pools, JSON `{"<pool id>": <percent>}` (whole percents, only positive shares,
-         * totalling 100: `ck_team_capacity_periods_pool_split`). A create writes the whole capacity to the locked
-         * default pool (`singlePoolSplit`); the SQL `DEFAULT default_capacity_split()` is only the rollback fallback.
+         * totalling 100: `ck_team_capacity_periods_pool_split`). A create writes the split sent, the one inherited, or the whole capacity
+         * to the locked default pool (`splitForNewPeriod`); the SQL `DEFAULT default_capacity_split()` is only the rollback fallback.
          */
         val poolSplit = jsonb("pool_split")
         val createdAt = long("created_at")
@@ -113,7 +114,8 @@ class TeamCapacityService(
 
     /**
      * Adds a period to [teamId]: the team is locked (gone = 404), [guard] re-run, then the insert; a start date another ACTIVE period of
-     * the team already holds is the partial index's 409.
+     * the team already holds is the partial index's 409. It stores the split sent, else the one in force just before its date, else the
+     * default pool's ([splitForNewPeriod]).
      * [values] are re-validated here ([requireValidCapacity]: a direct caller gets a 400). The listeners' after-commit follow-ups
      * are queued on [trail] (the caller tells them once the write committed).
      */
@@ -144,7 +146,8 @@ class TeamCapacityService(
         val locks = listeners.lockBeforeTeam(teamId)
         if (!TeamService.Teams.lockActiveForWrite(teamId)) throw NotFoundException(TEAM_NOT_FOUND)
         guard(teamId)
-        val poolId = lockedDefaultPoolId() // the pool's row lock, never the SQL DEFAULT (`requireActivePools`)
+        // The split sent, else the one in force before the date, else the default's; its pool rows are locked here, not by the SQL DEFAULT.
+        val split = splitForNewPeriod(teamId, values.effectiveFrom, values.pools)
         val stamp = nowMillis()
         val id = CapacityPeriods.insert {
             it[this.teamId] = teamId
@@ -152,7 +155,7 @@ class TeamCapacityService(
             it[mdPerWeek] = values.mdPerWeek
             it[wipLimit] = values.wipLimit
             it[capacitySource] = CapacitySource.MANUAL.name
-            it[poolSplit] = singlePoolSplit(poolId)
+            it[poolSplit] = encodePoolSplit(split)
             it[createdAt] = stamp
             it[updatedAt] = stamp
         }[CapacityPeriods.id].value
@@ -161,9 +164,9 @@ class TeamCapacityService(
     }
 
     /**
-     * Full replace of a period (an absent limit CLEARS it): the team is locked, the period re-read under the lock (gone = 404), [guard]
-     * re-run, then the write. A same-values PUT writes nothing (and settles nothing). Moving onto another ACTIVE period's date is the
-     * partial index's 409. [trail] as in [create].
+     * Full replace of a period (an absent limit CLEARS it, an absent split KEEPS the stored one): the team is locked, the period re-read
+     * under the lock (gone = 404), [guard] re-run, then the write. A same-values PUT writes nothing (and settles nothing). Moving onto
+     * another ACTIVE period's date is the partial index's 409. [trail] as in [create].
      */
     suspend fun update(
         id: UInt,
@@ -173,12 +176,15 @@ class TeamCapacityService(
     ): CapacityUpdateOutcome = suspendTransaction(database) {
         requireValidCapacity(values)
         val locked = lockedPeriod(id, guard)
-        val outcome = CapacityUpdateOutcome(locked.teamId, locked.values, values, locked.source)
+        val sent = values.pools
+        if (sent != null) requireActivePools(sent.keys) // the new pools' row locks, under the team lock
+        val outcome = CapacityUpdateOutcome(locked.teamId, locked.values, values, locked.source, locked.split, sent ?: locked.split)
         if (outcome.changed) {
             CapacityPeriods.update({ (CapacityPeriods.id eq id) and CapacityPeriods.active() }) {
                 it[effectiveFrom] = values.effectiveFrom
                 it[mdPerWeek] = values.mdPerWeek
                 it[wipLimit] = values.wipLimit
+                sent?.let { split -> it[poolSplit] = encodePoolSplit(split) }
                 // A person's save takes the period over: it is no longer the import's to update or remove.
                 it[capacitySource] = CapacitySource.MANUAL.name
                 it[flowSprintId] = null
@@ -189,6 +195,13 @@ class TeamCapacityService(
         }
         outcome
     }
+
+    /**
+     * Replaces a period's split and, with [applyToLater], that of every later ACTIVE period of its team, never touching a `source`
+     * ([TeamCapacitySplitStore.change] has the contract). [split] is re-validated here; [guard] re-runs under the team row lock.
+     */
+    suspend fun changePoolSplit(id: UInt, split: PoolSplit, applyToLater: Boolean, guard: TeamGuard): CapacitySplitOutcome =
+        splitStore.change(id, split, applyToLater, guard)
 
     /** Soft-deletes a period (its date is free again): the team locked, the period re-read, [guard] re-run; [trail] as in [create]. */
     suspend fun delete(id: UInt, trail: CapacityWriteTrail = CapacityWriteTrail(), guard: TeamGuard) {
@@ -243,11 +256,12 @@ class TeamCapacityService(
         decide: suspend (periods: List<CapacityPeriodRow>) -> Pair<CapacityImportWrites, S>,
     ): CapacityImportApplied<S> = importStore.applyImport(teamId, guard, trail, decide)
 
-    /** A period re-read under its team's row lock: the team it belongs to, its STORED values and its source. */
+    /** A period re-read under its team's row lock: the team it belongs to, its STORED values, its source and its split. */
     private class LockedPeriod(
         val teamId: UInt,
         val values: CapacityPeriodValues,
         val source: CapacitySource,
+        val split: PoolSplit,
         val locks: CapacityWriteLocks,
     )
 
@@ -266,7 +280,8 @@ class TeamCapacityService(
             .toList().singleOrNull().orNotFound("Capacity period")
         guard(teamId)
         val values = CapacityPeriodValues(row[CapacityPeriods.effectiveFrom], row[CapacityPeriods.mdPerWeek], row[CapacityPeriods.wipLimit])
-        return LockedPeriod(teamId, values, CapacitySource.valueOf(row[CapacityPeriods.capacitySource]), locks)
+        val source = CapacitySource.valueOf(row[CapacityPeriods.capacitySource])
+        return LockedPeriod(teamId, values, source, decodePoolSplit(row[CapacityPeriods.poolSplit]), locks)
     }
 }
 

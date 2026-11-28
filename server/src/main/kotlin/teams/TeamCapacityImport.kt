@@ -16,7 +16,10 @@ data class CapacityImportWrites(
     val deletes: List<UInt>,
 )
 
-/** A new `FLOW` period for [flowSprintId] starting on [effectiveFrom] (no WIP limit: Flow has none). */
+/**
+ * A new `FLOW` period for [flowSprintId] starting on [effectiveFrom] (no WIP limit: Flow has none). It inherits the pool split in force
+ * just before its date, else 100 % to the default pool (Flow knows no pools).
+ */
 data class CapacityImportCreate(
     val effectiveFrom: LocalDate,
     val mdPerWeek: BigDecimal,
@@ -26,12 +29,18 @@ data class CapacityImportCreate(
 
 /**
  * A `FLOW` period [periodId] re-pointed at [flowSprintId]: sets `md_per_week`, `flow_sprint_id`, `flow_sprint_name` and `updated_at`;
- * its date and its WIP limit are KEPT.
+ * its date, its WIP limit and its pool split are KEPT.
  */
 data class CapacityImportUpdate(val periodId: UInt, val mdPerWeek: BigDecimal, val flowSprintId: Long, val flowSprintName: String)
 
-/** A period the import wrote: its new id and what it holds (the per-period audit's input). */
-data class CapacityImportCreated(val periodId: UInt, val effectiveFrom: LocalDate, val mdPerWeek: BigDecimal, val flowSprintId: Long)
+/** A period the import wrote: its new id and what it holds, [pools] the split it inherited (the per-period audit's input). */
+data class CapacityImportCreated(
+    val periodId: UInt,
+    val effectiveFrom: LocalDate,
+    val mdPerWeek: BigDecimal,
+    val flowSprintId: Long,
+    val pools: PoolSplit,
+)
 
 /**
  * A period the import updated: the STORED values before (and the sprint it pointed at, null when it had none), the figure and the sprint

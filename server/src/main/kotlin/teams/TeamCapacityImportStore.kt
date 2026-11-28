@@ -19,6 +19,7 @@ import org.jetbrains.exposed.v1.r2dbc.select
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import org.jetbrains.exposed.v1.r2dbc.update
 import java.math.BigDecimal
+import java.time.LocalDate
 
 /**
  * The capacity import's side of [TeamCapacityService] (`flow/` reaches it only through the service's delegates): the reads of a team's
@@ -72,9 +73,14 @@ internal class TeamCapacityImportStore(
         val (writes, extra) = decide(locked)
         requireOnlyFlowPeriodsChanged(locked, writes)
         val stamp = nowMillis()
+        // The splits as they stand BEFORE the writes: an update keeps its own, and a create may carry that of the period it replaces.
+        val splits = if (writes.creates.isEmpty() && writes.updates.isEmpty()) emptyList() else datedSplitsOf(teamId)
         deleteImported(teamId, writes.deletes, stamp)
-        val updated = writes.updates.map { updateImported(teamId, locked.single { row -> row.id == it.periodId }, it, stamp) }
-        val created = createImported(teamId, writes.creates, stamp)
+        val updated = writes.updates.map {
+            val before = locked.single { row -> row.id == it.periodId }
+            updateImported(teamId, before, splits.single { s -> s.periodId == before.id }.split, it, stamp)
+        }
+        val created = createImported(teamId, writes, stamp, splits, locked)
         if (created.isNotEmpty() || updated.isNotEmpty() || writes.deletes.isNotEmpty()) listeners.settle(teamId, locks, trail)
         CapacityImportApplied(created, updated, writes.deletes, extra)
     }
@@ -91,6 +97,7 @@ internal class TeamCapacityImportStore(
     private suspend fun updateImported(
         teamId: UInt,
         before: CapacityPeriodRow,
+        split: PoolSplit,
         update: CapacityImportUpdate,
         stamp: Long,
     ): CapacityImportUpdated {
@@ -101,18 +108,25 @@ internal class TeamCapacityImportStore(
             it[updatedAt] = stamp
         }
         check(count == 1) { "capacity import: period ${update.periodId} was not updatable" }
-        val values = CapacityPeriodValues(before.effectiveFrom, before.mdPerWeek, before.wipLimit)
+        val values = CapacityPeriodValues(before.effectiveFrom, before.mdPerWeek, before.wipLimit, split)
         return CapacityImportUpdated(
             update.periodId, values, before.flowSprintId, before.flowSprintName,
             update.mdPerWeek, update.flowSprintId, update.flowSprintName,
         )
     }
 
-    private suspend fun createImported(teamId: UInt, creates: List<CapacityImportCreate>, stamp: Long): List<CapacityImportCreated> {
+    private suspend fun createImported(
+        teamId: UInt,
+        writes: CapacityImportWrites,
+        stamp: Long,
+        before: List<DatedSplit>,
+        locked: List<CapacityPeriodRow>,
+    ): List<CapacityImportCreated> {
+        val creates = writes.creates
         if (creates.isEmpty()) return emptyList()
-        val split = singlePoolSplit(lockedDefaultPoolId()) // the pool's row lock, never the SQL DEFAULT (`requireActivePools`)
+        val splits = chainedSplitsOf(creates, writes.deletes, before, locked)
         CapacityPeriods.insertRows(creates) { c ->
-            this[CapacityPeriods.poolSplit] = split
+            this[CapacityPeriods.poolSplit] = encodePoolSplit(splits.getValue(c.effectiveFrom))
             this[CapacityPeriods.teamId] = teamId
             this[CapacityPeriods.effectiveFrom] = c.effectiveFrom
             this[CapacityPeriods.mdPerWeek] = c.mdPerWeek
@@ -130,7 +144,33 @@ internal class TeamCapacityImportStore(
                     (CapacityPeriods.effectiveFrom inList creates.map { it.effectiveFrom })
             }
             .toList().associate { it[CapacityPeriods.effectiveFrom] to it[CapacityPeriods.id].value }
-        return creates.map { CapacityImportCreated(checkNotNull(ids[it.effectiveFrom]), it.effectiveFrom, it.mdPerWeek, it.flowSprintId) }
+        return creates.map {
+            val id = checkNotNull(ids[it.effectiveFrom])
+            CapacityImportCreated(id, it.effectiveFrom, it.mdPerWeek, it.flowSprintId, splits.getValue(it.effectiveFrom))
+        }
+    }
+
+    /**
+     * The split of each created period: that of the period it REPLACES (a create whose Flow sprint matches a period of the team, active or
+     * removed in this batch, carries that period's split: a sprint that moved keeps what its manager set, [carriedSplits]); else the one in
+     * force just before its date among the periods that remain and the creates before it, chained in date order; else the default pool's
+     * ([chainedSplits]). ONE `requireActivePools` call names exactly the pools it hands out, with the default (the deadlock rule), so
+     * their rows are locked before the insert. The rule is run twice: first to find those pools, then with the default's id.
+     */
+    private suspend fun chainedSplitsOf(
+        creates: List<CapacityImportCreate>,
+        deleted: List<UInt>,
+        before: List<DatedSplit>,
+        locked: List<CapacityPeriodRow>,
+    ): Map<LocalDate, PoolSplit> {
+        val remaining = before.filter { it.periodId !in deleted }
+        val byId = before.associate { it.periodId to it.split }
+        val replaced = locked.mapNotNull { row -> row.flowSprintId?.let { SprintSplit(it, row.effectiveFrom, byId.getValue(row.id)) } }
+        val carried = carriedSplits(creates.map { it.effectiveFrom to it.flowSprintId }, replaced)
+        val dates = creates.map { it.effectiveFrom }
+        val named = chainedSplits(remaining, dates, emptyMap(), carried).values.flatMap { it.keys }
+        val default = checkNotNull(requireActivePools(named, includeDefault = true))
+        return chainedSplits(remaining, dates, mapOf(default to SPLIT_TOTAL), carried)
     }
 
     /** The only rows the import may change: this team's ACTIVE periods the import itself wrote. */

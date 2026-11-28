@@ -3,6 +3,7 @@ package ch.nokillswit.flow
 import ch.nokillswit.audit.audit
 import ch.nokillswit.authz.CallerPrincipal
 import ch.nokillswit.teams.CapacitySource
+import ch.nokillswit.teams.poolSplitText
 
 private const val NO_LIMIT = "none"
 
@@ -22,7 +23,7 @@ internal fun auditCapacityImport(caller: CallerPrincipal, outcome: CapacityImpor
             "team.capacity_period_created",
             "byUserId" to byUserId, "teamId" to teamId, "periodId" to it.periodId.toLong(),
             "effectiveFrom" to it.effectiveFrom.toString(), "mdPerWeek" to it.mdPerWeek.toDouble(), "wipLimit" to NO_LIMIT,
-            "sourceTo" to flow,
+            "sourceTo" to flow, "pools" to poolSplitText(it.pools),
         )
     }
     applied.updated.forEach {
@@ -33,6 +34,7 @@ internal fun auditCapacityImport(caller: CallerPrincipal, outcome: CapacityImpor
             "mdPerWeekFrom" to it.before.mdPerWeek.toDouble(), "mdPerWeekTo" to it.mdPerWeek.toDouble(),
             "wipLimitFrom" to (it.before.wipLimit ?: NO_LIMIT), "wipLimitTo" to (it.before.wipLimit ?: NO_LIMIT),
             "sourceFrom" to flow, "sourceTo" to flow,
+            "poolsFrom" to poolSplitText(checkNotNull(it.before.pools)), "poolsTo" to poolSplitText(checkNotNull(it.before.pools)),
             "flowSprintIdFrom" to (it.flowSprintIdBefore ?: NO_LIMIT), "flowSprintIdTo" to it.flowSprintId,
             "flowSprintNameFrom" to (it.flowSprintNameBefore ?: NO_LIMIT), "flowSprintNameTo" to it.flowSprintName,
         )

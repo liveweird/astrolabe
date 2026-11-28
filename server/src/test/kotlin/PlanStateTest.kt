@@ -371,7 +371,7 @@ class PlanStateTest {
     }
 
     @Test
-    fun `a capacity write is team data - none of its writes, nor the team delete cascade, bumps the plan revision`() =
+    fun `a capacity write is team data - none of its writes (a split included), nor the team delete cascade, bumps the plan revision`() =
         testApplication {
             usePostgresTestcontainer()
             val w = planWorld("caprev", teams = true)
@@ -384,6 +384,11 @@ class PlanStateTest {
             val period = "/api/v1/capacity-periods/$id"
             assertEquals(HttpStatusCode.NoContent, t.manager.client.putJson(period, CapacityPeriodRequest("2027-02-02", 11.0)).status)
             assertEquals(HttpStatusCode.Forbidden, t.otherManager.client.putJson(period, CapacityPeriodRequest("2027-02-03", 1.0)).status)
+            withPools(1) { (pool) ->
+                assertEquals(HttpStatusCode.NoContent, t.manager.client.putSplit(id, shares(pool to 100), applyToLater = true).status)
+                assertEquals(mapOf(pool to 100), storedSplit(id), "the split was written")
+                assertEquals(HttpStatusCode.NoContent, t.manager.client.putSplit(id, shares(TestPools.defaultId() to 100)).status)
+            }
             assertEquals(HttpStatusCode.NoContent, w.admin.client.delete("/api/v1/capacity-periods/$id").status)
             TestPlan.capacityPeriod(t.teamId, "2027-03-01", 5.0)
             assertEquals(HttpStatusCode.NoContent, w.admin.client.delete("/api/v1/teams/${t.teamId}").status)

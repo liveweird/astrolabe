@@ -99,6 +99,7 @@ const PERIOD: CapacityPeriod = {
   updatedAt: 2,
   source: "MANUAL",
   flowSprintName: null,
+  pools: [{ poolId: 1, percent: 100, mdPerWeek: 8 }],
 };
 
 const endpoint = (m: TeamMilestone, over: Partial<DependencyEndpoint> = {}): DependencyEndpoint => ({

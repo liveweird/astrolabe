@@ -26,6 +26,11 @@ import kotlinx.serialization.Serializable
 @Resource("capacity")
 class TeamCapacityRoute(val parent: TeamsRoute.Id)
 
+/** `/api/v1/capacity-periods/{id}/pool-split`: the period's split between the capacity pools — PUT. */
+@Serializable
+@Resource("pool-split")
+class CapacityPeriodPoolSplitRoute(val parent: CapacityPeriodsRoute.Id)
+
 /** `/api/v1/capacity-periods/{id}`: one period — GET, full-replace PUT, DELETE. */
 @Serializable
 @Resource("/api/v1/capacity-periods")
@@ -46,7 +51,8 @@ private const val PERIOD = "Capacity period"
  * body stays 403), then the validation (400). The service re-runs the guard under the team row lock
  * (`TeamService.lockedIsActiveManager`), so only that inner verdict authorizes the write. The connector's part in the write (the
  * [CapacityWriteListeners]) ran inside its transaction; a committed write then tells the [CapacityWriteTrail] it handed the service
- * (after its audit line, before the response, outside any transaction); a refused write and a same-values PUT leave it empty.
+ * (after its audit line, before the response, outside any transaction); a refused write and a same-values PUT leave it empty. The split
+ * write (`PUT .../pool-split`) involves no connector and takes no trail.
  */
 internal fun Route.teamCapacityRoutes(teams: TeamService, capacity: TeamCapacityService) {
     // The write guard the service re-runs inside its transaction, after the team row is locked.
@@ -75,6 +81,7 @@ internal fun Route.teamCapacityRoutes(teams: TeamService, capacity: TeamCapacity
             "effectiveFrom" to values.effectiveFrom.toString(),
             "mdPerWeek" to values.mdPerWeek.toDouble(),
             "wipLimit" to (values.wipLimit ?: NO_LIMIT),
+            "pools" to poolSplitText(created.pools.associate { it.poolId to it.percent }),
         )
         trail.told(caller.userId)
         call.response.header(HttpHeaders.Location, call.application.href(CapacityPeriodsRoute.Id(id = id)))
@@ -107,8 +114,32 @@ internal fun Route.teamCapacityRoutes(teams: TeamService, capacity: TeamCapacity
                 // A PUT always leaves the period MANUAL; FLOW -> MANUAL is the manager taking over an imported period.
                 "sourceFrom" to outcome.sourceBefore.name,
                 "sourceTo" to CapacitySource.MANUAL.name,
+                "poolsFrom" to poolSplitText(outcome.splitBefore),
+                "poolsTo" to poolSplitText(outcome.splitAfter),
             )
             trail.told(caller.userId)
+        }
+        call.respond(HttpStatusCode.NoContent)
+    }
+    // The split alone: `source` is never touched (a Flow period stays Flow), no plan lock, no revision, a no-op writes and audits nothing.
+    put<CapacityPeriodPoolSplitRoute> { route ->
+        val caller = call.caller()
+        val periodId = route.parent.id
+        val teamId = capacity.teamIdOf(periodId).orNotFound(PERIOD)
+        requireTeamManagerOrAdmin(caller, teamId, teams::isActiveManager)
+        val request = call.receive<CapacityPoolSplitRequest>()
+        val split = validatePoolSplit(request.pools)
+        val outcome = capacity.changePoolSplit(periodId, split, request.applyToLater, guard(caller))
+        outcome.changes.forEach {
+            audit(
+                "team.capacity_split_changed",
+                "byUserId" to caller.userId.toLong(),
+                "teamId" to outcome.teamId.toLong(),
+                "periodId" to it.periodId.toLong(),
+                "poolsFrom" to poolSplitText(it.from),
+                "poolsTo" to poolSplitText(it.to),
+                "applyToLater" to request.applyToLater,
+            )
         }
         call.respond(HttpStatusCode.NoContent)
     }

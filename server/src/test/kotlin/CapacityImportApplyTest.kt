@@ -104,13 +104,14 @@ class CapacityImportApplyTest {
             keyValues(
                 events("team.capacity_period_created").single(),
                 "periodId" to createdId.toLong(), "byUserId" to byUserId, "teamId" to t.teamId.toLong(), "effectiveFrom" to "2049-03-01",
-                "mdPerWeek" to 20.0, "wipLimit" to "none", "sourceTo" to "FLOW",
+                "mdPerWeek" to 20.0, "wipLimit" to "none", "sourceTo" to "FLOW", "pools" to "${TestPools.defaultId()}:100",
             )
             keyValues(
                 events("team.capacity_period_updated").single(),
                 "periodId" to updating.toLong(), "mdPerWeekFrom" to 15.0, "mdPerWeekTo" to 18.0, "wipLimitFrom" to 4, "wipLimitTo" to 4,
                 "effectiveFromTo" to "2049-03-15", "sourceFrom" to "FLOW", "sourceTo" to "FLOW", "flowSprintIdFrom" to 2L,
                 "flowSprintIdTo" to 2L, "flowSprintNameFrom" to "S2 old", "flowSprintNameTo" to "S2",
+                "poolsFrom" to "${TestPools.defaultId()}:100", "poolsTo" to "${TestPools.defaultId()}:100",
             )
             keyValues(events("team.capacity_period_deleted").single(), "periodId" to gone.toLong(), "sourceFrom" to "FLOW")
             keyValues(
@@ -455,6 +456,96 @@ class CapacityImportApplyTest {
             assertTrue(skipped.all { it.ciText("reason") == "CHANGED" })
             assertEquals(before, ciRow(s2))
         }
+
+    @Test
+    fun `a created period inherits the split in force just before its date, chained in date order - an update keeps its own`() =
+        runBlocking {
+            val capacity = capacityService(sharedDatabaseForTests())
+            val team = TestTeams.seed(planName("capa-split"))
+            val bare = TestTeams.seed(planName("capa-bare"))
+            try {
+                withPools(2) { (a, b) ->
+                    val default = TestPools.defaultId()
+                    seedSplit(TestPlan.capacityPeriod(team, "2049-01-05", 10.0), mapOf(a to 75, b to 25))
+                    seedSplit(TestPlan.capacityPeriod(team, "2049-06-07", 10.0), mapOf(b to 100))
+                    val flow = ciSeedFlowPeriod(team, "2049-04-05", "5.00", 7, "Old")
+                    seedSplit(flow, mapOf(a to 50, b to 50))
+                    fun create(date: String) = CapacityImportCreate(LocalDate.parse(date), BigDecimal("6.00"), 8, "New")
+                    val dates = listOf("2049-05-03", "2048-12-15", "2049-07-05", "2049-02-01", "2048-12-01", "2049-04-19")
+                    val update = CapacityImportUpdate(flow, BigDecimal("9.00"), 7, "Old")
+                    val writes = CapacityImportWrites(dates.map(::create), listOf(update), emptyList())
+                    val applied = capacity.applyImport(team, { }) { writes to Unit }
+
+                    val byDate = applied.created.associate { it.effectiveFrom.toString() to it.pools }
+                    assertEquals(
+                        mapOf(
+                            "2048-12-01" to mapOf(default to 100),
+                            "2048-12-15" to mapOf(default to 100),
+                            "2049-02-01" to mapOf(a to 75, b to 25),
+                            "2049-04-19" to mapOf(a to 50, b to 50),
+                            "2049-05-03" to mapOf(a to 50, b to 50),
+                            "2049-07-05" to mapOf(b to 100),
+                        ),
+                        byDate,
+                        "no earlier period: the default, and the next create chains from it; else the split just before the date",
+                    )
+                    val stored = applied.created.map { storedSplit(it.periodId) }
+                    assertEquals(byDate.values.toList(), stored, "what the audit says is what is stored")
+                    assertEquals(mapOf(a to 50, b to 50), storedSplit(flow), "an UPDATE keeps the split")
+                    assertEquals("2049-04-05|9.00|-|FLOW|7|Old|false", ciRowShape(flow))
+
+                    // A team with no period at all: every create gets the default pool as it is NOW.
+                    TestPools.withDefault(a) {
+                        val two = CapacityImportWrites(listOf(create("2049-03-01"), create("2049-03-15")), emptyList(), emptyList())
+                        val first = capacity.applyImport(bare, { }) { two to Unit }
+                        assertEquals(listOf(mapOf(a to 100), mapOf(a to 100)), first.created.map { storedSplit(it.periodId) })
+                    }
+                }
+            } finally {
+                for (id in listOf(team, bare)) {
+                    jbSql("DELETE FROM team_capacity_periods WHERE team_id = ?", id.toInt())
+                    jbSql("DELETE FROM teams WHERE id = ?", id.toInt())
+                }
+            }
+        }
+
+    @Test
+    fun `a sprint that moved keeps the split a manager set - its new period carries the replaced one's, removed or not`() = runBlocking {
+        val capacity = capacityService(sharedDatabaseForTests())
+        val team = TestTeams.seed(planName("capa-moved"))
+        try {
+            withPools(2) { (a, b) ->
+                // An earlier MANUAL period gives every create that does not replace a sprint the split {b: 100}.
+                seedSplit(TestPlan.capacityPeriod(team, "2049-01-05", 10.0), mapOf(b to 100))
+                val moving = ciSeedFlowPeriod(team, "2049-04-05", "5.00", 7, "Moving")
+                val staying = ciSeedFlowPeriod(team, "2049-06-07", "5.00", 9, "Staying")
+                seedSplit(moving, mapOf(a to 70, b to 30))
+                seedSplit(staying, mapOf(a to 20, b to 80))
+                fun create(date: String, sprint: Long) = CapacityImportCreate(LocalDate.parse(date), BigDecimal("6.00"), sprint, "New")
+                val writes = CapacityImportWrites(
+                    listOf(create("2049-04-12", 7), create("2049-03-01", 8), create("2049-06-14", 9)),
+                    emptyList(),
+                    listOf(moving),
+                )
+                val applied = capacity.applyImport(team, { }) { writes to Unit }
+
+                val bySprint = applied.created.associate { it.flowSprintId to it.pools }
+                assertEquals(
+                    mapOf(
+                        7L to mapOf(a to 70, b to 30), // the sprint moved: the REMOVED period's split
+                        8L to mapOf(b to 100), // a new sprint: inherited from the period just before its date (the manual one)
+                        9L to mapOf(a to 20, b to 80), // the replaced period is still active: its split, not the chain's
+                    ),
+                    bySprint,
+                )
+                assertEquals(bySprint.values.toList(), applied.created.map { storedSplit(it.periodId) }, "stored as audited")
+                assertEquals(mapOf(a to 20, b to 80), storedSplit(staying), "the period the import did not touch keeps its split")
+            }
+        } finally {
+            jbSql("DELETE FROM team_capacity_periods WHERE team_id = ?", team.toInt())
+            jbSql("DELETE FROM teams WHERE id = ?", team.toInt())
+        }
+    }
 
     @Test
     fun `the service re-checks the writes it is handed - only FLOW periods change, a freed date is free, a bad batch writes nothing`() =

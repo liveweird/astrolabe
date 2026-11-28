@@ -51,4 +51,5 @@ internal fun ResultRow.toCapacityPeriodResponse() = CapacityPeriodResponse(
     updatedAt = this[CapacityPeriods.updatedAt],
     source = CapacitySource.valueOf(this[CapacityPeriods.capacitySource]),
     flowSprintName = this[CapacityPeriods.flowSprintName],
+    pools = poolFigures(this[CapacityPeriods.mdPerWeek], decodePoolSplit(this[CapacityPeriods.poolSplit])),
 )

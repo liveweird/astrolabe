@@ -431,7 +431,7 @@ export interface paths {
         put?: never;
         /**
          * Add a capacity period to a team
-         * @description Adds a capacity period to a team. ADMIN or the team's active manager. Order: `404` for an unknown or deleted team, then `403`, then the body (a forbidden caller's malformed body is `403`). The period applies from `effectiveFrom` (any day, past or future) until the team's next active period; the start date must be unique among the team's active periods (`409`; a deleted period frees its date). Capacity is team data: the plan revision does not move.
+         * @description Adds a capacity period to a team. ADMIN or the team's active manager. Order: `404` for an unknown or deleted team, then `403`, then the body (a forbidden caller's malformed body is `403`). The period applies from `effectiveFrom` (any day, past or future) until the team's next active period; the start date must be unique among the team's active periods (`409`; a deleted period frees its date). Capacity is team data: the plan revision does not move. An omitted `pools` stores the split in force just before `effectiveFrom` (the team's latest earlier ACTIVE period), else 100 % to the default pool; a `pools` naming an unknown or deleted pool, a pool twice, or percents that do not add up to 100 is `400`.
          */
         post: operations["createCapacityPeriod"];
         delete?: never;
@@ -456,7 +456,7 @@ export interface paths {
         get: operations["getCapacityPeriod"];
         /**
          * Replace a capacity period
-         * @description Replaces a capacity period. ADMIN or the team's active manager; `404`, then `403`, then the body. An absent or null `wipLimit` clears the limit. A start date another active period of the team holds is `409`. A PUT that changes nothing is `204` and writes nothing, except on a `FLOW` period: any PUT takes it over (it becomes `MANUAL` and forgets its sprint, so the capacity import no longer updates or removes it). The plan revision does not move.
+         * @description Replaces a capacity period. ADMIN or the team's active manager; `404`, then `403`, then the body. An absent or null `wipLimit` clears the limit. A start date another active period of the team holds is `409`. A PUT that changes nothing is `204` and writes nothing, except on a `FLOW` period: any PUT takes it over (it becomes `MANUAL` and forgets its sprint, so the capacity import no longer updates or removes it). An omitted `pools` keeps the stored split; a sent one replaces it (and, like any PUT, takes a `FLOW` period over: to change the split alone, use `PUT /capacity-periods/{id}/pool-split`). The plan revision does not move.
          */
         put: operations["updateCapacityPeriod"];
         post?: never;
@@ -465,6 +465,28 @@ export interface paths {
          * @description Soft-deletes a capacity period. ADMIN or the team's active manager; `404`, then `403`. The start date is free for a new period; the weeks it covered fall back to the previous period, or to no capacity before the team's first.
          */
         delete: operations["deleteCapacityPeriod"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/capacity-periods/{id}/pool-split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a capacity period's split between the pools
+         * @description Replaces the period's split and, with `applyToLater`, that of every later active period of its team, in one transaction. ADMIN or the team's active manager; `404`, then `403`, then the body. Unlike `PUT /capacity-periods/{id}` it NEVER changes `source` or the sprint: a `FLOW` period stays Flow's and the capacity import keeps updating it. `pools` lists each pool that gets a share (a pool left out has 0 %): whole percents `1..100` adding up to exactly 100, no pool twice, every pool active (`400` otherwise, also for an unknown or deleted pool). A period that already holds the split is not written; when none changes the call is a `204` that writes and audits nothing. Capacity is team data: no plan lock, the plan revision does not move.
+         */
+        put: operations["changeCapacityPeriodPoolSplit"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2720,6 +2742,37 @@ export interface components {
              * @description The most milestones in progress on one working day while this period is in force, `1..99` (`400` otherwise); absent or null = no limit. On PUT (a full replace) absent = the limit is cleared.
              */
             wipLimit?: number | null;
+            /** @description The split between the capacity pools (null = absent): each pool that gets a share, whole percents adding up to exactly 100 (`400` otherwise, also for a duplicate, an unknown or a deleted pool). Absent on POST = the split in force just before `effectiveFrom`, else 100 % to the default pool; absent on PUT = the stored split is kept. */
+            pools?: components["schemas"]["CapacityPoolShare"][] | null;
+        };
+        CapacityPoolShare: {
+            /** Format: int32 */
+            poolId: number;
+            /**
+             * Format: int32
+             * @description A whole percent of the period's capacity.
+             */
+            percent: number;
+        };
+        CapacityPoolSplitRequest: {
+            /** @description The new split, one entry per pool with a share; the percents add up to exactly 100. */
+            pools: components["schemas"]["CapacityPoolShare"][];
+            /**
+             * @description Also give the split to every later active period of the team (this period and all after it, in one transaction).
+             * @default false
+             */
+            applyToLater: boolean;
+        };
+        CapacityPeriodPool: {
+            /** Format: int32 */
+            poolId: number;
+            /** Format: int32 */
+            percent: number;
+            /**
+             * Format: double
+             * @description The pool's man-days per week, the period's figure times `percent` / 100, rounded to two decimals (half up).
+             */
+            mdPerWeek: number;
         };
         CapacityPeriodResponse: {
             /** Format: int32 */
@@ -2752,6 +2805,8 @@ export interface components {
             source: components["schemas"]["CapacitySource"];
             /** @description The Flow sprint a `FLOW` period was imported for; null on a `MANUAL` one. */
             flowSprintName: string | null;
+            /** @description The period's split between the capacity pools, by pool id: only the pools with a share (an absent pool is 0 %), the percents adding up to 100, each with its own man-days per week. Change it with `PUT /capacity-periods/{id}/pool-split`. */
+            pools: components["schemas"]["CapacityPeriodPool"][];
         };
         /** @description A team's ACTIVE capacity periods in `effectiveFrom` order - a bounded list (a handful per team per year), not paged. */
         CapacityPeriodList: {
@@ -8782,6 +8837,37 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    changeCapacityPeriodPoolSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapacityPoolSplitRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed, or already so */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             500: components["responses"]["InternalServerError"];
         };
     };
