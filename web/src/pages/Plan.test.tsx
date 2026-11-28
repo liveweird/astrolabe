@@ -479,7 +479,7 @@ describe("Plan page", () => {
     const user = userEvent.setup();
     renderWithProviders(<Plan />);
     await openMenu(user, "Invoices", "Delete Invoices");
-    expect(await screen.findByText(/Project "Invoices" will be deleted/)).toBeInTheDocument();
+    expect(await screen.findByText(/Project “Invoices” will be deleted/)).toBeInTheDocument();
     const before = findCalls(mockFetch, "GET", "/api/v1/views/plan").length;
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^delete$/i }));
     await waitFor(() => expect(findCalls(mockFetch, "DELETE", "/api/v1/projects/100")).toHaveLength(1));

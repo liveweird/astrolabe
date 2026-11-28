@@ -110,10 +110,10 @@
     "pickedUpLeaf": "Picked up “{{name}}”. Move the pointer up or down to choose the place and sideways to change the level; release to drop, Escape cancels.",
     "pickedUp_one": "Picked up “{{name}}” with {{count}} item below it. Move the pointer up or down to choose the place and sideways to change the level; release to drop, Escape cancels.",
     "pickedUp_other": "Picked up “{{name}}” with {{count}} items below it. Move the pointer up or down to choose the place and sideways to change the level; release to drop, Escape cancels.",
-    "overTop": "“{{name}}” would be at the top level, item {{pos}} of {{size}}.",
-    "overUnder": "“{{name}}” would be level {{level}}, item {{pos}} of {{size}} under “{{parent}}”.",
+    "overTop": "“{{name}}” would be at the top level, position {{pos}} of {{size}}.",
+    "overUnder": "“{{name}}” would be level {{level}}, position {{pos}} of {{size}} under “{{parent}}”.",
     "overLoses": "“{{name}}” would lose its estimate, priority and assignment.",
-    "dropped": "“{{name}}” moved: level {{level}}, item {{pos}} of {{size}}.",
+    "dropped": "“{{name}}” moved: level {{level}}, position {{pos}} of {{size}}.",
     "unchanged": "“{{name}}” stays where it is.",
     "outside": "“{{name}}” is outside the outline: nothing changes.",
     "cancelled": "Moving “{{name}}” cancelled.",
@@ -185,10 +185,10 @@
     "deleted": "Deleted “{{name}}”.",
     "deletedMany_one": "Deleted “{{name}}” and {{count}} item below it.",
     "deletedMany_other": "Deleted “{{name}}” and {{count}} items below it.",
-    "indent": "“{{name}}” indented: level {{level}}, item {{pos}} of {{size}}.",
-    "outdent": "“{{name}}” outdented: level {{level}}, item {{pos}} of {{size}}.",
-    "up": "“{{name}}” moved up: item {{pos}} of {{size}}.",
-    "down": "“{{name}}” moved down: item {{pos}} of {{size}}.",
+    "indent": "“{{name}}” indented: level {{level}}, position {{pos}} of {{size}}.",
+    "outdent": "“{{name}}” outdented: level {{level}}, position {{pos}} of {{size}}.",
+    "up": "“{{name}}” moved up: position {{pos}} of {{size}}.",
+    "down": "“{{name}}” moved down: position {{pos}} of {{size}}.",
     "lost": "“{{name}}” now has a sub-item, so its estimate, priority and assignment were cleared; undo restores them.",
     "assigned": "“{{name}}” assigned.",
     "assignedBelow": "Everything under “{{name}}” assigned.",
@@ -203,7 +203,7 @@
     "cannotEntry": "That cannot be done: the list holds at most 100 milestones, each once.",
     "entryAdded": "Milestone “{{name}}” added to the list.",
     "entryLinked": "Milestone “{{name}}” added to the list.",
-    "entryMoved": "“{{name}}” moved: place {{pos}} of {{size}}.",
+    "entryMoved": "“{{name}}” moved: position {{pos}} of {{size}}.",
     "entryRemoved": "“{{name}}” removed from the list; the leaves assigned to it are unassigned."
   },
   "entries": {
@@ -222,7 +222,7 @@
     "add": "Add milestone"
   },
   "delete": {
-    "title": "Delete this item?",
+    "title": "Delete item?",
     "message_one": "“{{name}}” has {{count}} item below it; it is deleted with it. Undo brings it back.",
     "message_other": "“{{name}}” has {{count}} items below it; they are deleted with it. Undo brings them back."
   },

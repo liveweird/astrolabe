@@ -117,7 +117,7 @@ describe("Baseline comparison page, two baselines", () => {
     expect(screen.getByRole("columnheader", { name: "Then: Q2 commitment" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Now: Q3 commitment" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Changes between the two baselines" })).toBeInTheDocument();
-    expect(screen.getByText(/a positive figure means later in "Q3 commitment" than in "Q2 commitment"/)).toBeInTheDocument();
+    expect(screen.getByText(/a positive figure means later in “Q3 commitment” than in “Q2 commitment”/)).toBeInTheDocument();
     expect(screen.queryByText("The plan has not changed since this baseline.")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Show on the roadmap" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Show on timeline/ })).not.toBeInTheDocument();

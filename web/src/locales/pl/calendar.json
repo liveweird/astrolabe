@@ -14,7 +14,7 @@
   "invalid": "Święto jest nieprawidłowe — sprawdź datę i nazwę.",
   "dateInvalid": "Podaj prawdziwą datę w formacie RRRR-MM-DD.",
   "deleteAria": "Usuń święto {{name}}",
-  "deleteTitle": "Usunąć to święto?",
+  "deleteTitle": "Usunąć święto?",
   "deleteBody": "{{date}} · {{name}}. Ta data znów stanie się zwykłym dniem; liczby oparte na dniach roboczych zostaną przeliczone.",
   "deleteFailed": "Usunięcie święta nie powiodło się",
   "preset": {

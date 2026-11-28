@@ -25,7 +25,7 @@
     "links_few": "{{count}} zależności",
     "links_many": "{{count}} zależności",
     "links_other": "{{count}} zależności",
-    "unscheduled": "jeszcze niezaplanowanych: {{count}}"
+    "unscheduled": "jeszcze niezaplanowane: {{count}}"
   },
   "factsAria": "Zależności w liczbach",
   "tableAria": "Zależności planu",

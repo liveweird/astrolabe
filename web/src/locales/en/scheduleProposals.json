@@ -1,7 +1,7 @@
 {
   "forbidden": "Only an administrator or the manager of every team of the ticked moves can accept a schedule across teams",
   "gone": "A team of the proposal no longer exists — reload the page",
-  "invalid": "The proposal could not be applied — propose again",
+  "invalid": "The proposal could not be accepted — propose again",
   "facts": {
     "settled_one": "Placed in {{count}} pass · settled",
     "settled_other": "Placed in {{count}} passes · settled",
@@ -42,7 +42,7 @@
       "by": "Saved by",
       "savedAt": "Saved"
     },
-    "deleteTitle": "Delete saved proposal",
+    "deleteTitle": "Delete saved proposal?",
     "deleteBody": "Delete the saved proposal “{{name}}”? The plan is not affected.",
     "deleteFailed": "Could not delete the saved proposal",
     "deleteForbidden": "Only an administrator or the manager of every team in it can delete a saved proposal",

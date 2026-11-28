@@ -127,9 +127,9 @@ describe("TeamProposal", () => {
   });
 
   test("an accept failure renders inside the section above the actions and takes the focus", () => {
-    renderWithProviders(<TeamProposal proposal={proposalOf()} selected={new Set([1])} busy={false} applying={false} onToggle={vi.fn()} onSelectAll={vi.fn()} onSelectNone={vi.fn()} onAccept={vi.fn()} onDiscard={vi.fn()} error="The proposal could not be applied" />);
+    renderWithProviders(<TeamProposal proposal={proposalOf()} selected={new Set([1])} busy={false} applying={false} onToggle={vi.fn()} onSelectAll={vi.fn()} onSelectNone={vi.fn()} onAccept={vi.fn()} onDiscard={vi.fn()} error="The proposal could not be accepted" />);
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("The proposal could not be applied");
+    expect(alert).toHaveTextContent("The proposal could not be accepted");
     expect(alert).toHaveFocus();
     expect(alert.compareDocumentPosition(screen.getByRole("button", { name: "Discard" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

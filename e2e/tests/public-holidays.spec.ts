@@ -104,7 +104,7 @@ test("an administrator adds a holiday in 2040, meets the duplicate message, appl
 
   // Delete this spec's row behind the confirmation; the statutory days stay.
   await page.getByRole("button", { name: `Delete the holiday ${name}`, exact: true }).click();
-  const deleteDialog = page.getByRole("dialog", { name: "Delete this holiday?" });
+  const deleteDialog = page.getByRole("dialog", { name: "Delete holiday?" });
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().includes("/api/v1/public-holidays/") && r.status() === 204),
     deleteDialog.getByRole("button", { name: "Delete", exact: true }).click(),

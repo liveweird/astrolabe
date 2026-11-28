@@ -268,7 +268,7 @@ describe("Teams page", () => {
     renderPage(queryClient);
     await user.click(await screen.findByRole("button", { name: "Operations for Identity" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete Identity" }));
-    expect(await screen.findByText(/"Identity" will be deleted/)).toBeInTheDocument();
+    expect(await screen.findByText(/“Identity” will be deleted/)).toBeInTheDocument();
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^delete$/i }));
     await waitFor(() => expect(findCall(mockFetch, "DELETE", "/api/v1/teams/2")).toBeDefined());
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

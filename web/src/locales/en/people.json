@@ -35,7 +35,7 @@
     "ownedFailed": "Could not load the work streams, programs and projects this person owns"
   },
   "deleteTitle": "Delete person?",
-  "deleteBody": "\"{{name}}\" will be deleted.",
+  "deleteBody": "“{{name}}” will be deleted.",
   "deleteFailed": "Could not delete the person",
   "deleteConflict": "This person still owns something or manages a team. Reassign it first.",
   "saveForbidden": "Only administrators can edit people",

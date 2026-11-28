@@ -34,7 +34,7 @@
     "descriptionLength": "Description must be at most 500 characters"
   },
   "deleteTitle": "Delete baseline?",
-  "deleteBody": "\"{{name}}\" will be deleted. Its name becomes free again, and a page that had it picked falls back to no baseline.",
+  "deleteBody": "“{{name}}” will be deleted. Its name becomes free again, and a page that had it picked falls back to no baseline.",
   "deleteFailed": "Could not delete the baseline",
   "deleteForbidden": "Only administrators and roadmap editors can delete baselines",
   "deleteGone": "This baseline was already deleted — the list was reloaded",
@@ -97,12 +97,12 @@
     "sideThen": "Then: {{name}}",
     "sideNow": "Now: {{name}}",
     "sameRevision": "The two baselines are at the same plan revision: nothing moved.",
-    "changesIntroAgainst": "Only rows that changed between the two baselines are listed. Start and end are in working days on the current calendar; a positive figure means later in \"{{now}}\" than in \"{{then}}\".",
+    "changesIntroAgainst": "Only rows that changed between the two baselines are listed. Start and end are in working days on the current calendar; a positive figure means later in “{{now}}” than in “{{then}}”.",
     "tableAriaAgainst": "Changes between the two baselines",
     "emptyAgainst": "No changes between these baselines",
     "against": {
       "label": "Compare against",
-      "description": "This baseline is the \"then\" side",
+      "description": "This baseline is the “then” side",
       "live": "The live plan",
       "option": "{{name}} (plan revision {{revision}})",
       "fallback": "Baseline {{id}}",

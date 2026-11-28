@@ -232,8 +232,8 @@ describe("CapacityPools page", () => {
     renderWithProviders(<CapacityPools />);
 
     await openMenuItem(user, "Maintenance", "Delete Maintenance");
-    const dialog = await screen.findByRole("dialog", { name: "Delete this capacity pool?" });
-    expect(within(dialog).getByText(/"Maintenance" will be deleted\./)).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "Delete capacity pool?" });
+    expect(within(dialog).getByText(/“Maintenance” will be deleted\./)).toBeInTheDocument();
     expect(writes(fetch)).toHaveLength(0);
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
@@ -255,12 +255,12 @@ describe("CapacityPools page", () => {
     renderWithProviders(<CapacityPools />);
 
     await openMenuItem(user, "Maintenance", "Delete Maintenance");
-    const dialog = await screen.findByRole("dialog", { name: "Delete this capacity pool?" });
+    const dialog = await screen.findByRole("dialog", { name: "Delete capacity pool?" });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(await within(dialog).findByText(/Something still uses this pool: projects 3, milestone overrides 1, capacity periods 2\./)).toBeInTheDocument();
     expect(within(dialog).getByText("Could not delete the capacity pool")).toBeInTheDocument();
-    expect(screen.getByRole("dialog", { name: "Delete this capacity pool?" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Delete capacity pool?" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Maintenance" })).toBeInTheDocument();
   });
 
@@ -272,7 +272,7 @@ describe("CapacityPools page", () => {
     renderWithProviders(<CapacityPools />);
 
     await openMenuItem(user, "Maintenance", "Delete Maintenance");
-    await user.click(within(await screen.findByRole("dialog", { name: "Delete this capacity pool?" })).getByRole("button", { name: "Delete" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete capacity pool?" })).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText(/A project, a milestone override or a capacity period still uses this pool/)).toBeInTheDocument();
   });
 
@@ -286,7 +286,7 @@ describe("CapacityPools page", () => {
     renderWithProviders(<CapacityPools />);
 
     await openMenuItem(user, "Product", "Delete Product");
-    const dialog = await screen.findByRole("dialog", { name: "Delete this capacity pool?" });
+    const dialog = await screen.findByRole("dialog", { name: "Delete capacity pool?" });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
     expect(await within(dialog).findByText("This is the default pool. Make another pool the default first.")).toBeInTheDocument();

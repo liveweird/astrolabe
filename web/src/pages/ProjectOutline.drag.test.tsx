@@ -146,21 +146,21 @@ describe("dragging a row in the outline", () => {
     expect(line()).toHaveAttribute("data-drop-parent", KEYS.A);
     expect(line()).toHaveAttribute("data-drop-index", "1");
     expect(line()).toHaveStyle({ top: "159px" });
-    expect(said()).toBe("“B” would be level 2, item 2 of 3 under “A”.");
+    expect(said()).toBe("“B” would be level 2, position 2 of 3 under “A”.");
     // the same place again (the offset cannot change a gap that allows one level): nothing new is said
     moveTo(152, 16);
     expect(line()).toHaveAttribute("data-drop-index", "1");
-    expect(said()).toBe("“B” would be level 2, item 2 of 3 under “A”.");
+    expect(said()).toBe("“B” would be level 2, position 2 of 3 under “A”.");
     // after A2, before C: the top level or the last child of A, by the offset
     moveTo(180, 16);
     expect(line()).toHaveAttribute("data-drop-level", "2");
     expect(line()).toHaveAttribute("data-drop-index", "2");
     expect(line()).toHaveStyle({ top: "219px" });
-    expect(said()).toBe("“B” would be level 2, item 3 of 3 under “A”.");
+    expect(said()).toBe("“B” would be level 2, position 3 of 3 under “A”.");
     release(16);
     expect(line()).toBeNull();
     expect(names(grid)).toEqual(["1:A", "2:A1", "2:A2", "2:B", "1:C", "2:C1", "2:C2"]);
-    expect(said()).toBe("“B” moved: level 2, item 3 of 3.");
+    expect(said()).toBe("“B” moved: level 2, position 3 of 3.");
     // autosave takes the new document like any edit
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1100);
@@ -197,7 +197,7 @@ describe("dragging a row in the outline", () => {
     expect(line()).toHaveStyle({ top: "99px" });
     release();
     expect(names(grid)).toEqual(["1:C", "2:C1", "2:C2", "1:A", "2:A1", "2:A2", "1:B"]);
-    expect(said()).toBe("“C” moved: level 1, item 1 of 3.");
+    expect(said()).toBe("“C” moved: level 1, position 1 of 3.");
     await waitFor(() => expect(within(rowOf(grid, "C")).getAllByRole("gridcell")[0]).toHaveFocus());
   });
 
@@ -211,11 +211,11 @@ describe("dragging a row in the outline", () => {
     // y = 150: the gap after A1 (midpoints 115 A, 145 A1); one step right of C2's level makes it A1's child
     moveTo(150, 16);
     expect(line()).toHaveAttribute("data-drop-parent", KEYS.A1);
-    expect(said()).toBe("“C2” would be level 3, item 1 of 1 under “A1”. “A1” would lose its estimate, priority and assignment.");
+    expect(said()).toBe("“C2” would be level 3, position 1 of 1 under “A1”. “A1” would lose its estimate, priority and assignment.");
     release(16);
     expect(names(grid)).toEqual(["1:A", "2:A1", "3:C2", "2:A2", "1:B", "1:C", "2:C1"]);
     expect(said()).toBe(
-      "“C2” moved: level 3, item 1 of 1. “A1” now has a sub-item, so its estimate, priority and assignment were cleared; undo restores them.",
+      "“C2” moved: level 3, position 1 of 1. “A1” now has a sub-item, so its estimate, priority and assignment were cleared; undo restores them.",
     );
     expect(estimateOf("A1")).not.toBe(estimateBefore);
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });

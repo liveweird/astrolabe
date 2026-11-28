@@ -72,7 +72,7 @@
     "moveUpAria": "Move up: {{name}}",
     "moveDown": "Move down",
     "moveDownAria": "Move down: {{name}}",
-    "off": "Reordering is off while a search, an owner filter or \"Show only this\" is on: clear it to move work streams or programs.",
+    "off": "Reordering is off while a search, an owner filter or “Show only this” is on: clear it to move work streams or programs.",
     "stale": "The plan changed in the meantime, so the new order was not saved and the plan was reloaded. Make the change again if you still want it.",
     "forbidden": "Only an administrator can reorder work streams, and only a work stream's owner or an administrator its programs",
     "announceMoved": "{{name}} moved to position {{position}} of {{count}}",
@@ -127,7 +127,7 @@
     "reopenAria": "Reopen work stream {{name}}",
     "saveConflict": "A work stream with this name already exists",
     "deleteTitle": "Delete work stream?",
-    "deleteBody": "Work stream \"{{name}}\" will be deleted.",
+    "deleteBody": "Work stream “{{name}}” will be deleted.",
     "deleteConflict": "This work stream still has programs. Delete them first.",
     "toast": {
       "created": "Work stream created",
@@ -142,7 +142,7 @@
     "parentLine": "In work stream {{name}}",
     "saveConflict": "A program with this name already exists",
     "deleteTitle": "Delete program?",
-    "deleteBody": "Program \"{{name}}\" will be deleted.",
+    "deleteBody": "Program “{{name}}” will be deleted.",
     "deleteConflict": "This program still has projects. Delete them first.",
     "toast": {
       "created": "Program created",
@@ -158,7 +158,7 @@
     "windowReadOnly": "Only an administrator, an owner above the project or a roadmap editor can change the target window.",
     "saveConflict": "A project with this name already exists in this program",
     "deleteTitle": "Delete project?",
-    "deleteBody": "Project \"{{name}}\" will be deleted.",
+    "deleteBody": "Project “{{name}}” will be deleted.",
     "deleteConflict": "This project cannot be deleted right now.",
     "toast": {
       "created": "Project created",

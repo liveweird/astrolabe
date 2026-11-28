@@ -192,7 +192,7 @@ describe("PublicHolidays page", () => {
     renderWithProviders(<PublicHolidays />);
 
     await user.click(await screen.findByRole("button", { name: "Delete the holiday Epiphany" }));
-    const dialog = await screen.findByRole("dialog", { name: "Delete this holiday?" });
+    const dialog = await screen.findByRole("dialog", { name: "Delete holiday?" });
     expect(within(dialog).getByText(new RegExp(`${EPIPHANY.date} · Epiphany`))).toBeInTheDocument();
     expect(writes(mockFetch)).toHaveLength(0);
 
@@ -223,7 +223,7 @@ describe("PublicHolidays page", () => {
     mockFetch.mockImplementation((_url: string, init?: RequestInit) =>
       Promise.resolve(init?.method === "DELETE" ? new Response(null, { status: 204 }) : jsonResponse(200, { items: rows })),
     );
-    await user.click(within(await screen.findByRole("dialog", { name: "Delete this holiday?" })).getByRole("button", { name: "Delete" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete holiday?" })).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(queryClient.getQueryState(["flow", "deviations", "view", {}])?.isInvalidated).toBe(true));
   });
 

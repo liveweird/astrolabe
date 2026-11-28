@@ -1,7 +1,7 @@
 {
   "forbidden": "Harmonogram dla kilku zespołów może zaakceptować tylko administrator/ka albo kierownik/czka każdego zespołu z zaznaczonych zmian",
   "gone": "Któryś z zespołów propozycji już nie istnieje — odśwież stronę",
-  "invalid": "Nie udało się zastosować propozycji — zaproponuj ponownie",
+  "invalid": "Nie udało się zaakceptować propozycji — zaproponuj harmonogram jeszcze raz",
   "facts": {
     "settled_one": "Ułożono w {{count}} przebiegu · terminy się ustabilizowały",
     "settled_few": "Ułożono w {{count}} przebiegach · terminy się ustabilizowały",
@@ -48,7 +48,7 @@
       "by": "Zapisał/a",
       "savedAt": "Zapisano"
     },
-    "deleteTitle": "Usuń zapisaną propozycję",
+    "deleteTitle": "Usunąć zapisaną propozycję?",
     "deleteBody": "Usunąć zapisaną propozycję „{{name}}”? Plan pozostaje bez zmian.",
     "deleteFailed": "Nie udało się usunąć zapisanej propozycji",
     "deleteForbidden": "Zapisaną propozycję może usunąć tylko administrator/ka albo kierownik/czka każdego z jej zespołów",

@@ -109,14 +109,14 @@
     "teamHint": "The team's manager (or an administrator) schedules the milestone.",
     "estimateHint": "In man-days, in steps of a quarter day.",
     "deleteTitle": "Delete milestone?",
-    "deleteBody": "Milestone \"{{name}}\" will be deleted.",
+    "deleteBody": "Milestone “{{name}}” will be deleted.",
     "deleteFailed": "Could not delete"
   },
   "deleteProject": {
     "title": "Delete project?",
-    "bodyEmpty": "Project \"{{name}}\" will be deleted.",
-    "body_one": "Project \"{{name}}\" and its {{count}} milestone will be deleted.",
-    "body_other": "Project \"{{name}}\" and its {{count}} milestones will be deleted.",
+    "bodyEmpty": "Project “{{name}}” will be deleted.",
+    "body_one": "Project “{{name}}” and its {{count}} milestone will be deleted.",
+    "body_other": "Project “{{name}}” and its {{count}} milestones will be deleted.",
     "failed": "Could not delete"
   },
   "toast": {

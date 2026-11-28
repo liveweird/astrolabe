@@ -219,7 +219,7 @@ describe("People page", () => {
     renderPage(queryClient);
     await user.click(await screen.findByRole("button", { name: "Operations for Piotr Zielinski" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete Piotr Zielinski" }));
-    expect(await screen.findByText(/"Piotr Zielinski" will be deleted/)).toBeInTheDocument();
+    expect(await screen.findByText(/“Piotr Zielinski” will be deleted/)).toBeInTheDocument();
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^delete$/i }));
     await waitFor(() => expect(findCall(mockFetch, "DELETE", "/api/v1/people/2")).toBeDefined());
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());

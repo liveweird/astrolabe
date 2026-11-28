@@ -400,7 +400,7 @@ describe("Teams page: the load figures", () => {
     const facts = screen.getByRole("group", { name: "Zespoły w liczbach" });
     expect(within(facts).getByText("4 zespoły")).toBeInTheDocument();
     expect(within(facts).getByText("2 zespoły z przeciążonym tygodniem")).toBeInTheDocument();
-    expect(within(facts).getByText("jeszcze niezaplanowanych: 5")).toBeInTheDocument();
+    expect(within(facts).getByText("jeszcze niezaplanowane: 5")).toBeInTheDocument();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Filtry" }));
     await user.type(screen.getByLabelText("Nazwa"), "mob");

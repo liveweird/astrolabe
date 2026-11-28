@@ -1,6 +1,6 @@
 {
   "title": "Zarys",
-  "intro": "Rozbij projekt na drzewo, oszacuj jego liście i przypisz każdy do kamienia milowego z listy albo do pozycji „Nie robimy”. Estymata kamienia milowego to suma jego liści. Kolejność listy widać tylko na tej stronie.",
+  "intro": "Rozbij projekt na drzewo, oszacuj jego liście i przypisz każdy do kamienia milowego z listy albo do pozycji „Nie robimy”. Szacunek kamienia milowego to suma jego liści. Kolejność listy widać tylko na tej stronie.",
   "link": "Zarys",
   "backToProject": "Wróć do projektu",
   "loadFailed": "Nie udało się wczytać zarysu",
@@ -27,7 +27,7 @@
     "expandAll": "Rozwiń wszystko",
     "collapseAll": "Zwiń wszystko",
     "name": "Nazwa",
-    "estimate": "Estymata",
+    "estimate": "Szacunek",
     "priorityColumn": "Priorytet",
     "milestone": "Kamień milowy",
     "expand": "Rozwiń: {{name}}",
@@ -52,7 +52,7 @@
     "gone": "Usunięty w planie",
     "renamedFrom": "dawniej: {{name}}",
     "inPlan": "W planie: {{md}}",
-    "kept": "Nic nie przypisano: estymata zostaje",
+    "kept": "Nic nie przypisano: szacunek zostaje",
     "wontDo": "Nie robimy",
     "wontDoNote": "Odłożone na bok, nie wchodzą do żadnego kamienia milowego",
     "notAssigned_one": "Nieprzypisane: {{count}} liść, {{md}}",
@@ -78,7 +78,7 @@
     "kind": {
       "OUTLINE_EMPTY": "Zarys nie ma jeszcze pozycji",
       "LEAF_UNASSIGNED": "„{{name}}” nie jest przypisane do kamienia milowego ani do pozycji „Nie robimy”",
-      "LEAF_WITHOUT_ESTIMATE": "„{{name}}” jest przypisane do kamienia milowego, ale nie ma estymaty",
+      "LEAF_WITHOUT_ESTIMATE": "„{{name}}” jest przypisane do kamienia milowego, ale nie ma szacunku",
       "ENTRY_WITHOUT_TEAM": "Nowy kamień milowy „{{name}}” nie ma zespołu",
       "ENTRY_TEAM_GONE": "Zespół nowego kamienia milowego „{{name}}” został usunięty",
       "ENTRY_MILESTONE_GONE": "Kamień milowy „{{name}}” został usunięty w planie: usuń go z listy albo zamień na nowy",
@@ -89,7 +89,7 @@
   },
   "edit": {
     "nameAria": "Nazwa: {{name}}",
-    "estimateAria": "Estymata: {{name}}, w osobodniach",
+    "estimateAria": "Szacunek: {{name}}, w osobodniach",
     "priorityAria": "Priorytet: {{name}}",
     "milestoneAria": "Kamień milowy: {{name}}"
   },
@@ -116,7 +116,7 @@
     "pickedUp_other": "Podniesiono „{{name}}” z {{count}} pozycjami poniżej. Przesuń wskaźnik w górę lub w dół, by wybrać miejsce, a na boki, by zmienić poziom; puść, by upuścić, Escape anuluje.",
     "overTop": "„{{name}}” będzie na najwyższym poziomie, pozycja {{pos}} z {{size}}.",
     "overUnder": "„{{name}}” będzie na poziomie {{level}}, pozycja {{pos}} z {{size}} pod „{{parent}}”.",
-    "overLoses": "„{{name}}” straci estymatę, priorytet i przypisanie.",
+    "overLoses": "„{{name}}” straci szacunek, priorytet i przypisanie.",
     "dropped": "Przeniesiono „{{name}}”: poziom {{level}}, pozycja {{pos}} z {{size}}.",
     "unchanged": "„{{name}}” zostaje na swoim miejscu.",
     "outside": "„{{name}}” jest poza zarysem: nic się nie zmienia.",
@@ -148,9 +148,9 @@
     "addKeys": "Ctrl+Enter",
     "add": "Nowa pozycja poniżej, z nazwą w edycji; Enter otwiera kolejną, pusta nazwa kończy serię.",
     "addChildKeys": "Ctrl+Shift+Enter",
-    "addChild": "Nowa podpozycja. Liść, który ją dostaje, przekazuje jej estymatę, priorytet i przypisanie.",
+    "addChild": "Nowa podpozycja. Liść, który ją dostaje, przekazuje jej szacunek, priorytet i przypisanie.",
     "indentKeys": "Alt+Shift+Prawo, Alt+Shift+Lewo",
-    "indent": "Wcina pod pozycją powyżej albo cofa wcięcie. Liść, który zostaje elementem nadrzędnym, traci estymatę, priorytet i przypisanie (cofnięcie je przywraca).",
+    "indent": "Wcina pod pozycją powyżej albo cofa wcięcie. Liść, który zostaje elementem nadrzędnym, traci szacunek, priorytet i przypisanie (cofnięcie je przywraca).",
     "moveItemKeys": "Alt+Shift+Góra, Alt+Shift+Dół",
     "moveItem": "Przesuwa wśród rodzeństwa, razem ze wszystkim poniżej.",
     "deleteKeys": "Delete",
@@ -195,7 +195,7 @@
     "outdent": "„{{name}}” wcięto w lewo: poziom {{level}}, pozycja {{pos}} z {{size}}.",
     "up": "„{{name}}” przesunięto w górę: pozycja {{pos}} z {{size}}.",
     "down": "„{{name}}” przesunięto w dół: pozycja {{pos}} z {{size}}.",
-    "lost": "„{{name}}” ma teraz podpozycję, więc jej estymata, priorytet i przypisanie zostały wyczyszczone; cofnięcie je przywraca.",
+    "lost": "„{{name}}” ma teraz podpozycję, więc jej szacunek, priorytet i przypisanie zostały wyczyszczone; cofnięcie je przywraca.",
     "assigned": "Przypisano „{{name}}”.",
     "assignedBelow": "Przypisano wszystko pod „{{name}}”.",
     "priority": "Ustawiono priorytet: „{{name}}”.",
@@ -209,7 +209,7 @@
     "cannotEntry": "Tego nie można zrobić: lista mieści najwyżej 100 kamieni milowych, każdy raz.",
     "entryAdded": "Dodano kamień milowy „{{name}}” do listy.",
     "entryLinked": "Dodano kamień milowy „{{name}}” do listy.",
-    "entryMoved": "Przesunięto „{{name}}”: miejsce {{pos}} z {{size}}.",
+    "entryMoved": "Przesunięto „{{name}}”: pozycja {{pos}} z {{size}}.",
     "entryRemoved": "Usunięto „{{name}}” z listy; liście do niego przypisane są znów nieprzypisane."
   },
   "entries": {
@@ -228,7 +228,7 @@
     "add": "Dodaj kamień milowy"
   },
   "delete": {
-    "title": "Usunąć tę pozycję?",
+    "title": "Usunąć pozycję?",
     "message_one": "Pozycja „{{name}}” ma {{count}} pozycję poniżej; zostanie usunięta razem z nią. Cofnięcie ją przywraca.",
     "message_few": "Pozycja „{{name}}” ma {{count}} pozycje poniżej; zostaną usunięte razem z nią. Cofnięcie je przywraca.",
     "message_many": "Pozycja „{{name}}” ma {{count}} pozycji poniżej; zostaną usunięte razem z nią. Cofnięcie je przywraca.",
@@ -251,15 +251,15 @@
     "keptAria": "Kamienie milowe, które zastosowanie zostawi bez zmian",
     "keptReason": {
       "UNCHANGED": "Bez zmian",
-      "NOTHING_ASSIGNED": "Żaden liść tu nie trafia: estymata zostaje"
+      "NOTHING_ASSIGNED": "Żaden liść tu nie trafia: szacunek zostaje"
     },
     "unlisted": "Poza zarysem ({{n}})",
     "unlistedAria": "Kamienie milowe projektu, których nie ma na liście",
     "unlistedNote": "Zostają dokładnie takie, jakie są: zastosowanie nigdy nie usuwa ani nie zmienia kamienia milowego, którego lista nie wymienia.",
     "wontDo": "Odkładamy jako „Nie robimy”: {{md}}; nie wchodzą do żadnego kamienia milowego.",
-    "dates": "Daty nigdy się nie zmieniają; nowe kamienie milowe powstają bez terminu.",
+    "dates": "Daty nigdy się nie zmieniają; nowe kamienie milowe powstają niezaplanowane.",
     "neverDeletes": "Nic nie jest usuwane.",
-    "jira": "Kamień milowy powiązany z Jirą zachowuje powiązanie, ale nowa nazwa lub estymata może pokazać się jako odchylenie.",
+    "jira": "Kamień milowy powiązany z Jirą zachowuje powiązanie, ale nowa nazwa lub nowy szacunek mogą pokazać się jako odchylenie.",
     "change": "{{from}} → {{to}}",
     "reload": "Wczytaj podgląd ponownie",
     "retry": "Spróbuj ponownie",
@@ -304,17 +304,17 @@
     "milestones": "Kamienie milowe",
     "milestonesAria": "Co zastosowanie zrobiło z każdym kamieniem milowym",
     "did": "Co zrobiło zastosowanie",
-    "estimate": "Estymata",
+    "estimate": "Szacunek",
     "leaves": "Liście",
     "action": {
       "CREATED": "Nowy",
       "UPDATED": "Zmienił się",
       "UNCHANGED": "Bez zmian",
-      "NOTHING_ASSIGNED": "Estymata zostaje"
+      "NOTHING_ASSIGNED": "Szacunek zostaje"
     },
     "unlisted": "Poza zarysem ({{n}})",
     "unlistedScheduled": "{{name}} ({{team}}, {{md}}, start {{start}})",
-    "unlistedUnscheduled": "{{name}} ({{team}}, {{md}}, bez terminu)"
+    "unlistedUnscheduled": "{{name}} ({{team}}, {{md}}, niezaplanowany)"
   },
   "changes": {
     "heading": "Zmiany od tamtej pory",
@@ -332,7 +332,7 @@
     "removed": "Pozycji już nie ma",
     "moved": "Zmieniła miejsce",
     "renamed": "Nowa nazwa: {{text}}",
-    "estimate": "Estymata: {{text}}",
+    "estimate": "Szacunek: {{text}}",
     "priority": "Priorytet: {{text}}",
     "assignment": "Przypisanie: {{text}}",
     "entryKind": {

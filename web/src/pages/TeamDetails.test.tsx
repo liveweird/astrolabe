@@ -908,7 +908,7 @@ describe("Team view page: capacity", () => {
     const before = viewGets(mockFetch);
     await openMenu(user, "2027-02-03");
     await user.click(await screen.findByRole("menuitem", { name: "Delete the period from 2027-02-03" }));
-    const dialog = await screen.findByRole("dialog", { name: "Delete the capacity period?" });
+    const dialog = await screen.findByRole("dialog", { name: "Delete capacity period?" });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(calls(mockFetch, "DELETE", /capacity-periods\/11$/)).toHaveLength(1));
     await waitFor(() => expect(viewGets(mockFetch)).toBeGreaterThan(before));

@@ -455,7 +455,7 @@ describe("Home", () => {
     renderWithProviders(<Home />);
     expect(await screen.findByRole("group", { name: "Plan w liczbach" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Roadmapa w liczbach" })).toBeInTheDocument();
-    expect(await screen.findByText("jeszcze niezaplanowanych: 100")).toBeInTheDocument();
+    expect(await screen.findByText("jeszcze niezaplanowane: 100")).toBeInTheDocument();
     expect(screen.getByText("9 naruszonych zależności")).toBeInTheDocument();
     expect(screen.getByText("3 zespoły z przeciążonym tygodniem")).toBeInTheDocument();
     expect(screen.getByText("1 zespół ponad limitem WIP")).toBeInTheDocument();

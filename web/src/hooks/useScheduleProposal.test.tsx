@@ -366,7 +366,7 @@ describe("accept", () => {
     expect(result.current.stale).toBe(false);
     batchAnswer = jsonResponse(400, { title: "Bad", status: 400 });
     act(() => void result.current.accept());
-    await waitFor(() => expect(result.current.error).toBe("The proposal could not be applied — propose again"));
+    await waitFor(() => expect(result.current.error).toBe("The proposal could not be accepted — propose again"));
   });
 
   test("it is a write on the page's team key: while it runs, a schedule change is refused out loud, accept and discard hold", async () => {

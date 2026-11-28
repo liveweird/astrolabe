@@ -18,14 +18,14 @@
    - *Expected*: the field says "A capacity pool with this name already exists" (409); the dialog stays open and the table still has the one row; Cancel closes it.
 3. They open the pool's row menu, choose **Edit**, change the name and **Save**.
    - *Expected*: the PUT answers 204; the table shows the new name.
-4. They open the row menu, choose **Delete** and confirm "Delete this capacity pool?".
+4. They open the row menu, choose **Delete** and confirm "Delete capacity pool?".
    - *Expected*: the DELETE answers 204; the toast "Capacity pool deleted" shows and the row is gone.
 
 ## Scenario: the current default pool's delete is refused inline and the pool stays the default
 
 1. The administrator reads the registry's current default from the API and opens **Capacity pools**.
    - *Expected*: that pool's row carries the "Default" badge.
-2. They choose **Delete** on that row and confirm "Delete this capacity pool?".
+2. They choose **Delete** on that row and confirm "Delete capacity pool?".
    - *Expected*: the DELETE answers 409; the dialog stays open and says "This is the default pool. Make another pool the default first."; Cancel closes it.
 3. They look at the table and read the default again from the API.
    - *Expected*: the pool is still listed with its "Default" badge and is still the registry's default.

@@ -138,7 +138,7 @@ describe("editing the list of milestones", () => {
     await user.click(await screen.findByRole("menuitem", { name: "Move down" }));
     const order = () => within(list()).getAllByRole("textbox").map((field) => (field as HTMLInputElement).value);
     expect(order()).toEqual(["Build", "Design"]);
-    expect(said()).toBe("“Design” moved: place 2 of 2.");
+    expect(said()).toBe("“Design” moved: position 2 of 2.");
     await waitFor(() => expect(document.activeElement?.getAttribute("data-entry-key")).toBe(E1));
     act(() => (entryRow("Build") as HTMLElement).focus());
     await user.keyboard("{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}");

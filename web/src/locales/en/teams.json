@@ -41,7 +41,7 @@
     }
   },
   "deleteTitle": "Delete team?",
-  "deleteBody": "\"{{name}}\" will be deleted.",
+  "deleteBody": "“{{name}}” will be deleted.",
   "deleteFailed": "Could not delete the team",
   "deleteConflict": "This team is still referenced elsewhere and cannot be deleted yet.",
   "saveForbidden": "Only administrators can edit teams",
@@ -179,7 +179,7 @@
       "wipLimitHint": "The most milestones in progress on one working day, 1 to 99. Leave empty for no limit.",
       "dateTaken": "Another period starts on this date",
       "sourceFlow": "Flow",
-      "deleteTitle": "Delete the capacity period?",
+      "deleteTitle": "Delete capacity period?",
       "deleteBody": "The period from {{date}} will be deleted; the weeks it covered take the capacity of the period before it.",
       "deleteFailed": "Could not delete"
     },
@@ -250,7 +250,7 @@
     "noShare_other": "Nothing could be placed: no share for the {{pools}} pools after {{date}} — change the team's split or the projects' pools.",
     "forbidden": "Only the team's manager or an administrator can propose a schedule",
     "gone": "This team no longer exists — reload the page",
-    "invalid": "The proposal could not be applied — propose again",
+    "invalid": "The proposal could not be accepted — propose again",
     "stale": "The plan changed in the meantime — the schedule was reloaded. Nothing was saved; propose again.",
     "rescoped": "The team's plan changed since the proposal: here is a fresh one. Your selection was kept for the milestones that still move.",
     "selectedOf": "{{selected}} of {{total}} selected",

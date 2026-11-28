@@ -122,7 +122,7 @@ describe("Teams page: the focus around its dialogs", () => {
     await user.keyboard("{Enter}");
     (await screen.findByRole("menuitem", { name: "Delete Payments" })).focus();
     await user.keyboard("{Enter}");
-    expect(await screen.findByText(/"Payments" will be deleted/)).toBeInTheDocument();
+    expect(await screen.findByText(/“Payments” will be deleted/)).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(kebab).toHaveFocus());

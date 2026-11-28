@@ -794,7 +794,7 @@ describe("Project view page: schedule write outcomes", () => {
     await user.click(screen.getByRole("button", { name: "Operations for Build" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete Build" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete milestone?" });
-    expect(dialog).toHaveTextContent('Milestone "Build" will be deleted.');
+    expect(dialog).toHaveTextContent('Milestone “Build” will be deleted.');
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(calls(mockFetch, "DELETE", /milestones\/2$/)).toHaveLength(1));
   });
@@ -839,7 +839,7 @@ describe("Project view page: schedule write outcomes", () => {
     await screen.findByRole("grid", { name: "Milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete project?" });
-    expect(dialog).toHaveTextContent('Project "Invoices" and its 4 milestones will be deleted.');
+    expect(dialog).toHaveTextContent('Project “Invoices” and its 4 milestones will be deleted.');
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(calls(mockFetch, "DELETE", /projects\/7$/)).toHaveLength(1));
     expect(await screen.findByText("The plan")).toBeInTheDocument();
@@ -1383,12 +1383,12 @@ describe("Project view page: dependencies", () => {
     // Discovery is on both links, Build on one
     await user.click(screen.getByRole("button", { name: "Operations for Discovery" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete Discovery" }));
-    expect(await screen.findByRole("dialog", { name: "Delete milestone?" })).toHaveTextContent('Milestone "Discovery" will be deleted. Its 2 dependencies will be deleted too.');
+    expect(await screen.findByRole("dialog", { name: "Delete milestone?" })).toHaveTextContent('Milestone “Discovery” will be deleted. Its 2 dependencies will be deleted too.');
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(await screen.findByRole("dialog", { name: "Delete project?" })).toHaveTextContent(
-      'Project "Invoices" and its 4 milestones will be deleted. Its 2 dependencies will be deleted too.',
+      'Project “Invoices” and its 4 milestones will be deleted. Its 2 dependencies will be deleted too.',
     );
   });
 });

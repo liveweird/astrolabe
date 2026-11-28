@@ -27,7 +27,7 @@
       "milestone": "Otwórz kamień milowy {{name}}",
       "team": "Otwórz zespół {{name}}",
       "person": "Otwórz osobę {{name}}",
-      "user": "Otwórz użytkownika/użytkowniczkę {{name}}"
+      "user": "Otwórz konto {{name}}"
     }
   },
   "dateFormatHint": "RRRR-MM-DD",

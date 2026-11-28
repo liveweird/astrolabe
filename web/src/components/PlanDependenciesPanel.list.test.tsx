@@ -357,6 +357,6 @@ describe("PlanDependenciesPanel: the list", () => {
     const facts = screen.getByRole("group", { name: "Zależności w liczbach" });
     expect(within(facts).getByText("3 zależności")).toBeInTheDocument();
     expect(within(facts).getByText("1 naruszona zależność")).toBeInTheDocument();
-    expect(within(facts).getByText("jeszcze niezaplanowanych: 1")).toBeInTheDocument();
+    expect(within(facts).getByText("jeszcze niezaplanowane: 1")).toBeInTheDocument();
   });
 });

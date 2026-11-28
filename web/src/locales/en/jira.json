@@ -474,7 +474,7 @@
     },
     "error": {
       "timeoutPreview": "Reading Jira took longer than 3 minutes and was stopped. Narrow the Jira projects or leave more out, then try again.",
-      "timeoutApply": "The import ended without a clear answer, so it may still have been applied. Close this dialog and check the \"Links to plan items\" list on this page, then preview again.",
+      "timeoutApply": "The import ended without a clear answer, so it may still have been applied. Close this dialog and check the “Links to plan items” list on this page, then preview again.",
       "mappingChanged": "The connection's mapping or discovery changed while the import was read, so nothing was written.",
       "mappingInvalid": "The connection's mapping no longer fits the Jira site. An administrator has to fix it on the connection page.",
       "notDiscovered": "This connection has not been tested yet. Test it first.",

@@ -88,7 +88,7 @@ describe("propose", () => {
     for (const [status, words] of [
       [403, "Only an administrator or the manager of every team of the ticked moves can accept a schedule across teams"],
       [404, "A team of the proposal no longer exists — reload the page"],
-      [400, "The proposal could not be applied — propose again"],
+      [400, "The proposal could not be accepted — propose again"],
     ] as const) {
       runAnswer = () => jsonResponse(status, { title: "x", status });
       act(() => void result.current.propose([1, 2]));
@@ -282,7 +282,7 @@ describe("accept", () => {
     expect(result.current.stale).toBe(false);
     acceptAnswer = jsonResponse(400, { title: "Bad", status: 400 });
     act(() => void result.current.accept());
-    await waitFor(() => expect(result.current.error).toBe("The proposal could not be applied — propose again"));
+    await waitFor(() => expect(result.current.error).toBe("The proposal could not be accepted — propose again"));
   });
 
   test("an accept while one runs is refused out loud, and discard holds; both clear when the write is over", async () => {

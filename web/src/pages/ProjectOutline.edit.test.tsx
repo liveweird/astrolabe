@@ -218,7 +218,7 @@ describe("where the focus goes", () => {
   test("a confirmed delete moves the focus to the row that took its place, after the dialog has closed", async () => {
     const { grid, user } = await focused("A");
     await user.keyboard("{Delete}");
-    const dialog = await screen.findByRole("dialog", { name: "Delete this item?" });
+    const dialog = await screen.findByRole("dialog", { name: "Delete item?" });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(cellOf(grid, "B", NAME)));
@@ -299,11 +299,11 @@ describe("structure", () => {
     const { grid, user } = await focused("A");
     await user.keyboard(altShift("ArrowDown"));
     expect(names(grid)).toEqual(["1:B", "1:A", "2:A1", "2:A2", "1:C", "2:C1", "2:C2"]);
-    expect(said()).toBe("“A” moved down: item 2 of 3.");
+    expect(said()).toBe("“A” moved down: position 2 of 3.");
     expect(document.activeElement).toBe(cellOf(grid, "A", NAME));
     await user.keyboard(altShift("ArrowUp"));
     expect(names(grid)[0]).toBe("1:A");
-    expect(said()).toBe("“A” moved up: item 1 of 3.");
+    expect(said()).toBe("“A” moved up: position 1 of 3.");
     await user.keyboard(altShift("ArrowUp"));
     expect(said()).toBe("That move is not possible here.");
   });
@@ -312,7 +312,7 @@ describe("structure", () => {
     const { grid, user } = await focused("C");
     await user.keyboard(altShift("ArrowRight"));
     expect(names(grid)).toEqual(["1:A", "2:A1", "2:A2", "1:B", "2:C", "3:C1", "3:C2"]);
-    expect(said()).toContain("“C” indented: level 2, item 1 of 1.");
+    expect(said()).toContain("“C” indented: level 2, position 1 of 1.");
     expect(said()).toContain("“B” now has a sub-item, so its estimate, priority and assignment were cleared; undo restores them.");
     expect(within(rowOf(grid, "B")).getAllByRole("gridcell").map(textContent)).toEqual(["B", "0", "", "", ""]);
     expect(document.activeElement).toBe(cellOf(grid, "C", NAME));
@@ -330,7 +330,7 @@ describe("structure", () => {
     act(() => cellOf(grid, "A", NAME).focus());
     await user.keyboard("{Delete}");
     expect(within(grid).getByText("A")).toBeTruthy();
-    const dialog = await screen.findByRole("dialog", { name: "Delete this item?" });
+    const dialog = await screen.findByRole("dialog", { name: "Delete item?" });
     expect(within(dialog).getByText(/“A” has 2 items below it/)).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(names(grid)).toEqual(["1:C", "2:C1", "2:C2"]);

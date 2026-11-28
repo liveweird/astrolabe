@@ -1,6 +1,6 @@
 {
   "title": "Bazy odniesienia",
-  "intro": "Baza odniesienia to nazwana, zamrożona kopia planu: terminy, estymaty i zespoły wszystkich kamieni milowych oraz przebieg, pozycja w rankingu i okno docelowe wszystkich projektów; od wersji 1.26 także wszystkie zależności i okresy przepustowości wszystkich zespołów (starsza baza odniesienia nie ma ani jednych, ani drugich). Możesz porównać ją z planem w obecnym kształcie. Każdy może czytać bazy odniesienia; administratorzy/rki i redaktorzy/rki roadmapy tworzą je, zmieniają im nazwy i usuwają.",
+  "intro": "Baza odniesienia to nazwana, zamrożona kopia planu: terminy, szacunki i zespoły wszystkich kamieni milowych oraz przebieg, pozycja w rankingu i okno docelowe wszystkich projektów; od wersji 1.26 także wszystkie zależności i okresy przepustowości wszystkich zespołów (starsza baza odniesienia nie ma ani jednych, ani drugich). Możesz porównać ją z planem w obecnym kształcie. Każdy może czytać bazy odniesienia; administratorzy/rki i edytorzy/rki roadmapy tworzą je, zmieniają im nazwy i usuwają.",
   "takeBaseline": "Utwórz bazę odniesienia",
   "takeTitle": "Utwórz bazę odniesienia",
   "takeIntro": "Kopiuje plan w obecnym kształcie, wraz z zależnościami i przepustowością wszystkich zespołów. Kopii nie da się potem zmienić; kalendarz świąt i własna kolejność kamieni milowych w zespołach nie wchodzą w jej skład.",
@@ -14,7 +14,7 @@
   "capReached": "Osiągnięto limit {{max}} baz odniesienia: najpierw usuń jedną",
   "empty": "Nie ma jeszcze baz odniesienia",
   "emptyHint": "Utwórz bazę odniesienia, aby zamrozić plan w obecnym kształcie, a potem porównać go z późniejszym.",
-  "emptyHintReadOnly": "Bazy odniesienia tworzą administratorzy/rki i redaktorzy/rki roadmapy.",
+  "emptyHintReadOnly": "Bazy odniesienia tworzą administratorzy/rki i edytorzy/rki roadmapy.",
   "loadFailed": "Nie udało się wczytać baz odniesienia",
   "column": {
     "taken": "Utworzona (UTC)",
@@ -26,7 +26,7 @@
     "capacityPeriods": "Okresy przepustowości"
   },
   "saveConflict": "Baza odniesienia o tej nazwie już istnieje",
-  "saveForbidden": "Tylko administratorzy/rki i redaktorzy/rki roadmapy mogą zmieniać bazy odniesienia",
+  "saveForbidden": "Tylko administratorzy/rki i edytorzy/rki roadmapy mogą zmieniać bazy odniesienia",
   "saveInvalid": "Jedno lub więcej pól jest nieprawidłowe",
   "saveGone": "Ta baza odniesienia już nie istnieje — wczytaliśmy listę ponownie",
   "validation": {
@@ -36,7 +36,7 @@
   "deleteTitle": "Usunąć bazę odniesienia?",
   "deleteBody": "Usuniemy bazę odniesienia „{{name}}”. Jej nazwa znów będzie wolna, a strona, na której była wybrana, wróci do widoku bez bazy odniesienia.",
   "deleteFailed": "Nie udało się usunąć bazy odniesienia",
-  "deleteForbidden": "Tylko administratorzy/rki i redaktorzy/rki roadmapy mogą usuwać bazy odniesienia",
+  "deleteForbidden": "Tylko administratorzy/rki i edytorzy/rki roadmapy mogą usuwać bazy odniesienia",
   "deleteGone": "Ta baza odniesienia została już usunięta — wczytaliśmy listę ponownie",
   "toast": {
     "taken": "Utworzono bazę odniesienia",
@@ -93,7 +93,7 @@
       "start": "Początek",
       "end": "Koniec",
       "workingDays": "(dni robocze)",
-      "estimate": "Estymata (osobodni)",
+      "estimate": "Szacunek (osobodni)",
       "status": "Status",
       "then": "Wtedy: {{then}}",
       "now": "Teraz: {{now}}"
@@ -171,7 +171,7 @@
     "removed": "Usunięty",
     "scheduled": "Zaplanowany",
     "unscheduled": "Niezaplanowany",
-    "estimate": "Zmiana estymaty",
+    "estimate": "Zmiana szacunku",
     "unchanged": "Bez zmian"
   },
   "movement": {
@@ -180,7 +180,7 @@
     "scheduled": "zaplanowany od utworzenia bazy odniesienia",
     "unscheduled": "wycofany z harmonogramu od utworzenia bazy odniesienia",
     "unchanged": "bez zmian",
-    "estimateOnly": "zmieniona estymata",
+    "estimateOnly": "zmieniony szacunek",
     "bothLater_one": "o {{count}} dzień roboczy później (początek i koniec)",
     "bothLater_few": "o {{count}} dni robocze później (początek i koniec)",
     "bothLater_many": "o {{count}} dni roboczych później (początek i koniec)",
@@ -217,7 +217,7 @@
     "removed": "Usunięte: {{count}}",
     "scheduled": "Nowo zaplanowane: {{count}}",
     "unscheduled": "Wycofane z harmonogramu: {{count}}",
-    "estimateOnly": "Zmieniona estymata: {{count}}",
+    "estimateOnly": "Zmieniony szacunek: {{count}}",
     "none": "Brak zmian w harmonogramie",
     "rankUp": "Wyżej w rankingu: {{count}}",
     "rankDown": "Niżej w rankingu: {{count}}",

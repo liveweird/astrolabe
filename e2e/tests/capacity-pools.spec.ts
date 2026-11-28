@@ -122,7 +122,7 @@ test("an administrator adds a pool, meets the taken-name message, renames it and
 
   // Delete behind the confirmation.
   await rowOperation(page, renamed, `Delete ${renamed}`);
-  const confirm = page.getByRole("dialog", { name: "Delete this capacity pool?" });
+  const confirm = page.getByRole("dialog", { name: "Delete capacity pool?" });
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "DELETE" && /\/api\/v1\/capacity-pools\/\d+$/.test(r.url()) && r.status() === 204),
     confirm.getByRole("button", { name: "Delete", exact: true }).click(),
@@ -139,7 +139,7 @@ test("the current default pool's delete is refused inline and the pool stays the
 
   // The default pool cannot be deleted: the dialog stays open and says why.
   await rowOperation(page, original.name, `Delete ${original.name}`);
-  const confirm = page.getByRole("dialog", { name: "Delete this capacity pool?" });
+  const confirm = page.getByRole("dialog", { name: "Delete capacity pool?" });
   await Promise.all([
     page.waitForResponse((r) => r.request().method() === "DELETE" && r.url().endsWith(`/api/v1/capacity-pools/${original.id}`) && r.status() === 409),
     confirm.getByRole("button", { name: "Delete", exact: true }).click(),

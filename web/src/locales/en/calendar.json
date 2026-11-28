@@ -14,7 +14,7 @@
   "invalid": "The holiday is invalid — check the date and the name.",
   "dateInvalid": "Enter a real date as YYYY-MM-DD.",
   "deleteAria": "Delete the holiday {{name}}",
-  "deleteTitle": "Delete this holiday?",
+  "deleteTitle": "Delete holiday?",
   "deleteBody": "{{date}} · {{name}}. The date becomes a regular day again; the plan's working-day figures follow.",
   "deleteFailed": "Deleting the holiday failed",
   "preset": {

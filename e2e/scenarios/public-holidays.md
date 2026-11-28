@@ -22,7 +22,7 @@
      (the 14 statutory days of 2040 - including "Nowy Rok" on 2040-01-01 and the first day of Christmas on 2040-12-25 - and the step-1 row).
 4. They apply the preset a second time.
    - *Expected*: "0 added, 14 already present."; still 15 rows.
-5. They delete the step-1 row from its trash button and confirm "Delete this holiday?".
+5. They delete the step-1 row from its trash button and confirm "Delete holiday?".
    - *Expected*: the DELETE answers 204; the toast "Public holiday deleted" shows; the row is gone and 14 remain. Once the toasts have faded
      an axe scan of the page (a full table, the add strip, the preset button) reports no violations.
 

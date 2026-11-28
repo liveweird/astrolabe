@@ -5,7 +5,7 @@
     "text": "Strumienie prac, programy i projekty wraz z osobami odpowiedzialnymi.",
     "open": "Otwórz plan",
     "factsAria": "Plan w liczbach",
-    "notScheduled": "jeszcze niezaplanowanych: {{count}}"
+    "notScheduled": "jeszcze niezaplanowane: {{count}}"
   },
   "roadmap": {
     "text": "Projekty w kolejności rankingu na jednej osi czasu.",
