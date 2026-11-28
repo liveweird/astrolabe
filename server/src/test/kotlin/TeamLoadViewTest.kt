@@ -2,12 +2,10 @@ package ch.nokillswit
 
 import ch.nokillswit.planning.HomeView
 import ch.nokillswit.planning.MAX_TEAM_LOAD_ROWS
-import ch.nokillswit.planning.MAX_TEAM_LOAD_WARNING_WEEKS
 import ch.nokillswit.planning.TeamLoadRow
 import ch.nokillswit.planning.TeamLoadView
 import ch.nokillswit.planning.TeamLoadViewService
 import ch.nokillswit.planning.TeamView
-import ch.nokillswit.planning.mondayOf
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
@@ -16,17 +14,10 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,7 +25,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * `GET /views/team-load` (1.19.0): every team's milestones and flagged weeks. Each row is compared with the team page it repeats
+ * `GET /views/team-load` (1.19.0): every team's milestones and week counts. Each row is compared with the team page it repeats
  * (`GET /views/team/{id}`) and `totals` with Home's two team counts, read in the same test. The plan tables are shared state, so a
  * plan-wide figure is never asserted as an absolute number: a total is a delta around this test's own seeding, and a row is looked up
  * by its team's id on the uncapped document ([uncapped]). No Jira or Flow stub (the view reads no external source).
@@ -54,28 +45,10 @@ class TeamLoadViewTest {
      * The document with NO row cap. The endpoint cuts at 200 rows by name, and the shared database of a CI fork holds far more
      * teams than that (every `planWorld` and `TestTeams.seed` leaves its teams), so a test's own team may sort past the cut: row
      * lookups and "not truncated" claims are made here, and the HTTP reads keep what only HTTP proves (status, shape, one body for
-     * every caller, the cut itself). The weeks' budget is lifted too (the shared database may hold more than 2,000 warning weeks).
+     * every caller, the cut itself).
      */
     private suspend fun uncapped(): TeamLoadView =
-        TeamLoadViewService(sharedDatabaseForTests(), maxRows = Int.MAX_VALUE, maxWarningWeeks = Int.MAX_VALUE).view()
-
-    /** The document read on a pinned clock (an ISO instant), with the given budget and no row cap. */
-    private suspend fun uncappedAt(instant: String, maxWarningWeeks: Int = Int.MAX_VALUE): TeamLoadView = TeamLoadViewService(
-        sharedDatabaseForTests(),
-        maxRows = Int.MAX_VALUE,
-        maxWarningWeeks = maxWarningWeeks,
-        clock = { Instant.parse(instant).toEpochMilli() },
-    ).view()
-
-    /** Where a week stands in the budget's order: from the current week on (nearest first), then earlier (latest first), then the row. */
-    private data class Rank(val group: Int, val day: Long, val row: Int) : Comparable<Rank> {
-        override fun compareTo(other: Rank) = compareValuesBy(this, other, Rank::group, Rank::day, Rank::row)
-    }
-
-    private fun rank(weekStart: String, currentWeek: String, row: Int): Rank {
-        val day = LocalDate.parse(weekStart).toEpochDay()
-        return if (weekStart >= currentWeek) Rank(0, day, row) else Rank(1, -day, row)
-    }
+        TeamLoadViewService(sharedDatabaseForTests(), maxRows = Int.MAX_VALUE).view()
 
     /**
      * The seeded teams: a (overloaded, over WIP, with a description), b (overloaded), c (neither), d (work, no capacity), e (empty).
@@ -110,18 +83,10 @@ class TeamLoadViewTest {
         testApplication {
             val s = seeded("tl1", world("tl1"))
             assertEquals(HttpStatusCode.Unauthorized, jsonClient().get(path).status)
-            val before = LocalDate.now(ZoneOffset.UTC)
             val response = s.w.stranger.client.get("$path?personId=${s.w.stranger.personId}&foo=bar")
             assertEquals(HttpStatusCode.OK, response.status)
             val root = Json.parseToJsonElement(response.bodyAsText()).jsonObject
-            assertEquals(
-                setOf("revision", "currentWeekStart", "totals", "teams", "truncated", "warningWeeksTruncated"), root.keys, "no can",
-            )
-            val currentWeek = LocalDate.parse(root.getValue("currentWeekStart").jsonPrimitive.content)
-            val after = LocalDate.now(ZoneOffset.UTC)
-            assertEquals(DayOfWeek.MONDAY, currentWeek.dayOfWeek, "the week's Monday")
-            assertTrue(!currentWeek.isBefore(mondayOf(before)), "not before the week of the request's start: $currentWeek")
-            assertTrue(!currentWeek.isAfter(mondayOf(after)), "not after the week of the response: $currentWeek")
+            assertEquals(setOf("revision", "totals", "teams", "truncated"), root.keys, "no can")
             assertEquals(
                 setOf("teams", "overloadedTeams", "wipExceededTeams", "unscheduledMilestones"), root.getValue("totals").jsonObject.keys,
             )
@@ -129,17 +94,10 @@ class TeamLoadViewTest {
             assertEquals(
                 setOf(
                     "id", "name", "description", "managerPersonId", "managerName", "milestones", "unscheduledMilestones", "overloadedWeeks",
-                    "wipExceededWeeks", "weeksWithoutCapacity", "warningWeeks",
+                    "wipExceededWeeks", "weeksWithoutCapacity",
                 ),
                 row.keys,
             )
-            // A listed week is exactly the team page's week: no Flow flag, no other member. Read off the uncapped document (the endpoint's
-            // 200 rows and 2,000-week budget may hold none of this test's teams on a shared database), as the wire form of the same class.
-            val uncappedJson = Json.encodeToJsonElement(TeamLoadView.serializer(), uncapped()).jsonObject
-            val week = uncappedJson.getValue("teams").jsonArray.map { it.jsonObject }.firstNotNullOf { team ->
-                team.getValue("warningWeeks").jsonArray.firstOrNull()?.jsonObject
-            }
-            assertEquals(setOf("weekStart", "load", "capacity", "overloaded", "overloadMd", "maxWip", "wipExceeded"), week.keys)
             // A leading "!" sorts before every other team name, so this row is inside the 200-row cut whatever else the database holds.
             val managerless = TestTeams.seed("!${planName("tl1-nomanager")}")
             val rows = Json.parseToJsonElement(s.w.stranger.client.get(path).bodyAsText()).jsonObject.getValue("teams").jsonArray
@@ -188,7 +146,6 @@ class TeamLoadViewTest {
             assertEquals(page.weeks.count { it.capacity == null }, row.weeksWithoutCapacity)
             assertEquals(page.scheduled.size + page.unscheduled.size, row.milestones)
             assertEquals(page.unscheduled.size, row.unscheduledMilestones)
-            assertEquals(page.weeks.filter { it.overloaded || it.wipExceeded }, row.warningWeeks, "the team page's own weeks, oldest first")
         }
         fun figures(index: Int) = load.row(s.teams[index]).let {
             listOf(it.overloadedWeeks, it.wipExceededWeeks, it.weeksWithoutCapacity, it.milestones, it.unscheduledMilestones)
@@ -200,8 +157,6 @@ class TeamLoadViewTest {
         assertEquals(listOf(0, 0, 0, 2, 1), figures(2))
         assertEquals(listOf(0, 0, 1, 1, 0), figures(3), "work and no capacity: one week without capacity, never overloaded")
         assertEquals(listOf(0, 0, 0, 0, 0), figures(4), "a team with nothing scheduled reads zeros")
-        val listed = s.teams.map { load.row(it).warningWeeks.size }
-        assertEquals(listOf(1, 1, 0, 0, 0), listed, "a's one week carries both flags; d's week has no capacity")
         val names = load.teams.map { it.name.lowercase() to it.id }
         assertEquals(names.sortedWith(compareBy({ it.first }, { it.second })), names, "by name case-insensitively, then id")
     }
@@ -211,8 +166,7 @@ class TeamLoadViewTest {
         val s = seeded("tl3", world("tl3"))
         val w = s.w
         val callers = listOf(w.admin, w.streamOwner, w.programOwner, w.projectOwner, w.stranger, w.personless, w.editor)
-        // The body embeds the server's current week, which may roll over (Monday 00:00 UTC) between two reads: compare it normalised.
-        val bodies = callers.map { Json.decodeFromString<TeamLoadView>(it.client.get(path).bodyAsText()).copy(currentWeekStart = "") }
+        val bodies = callers.map { Json.decodeFromString<TeamLoadView>(it.client.get(path).bodyAsText()) }
         assertEquals(1, bodies.toSet().size, "no role, person or grant reaches a figure")
     }
 
@@ -289,104 +243,4 @@ class TeamLoadViewTest {
             assertEquals(now.totals.teams > MAX_TEAM_LOAD_ROWS, now.truncated)
             assertEquals(minOf(now.totals.teams, MAX_TEAM_LOAD_ROWS), now.teams.size)
         }
-
-    @Test
-    fun `the document names the server's current week, the Monday of its UTC date, and the clock moves nothing else`() = testApplication {
-        usePostgresTestcontainer()
-        val cases = mapOf(
-            "2044-09-07T10:00:00Z" to "2044-09-05", // a Wednesday
-            "2044-09-05T00:00:00Z" to "2044-09-05", // the Monday's first millisecond
-            "2044-09-11T23:59:59.999Z" to "2044-09-05", // the Sunday's last
-            "2044-09-12T00:00:00Z" to "2044-09-12", // the next Monday begins
-        )
-        for ((instant, monday) in cases) assertEquals(monday, uncappedAt(instant).currentWeekStart, instant)
-        // The clock decides only what a FULL budget keeps: the unbudgeted lists are the same on any pinned day.
-        val early = uncappedAt("2020-01-01T00:00:00Z")
-        val late = uncappedAt("2090-01-01T00:00:00Z")
-        assertEquals(early.copy(currentWeekStart = late.currentWeekStart), late)
-    }
-
-    @Test
-    fun `a budget of one week lists the week the rule keeps, with the counts and totals of the uncapped document`() = testApplication {
-        val s = seeded("tl7", world("tl7"))
-        val whole = uncapped()
-        assertFalse(whole.warningWeeksTruncated)
-        val listedInWhole = whole.teams.sumOf { it.warningWeeks.size }
-        assertTrue(listedInWhole >= 2, "non-vacuous: the seeded teams a and b list one week each")
-        // Seeded weeks lie in 2044-09-05; a pinned clock puts them ON the current week, then after it (they become "earlier").
-        for (instant in listOf("2044-09-07T10:00:00Z", "2044-11-02T10:00:00Z")) {
-            val unbudgeted = uncappedAt(instant)
-            val cut = uncappedAt(instant, maxWarningWeeks = 1)
-            assertEquals(1, cut.teams.sumOf { it.warningWeeks.size }, instant)
-            assertTrue(cut.warningWeeksTruncated)
-            assertEquals(unbudgeted.totals, cut.totals)
-            assertEquals(
-                unbudgeted.teams.map { listOf(it.id, it.overloadedWeeks, it.wipExceededWeeks, it.weeksWithoutCapacity) },
-                cut.teams.map { listOf(it.id, it.overloadedWeeks, it.wipExceededWeeks, it.weeksWithoutCapacity) },
-            )
-            // The one week kept is the best of every candidate in the shared database, by the rule's order.
-            val current = cut.currentWeekStart
-            val best = unbudgeted.teams.withIndex()
-                .flatMap { (index, row) -> row.warningWeeks.map { rank(it.weekStart, current, index) to (row.id to it) } }
-                .minBy { it.first }.second
-            val kept = cut.teams.single { it.warningWeeks.isNotEmpty() }
-            assertEquals(best, kept.id to kept.warningWeeks.single(), instant)
-        }
-        // With the clock ON the seeded week, the kept week is that week, in the first row that has it (the tie goes to the earlier row).
-        val onIt = uncappedAt("2044-09-05T00:00:00Z", maxWarningWeeks = 1)
-        val keptRow = onIt.teams.single { it.warningWeeks.isNotEmpty() }
-        assertEquals("2044-09-05", keptRow.warningWeeks.single().weekStart)
-        assertEquals(whole.teams.first { row -> row.warningWeeks.any { it.weekStart == "2044-09-05" } }.id, keptRow.id)
-        assertTrue(s.teams.all { id -> whole.teams.any { it.id == id } })
-    }
-
-    @Test
-    fun `the endpoint lists at most 2000 weeks, the best ones by date, and says it cut`() = testApplication {
-        val w = world("tl8")
-        val project = TestPlan.project(w.programId, w.projectOwner.personId!!)
-        val prefix = "!!${planName("tl8")}"
-        val teams = mutableListOf<UInt>()
-        try {
-            // Four teams, each with one milestone over 520 weeks (the 2050s: no other class has load there) and a capacity of
-            // 0.00 man-days a week: every week is overloaded. 500 man-days over about 2,600 working days is about 0.96 a week,
-            // which does not round to 0.00.
-            repeat(4) { index ->
-                val team = TestTeams.seed("$prefix-$index")
-                teams += team
-                TestPlan.capacityPeriod(team, "2049-01-04", 0.0)
-                TestPlan.schedule(TestPlan.milestone(project, team, estimate = 500.0), "2050-01-03", "2059-12-19")
-            }
-            val whole = uncapped()
-            val http = w.stranger.client.load()
-            assertTrue(whole.teams.sumOf { it.warningWeeks.size } > 0)
-            assertEquals(MAX_TEAM_LOAD_WARNING_WEEKS, http.teams.sumOf { it.warningWeeks.size }, "exactly the budget")
-            assertTrue(http.warningWeeksTruncated)
-            assertFalse(whole.warningWeeksTruncated)
-            assertEquals(whole.totals, http.totals)
-            // Properties of the rule (other classes' weeks compete for the budget by date, so no list is compared): a listed week is
-            // one of its row's own, and nothing left out ranks before anything listed.
-            val wholeById = whole.teams.associateBy { it.id }
-            val listed = mutableListOf<Rank>()
-            val leftOut = mutableListOf<Rank>()
-            http.teams.forEachIndexed { index, row ->
-                val own = wholeById.getValue(row.id)
-                assertTrue(own.warningWeeks.containsAll(row.warningWeeks), "row ${row.id} lists only its own weeks")
-                assertEquals(row.warningWeeks.sortedBy { it.weekStart }, row.warningWeeks, "oldest first inside a row")
-                for (week in own.warningWeeks) {
-                    (if (week in row.warningWeeks) listed else leftOut) += rank(week.weekStart, http.currentWeekStart, index)
-                }
-            }
-            assertTrue(leftOut.isNotEmpty() && listed.size == MAX_TEAM_LOAD_WARNING_WEEKS)
-            assertTrue(listed.max() < leftOut.min(), "every listed week ranks before every left out: ${listed.max()} vs ${leftOut.min()}")
-        } finally {
-            withContext(NonCancellable) {
-                val ids = teams.joinToString(",")
-                if (ids.isNotEmpty()) {
-                    jbSql("DELETE FROM milestones WHERE team_id IN ($ids)")
-                    jbSql("DELETE FROM team_capacity_periods WHERE team_id IN ($ids)")
-                    jbSql("DELETE FROM teams WHERE id IN ($ids)")
-                }
-            }
-        }
-    }
 }

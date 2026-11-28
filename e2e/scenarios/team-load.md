@@ -34,6 +34,5 @@ Same own world as the first scenario (one team with a "1 week overloaded" week).
 ## Not covered here (and why)
 
 - The values of `totals`, the WIP badge, the "weeks without capacity" badge, the "Not scheduled" link and the `truncated` line: four workers share the plan or the case needs another capacity setup; vitest and `TeamLoadViewTest` pin them.
-- The 2,000-week budget of the document and its order by date (`TeamLoadKernelsTest`, `TeamLoadViewTest`; the web no longer reads the listed weeks).
 - The WIP and "without capacity" badge links, the arrival's focus rules (once, a read still running or failed, a team with no week listed) and the Polish names: another capacity setup, or states a real browser cannot hold still; vitest pins them (`Teams.load.test.tsx`, `useWeeklyLoadArrival.test.tsx`, `TeamDetails.weeklyLoad.test.tsx`).
 - Home's two capacity badge links (vitest pins the hrefs) and the Polish text (vitest).

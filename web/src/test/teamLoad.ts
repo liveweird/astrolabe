@@ -17,7 +17,6 @@ export function teamLoadRow(over: Partial<Row> = {}): Row {
     overloadedWeeks: 0,
     wipExceededWeeks: 0,
     weeksWithoutCapacity: 0,
-    warningWeeks: [],
     ...over,
   };
 }
@@ -26,7 +25,6 @@ export function teamLoadRow(over: Partial<Row> = {}): Row {
 export function teamLoadView(teams: Row[], over: Partial<View> = {}): View {
   return {
     revision: 1,
-    currentWeekStart: "2027-01-04",
     totals: {
       teams: teams.length,
       overloadedTeams: teams.filter((row) => row.overloadedWeeks > 0).length,
@@ -35,7 +33,6 @@ export function teamLoadView(teams: Row[], over: Partial<View> = {}): View {
     },
     teams,
     truncated: false,
-    warningWeeksTruncated: false,
     ...over,
   };
 }

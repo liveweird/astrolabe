@@ -1015,8 +1015,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Every team with its milestones and the weeks it flags
-         * @description Answers every active team with its description, milestone counts and the weeks the team view flags, the same for every caller; it backs the Teams page and Home's two capacity badges. Any authenticated user; no parameter (an unknown query name is ignored). Teams come by name (case-insensitive, then id), at most 200 (`truncated`); `totals` always count every team, and `totals.overloadedTeams` and `totals.wipExceededTeams` are `plan.overloadedTeams` and `plan.wipExceededTeams` of `GET /views/home`. Every figure is the team view's own (`GET /views/team/{id}`). Each row lists its `warningWeeks`; the document lists at most 2,000 in all, handed out from `currentWeekStart` on first (`warningWeeksTruncated`), and the counts never change with the cut. `revision` is the plan revision read before the rows; there is no `can`.
+         * Every team with its milestones and its week counts
+         * @description Answers every active team with its description, milestone counts and the counts of the weeks the team view flags, the same for every caller; it backs the Teams page and Home's two capacity badges. Any authenticated user; no parameter (an unknown query name is ignored). Teams come by name (case-insensitive, then id), at most 200 (`truncated`); `totals` always count every team, and `totals.overloadedTeams` and `totals.wipExceededTeams` are `plan.overloadedTeams` and `plan.wipExceededTeams` of `GET /views/home`. Every figure is the team view's own (`GET /views/team/{id}`); the weeks themselves are listed there, not here. `revision` is the plan revision read before the rows; there is no `can`.
          */
         get: operations["getTeamLoadView"];
         put?: never;
@@ -4970,25 +4970,18 @@ export interface components {
             /** @description The team view's `team.flags` - at most one `FLOW_CAPACITY` or `FLOW_CAPACITY_PENDING` flag. */
             flags: components["schemas"]["PlanFlag"][];
         };
-        /** @description Every team's milestones and flagged weeks. Every figure is one the team view shows, so the list never disagrees with it or with Home. */
+        /** @description Every team's milestones and week counts. Every figure is one the team view shows, so the list never disagrees with it or with Home. */
         TeamLoadView: {
             /**
              * Format: int64
              * @description The plan revision, read before the rows. Informational: nothing sends it back.
              */
             revision: number;
-            /**
-             * Format: date
-             * @description The Monday of the server's current week (UTC), the same for every caller and never the caller's clock: the week from which the 2,000-week budget of the rows' `warningWeeks` is handed out first.
-             */
-            currentWeekStart: string;
             totals: components["schemas"]["TeamLoadTotals"];
             /** @description The active teams by name (case-insensitive, then id), at most 200. */
             teams: components["schemas"]["TeamLoadRow"][];
             /** @description True when `teams` was cut at 200 rows. */
             truncated: boolean;
-            /** @description True when a listed row left a warning week out because the document lists at most 2,000 in all: the weeks from `currentWeekStart` on first, the nearest first, then the earlier ones, the latest first (a tie goes to the earlier row; a team cut from `teams` uses none). The week counts of a row and `totals` never change with the cut. */
-            warningWeeksTruncated: boolean;
         };
         /** @description The figures over EVERY active team, whatever the rows cut. */
         TeamLoadTotals: {
@@ -5052,8 +5045,6 @@ export interface components {
              * @description The weeks of the team's load with no capacity period in force (never flagged overloaded).
              */
             weeksWithoutCapacity: number;
-            /** @description The team's overloaded or over-WIP-limit weeks, oldest first, each the team view's own `weeks[]` item (never with `flowCapacity`). While nothing is cut, `overloadedWeeks` is the number of listed weeks with `overloaded` and `wipExceededWeeks` the number with `wipExceeded`; the document lists at most 2,000 weeks in all (`warningWeeksTruncated`), so a row may list none or only some. */
-            warningWeeks: components["schemas"]["WeekLoad"][];
         };
         /** @description Every dependency of the plan. A row names its ends by kind and id and carries the project view's own type, lag and check, so the list never disagrees with it; `totals.violated` is Home's `plan.conflicts`. `projects`, `teams` and `milestones` hold exactly what the listed rows name. The document is the same for every caller except each row's `can`. */
         DependencyListView: {

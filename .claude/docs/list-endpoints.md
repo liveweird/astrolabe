@@ -43,7 +43,7 @@ theme-level `foldedOptionsFilter` (`web/src/utils/text.ts`).
 **View endpoints are the one shape-exception.** Each answers one unpaged document:
 
 - The plan view (`GET /views/plan`).
-- The home view (`GET /views/home`), the team-load view (`/views/team-load`: ≤ 200 rows with `truncated`, ≤ 2,000 listed weeks, from `currentWeekStart` on) and the dependencies view (`/views/dependencies`: ≤ 1,000 rows, the ends named once, a `can` per row): each a `revision`, no parameter.
+- The home view (`GET /views/home`), the team-load view (`/views/team-load`: ≤ 200 rows with `truncated`, week counts only) and the dependencies view (`/views/dependencies`: ≤ 1,000 rows, the ends named once, a `can` per row): each a `revision`, no parameter.
 - The four timeline views (`/views/roadmap`, `/views/project/{id}`, `/views/team/{id}`, `/views/programs`) and `GET /views/baseline/{id}`.
 - The integration views (`GET /views/deviations`, `GET /views/jira-links`, `GET /integrations/flow/teams`, `GET /views/capacity-deviations`).
 

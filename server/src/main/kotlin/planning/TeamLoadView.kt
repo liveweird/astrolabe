@@ -6,30 +6,20 @@ import kotlinx.serialization.Serializable
 const val MAX_TEAM_LOAD_ROWS = 200
 
 /**
- * The most warning weeks the whole document lists across its rows (handed out by date, the weeks from
- * [TeamLoadView.currentWeekStart] on first; [TeamLoadView.warningWeeksTruncated]).
- */
-const val MAX_TEAM_LOAD_WARNING_WEEKS = 2_000
-
-/**
  * `GET /api/v1/views/team-load` (1.19.0) - every active team with its milestones and the weeks its page flags, in one document (the
  * documented view-endpoint shape exception, `list-endpoints.md`). Every figure is the team page's own ([TeamLoadKernels]), so the list
  * can never disagree with the page it links to or with Home's two team counts. [revision] is the PLAN's, read first (informational:
  * the view offers no write, so there is no `can`). The document is the same for every caller. [truncated] says [teams] was cut at
- * [MAX_TEAM_LOAD_ROWS]; [totals] always count every team. Each row lists its warning weeks (1.21.0), at most
- * [MAX_TEAM_LOAD_WARNING_WEEKS] in all; [warningWeeksTruncated] says a week was left out (counts and [totals] never change with it).
- * [currentWeekStart] (1.22.0) is the Monday of the SERVER's current week in UTC (never the caller's clock): the budget goes to the
- * weeks on or after it first, the nearest first, whatever the team's place, then to the earlier ones, the latest first
- * ([TeamLoadKernels.view]). No defaults: the response encoder writes every member.
+ * [MAX_TEAM_LOAD_ROWS]; [totals] always count every team. Since 2.0.0 the document lists no weeks
+ * (the rows' `warningWeeks`, `warningWeeksTruncated` and `currentWeekStart` of 1.21-1.22 are gone: no page read them). No defaults: the
+ * response encoder writes every member.
  */
 @Serializable
 data class TeamLoadView(
     val revision: Long,
-    val currentWeekStart: String,
     val totals: TeamLoadTotals,
     val teams: List<TeamLoadRow>,
     val truncated: Boolean,
-    val warningWeeksTruncated: Boolean,
 )
 
 /**
@@ -47,9 +37,7 @@ data class TeamLoadTotals(val teams: Int, val overloadedTeams: Int, val wipExcee
  * ([managerPersonId] and [managerName] are null without one, a deleted person included),
  * its ACTIVE [milestones] and the [unscheduledMilestones] among them (the team page's two trays summed and the Unscheduled tray), and its weeks - [overloadedWeeks]
  * and [wipExceededWeeks] are the team page's two orange badges, [weeksWithoutCapacity] the weeks of its load with no capacity period
- * in force (never flagged overloaded, so a team with work and no capacity would otherwise look fine). [warningWeeks] are the weeks
- * behind the first two counts - the team page's own overloaded or over-WIP weeks, oldest first (the team view's [WeekLoadView], never
- * with a Flow flag), as many as the document's budget kept of this row.
+ * in force (never flagged overloaded, so a team with work and no capacity would otherwise look fine).
  */
 @Serializable
 data class TeamLoadRow(
@@ -63,5 +51,4 @@ data class TeamLoadRow(
     val overloadedWeeks: Int,
     val wipExceededWeeks: Int,
     val weeksWithoutCapacity: Int,
-    val warningWeeks: List<WeekLoadView>,
 )

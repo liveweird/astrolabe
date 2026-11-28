@@ -598,7 +598,7 @@ Method, so a run can be repeated:
 | `GET /views/project/{id}`, the largest | 22.4 / 30.0 ms | 12.2 KB, 1.8 KB; bound with the overlay 12,616 B | 40,000 B size gate (with the overlay); p50 ≤ 1,000 ms (`JiraFlagsScaleTest`; the 0.8 figure p50 30 / p95 45 ms is a design target) | 1.0.0, 1.16 |
 | `GET /views/roadmap` / `/views/programs` | 20.6 / 26.1 ms, 20.1 / 23.5 ms | 81.1 KB, 7.9 KB; 83.3 KB, 8.2 KB | none | 1.0.0 |
 | `GET /views/plan` | 5.1 / 10.1 ms | 36.6 KB, 3.8 KB | none | 1.0.0 |
-| `GET /views/team-load`, the sample's 15 teams, 203 warning weeks | 20.8 ms; exactly 6 statements | 28,266 B, 2,596 B (a row about 218 B, a listed week about 123 B, `currentWeekStart` 32 B; both caps about 290 KB) | 42,000 B | 1.22 |
+| `GET /views/team-load`, the sample's 15 teams (no week lists since 2.0.0) | 24.5 ms; exactly 6 statements | 3,554 B, 450 B (a row about 220 B; 200 rows about 45 KB; 1.22 listed 203 warning weeks: 28,266 B) | 6,000 B | 2.0.0 |
 | `GET /views/dependencies`, 300 links | 13.2-16.4 ms; exactly 5 statements | 117,984 B, 11,020 B (about 360 B a row, its `can` 36 B; 1,000 rows about 340 KB) | 170,000 B | 1.22 |
 | `POST …/schedule-proposal`, Platform (275 moves); the fixture's 301 milestones (296 moves) | 43.3 / 54.3 ms; second call 104-131 ms | 85.5 KB, 9.6 KB; 112,419 B | 150,000 B; 10,000 ms (`CrossTeamProposalSizeTest`) | 1.0.0; 1.27 |
 | `POST …/milestone-schedules`, 1,000 items with a token whose holidays changed (the look-again) | about 160 ms (plain batch 121-201 ms; 275 items 36.5 ms, 0.9) | | median ≤ 5,000 ms (plan-lock hold, `TeamScheduleBatchHoldTimeTest`, `MAX_BATCH_SCHEDULE_ITEMS`) | 1.13.1 |
