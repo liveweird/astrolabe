@@ -240,6 +240,10 @@ tasks.withType<Test> {
     systemProperty("repo.root", rootDir.absolutePath)
     // OpenApiSpecTest pins documentation.yaml's info.version to APP_VERSION: a bump alone must re-run the tests.
     inputs.file(rootDir.resolve("web/src/changelog/version.ts")).withPropertyName("appVersion")
+    // Gradle's default test heap is 512 MB. At 2.1 the Kover agent ran out of it at JVM exit while writing a fork's
+    // coverage (server/build/kover/bin-reports/coverage-error.log), which silently dropped that fork's data and failed
+    // koverVerify. 1 GB per fork (two forks locally and on CI) leaves the runner's 16 GB untouched in practice.
+    maxHeapSize = "1g"
 }
 
 // The candidate rule of the `test` task (`include(TEST_CLASS_GLOB)`) and of `balancedCandidateOrder`: ONE definition, so the
