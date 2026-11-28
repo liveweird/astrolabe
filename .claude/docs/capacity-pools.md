@@ -67,7 +67,7 @@ A capacity period carries its split, `team_capacity_periods.pool_split`. Files: 
 
 Files: `planning/PoolLoadKernels.kt` (`PoolWeekLoad`, the capacity), `LoadKernels.kt` (`weeklyLoad`, `WeekLoad.pools` / `warnsOverload`), `TeamView.kt` (the wire), `TeamLoadRows.kt`, `ScheduleScope.kt`. Overload is per pool, with no borrowing; the team total is still shown and still judged on its own.
 
-- **The kernel types carry ids only, without defaults** (so the compiler lists every consumer): `LoadItem.poolId` (the milestone's EFFECTIVE pool), `CapacityPeriod.split` (`Map<UInt, Int>`, decoded from `pool_split` by `TeamViewRows.toKernelPeriod`), `TeamScheduleItem.poolId`. A frozen baseline period carries an empty split until the baselines slice reads V37's column; Flow's deviation kernel compares the total only and carries none.
+- **The kernel types carry ids only, without defaults** (so the compiler lists every consumer): `LoadItem.poolId` (the milestone's EFFECTIVE pool), `CapacityPeriod.split` (`Map<UInt, Int>`, decoded from `pool_split` by `TeamViewRows.toKernelPeriod`), `TeamScheduleItem.poolId`. A frozen baseline period carries the split V37 stored (empty when not recorded, S5's `CapacityFigure.split`); Flow's deviation kernel compares the total only and carries none.
 - **`WeekLoad.pools`** is `PoolWeekLoad{poolId, load, capacity, overloaded, overloadMd}` for the pools IN PLAY in the week, by id: a positive share in the period in force on some working day, or a non-zero exact share of load. A pool's `load` is its items' exact fractions summed and rounded once; its `capacity` is the sum over the working days of `mdPerWeek x percent / 100 / 5` (each term exact at scale 6, rounded once), null exactly when the total's is; a pool with load and no share in force reads `0.00` and is over (the "on hold" rule). The total's members are unchanged.
 - **Independent verdicts.** The total and each pool are judged on their own rounded capacities, so at a rounding edge the pools may add up to MORE than the total (10.01 a week at 50/50: 5.01 + 5.01), a total may read over by 0.01 while no pool is, and the reverse (`PoolLoadKernelsTest` pins both). **A pool's capacity is never the period response's rounded per-pool `mdPerWeek`**: in a holiday week 10.01 at 50/50 is 8.01 in total, 4.00 per pool by the kernel, whereas the rounded 5.01 x 4/5 would say 4.01. 7.25 at 33/33/34 is 2.39, 2.39 and 2.47 in a full week and in the period's own figures.
 - **One expression counts a week over:** `WeekLoad.warnsOverload = overloaded || pools.any { overloaded }`, behind `TeamLoadKernels.totals` and its rows (the Teams table's `overloadedWeeks`) and Home's team rows and plan counts. A team page counts the same (`overloaded || poolOverloaded`).
@@ -103,6 +103,5 @@ Every screen shows pool UI only when the registry (dialogs) or the page's own da
 - the project and milestone editors and the Gantts' Pool column;
 - the split in the capacity editor;
 - the Prioritization filter;
-- per-pool load on the team page and in proposals.
-
-The rest is filled by the later web slice (the baseline section).
+- per-pool load on the team page and in proposals;
+- the frozen split in baseline capacity (the compare page's Capacity section, the team page's overlay).

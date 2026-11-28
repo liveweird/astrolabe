@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { screen, within } from "@testing-library/react";
 import BaselineCapacitySection from "./BaselineCapacitySection";
-import type { BaselineCapacity } from "../api/baselines";
+import type { BaselineCapacity, BaselineCapacityFigure } from "../api/baselines";
 import { renderWithProviders } from "../test/render";
 
 const CAPACITY: BaselineCapacity = {
@@ -65,5 +65,66 @@ describe("BaselineCapacitySection (1.26)", () => {
     expect(screen.queryByRole("table")).toBeNull();
     rerender(<BaselineCapacitySection capacity={NOT_CAPTURED} sides={{ then: "Q2", now: "Q3" }} />);
     expect(screen.getByText(/One of the two baselines was taken before baselines froze capacity/)).toBeInTheDocument();
+  });
+
+  describe("the frozen pool split (2.0)", () => {
+    const DELIVERY = { poolId: 1, name: "Delivery", percent: 70 };
+    const MAINTENANCE = { poolId: 2, name: "Maintenance", percent: 30 };
+    const withChanges = (changes: BaselineCapacity["teams"][number]["changes"]): BaselineCapacity => ({
+      captured: true,
+      totals: { teams: 1, changedTeams: 1 },
+      teams: [{ teamId: 1, teamName: "Payments", changes }],
+      truncated: false,
+    });
+    const range = (then: BaselineCapacityFigure | null, now: BaselineCapacityFigure | null) => ({ from: "2043-02-02", to: null, then, now });
+
+    test("a recorded two-pool split shows under its figure, by the names the wire carries", () => {
+      renderWithProviders(
+        <BaselineCapacitySection
+          capacity={withChanges([range({ mdPerWeek: 20, wipLimit: 3, pools: [DELIVERY, MAINTENANCE] }, { mdPerWeek: 10, wipLimit: 3 })])}
+          sides={null}
+        />,
+      );
+      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 MD/week · WIP 3Delivery 70 % · Maintenance 30 %", "10 MD/week · WIP 3"]);
+    });
+
+    test("one pool at 100 % shows nothing, and so does an absent split", () => {
+      renderWithProviders(
+        <BaselineCapacitySection
+          capacity={withChanges([range({ mdPerWeek: 20, wipLimit: 3, pools: [{ poolId: 1, name: "Delivery", percent: 100 }] }, { mdPerWeek: 10, wipLimit: 3 })])}
+          sides={null}
+        />,
+      );
+      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 MD/week · WIP 3", "10 MD/week · WIP 3"]);
+      expect(screen.queryByText(/Only the split/)).toBeNull();
+    });
+
+    test("a row that differs in the split alone reads as a split change: both splits in full, one pool included, and a note", () => {
+      renderWithProviders(
+        <BaselineCapacitySection
+          capacity={withChanges([
+            range({ mdPerWeek: 20, wipLimit: 3, pools: [DELIVERY, MAINTENANCE] }, { mdPerWeek: 20, wipLimit: 3, pools: [{ poolId: 1, name: "Delivery", percent: 100 }] }),
+          ])}
+          sides={null}
+        />,
+      );
+      expect(lines()[1]).toEqual([
+        "2043-02-02",
+        "no end",
+        "20 MD/week · WIP 3Delivery 70 % · Maintenance 30 %",
+        "20 MD/week · WIP 3Delivery 100 %Only the split between pools changed",
+      ]);
+    });
+
+    test("a split on one side only is no split change: no note, the other side shows nothing extra", () => {
+      renderWithProviders(
+        <BaselineCapacitySection
+          capacity={withChanges([range({ mdPerWeek: 20, wipLimit: 3 }, { mdPerWeek: 10, wipLimit: 3, pools: [DELIVERY, MAINTENANCE] })])}
+          sides={{ then: "Q2", now: "Q3" }}
+        />,
+      );
+      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 MD/week · WIP 3", "10 MD/week · WIP 3Delivery 70 % · Maintenance 30 %"]);
+      expect(screen.queryByText(/Only the split/)).toBeNull();
+    });
   });
 });

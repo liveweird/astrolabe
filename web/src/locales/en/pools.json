@@ -20,6 +20,7 @@
   "factLine": "Pool:",
   "own": "own",
   "ownTitle": "This milestone has its own pool, not its project's",
+  "share": "{{name}} {{percent}} %",
   "validation": {
     "nameLength": "Name must be 1–100 characters",
     "descriptionLength": "Description must be at most 500 characters"

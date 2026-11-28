@@ -108,4 +108,31 @@ describe("The comparison page's frozen links and capacity (1.26)", () => {
     renderPage();
     expect(await screen.findByText("The plan has not changed since this baseline.")).toBeInTheDocument();
   });
+
+  test("the frozen pool split shows in the capacity table, and a split-only change says so (2.0)", async () => {
+    const delivery = { poolId: 1, name: "Delivery", percent: 70 };
+    const maintenance = { poolId: 2, name: "Maintenance", percent: 30 };
+    const figure = { mdPerWeek: 20, wipLimit: null };
+    const capacity = {
+      ...CAPACITY,
+      teams: [
+        {
+          teamId: 1,
+          teamName: "Payments",
+          changes: [
+            { from: "2043-02-02", to: "2043-02-27", then: { ...figure, pools: [delivery, maintenance] }, now: { ...figure, pools: [{ ...delivery, percent: 100 }] } },
+            { from: "2043-03-02", to: null, then: { ...figure, pools: [delivery, maintenance] }, now: { mdPerWeek: 10, wipLimit: null } },
+          ],
+        },
+      ],
+    };
+    serve({ "/api/v1/views/baseline/5": view({ capacity }) });
+    renderPage();
+    const table = await screen.findByRole("table", { name: "Capacity changes" });
+    const rows = within(table).getAllByRole("row").slice(2).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ["2043-02-02", "2043-02-27", "20 MD/week · no WIP limitDelivery 70 % · Maintenance 30 %", "20 MD/week · no WIP limitDelivery 100 %Only the split between pools changed"],
+      ["2043-03-02", "no end", "20 MD/week · no WIP limitDelivery 70 % · Maintenance 30 %", "10 MD/week · no WIP limit"],
+    ]);
+  });
 });

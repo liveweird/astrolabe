@@ -42,4 +42,47 @@ describe("TeamBaselineCapacity (1.26)", () => {
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
   });
+
+  describe("the frozen pool split (2.0)", () => {
+    const TWO = [
+      { poolId: 1, name: "Delivery", percent: 70 },
+      { poolId: 2, name: "Retired pool", percent: 30 },
+    ];
+    const cells = () => within(screen.getByRole("table")).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+
+    test("a recorded split adds a Split column with the wire's names (a deleted pool keeps its name); a period that recorded none shows a dash", () => {
+      renderWithProviders(
+        <TeamBaselineCapacity
+          baseline={baseline({
+            captured: true,
+            periods: [
+              { from: "2043-01-05", to: "2043-02-27", mdPerWeek: 20, wipLimit: 3, pools: TWO },
+              { from: "2043-03-02", to: null, mdPerWeek: 7.5, wipLimit: null },
+            ],
+          })}
+        />,
+      );
+      expect(within(screen.getByRole("table")).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["From", "To (inclusive)", "Man-days per week", "WIP limit", "Split"]);
+      expect(cells()).toEqual([
+        ["2043-01-05", "2043-02-27", "20", "3", "Delivery 70 % · Retired pool 30 %"],
+        ["2043-03-02", "no end", "7.5", "—", "—"],
+      ]);
+    });
+
+    test("one pool at 100 % or no split at all: no Split column", () => {
+      renderWithProviders(
+        <TeamBaselineCapacity
+          baseline={baseline({
+            captured: true,
+            periods: [
+              { from: "2043-01-05", to: "2043-02-27", mdPerWeek: 20, wipLimit: 3, pools: [{ poolId: 1, name: "Delivery", percent: 100 }] },
+              { from: "2043-03-02", to: null, mdPerWeek: 7.5, wipLimit: null },
+            ],
+          })}
+        />,
+      );
+      expect(within(screen.getByRole("table")).getAllByRole("columnheader")).toHaveLength(4);
+      expect(screen.queryByText(/Delivery/)).toBeNull();
+    });
+  });
 });

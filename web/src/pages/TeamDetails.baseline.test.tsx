@@ -254,6 +254,23 @@ describe("Team page with a baseline", () => {
     expect(headingOutline().some(([level, text]) => level === 4 && text.startsWith("Capacity in baseline"))).toBe(false);
   });
 
+  test("the baseline's frozen pool split sits in the overlay's Split column by the wire's names; a period without one shows a dash (2.0)", async () => {
+    localStorage.setItem(PICK_KEY, "5");
+    frozenCapacity = {
+      captured: true,
+      periods: [
+        { from: "2027-01-04", to: "2027-02-26", mdPerWeek: 20, wipLimit: 3, pools: [{ poolId: 1, name: "Delivery", percent: 70 }, { poolId: 2, name: "Maintenance", percent: 30 }] },
+        { from: "2027-03-01", to: null, mdPerWeek: 12.5, wipLimit: null },
+      ],
+    };
+    renderPage();
+    const table = await screen.findByRole("table", { name: "Capacity periods in baseline Q1 plan" });
+    expect(within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
+      ["2027-01-04", "2027-02-26", "20", "3", "Delivery 70 % · Maintenance 30 %"],
+      ["2027-03-01", "no end", "12.5", "—", "—"],
+    ]);
+  });
+
   test("the Movement section has a Project column, says where a milestone moved and lists the changed rows", async () => {
     const user = userEvent.setup();
     localStorage.setItem(PICK_KEY, "5");

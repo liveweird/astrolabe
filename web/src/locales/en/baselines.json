@@ -155,6 +155,7 @@
       "figure": "{{md}} MD/week · WIP {{wip}}",
       "figureNoWip": "{{md}} MD/week · no WIP limit",
       "noCapacity": "No capacity",
+      "splitOnly": "Only the split between pools changed",
       "truncated": "More capacity changes than fit here: the first {{count}} are listed (the last team may be cut), and the totals count every team."
     }
   },

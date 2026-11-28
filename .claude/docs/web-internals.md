@@ -1332,6 +1332,7 @@ Two h3 sections after Changes, read as they arrive: `BaselineLinksSection` (`lin
 
 - **Links:** gray totals badges (added / removed / changed / unchanged - information, never orange), ONLY the changed links in a table (Change badge; both ends as "Milestone · Project" or "Project X"; Baseline / Current terms "type · lag", "-" for the missing side), a `truncated` note.
 - **Capacity:** the badge "Teams with changed capacity: N of M", ONE table with a rowgroup per changed team (From, To or "no end", Baseline / Current "20 MD/week · WIP 3", null = "No capacity"), a `truncated` note.
+- **The split (2.0):** each figure's `pools[{poolId, name, percent}]` (names from the wire, deleted pools included, never the live registry) shows dimmed under it as "Delivery 70 % · Maintenance 30 %" (`utils/baselineSplit.ts`), only for two or more pools; one pool at 100 % and an ABSENT `pools` (not recorded, never "all in one pool") show nothing. The server lists a split difference only when both sides recorded one: that row shows both splits in full when the splits differ, and a row differing in the split alone says "Only the split between pools changed". The team overlay (`TeamBaselineCapacity`) adds a "Split" column only while a listed period froze a real split.
 - **`captured: false`** (the baseline, or with `against` either, predates 1.26) is ONE dimmed note per section (own wording for `against`), no totals, no table, never "no changes".
 
 ### Compare against
@@ -1879,7 +1880,7 @@ Both are the shared pieces, fed from the team view alone (`timeline.md` "The bas
 
 - **Baseline.** The picker sits in the timeline's toolbar (after Scroll to today); the query key and the three write hooks (`useTeamSchedule`, `useTeamOrder`, `useScheduleProposal`) take the pick. The Movement
   section (`scope="team"`, with a Project column) follows Idle gaps. `TeamBaselineCapacity` (inside `TeamCapacity`, under the current periods) lists the capacity the baseline froze
-  as ranges (h4, From / To or "no end" / man-days / WIP); `captured: false` is one dimmed note without a heading.
+  as ranges (h4, From / To or "no end" / man-days / WIP, and a Split column while a listed period froze a real split); `captured: false` is one dimmed note without a heading.
 - **Jira.** The chip's count line is `teamMarks(view)` (the team's linked milestones, scheduled and tray, and their open flags); the "Jira dates" toggle sits after the baseline picker. The Flags
   column, the tray rows' key link and the dimmed appended rows `jira-unscheduled:<milestoneId>` are the shared pieces.
   - The appended rows' menu (`TeamTimelineRows.tsx`, the pure builders; `timeline.md` "Appended rows for the tray") offers "Schedule on Jira's dates" only while `team.can.schedule` holds, no proposal
@@ -1986,6 +1987,8 @@ The pool UI per screen (the feature: `capacity-pools.md`).
 It matches the PROJECT's own pool: a milestone override into the chosen pool does not make a project match, and the field's description says so.
 It narrows like the other filters: the badge, Prioritization's proposal over the shown projects' teams and its "Clear the filters" (`clear()`).
 The page reads the registry (`knownPoolIds`), so a deleted pool, a single-pool registry or a failed read filters nothing. The overview Roadmap has no filter panel and no pool filter.
+
+**Baselines:** the frozen split shows in the compare page's Capacity section and the team page's overlay ("The frozen links and capacity").
 
 **Per-pool load** (`timeline.md` "The load strip", "Teams and the team page"). Pool detail shows only while THE PAGE's weeks, or a proposal block's rows, name two or more pools (`involvesPools` over `poolsInPlay`, `utils/poolLoad.ts`); with one pool every screen is as before.
 - **`utils/poolLoad.ts`** (pure): `weekPools` reads the wire's `poolId` / `pools[]` as one list; `seriesWeek(week, series)` is the total plus its `overPools`, or one pool's own figures against its own share (the peak WIP and the Flow note stay the team's; a pool not in play reads 0 against a zero share).

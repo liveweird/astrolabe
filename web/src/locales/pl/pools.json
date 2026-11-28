@@ -20,6 +20,7 @@
   "factLine": "Pula:",
   "own": "własna",
   "ownTitle": "Ten kamień milowy ma własną pulę, inną niż projekt",
+  "share": "{{name}} {{percent}} %",
   "validation": {
     "nameLength": "Nazwa musi mieć od 1 do 100 znaków",
     "descriptionLength": "Opis może mieć co najwyżej 500 znaków"

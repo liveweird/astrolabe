@@ -1,6 +1,7 @@
 import { Stack, Table, Text, Title } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TeamView } from "../api/teams";
+import { hasRealSplit, splitLine } from "../utils/baselineSplit";
 import ScrollRegion from "./ScrollRegion";
 
 const NO_WRAP = { whiteSpace: "nowrap" } as const;
@@ -9,7 +10,8 @@ const NO_WRAP = { whiteSpace: "nowrap" } as const;
  * The capacity the picked baseline froze, beside the page's current Capacity table (1.26, under it): "was" next to "is", as the shadow bars
  * show "was" dates. The server's ranges as they arrive (each period to the day before the next, the last without end), read-only; nothing is
  * recomputed. `captured` false (a baseline taken before baselines froze capacity) is UNKNOWN: one dimmed note and no heading; captured with
- * no periods says the team had no capacity then.
+ * no periods says the team had no capacity then. 2.0: a "Split" column (the frozen split by the names the server sent, deleted pools included) only
+ * while a listed period froze a real split (two or more pools); a period that recorded none, or one pool at 100 %, shows "—" (as the WIP column does).
  */
 export default function TeamBaselineCapacity({ baseline }: { baseline: NonNullable<TeamView["baseline"]> }) {
   const { t } = useTranslation();
@@ -22,6 +24,7 @@ export default function TeamBaselineCapacity({ baseline }: { baseline: NonNullab
     );
   }
   const label = t("teams.view.baselineCapacity.aria", { name });
+  const showSplit = capacity.periods.some((period) => hasRealSplit(period.pools));
   return (
     <Stack gap="xs">
       <Title order={4} size="h5">
@@ -40,6 +43,7 @@ export default function TeamBaselineCapacity({ baseline }: { baseline: NonNullab
                 <Table.Th>{t("teams.view.baselineCapacity.column.to")}</Table.Th>
                 <Table.Th>{t("teams.view.period.mdPerWeek")}</Table.Th>
                 <Table.Th>{t("teams.view.period.wipLimit")}</Table.Th>
+                {showSplit && <Table.Th>{t("teams.view.split.column")}</Table.Th>}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -49,6 +53,7 @@ export default function TeamBaselineCapacity({ baseline }: { baseline: NonNullab
                   <Table.Td style={NO_WRAP}>{period.to ?? t("teams.view.baselineCapacity.openEnd")}</Table.Td>
                   <Table.Td>{period.mdPerWeek}</Table.Td>
                   <Table.Td>{period.wipLimit ?? "—"}</Table.Td>
+                  {showSplit && <Table.Td>{splitLine(period.pools, t) ?? "—"}</Table.Td>}
                 </Table.Tr>
               ))}
             </Table.Tbody>
