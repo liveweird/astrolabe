@@ -2,6 +2,7 @@ package ch.nokillswit.planning
 
 import ch.nokillswit.infra.db.active
 import ch.nokillswit.people.PersonService
+import ch.nokillswit.teams.CapacityPoolService
 import ch.nokillswit.teams.TeamService
 import ch.nokillswit.users.UserService
 import kotlinx.coroutines.flow.toList
@@ -48,6 +49,8 @@ internal class FrozenProjectRow(
     val rankPosition: Int?,
     val target: DaySpan?,
     val span: DaySpan?,
+    /** The project's pool as it was; null = the baseline was taken before 2.0 (not captured, never "General"). */
+    val poolId: UInt?,
 )
 
 /** A frozen `baseline_milestones` row: [span] is null when the milestone was unscheduled at the time. */
@@ -58,9 +61,11 @@ internal class FrozenMilestoneRow(
     val name: String,
     val estimateMd: BigDecimal,
     val span: DaySpan?,
+    /** The milestone's EFFECTIVE pool as it was; null = the baseline was taken before 2.0 (not captured, never "General"). */
+    val poolId: UInt?,
 )
 
-/** An ACTIVE milestone as a baseline captures it: the roadmap's fact plus the name and the estimate. */
+/** An ACTIVE milestone as a baseline captures it: the roadmap's fact plus the name, the estimate and the effective pool. */
 internal class MilestoneCapture(
     val id: UInt,
     val projectId: UInt,
@@ -68,6 +73,8 @@ internal class MilestoneCapture(
     val name: String,
     val estimateMd: BigDecimal,
     val span: DaySpan?,
+    /** The effective pool (`effectivePool`): never null on the live side, null on a frozen row of a baseline taken before 2.0. */
+    val poolId: UInt?,
 )
 
 internal fun ResultRow.toBaselineHeader(): BaselineHeader {
@@ -104,6 +111,7 @@ private fun ResultRow.toFrozenProject(): FrozenProjectRow {
         rankPosition = this[rows.rankPosition],
         target = spanOf(this[rows.targetStart], this[rows.targetEnd]),
         span = spanOf(this[rows.spanStart], this[rows.spanEnd]),
+        poolId = this[rows.poolId],
     )
 }
 
@@ -129,6 +137,7 @@ private fun ResultRow.toFrozenMilestone(): FrozenMilestoneRow {
         name = this[rows.name],
         estimateMd = this[rows.estimateMd],
         span = spanOf(this[rows.startDate], this[rows.endDate]),
+        poolId = this[rows.poolId],
     )
 }
 
@@ -184,16 +193,18 @@ internal suspend fun liveTeamsOfMilestones(ids: Collection<UInt>): Map<UInt, Liv
 }
 
 /**
- * Every ACTIVE milestone as a baseline captures it (dates, estimate, team, project, name), by id. Read WITHOUT an `active()` filter on
- * the team or the project, like [milestoneFacts]: an active milestone's team is always active (`TeamService.delete`'s 409) and its
- * project too (the project delete cascades). About 1,000 narrow rows on the sample plan.
+ * Every ACTIVE milestone as a baseline captures it (dates, estimate, team, project, name, effective pool), by id. Read WITHOUT an
+ * `active()` filter on the team or the project, like [milestoneFacts]: an active milestone's team is always active (`TeamService.delete`'s
+ * 409) and its project too (the project delete cascades), so the join to the project (for its pool) loses no row. About 1,000 narrow
+ * rows on the sample plan, still one statement.
  */
 internal suspend fun baselineMilestoneFacts(): List<MilestoneCapture> {
     val milestones = MilestoneService.Milestones
-    return milestones
+    val projects = ProjectService.Projects
+    return milestones.innerJoin(projects, { milestones.projectId }, { projects.id })
         .select(
             milestones.id, milestones.projectId, milestones.teamId, milestones.name, milestones.estimateMd,
-            milestones.startDate, milestones.endDate,
+            milestones.startDate, milestones.endDate, milestones.poolId, projects.poolId,
         )
         .where { milestones.active() }
         .orderBy(milestones.id)
@@ -206,8 +217,17 @@ internal suspend fun baselineMilestoneFacts(): List<MilestoneCapture> {
                 name = row[milestones.name],
                 estimateMd = row[milestones.estimateMd],
                 span = spanOf(row[milestones.startDate], row[milestones.endDate]),
+                poolId = effectivePool(row[milestones.poolId]?.value, row[projects.poolId].value),
             )
         }
+}
+
+/** The names of the pools [ids], ACTIVE or not (a frozen split may name a pool deleted since), by id. */
+internal suspend fun capacityPoolNames(ids: Collection<UInt>): Map<UInt, String> {
+    if (ids.isEmpty()) return emptyMap()
+    val pools = CapacityPoolService.CapacityPools
+    return pools.select(pools.id, pools.name).where { pools.id inList ids.distinct() }.toList()
+        .associate { it[pools.id].value to it[pools.name] }
 }
 
 /**

@@ -58,7 +58,7 @@ A capacity period carries its split, `team_capacity_periods.pool_split`. Files: 
 
 - **Project:** `ProjectCreateRequest`, `ProjectUpdateRequest` and `ProjectDetailsRequest` carry `poolId?`. A create's omitted or null = the default pool (ONE `requireActivePools(listOfNotNull(poolId), includeDefault = true)`); a PUT's omitted or null KEEPS the stored pool (the `teams.colour` precedent). `poolId` (required) is on `ProjectResponse`, `ProjectListItem`, `PlanProject`, `RoadmapProject` and the project view's `project`.
 - **Milestone:** `MilestoneCreateRequest` and `MilestoneUpdateRequest` carry `poolId?`; the PUT is a full replace, so omitted or null CLEARS the override (inherits). `MilestoneResponse`, `MilestoneListItem`, `ProjectMilestone` and `TeamMilestone` carry `poolId` (the override, nullable) and `effectivePoolId` (required), derived only through `effectivePool(override, projectPool)`; the lists and the views join the project's pool, no new statement. An override equal to the project's pool is kept as given.
-- **One write, one bump** under `withPlanWrite`; a refused write (unknown or deleted pool: `400 "Unknown or deleted pool ids: N"`, after the team's own check) writes and bumps nothing. A pool change is in the documents, so the views' ETags move (a RENAME of a pool moves none).
+- **One write, one bump** under `withPlanWrite`; a refused write (unknown or deleted pool: `400 "Unknown or deleted pool ids: N"`, after the team's own check) writes and bumps nothing. A pool change is in the documents, so the views' ETags move (a RENAME of a pool moves none, except the tags of `GET /views/team/{id}?baseline=N` and `GET /views/baseline/{id}` when the baseline froze a split: their blocks carry names).
 - **Audit:** `project.pool_changed` and `milestone.pool_changed`, one line per change (`observability.md`); `project.created` and `milestone.created` carry the pool.
 - **The team view row** (`TeamMilestoneRow.view`) carries `effectivePoolId` for the per-pool load slice. The Jira import's created projects take the default (`insertProjectRow`), its milestones inherit (no override); no request, preview or `expected` member changed.
 - **Pinned by:** `PlanPoolTest` (every case above, the views, the validator), `PlanStateTest` (the bumps), `JiraImportApplyTest` (the default and the inheritance).
@@ -83,7 +83,10 @@ The proposals place each milestone against its EFFECTIVE pool's lane, with no bo
 
 ## Baselines
 
-Filled by the slice that makes a baseline freeze and compare the split and the pools.
+- **Frozen at capture** (V37, `BaselineCaptures.kt`): each period's `pool_split`, each milestone's EFFECTIVE pool and each project's `pool_id`, immune to later edits and to a deleted pool (no FK). NULL = taken before 2.0 = not recorded, never "General".
+- **Compared.** `CapacityFigure.split` (empty = not recorded) joins man-days and WIP in `sameAs`: a different split is a listed change only when BOTH sides recorded one, so an old baseline against now compares man-days and WIP alone.
+- **Wire.** `pools[{poolId, name, percent}]`, ABSENT = not recorded, on `BaselineCapacityFigure` and `BaselineCapacityRange` (the team overlay, still additive); names read server-side, deleted pools included.
+- **No document reads the two `pool_id` columns yet** (Q6); the loaders hand them out. Pinned by `BaselinePoolCaptureTest`.
 
 ## Imports
 

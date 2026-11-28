@@ -52,10 +52,14 @@ internal suspend fun teamBaseline(
 private suspend fun teamCapacityThen(header: BaselineHeader, teamId: UInt): BaselineTeamCapacity {
     if (header.capacityPeriodCount == null) return BaselineTeamCapacity(captured = false, periods = emptyList())
     val ranges = BaselineCapacityKernels.ranges(frozenCapacityOfTeam(header.id, teamId))
+    val poolNames = capacityPoolNames(ranges.flatMap { it.figure.split.keys })
     return BaselineTeamCapacity(
         captured = true,
         periods = ranges.map {
-            BaselineCapacityRange(it.from.toString(), it.to?.toString(), it.figure.mdPerWeek.toDouble(), it.figure.wipLimit)
+            val figure = it.figure
+            BaselineCapacityRange(
+                it.from.toString(), it.to?.toString(), figure.mdPerWeek.toDouble(), figure.wipLimit, figure.split.toPoolShares(poolNames),
+            )
         },
     )
 }

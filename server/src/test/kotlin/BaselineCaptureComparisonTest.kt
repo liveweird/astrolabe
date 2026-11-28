@@ -1,6 +1,8 @@
 package ch.nokillswit
 
+import ch.nokillswit.planning.BaselineCapacityFigure
 import ch.nokillswit.planning.BaselineCaptureComparison
+import ch.nokillswit.planning.BaselinePoolShare
 import ch.nokillswit.planning.CapacityCapture
 import ch.nokillswit.planning.CapacityPeriod
 import ch.nokillswit.planning.CompareProject
@@ -18,6 +20,7 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The pure assembly of the comparison's `links` and `capacity` blocks: naming, ordering, the caps and "not captured" (no database). */
@@ -25,7 +28,7 @@ class BaselineCaptureComparisonTest {
     private val names = LinkEndNames(
         nowProjects = listOf(CompareProject(20u, "Now project", 30u, "Prog", 40u, "Stream", null, null)),
         frozenProjects = emptyList(),
-        nowMilestones = listOf(MilestoneCapture(10u, 20u, 1u, "Live milestone", BigDecimal.ONE, null)),
+        nowMilestones = listOf(MilestoneCapture(10u, 20u, 1u, "Live milestone", BigDecimal.ONE, null, SOLE_POOL)),
         frozenMilestones = emptyList(),
     )
 
@@ -33,8 +36,10 @@ class BaselineCaptureComparisonTest {
         id, EndpointRef(EndpointKind.MILESTONE, 10u), EndpointRef(EndpointKind.PROJECT, 20u), DependencyType.FS, lag,
     )
 
-    private fun capture(id: UInt, team: UInt, from: String, md: String) =
-        CapacityCapture(id, team, CapacityPeriod(LocalDate.parse(from), BigDecimal(md), null, SOLE_SPLIT))
+    private fun capture(id: UInt, team: UInt, from: String, md: String, split: Map<UInt, Int> = SOLE_SPLIT) =
+        CapacityCapture(id, team, CapacityPeriod(LocalDate.parse(from), BigDecimal(md), null, split))
+
+    private val poolNames = mapOf(SOLE_POOL to "General", 2u to "Maintenance")
 
     @Test
     fun `a side that captured nothing answers not captured, empty, whatever the other side holds`() {
@@ -45,7 +50,7 @@ class BaselineCaptureComparisonTest {
             assertEquals(emptyList(), links.items)
             assertFalse(links.truncated)
         }
-        val capacity = BaselineCaptureComparison.capacity(null, listOf(capture(1u, 1u, "2027-01-01", "10")), mapOf(1u to "A"))
+        val capacity = BaselineCaptureComparison.capacity(null, listOf(capture(1u, 1u, "2027-01-01", "10")), mapOf(1u to "A"), poolNames)
         assertFalse(capacity.captured)
         assertEquals(emptyList(), capacity.teams)
         assertEquals(0, capacity.totals.teams)
@@ -90,7 +95,7 @@ class BaselineCaptureComparisonTest {
             capture(11u, 1u, "2027-01-01", "8"), capture(12u, 2u, "2027-01-01", "12"),
             capture(13u, 3u, "2027-01-01", "4"), capture(14u, 4u, "2027-01-01", "5.00"),
         )
-        val result = BaselineCaptureComparison.capacity(then, now, teamNames)
+        val result = BaselineCaptureComparison.capacity(then, now, teamNames, poolNames)
         assertEquals(listOf("alpha", "Beta", "Zeta"), result.teams.map { it.teamName }, "by name, case-insensitive; no unchanged team")
         assertEquals(4 to 3, result.totals.teams to result.totals.changedTeams)
         assertFalse(result.truncated)
@@ -104,11 +109,51 @@ class BaselineCaptureComparisonTest {
             listOf("2027-01-01" to "8", "2027-02-01" to "10", "2027-03-01" to "9", "2027-04-01" to "10", "2027-05-01" to "7")
                 .mapIndexed { i, (from, md) -> capture(id * 10u + i.toUInt(), id, from, md) }
         }
-        val capped = BaselineCaptureComparison.capacity(manyThen, manyNow, many.associateWith { "T%05d".format(it.toInt()) })
+        val capped = BaselineCaptureComparison.capacity(manyThen, manyNow, many.associateWith { "T%05d".format(it.toInt()) }, poolNames)
         assertTrue(capped.truncated)
         assertEquals(MAX_BASELINE_CAPACITY_ROWS, capped.teams.sumOf { it.changes.size })
         assertEquals(667, capped.teams.size)
         assertEquals(2, capped.teams.last().changes.size, "the last team is cut short")
         assertEquals(667 to 667, capped.totals.teams to capped.totals.changedTeams)
+    }
+
+    @Test
+    fun `a split change is listed with both splits named, a pool deleted since keeps its name, a missing name reads as its id`() {
+        val seventyFive = mapOf(SOLE_POOL to 75, 2u to 25)
+        val then = listOf(capture(1u, 1u, "2027-01-01", "10", seventyFive))
+        val now = listOf(capture(2u, 1u, "2027-01-01", "10", mapOf(SOLE_POOL to 50, 2u to 30, 9u to 20)))
+        val change = BaselineCaptureComparison.capacity(then, now, mapOf(1u to "A"), poolNames).teams.single().changes.single()
+        assertEquals(10.0, change.then?.mdPerWeek, "the man-days did not change: the split did")
+        assertEquals(listOf(BaselinePoolShare(SOLE_POOL, "General", 75), BaselinePoolShare(2u, "Maintenance", 25)), change.then?.pools)
+        assertEquals(
+            listOf(BaselinePoolShare(SOLE_POOL, "General", 50), BaselinePoolShare(2u, "Maintenance", 30), BaselinePoolShare(9u, "#9", 20)),
+            change.now?.pools,
+        )
+    }
+
+    @Test
+    fun `an old baseline against now lists no change for the split, and its figures carry no pools while now's do`() {
+        val old = listOf(capture(1u, 1u, "2027-01-01", "10", emptyMap()), capture(2u, 2u, "2027-01-01", "10", emptyMap()))
+        val now = listOf(
+            capture(11u, 1u, "2027-01-01", "10", mapOf(SOLE_POOL to 75, 2u to 25)),
+            capture(12u, 2u, "2027-01-01", "6", SOLE_SPLIT),
+        )
+        val result = BaselineCaptureComparison.capacity(old, now, mapOf(1u to "A", 2u to "B"), poolNames)
+        assertEquals(listOf("B"), result.teams.map { it.teamName }, "team A differs by its split alone: unrecorded then, so no change")
+        val change = result.teams.single().changes.single()
+        assertNull(change.then?.pools, "not recorded: absent, never 'all in one pool'")
+        assertEquals(listOf(BaselinePoolShare(SOLE_POOL, "General", 100)), change.now?.pools)
+        assertEquals(2 to 1, result.totals.teams to result.totals.changedTeams)
+    }
+
+    @Test
+    fun `the pools member is absent from the wire when not recorded, present when recorded`() {
+        val json = kotlinx.serialization.json.Json
+        val absent = json.encodeToString(BaselineCapacityFigure.serializer(), BaselineCapacityFigure(10.0, null))
+        assertEquals("""{"mdPerWeek":10.0,"wipLimit":null}""", absent)
+        val present = json.encodeToString(
+            BaselineCapacityFigure.serializer(), BaselineCapacityFigure(10.0, 3, listOf(BaselinePoolShare(1u, "General", 100))),
+        )
+        assertEquals("""{"mdPerWeek":10.0,"wipLimit":3,"pools":[{"poolId":1,"name":"General","percent":100}]}""", present)
     }
 }

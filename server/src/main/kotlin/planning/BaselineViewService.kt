@@ -17,8 +17,9 @@ val BaselineViewServiceKey = AttributeKey<BaselineViewService>("BaselineViewServ
  * id itself, both only after the path id's own 404) and its frozen rows, and NO live read at all but the calendar. Then the path
  * baseline's frozen rows, the team names (any team, active or not, over both sides) and the pure [BaselineComparison]. Reads
  * `Baselines`, `BaselineProjects`, `BaselineMilestones`, the roadmap view's tables (less `Dependencies`; live mode only) and `Teams`,
- * `Users`/`People` for `createdBy`, the V33 frozen links and capacity (and live `Dependencies` and `CapacityPeriods` in live mode, only
- * when the baseline captured them), and writes nothing (`persistence.md`).
+ * `Users`/`People` for `createdBy`, `CapacityPools` for the names of the pools a captured split names (one select, only when some
+ * period has a split), the V33 frozen links and capacity (and live `Dependencies` and `CapacityPeriods` in live mode, only when the
+ * baseline captured them), and writes nothing (`persistence.md`).
  */
 class BaselineViewService(private val database: R2dbcDatabase) {
     suspend fun view(id: UInt, against: UInt?): BaselineView? = suspendTransaction(database, SNAPSHOT, readOnly = true) {
@@ -36,6 +37,7 @@ class BaselineViewService(private val database: R2dbcDatabase) {
         val thenCapacity = if (header.capacityPeriodCount != null) frozenCapacity(id) else null
         val capacityTeams = thenCapacity.orEmpty().map { it.teamId } + now.capacity.orEmpty().map { it.teamId }
         val names = teamNames(frozenMilestones.map { it.teamId } + now.milestones.map { it.teamId } + capacityTeams)
+        val poolNames = capacityPoolNames((thenCapacity.orEmpty() + now.capacity.orEmpty()).flatMap { it.period.split.keys })
         BaselineComparison.assemble(
             revision = revision,
             baseline = header.toResponse(creators),
@@ -49,7 +51,7 @@ class BaselineViewService(private val database: R2dbcDatabase) {
             links = BaselineCaptureComparison.links(
                 thenLinks, now.links, LinkEndNames(now.projects, frozenProjects, now.milestones, frozenMilestones),
             ),
-            capacity = BaselineCaptureComparison.capacity(thenCapacity, now.capacity, names),
+            capacity = BaselineCaptureComparison.capacity(thenCapacity, now.capacity, names, poolNames),
         )
     }
 

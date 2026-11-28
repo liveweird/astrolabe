@@ -113,7 +113,8 @@ class PackageBoundaryTest {
         FeatureEdge(
             "planning", "teams",
             "TeamService.Teams (a milestone's team), TeamCapacityService / CapacitySource (the team view), TeamGuard, " +
-                "CapacityPoolService.CapacityPools (a project's pool and a milestone's override)",
+                "CapacityPoolService.CapacityPools (a project's pool and a milestone's override; BaselineRows.capacityPoolNames: the " +
+                "baseline capacity blocks' pool names, deleted pools included)",
         ),
         FeatureEdge("planning", "users", "UserService.Users (the baselines' created_by) and Permission (the roadmap-editor lookup)"),
         FeatureEdge("sync", "authz", "requireAdmin, caller, ConflictException on the run routes and the scheduler"),

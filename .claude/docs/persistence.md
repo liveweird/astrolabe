@@ -159,7 +159,7 @@ A feature service MAY query, or WRITE, another feature's Exposed table objects d
 | `people` | `people/PersonService` | `users/UserService` (`linkedPersonIds`), `teams/`, `planning/`, `flow/CapacityAcknowledgeService`, `jira/` | `users/UserRoutes` (`PersonService.create`) | people, teams, planning plan |
 | `teams` | `teams/TeamService` | `people/`, `planning/`, `jira/`, `flow/` | none | teams, planning plan, flow, jira |
 | `team_capacity_periods` | `teams/TeamCapacityService` | `planning/`, `teams/CapacityPoolService` (the usage count), `flow/CapacityImportService`, `flow/CapacityDeviationService` | `teams/TeamService` (`deleteCapacityPeriodsOf`), `flow/` (`applyImport` only) | teams |
-| `capacity_pools` | `teams/CapacityPoolService` | `planning/` (`projects.pool_id` and `milestones.pool_id` name it) | none (every registry write is `teams/`'s own) | capacity pools |
+| `capacity_pools` | `teams/CapacityPoolService` | `planning/` (`projects.pool_id` and `milestones.pool_id` name it; `BaselineRows.capacityPoolNames` reads the names, deleted pools included, for the baseline capacity blocks) | none (every registry write is `teams/`'s own) | capacity pools |
 | `plan_state` | `planning/PlanState.kt` | every `planning/` view, `ScheduleProposalService`, `CrossTeamProposalService`, `SavedProposalService`, `jira/DeviationViewService`, `jira/JiraImportService` | `jira/JiraImportService.apply`; every `planning/` plan write | planning plan |
 | `work_streams` | `planning/WorkStreamService` | `planning/`, `jira/`, `people/` (`ownsActivePlanNode`) | none | planning plan |
 | `programs` | `planning/ProgramService` | `WorkStreamService`, `planning/`, `jira/`, `people/` | `jira/` (`insertProgramRow`) | planning plan, jira |
@@ -620,7 +620,7 @@ The roadmap rank's shape, per team: one row per LISTED milestone, **positions de
 
 `capacity_pools` (`teams/CapacityPoolService.kt`): the `teams/` shape (soft delete, `uq_capacity_pools_name_active`) plus `is_default` (`uq_capacity_pools_default_active`, `ck_capacity_pools_default_active`); V36 seeds "General" as the default. `projects.pool_id` is NOT NULL, `milestones.pool_id` nullable (NULL = inherit), both FKs without `ON DELETE`. `team_capacity_periods.pool_split` is JSONB `{"<pool id>": <whole percent>}`, positive shares only, no FK; `ck_team_capacity_periods_pool_split` is `capacity_split_total(pool_split) = 100`.
 **The three functions** (`default_capacity_pool_id()`, `default_capacity_split()`, `capacity_split_total(jsonb)`) are the schema's first non-trigger functions; their bodies name `public.capacity_pools` and `pg_catalog` only, so they run under a `pg_restore`'s EMPTY `search_path` (`CapacityPoolMigrationTest`). They back the column `DEFAULT`s, kept for a build that does not know the columns (a rollback, the tests' raw `INSERT`s); the writers pass the pool explicitly.
-V37 is the frozen side (`pool_split`, two `pool_id`), nullable, no FK; NULL = "not captured", never "General"; `ADD COLUMN` fires no row trigger.
+V37 is the frozen side (`pool_split`, two `pool_id`), nullable, no FK; NULL = "not captured", never "General"; `ADD COLUMN` fires no row trigger, and the existing row triggers freeze the new columns too. A 2.0 capture (inserts only) writes all three; `BaselinePoolCaptureTest`.
 
 ### The baselines (V20)
 

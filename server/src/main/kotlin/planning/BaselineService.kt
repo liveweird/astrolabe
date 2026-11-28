@@ -5,6 +5,7 @@ import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.infra.db.SoftDeletable
 import ch.nokillswit.infra.db.active
 import ch.nokillswit.infra.db.insertRows
+import ch.nokillswit.infra.db.jsonb
 import ch.nokillswit.infra.db.localDate
 import ch.nokillswit.infra.db.nowMillis
 import ch.nokillswit.users.UserService
@@ -26,13 +27,13 @@ import java.time.LocalDate
 val BaselineServiceKey = AttributeKey<BaselineService>("BaselineService")
 
 /**
- * The baselines registry (V20, V33): named, immutable copies of the plan's dated structure, links and capacity. `baselines` is a
- * soft-deleted business entity (the name frees on delete through `uq_baselines_name_active`); the four row tables are FROZEN - never
- * updated or deleted, enforced by the V20 and V33 triggers, and kept for a soft-deleted baseline too. Every write runs in
- * [withPlanWrite] (the copy IS the plan at one revision: no plan write can interleave, and the create bumps the revision like any plan
- * write): the caller's guard is re-run there (the grant re-read in the same transaction), a rejected write rolls the bump back with
- * the rest. Reads are open to every
- * authenticated user.
+ * The baselines registry (V20, V33, V37): named, immutable copies of the plan's dated structure, links and capacity (and, since 2.0,
+ * the pools and the splits). `baselines` is a soft-deleted business entity (the name frees on delete through
+ * `uq_baselines_name_active`); the four row tables are FROZEN - never updated or deleted, enforced by the V20 and V33 triggers,
+ * and kept for a soft-deleted baseline too. Every write runs in [withPlanWrite] (the copy IS the plan at one revision: no plan
+ * write can interleave, and the create bumps the revision like any plan write): the caller's guard is re-run there (the grant
+ * re-read in the same transaction), a rejected write rolls the bump back with the rest. Reads are open to every authenticated
+ * user.
  */
 class BaselineService(private val database: R2dbcDatabase) {
     object Baselines : UIntIdTable("baselines"), SoftDeletable {
@@ -68,6 +69,9 @@ class BaselineService(private val database: R2dbcDatabase) {
         val targetEnd = localDate("target_end").nullable()
         val spanStart = localDate("span_start").nullable()
         val spanEnd = localDate("span_end").nullable()
+
+        /** V37: the project's pool as it was; NULL = taken before 2.0, NOT captured (never "General"). No foreign key (the pool may go). */
+        val poolId = uinteger("pool_id").nullable()
         override val primaryKey = PrimaryKey(baselineId, projectId)
     }
 
@@ -81,6 +85,9 @@ class BaselineService(private val database: R2dbcDatabase) {
         val estimateMd = decimal("estimate_md", 8, 2)
         val startDate = localDate("start_date").nullable()
         val endDate = localDate("end_date").nullable()
+
+        /** V37: the milestone's EFFECTIVE pool as it was (its override, else its project's); NULL = taken before 2.0, NOT captured. */
+        val poolId = uinteger("pool_id").nullable()
         override val primaryKey = PrimaryKey(baselineId, milestoneId)
     }
 
@@ -105,6 +112,9 @@ class BaselineService(private val database: R2dbcDatabase) {
         val effectiveFrom = localDate("effective_from")
         val mdPerWeek = decimal("md_per_week", 8, 2)
         val wipLimit = integer("wip_limit").nullable()
+
+        /** V37: the period's split (`{"<pool id>": percent}`, totalling 100) as it was; NULL = taken before 2.0, NOT captured. */
+        val poolSplit = jsonb("pool_split").nullable()
         override val primaryKey = PrimaryKey(baselineId, periodId)
     }
 
@@ -240,6 +250,7 @@ class BaselineService(private val database: R2dbcDatabase) {
             val span = snapshot.spans[p.id]
             this[BaselineProjects.spanStart] = span?.start
             this[BaselineProjects.spanEnd] = span?.end
+            this[BaselineProjects.poolId] = p.poolId
         }
     }
 
@@ -253,6 +264,7 @@ class BaselineService(private val database: R2dbcDatabase) {
             this[BaselineMilestones.estimateMd] = m.estimateMd
             this[BaselineMilestones.startDate] = m.span?.start
             this[BaselineMilestones.endDate] = m.span?.end
+            this[BaselineMilestones.poolId] = checkNotNull(m.poolId) { "a live milestone always has an effective pool" }
         }
     }
 }

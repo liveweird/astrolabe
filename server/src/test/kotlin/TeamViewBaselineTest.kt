@@ -1,9 +1,10 @@
 package ch.nokillswit
 
+import ch.nokillswit.planning.BaselineCapacityRange
+import ch.nokillswit.planning.BaselinePoolShare
 import ch.nokillswit.planning.MilestoneUpdateRequest
 import ch.nokillswit.planning.MovementKind
 import ch.nokillswit.planning.TeamView
-import ch.nokillswit.planning.BaselineCapacityRange
 import io.ktor.client.call.body
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -107,10 +108,14 @@ class TeamViewBaselineTest {
 
                 val capacity = w.stranger.client.get("${path(t.teamId)}?baseline=$id").body<TeamView>().baseline!!.capacity
                 assertEquals(true, capacity.captured)
+                // 2.0: each range also carries the split as it was (one pool at 100 % here), named; the figures are what they were.
+                val general = TestPools.defaultId()
+                val generalName = TestPlan.scalar("SELECT name FROM capacity_pools WHERE id = $general") { it.getString(1) }
+                val sole = listOf(BaselinePoolShare(general, generalName, 100))
                 assertEquals(
                     listOf(
-                        BaselineCapacityRange("2027-03-01", "2027-05-31", 12.5, 3),
-                        BaselineCapacityRange("2027-06-01", null, 8.0, null),
+                        BaselineCapacityRange("2027-03-01", "2027-05-31", 12.5, 3, sole),
+                        BaselineCapacityRange("2027-06-01", null, 8.0, null, sole),
                     ),
                     capacity.periods,
                     "the periods as they were: a period holds to the day before the next",

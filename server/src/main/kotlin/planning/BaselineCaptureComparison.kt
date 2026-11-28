@@ -62,7 +62,12 @@ internal object BaselineCaptureComparison {
      * The teams whose capacity differs, by name (case-insensitive) then id, each with its changed ranges by start; at most
      * [MAX_BASELINE_CAPACITY_ROWS] change rows in all (the last team may be cut short). [teamNames] covers every team of either side.
      */
-    fun capacity(then: List<CapacityCapture>?, now: List<CapacityCapture>?, teamNames: Map<UInt, String>): BaselineCapacity {
+    fun capacity(
+        then: List<CapacityCapture>?,
+        now: List<CapacityCapture>?,
+        teamNames: Map<UInt, String>,
+        poolNames: Map<UInt, String>,
+    ): BaselineCapacity {
         if (then == null || now == null) return NOT_CAPTURED_CAPACITY
         val thenByTeam = then.groupBy({ it.teamId }) { it.period }
         val nowByTeam = now.groupBy({ it.teamId }) { it.period }
@@ -77,7 +82,7 @@ internal object BaselineCaptureComparison {
             if (budget == 0) break
             val kept = changes.take(budget)
             budget -= kept.size
-            teams += BaselineCapacityTeam(id, teamNames.getValue(id), kept.map { it.toView() })
+            teams += BaselineCapacityTeam(id, teamNames.getValue(id), kept.map { it.toView(poolNames) })
         }
         return BaselineCapacity(
             captured = true,
@@ -90,7 +95,13 @@ internal object BaselineCaptureComparison {
     private fun PlanLinkFact.toTerms() = LinkTerms(type, lagDays)
 }
 
-internal fun CapacityFigure.toView() = BaselineCapacityFigure(mdPerWeek.toDouble(), wipLimit)
+internal fun CapacityFigure.toView(poolNames: Map<UInt, String>) =
+    BaselineCapacityFigure(mdPerWeek.toDouble(), wipLimit, split.toPoolShares(poolNames))
 
-private fun CapacityChange.toView() =
-    BaselineCapacityChange(from.toString(), to?.toString(), then?.toView(), now?.toView())
+/** The shares of a split by pool id, named; null for the empty split (not recorded). */
+internal fun Map<UInt, Int>.toPoolShares(poolNames: Map<UInt, String>): List<BaselinePoolShare>? =
+    takeIf { it.isNotEmpty() }?.entries?.sortedBy { it.key }
+        ?.map { (id, percent) -> BaselinePoolShare(id, poolNames[id] ?: "#$id", percent) }
+
+private fun CapacityChange.toView(poolNames: Map<UInt, String>) =
+    BaselineCapacityChange(from.toString(), to?.toString(), then?.toView(poolNames), now?.toView(poolNames))

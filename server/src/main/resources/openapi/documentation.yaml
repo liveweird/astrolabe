@@ -5427,6 +5427,22 @@ components:
         to: { type: string, format: date, nullable: true, description: 'Inclusive; null = without end (the last period).' }
         mdPerWeek: { type: number, format: double, minimum: 0, description: Man-days per week; zero = on hold. }
         wipLimit: { type: integer, format: int32, minimum: 1, maximum: 99, nullable: true, description: 'Null = no limit.' }
+        pools:
+          type: array
+          minItems: 1
+          description: >-
+            The period's split between the capacity pools as the baseline froze it, by pool id (the percents add up to 100). ABSENT
+            when the baseline recorded none (taken before capacity pools, 2.0): "not recorded", never "all in one pool".
+          items:
+            $ref: '#/components/schemas/BaselinePoolShare'
+    BaselinePoolShare:
+      type: object
+      required: [poolId, name, percent]
+      description: One pool's share of a capacity period in a baseline block.
+      properties:
+        poolId: { type: integer, format: int32, minimum: 0 }
+        name: { type: string, description: The pool's name now (a pool deleted since keeps its name). }
+        percent: { type: integer, format: int32, minimum: 1, maximum: 100 }
     RemovedProject:
       type: object
       required: [projectId, name, programId, programName, workStreamId, workStreamName, span]
@@ -5626,6 +5642,15 @@ components:
       properties:
         mdPerWeek: { type: number, format: double, minimum: 0 }
         wipLimit: { type: integer, format: int32, minimum: 1, maximum: 99, nullable: true }
+        pools:
+          type: array
+          minItems: 1
+          description: >-
+            The split between the capacity pools of the period in force on that side, by pool id. ABSENT on a side that recorded none (a
+            baseline taken before 2.0). When both sides recorded one, a different split is a change of its own; an old baseline against
+            now differs by man-days and WIP limit alone.
+          items:
+            $ref: '#/components/schemas/BaselinePoolShare'
     BaselineViewProject:
       type: object
       required: [projectId, name, programId, programName, workStreamId, workStreamName, rankThen, rankNow, baselineSpan, span, movement, counts]

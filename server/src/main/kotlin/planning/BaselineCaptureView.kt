@@ -1,5 +1,9 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package ch.nokillswit.planning
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /*
@@ -46,9 +50,25 @@ data class BaselineLinks(
     val truncated: Boolean,
 )
 
-/** A capacity figure: man-days per week and the WIP limit (null = none). */
+/**
+ * One pool's share of a frozen or live capacity period (2.0): the pool's [name] is the one it has NOW (a pool deleted since keeps its
+ * name; `#id` only if the row were gone), [percent] the whole percent of the period's man-days.
+ */
 @Serializable
-data class BaselineCapacityFigure(val mdPerWeek: Double, val wipLimit: Int?)
+data class BaselinePoolShare(val poolId: UInt, val name: String, val percent: Int)
+
+/**
+ * A capacity figure: man-days per week and the WIP limit (null = none). [pools] (2.0) is the period's split by pool id, ABSENT (not
+ * null, not empty) when that side recorded none: a baseline taken before 2.0 never captured a split, and that is "not recorded", never
+ * "all in one pool".
+ */
+@Serializable
+data class BaselineCapacityFigure(
+    val mdPerWeek: Double,
+    val wipLimit: Int?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val pools: List<BaselinePoolShare>? = null,
+)
 
 /** A range on which a team's capacity differs: [to] null = without end, [then]/[now] null = no capacity in force on that side. */
 @Serializable
@@ -70,9 +90,19 @@ data class BaselineCapacity(
     val truncated: Boolean,
 )
 
-/** One stretch of a team's frozen capacity: [to] null = without end (the team view's "was" capacity). */
+/**
+ * One stretch of a team's frozen capacity: [to] null = without end (the team view's "was" capacity). [pools] (2.0) is its split, absent
+ * when the baseline recorded none (taken before 2.0), like [BaselineCapacityFigure.pools].
+ */
 @Serializable
-data class BaselineCapacityRange(val from: String, val to: String?, val mdPerWeek: Double, val wipLimit: Int?)
+data class BaselineCapacityRange(
+    val from: String,
+    val to: String?,
+    val mdPerWeek: Double,
+    val wipLimit: Int?,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val pools: List<BaselinePoolShare>? = null,
+)
 
 /** `TeamBaseline.capacity`: the viewed team's capacity as the baseline froze it, by start; [periods] is empty when not [captured]. */
 @Serializable

@@ -35,7 +35,8 @@ data class LoadItem(val span: DaySpan, val estimateMd: BigDecimal, val poolId: U
  * split (pool id to whole percent, only positive shares, totalling 100: `capacity-pools.md` "The split"); the total [mdPerWeek] stays the
  * team's one figure. [weeklyLoad]'s pool capacity is the share of it. **A split read by [weeklyLoad] is never empty** (the stored one
  * totals 100, V36's CHECK): an empty one would read every pool as having no share and flag it, so [weeklyLoad] refuses it. Only a caller
- * that reads the total alone (a frozen baseline period, Flow's deviation kernel) may carry `emptyMap()`.
+ * that reads the total alone (a frozen period of a baseline taken before 2.0, where an empty split means "not recorded"; Flow's deviation
+ * kernel) may carry `emptyMap()`.
  */
 data class CapacityPeriod(val effectiveFrom: LocalDate, val mdPerWeek: BigDecimal, val wipLimit: Int?, val split: Map<UInt, Int>)
 

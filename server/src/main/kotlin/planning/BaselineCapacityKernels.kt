@@ -7,12 +7,19 @@ import java.time.LocalDate
  * A team's capacity then and now as pure functions (no I/O, no clock). A team's ACTIVE periods are a step function of the calendar
  * (`planning-model.md` "Team capacity periods"): a period holds from its `effectiveFrom` until the next period's, the last one without
  * end, and before the first there is NO capacity (null, which is not zero: zero is an explicit "on hold" figure). The comparison merges
- * the two step functions at the union of their breakpoints and reports every MAXIMAL range on which the two figures differ.
+ * the two step functions at the union of their breakpoints and reports every MAXIMAL range on which the two figures differ (2.0: a
+ * different pool split is a difference too, when both sides recorded one).
  */
 
-/** What is in force on a day: the man-days per week and the WIP limit (null = none). Compared by value: `10.0` is `10.00`. */
-data class CapacityFigure(val mdPerWeek: BigDecimal, val wipLimit: Int?) {
-    fun sameAs(other: CapacityFigure?): Boolean = other != null && mdPerWeek.compareTo(other.mdPerWeek) == 0 && wipLimit == other.wipLimit
+/**
+ * What is in force on a day: the man-days per week, the WIP limit (null = none) and the pool [split] (pool id to percent; EMPTY = not
+ * recorded, a baseline taken before 2.0). Compared by value: `10.0` is `10.00`; the splits are compared only when BOTH sides recorded
+ * one, so an old baseline against now differs by man-days and WIP alone (a split that was never recorded is never read as a change).
+ */
+data class CapacityFigure(val mdPerWeek: BigDecimal, val wipLimit: Int?, val split: Map<UInt, Int>) {
+    fun sameAs(other: CapacityFigure?): Boolean =
+        other != null && mdPerWeek.compareTo(other.mdPerWeek) == 0 && wipLimit == other.wipLimit &&
+            (split.isEmpty() || other.split.isEmpty() || split == other.split)
 }
 
 /** A figure in force from [from] to [to] inclusive ([to] null = without end). */
@@ -26,7 +33,8 @@ object BaselineCapacityKernels {
     fun ranges(periods: List<CapacityPeriod>): List<CapacityRange> {
         val sorted = periods.sortedBy { it.effectiveFrom }
         return sorted.mapIndexed { i, p ->
-            CapacityRange(p.effectiveFrom, sorted.getOrNull(i + 1)?.effectiveFrom?.minusDays(1), CapacityFigure(p.mdPerWeek, p.wipLimit))
+            val figure = CapacityFigure(p.mdPerWeek, p.wipLimit, p.split)
+            CapacityRange(p.effectiveFrom, sorted.getOrNull(i + 1)?.effectiveFrom?.minusDays(1), figure)
         }
     }
 

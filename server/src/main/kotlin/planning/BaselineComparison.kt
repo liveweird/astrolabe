@@ -25,7 +25,7 @@ internal fun RoadmapProject.toCompare(spans: Map<UInt, DaySpan>) =
     CompareProject(id, name, programId, programName, workStreamId, workStreamName, rankPosition, spans[id])
 
 /** A baseline's frozen milestone as the "now" side of a two-baseline comparison (the live plan's [MilestoneCapture] shape). */
-internal fun FrozenMilestoneRow.toCapture() = MilestoneCapture(id, projectId, teamId, name, estimateMd, span)
+internal fun FrozenMilestoneRow.toCapture() = MilestoneCapture(id, projectId, teamId, name, estimateMd, span, poolId)
 
 /**
  * The comparison view's assembly as a pure function (no I/O, no clock), the [ProgramsTree] idiom: the "then" rows (the path baseline's

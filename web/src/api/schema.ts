@@ -3086,6 +3086,17 @@ export interface components {
              * @description Null = no limit.
              */
             wipLimit: number | null;
+            /** @description The period's split between the capacity pools as the baseline froze it, by pool id (the percents add up to 100). ABSENT when the baseline recorded none (taken before capacity pools, 2.0): "not recorded", never "all in one pool". */
+            pools?: components["schemas"]["BaselinePoolShare"][];
+        };
+        /** @description One pool's share of a capacity period in a baseline block. */
+        BaselinePoolShare: {
+            /** Format: int32 */
+            poolId: number;
+            /** @description The pool's name now (a pool deleted since keeps its name). */
+            name: string;
+            /** Format: int32 */
+            percent: number;
         };
         /** @description A project the baseline froze that is gone now, with its names and the ids of its program and work stream as they were. */
         RemovedProject: {
@@ -3247,6 +3258,8 @@ export interface components {
             mdPerWeek: number;
             /** Format: int32 */
             wipLimit: number | null;
+            /** @description The split between the capacity pools of the period in force on that side, by pool id. ABSENT on a side that recorded none (a baseline taken before 2.0). When both sides recorded one, a different split is a change of its own; an old baseline against now differs by man-days and WIP limit alone. */
+            pools?: components["schemas"]["BaselinePoolShare"][];
         };
         BaselineViewProject: {
             /** Format: int32 */

@@ -18,9 +18,11 @@ import kotlin.test.assertEquals
 class BaselineCapacityKernelsTest {
     private fun date(value: String) = LocalDate.parse(value)
 
-    private fun period(from: String, md: String, wip: Int? = null) = CapacityPeriod(date(from), BigDecimal(md), wip, SOLE_SPLIT)
+    /** [split] defaults to the one-pool world; `emptyMap()` is a period of a baseline taken before 2.0 (the split was not recorded). */
+    private fun period(from: String, md: String, wip: Int? = null, split: Map<UInt, Int> = SOLE_SPLIT) =
+        CapacityPeriod(date(from), BigDecimal(md), wip, split)
 
-    private fun figure(md: String, wip: Int? = null) = CapacityFigure(BigDecimal(md), wip)
+    private fun figure(md: String, wip: Int? = null, split: Map<UInt, Int> = SOLE_SPLIT) = CapacityFigure(BigDecimal(md), wip, split)
 
     private fun change(from: String, to: String?, then: CapacityFigure?, now: CapacityFigure?) =
         CapacityChange(date(from), to?.let(::date), then, now)
@@ -140,6 +142,80 @@ class BaselineCapacityKernelsTest {
             BaselineCapacityKernels.changes(
                 listOf(period("2027-01-01", "10")),
                 listOf(period("2027-01-01", "8"), period("2027-02-01", "10"), period("2027-03-01", "8")),
+            ),
+        )
+    }
+
+    @Test
+    fun `a different split is a change of its own, an equal one (in any order of writing) is none`() {
+        val seventyFive = mapOf(1u to 75, 2u to 25)
+        val fifty = mapOf(1u to 50, 2u to 50)
+        // Same man-days and WIP, a different split: one open range carrying both splits.
+        assertChanges(
+            listOf(change("2027-01-01", null, figure("10", split = seventyFive), figure("10", split = fifty))),
+            BaselineCapacityKernels.changes(
+                listOf(period("2027-01-01", "10", split = seventyFive)),
+                listOf(period("2027-01-01", "10", split = fifty)),
+            ),
+        )
+        // A pool that left the split is a difference too (the share of the pool that stayed grew to 100).
+        assertChanges(
+            listOf(change("2027-01-01", null, figure("10", split = seventyFive), figure("10", split = mapOf(1u to 100)))),
+            BaselineCapacityKernels.changes(
+                listOf(period("2027-01-01", "10", split = seventyFive)),
+                listOf(period("2027-01-01", "10", split = mapOf(1u to 100))),
+            ),
+        )
+        // The same split is no change, whatever the map's order or the period boundaries.
+        assertChanges(
+            emptyList(),
+            BaselineCapacityKernels.changes(
+                listOf(period("2027-01-01", "10", split = linkedMapOf(2u to 25, 1u to 75))),
+                listOf(period("2027-01-01", "10", split = seventyFive), period("2027-02-01", "10.00", split = seventyFive)),
+            ),
+        )
+        // Differing neighbours stay two ranges: only the second period's split moved.
+        assertChanges(
+            listOf(change("2027-02-01", null, figure("10", split = seventyFive), figure("10", split = fifty))),
+            BaselineCapacityKernels.changes(
+                listOf(period("2027-01-01", "10", split = seventyFive)),
+                listOf(period("2027-01-01", "10", split = seventyFive), period("2027-02-01", "10", split = fifty)),
+            ),
+        )
+    }
+
+    @Test
+    fun `a baseline without a recorded split compares man-days and WIP alone, whatever the split now`() {
+        val now = mapOf(1u to 60, 2u to 40)
+        // Nothing recorded then: the same man-days and WIP is no change although the plan has a split now (and the reverse).
+        assertChanges(
+            emptyList(),
+            BaselineCapacityKernels.changes(
+                listOf(period("2027-01-01", "10", split = emptyMap())),
+                listOf(period("2027-01-01", "10", split = now)),
+            ),
+        )
+        assertChanges(
+            emptyList(),
+            BaselineCapacityKernels.changes(
+                listOf(period("2027-01-01", "10", split = now)),
+                listOf(period("2027-01-01", "10", split = emptyMap())),
+            ),
+        )
+        // A man-day change still is one, and the recorded side keeps its split in the figure; the other side's stays empty.
+        val changes = BaselineCapacityKernels.changes(
+            listOf(period("2027-01-01", "10", split = emptyMap())),
+            listOf(period("2027-01-01", "8", split = now)),
+        )
+        assertEquals(1, changes.size)
+        assertEquals(emptyMap(), changes.single().then?.split)
+        assertEquals(now, changes.single().now?.split)
+        // Two unrecorded sides (two old baselines) compare as before 2.0.
+        assertChanges(
+            emptyList(),
+            BaselineCapacityKernels.changes(
+                listOf(period("2027-01-01", "10", split = emptyMap())),
+                listOf(period("2027-01-01", "10", split = emptyMap())),
             ),
         )
     }

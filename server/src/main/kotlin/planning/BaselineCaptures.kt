@@ -3,6 +3,8 @@ package ch.nokillswit.planning
 import ch.nokillswit.infra.db.insertRows
 import ch.nokillswit.teams.TeamCapacityService.CapacityPeriods
 import ch.nokillswit.teams.activeCapacityPeriodsOfActiveTeams
+import ch.nokillswit.teams.decodePoolSplit
+import ch.nokillswit.teams.encodePoolSplit
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -55,6 +57,8 @@ internal suspend fun insertCapacity(baselineId: UInt, periods: List<CapacityCapt
         this[rows.effectiveFrom] = c.period.effectiveFrom
         this[rows.mdPerWeek] = c.period.mdPerWeek
         this[rows.wipLimit] = c.period.wipLimit
+        // A live period always carries its split (V36's CHECK); an empty one is "none known" and is never written as a split.
+        this[rows.poolSplit] = c.period.split.takeIf { it.isNotEmpty() }?.let(::encodePoolSplit)
     }
 }
 
@@ -91,8 +95,10 @@ private fun ResultRow.toFrozenPeriod(): CapacityCapture {
     return CapacityCapture(
         periodId = this[rows.periodId],
         teamId = this[rows.teamId],
-        // The frozen split (V37 `pool_split`) is read by the baselines slice; until then a frozen period carries none.
-        period = CapacityPeriod(this[rows.effectiveFrom], this[rows.mdPerWeek], this[rows.wipLimit], emptyMap()),
+        // V37: a NULL `pool_split` (a baseline taken before 2.0) is the empty split, which the comparison reads as "not recorded".
+        period = CapacityPeriod(
+            this[rows.effectiveFrom], this[rows.mdPerWeek], this[rows.wipLimit], this[rows.poolSplit]?.let(::decodePoolSplit).orEmpty(),
+        ),
     )
 }
 
