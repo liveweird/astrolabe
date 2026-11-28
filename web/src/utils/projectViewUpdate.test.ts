@@ -3,6 +3,7 @@ import type { ProjectMilestone, ProjectView } from "../api/milestones";
 import { applySchedule } from "./projectViewUpdate";
 
 const milestone = (id: number, name: string, startDate: string | null = null, endDate: string | null = null): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,

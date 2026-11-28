@@ -14,6 +14,7 @@ import { renderWithProviders } from "../test/render";
 type FetchMock = ReturnType<typeof vi.fn>;
 
 const project = (over: Partial<PlanProject> & Pick<PlanProject, "id" | "name">): PlanProject => ({
+  poolId: 1,
   programId: 10,
   workStreamId: 1,
   description: null,

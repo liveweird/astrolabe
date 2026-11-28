@@ -21,6 +21,7 @@ const move = (kind: Movement["kind"], startDays: number | null, endDays: number 
 const frozen = (span: { start: string; end: string }, movement: Movement) => ({ span, movement });
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

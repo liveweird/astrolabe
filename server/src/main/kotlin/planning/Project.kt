@@ -24,14 +24,17 @@ data class ProjectCreateRequest(
     val ownerPersonId: UInt,
     val targetStart: String? = null,
     val targetEnd: String? = null,
+    /** The project's capacity pool, an ACTIVE pool (400 otherwise); omitted = the default pool (`capacity-pools.md`). */
+    val poolId: UInt? = null,
 )
 
-/** Replaces the project's fields. An omitted description clears it. */
+/** Replaces the project's fields. An omitted description clears it; an omitted [poolId] KEEPS the stored pool. */
 @Serializable
 data class ProjectUpdateRequest(
     val name: String,
     val description: String? = null,
     val ownerPersonId: UInt,
+    val poolId: UInt? = null,
 )
 
 /** Replaces the project's fields and target window in one write. */
@@ -42,6 +45,7 @@ data class ProjectDetailsRequest(
     val ownerPersonId: UInt,
     val targetStart: String?,
     val targetEnd: String?,
+    val poolId: UInt? = null,
 )
 
 /** PUT is a full replace: omitting both clears the window; one without the other is a 400. */
@@ -62,6 +66,8 @@ data class ProjectResponse(
     val ownerName: String,
     val targetStart: String?,
     val targetEnd: String?,
+    /** V36: the project's capacity pool, always set. */
+    val poolId: UInt,
     val createdAt: Long,
     val updatedAt: Long,
 )
@@ -81,6 +87,7 @@ data class ProjectListItem(
     val ownerName: String,
     val targetStart: String?,
     val targetEnd: String?,
+    val poolId: UInt,
     val programName: String,
     val workStreamName: String,
     val createdAt: Long,
@@ -97,8 +104,17 @@ data class ProjectListResult(val items: List<ProjectListItem>, val total: Long)
 /** A validated target window. */
 data class TargetWindow(val start: LocalDate, val end: LocalDate)
 
-/** What a field update replaced, for the audit delta: the STORED owner before the write. */
-data class ProjectUpdateOutcome(val ownerFrom: UInt, val windowFrom: TargetWindow?, val windowTo: TargetWindow?)
+/**
+ * What a field update replaced, for the audit delta: the STORED owner before the write and the pool before and after ([poolTo] is the
+ * stored pool when the request omitted it).
+ */
+data class ProjectUpdateOutcome(
+    val ownerFrom: UInt,
+    val windowFrom: TargetWindow?,
+    val windowTo: TargetWindow?,
+    val poolFrom: UInt,
+    val poolTo: UInt,
+)
 
 /** What a project delete cascaded, for the audit: the ACTIVE milestones' count and the ACTIVE dependencies (either end, with ids). */
 data class ProjectDeleteOutcome(val milestoneCount: Int, val dependencies: DeletedDependencies)

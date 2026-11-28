@@ -36,6 +36,7 @@ const PICK_KEY = "astrolabe.viewSettings.timeline.baseline";
 const UNKNOWN = { type: "urn:astrolabe:problem:unknown-baseline", title: "Bad Request", status: 400, detail: "unknown baseline" };
 
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

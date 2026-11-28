@@ -4,6 +4,7 @@ import type { RoadmapProject, RoadmapView } from "../api/roadmap";
 /** A project row with nothing scheduled, ranked or flagged, read-only. Override any member (`can`, `flags` and the like are replaced whole). */
 export function roadmapProject(over: Partial<RoadmapProject> = {}): RoadmapProject {
   return {
+    poolId: 1,
     jira: null,
     id: 1,
     name: "Project",

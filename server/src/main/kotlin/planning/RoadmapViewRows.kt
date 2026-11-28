@@ -127,7 +127,7 @@ private suspend fun projectRows(): Map<UInt, ProjectRow> {
         .innerJoin(streams, { programs.workStreamId }, { streams.id })
         .select(
             projects.id, projects.name, projects.programId, projects.ownerPersonId, projects.targetStart, projects.targetEnd,
-            programs.name, programs.workStreamId, programs.ownerPersonId, streams.name, streams.ownerPersonId,
+            projects.poolId, programs.name, programs.workStreamId, programs.ownerPersonId, streams.name, streams.ownerPersonId,
         )
         .where { projects.active() and programs.active() and streams.active() }
         .toList()
@@ -148,6 +148,7 @@ private suspend fun projectRows(): Map<UInt, ProjectRow> {
                 ownerName = owners.getValue(row[projects.ownerPersonId].value),
                 targetStart = targetStart?.toString(),
                 targetEnd = targetEnd?.toString(),
+                poolId = row[projects.poolId].value,
                 rankPosition = null,
                 teamIds = emptyList(),
                 span = null,

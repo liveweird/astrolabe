@@ -27,13 +27,29 @@ const MILESTONE = {
   estimateMd: 12.25,
   startDate: "2027-01-04",
   endDate: "2027-01-10",
+  poolId: null,
+  effectivePoolId: 1,
 } as ProjectMilestone;
 
 describe("milestoneForm", () => {
   test("a milestone maps onto the form and back to the exact PUT body (never carrying dates)", () => {
     const values = toMilestoneFormValues(MILESTONE);
-    expect(values).toEqual({ name: "Discovery", description: "Interviews", teamId: "3", teamLabel: "Team A", estimate: 12.25 });
+    expect(values).toEqual({
+      name: "Discovery",
+      description: "Interviews",
+      teamId: "3",
+      teamLabel: "Team A",
+      estimate: 12.25,
+      poolId: null,
+    });
     expect(toMilestoneBody(values)).toEqual({ name: "Discovery", description: "Interviews", teamId: 3, estimateMd: 12.25 });
+  });
+
+  test("an edit sends the milestone's own pool back (the PUT is a full replace), a create and an inheriting milestone omit it", () => {
+    const edited = toMilestoneBody(toMilestoneFormValues({ ...MILESTONE, poolId: 7, effectivePoolId: 7 }));
+    expect(edited).toEqual({ name: "Discovery", description: "Interviews", teamId: 3, estimateMd: 12.25, poolId: 7 });
+    expect(toMilestoneBody({ ...EMPTY_MILESTONE_FORM, name: "New", teamId: "2", estimate: 1 })).not.toHaveProperty("poolId");
+    expect(toMilestoneBody(toMilestoneFormValues(MILESTONE))).not.toHaveProperty("poolId");
   });
 
   test("names are trimmed and a blank description travels as null", () => {

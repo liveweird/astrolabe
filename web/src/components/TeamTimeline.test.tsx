@@ -16,6 +16,7 @@ import type { JiraWindow } from "../utils/jiraBars";
 import { makeScale, toEpochDay } from "../utils/timelineScale";
 
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

@@ -6,6 +6,7 @@ import { applyProgramsWindow, applyRoadmapWindow } from "./targetWindowUpdate";
 const flag = (kind: PlanFlag["kind"], severity: PlanFlag["severity"]): PlanFlag => ({ kind, severity, days: 3 });
 
 const project = (id: number, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name: `P${id}`,

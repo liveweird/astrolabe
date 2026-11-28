@@ -20,9 +20,18 @@ export type MilestoneFormValues = {
   teamLabel: string | null;
   /** Mantine's `NumberInput` value: a number, or a string while the field is empty or half-typed. */
   estimate: number | string;
+  /** The milestone's OWN pool (null = it inherits its project's). The PUT is a full replace, so an edit must send the stored one back. */
+  poolId: number | null;
 };
 
-export const EMPTY_MILESTONE_FORM: MilestoneFormValues = { name: "", description: "", teamId: null, teamLabel: null, estimate: "" };
+export const EMPTY_MILESTONE_FORM: MilestoneFormValues = {
+  name: "",
+  description: "",
+  teamId: null,
+  teamLabel: null,
+  estimate: "",
+  poolId: null,
+};
 
 export function toMilestoneFormValues(milestone: ProjectMilestone): MilestoneFormValues {
   return {
@@ -31,6 +40,7 @@ export function toMilestoneFormValues(milestone: ProjectMilestone): MilestoneFor
     teamId: String(milestone.teamId),
     teamLabel: milestone.teamName,
     estimate: milestone.estimateMd,
+    poolId: milestone.poolId,
   };
 }
 
@@ -55,7 +65,10 @@ export function milestoneFormValidation(t: TFunction) {
   };
 }
 
-/** A blank description travels as null (the server stores NULL, never ""); a PUT is a full replace and never carries dates. */
+/**
+ * A blank description travels as null (the server stores NULL, never ""); a PUT is a full replace and never carries dates. The pool
+ * override rides along only when set (omitted = inherit, so a create omits it and an edit keeps the stored override).
+ */
 export function toMilestoneBody(values: MilestoneFormValues): MilestoneBody {
   const description = values.description.trim();
   return {
@@ -63,6 +76,7 @@ export function toMilestoneBody(values: MilestoneFormValues): MilestoneBody {
     description: description === "" ? null : description,
     teamId: Number(values.teamId),
     estimateMd: estimateOf(values.estimate) ?? 0,
+    ...(typeof values.poolId === "number" ? { poolId: values.poolId } : {}),
   };
 }
 

@@ -14,6 +14,7 @@ import { applyTeamSchedule } from "../utils/teamViewUpdate";
 // confirmation (no toast), the glyph and the bar's name, the refusals and the failures. The project page's twin is ProjectView.pin.test.tsx.
 
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

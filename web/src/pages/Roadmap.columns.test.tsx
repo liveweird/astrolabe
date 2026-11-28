@@ -13,6 +13,7 @@ const KEY = "astrolabe.viewSettings.timeline.columns.roadmap";
 const OVERVIEW_KEY = "astrolabe.viewSettings.timeline.columns.programs";
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

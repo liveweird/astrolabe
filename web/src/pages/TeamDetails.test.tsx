@@ -58,6 +58,7 @@ const dropRow = (m: TeamMilestone, position: number, y: number) => {
 
 const NO_WORKING_DAY: PlanFlag = { kind: "NO_WORKING_DAY", severity: "WARNING" };
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

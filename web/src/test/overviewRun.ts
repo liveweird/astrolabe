@@ -6,6 +6,7 @@ import { localIsoDate } from "../utils/isoDate";
 import { block, move } from "./crossTeamRun";
 
 const project = (id: number, name: string, programId: number, programName: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

@@ -45,7 +45,14 @@ Filled by the slice that builds the period split (the `pools` member of a capaci
 
 ## Project and milestone pools
 
-Filled by the slice that adds `poolId` to the project and milestone requests and responses and the effective pool to the views.
+`poolId` is optional on every request and the guard is the plan field's own (the project owner chain, ADMIN; `can.edit`, no new flag), 403 before 400 (`requireOwner` before `receive`).
+
+- **Project:** `ProjectCreateRequest`, `ProjectUpdateRequest` and `ProjectDetailsRequest` carry `poolId?`. A create's omitted or null = the default pool (ONE `requireActivePools(listOfNotNull(poolId), includeDefault = true)`); a PUT's omitted or null KEEPS the stored pool (the `teams.colour` precedent). `poolId` (required) is on `ProjectResponse`, `ProjectListItem`, `PlanProject`, `RoadmapProject` and the project view's `project`.
+- **Milestone:** `MilestoneCreateRequest` and `MilestoneUpdateRequest` carry `poolId?`; the PUT is a full replace, so omitted or null CLEARS the override (inherits). `MilestoneResponse`, `MilestoneListItem`, `ProjectMilestone` and `TeamMilestone` carry `poolId` (the override, nullable) and `effectivePoolId` (required), derived only through `effectivePool(override, projectPool)`; the lists and the views join the project's pool, no new statement. An override equal to the project's pool is kept as given.
+- **One write, one bump** under `withPlanWrite`; a refused write (unknown or deleted pool: `400 "Unknown or deleted pool ids: N"`, after the team's own check) writes and bumps nothing. A pool change is in the documents, so the views' ETags move (a RENAME of a pool moves none).
+- **Audit:** `project.pool_changed` and `milestone.pool_changed`, one line per change (`observability.md`); `project.created` and `milestone.created` carry the pool.
+- **The team view row** (`TeamMilestoneRow.view`) carries `effectivePoolId` for the per-pool load slice. The Jira import's created projects take the default (`insertProjectRow`), its milestones inherit (no override); no request, preview or `expected` member changed.
+- **Pinned by:** `PlanPoolTest` (every case above, the views, the validator), `PlanStateTest` (the bumps), `JiraImportApplyTest` (the default and the inheritance).
 
 ## Load
 

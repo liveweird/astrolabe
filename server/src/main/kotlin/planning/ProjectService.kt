@@ -12,7 +12,7 @@ import ch.nokillswit.infra.paging.applyPaging
 import ch.nokillswit.infra.paging.pagedRead
 import ch.nokillswit.people.PersonService
 import ch.nokillswit.teams.CapacityPoolService
-import ch.nokillswit.teams.lockedDefaultPoolId
+import ch.nokillswit.teams.requireActivePools
 import io.ktor.util.AttributeKey
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.*
@@ -51,8 +51,8 @@ class ProjectService(private val database: R2dbcDatabase) {
         val targetEnd = localDate("target_end").nullable()
 
         /**
-         * V36: the project's capacity pool, NOT NULL. Inserted with the default pool's id, locked by `lockedDefaultPoolId()` (the SQL
-         * `DEFAULT` is only the rollback fallback); the pool on the wire is a later slice.
+         * V36: the project's capacity pool, NOT NULL. Written with an id locked by `requireActivePools` (the named pool, else the
+         * default's; the SQL `DEFAULT` is only the rollback fallback).
          */
         val poolId = reference("pool_id", CapacityPoolService.CapacityPools)
         val createdAt = long("created_at")
@@ -90,6 +90,7 @@ class ProjectService(private val database: R2dbcDatabase) {
                     ownerName = owners.getValue(ownerId),
                     targetStart = row[Projects.targetStart]?.toString(),
                     targetEnd = row[Projects.targetEnd]?.toString(),
+                    poolId = row[Projects.poolId].value,
                     programName = row[programs.name],
                     workStreamName = row[streams.name],
                     createdAt = row[Projects.createdAt],
@@ -126,6 +127,7 @@ class ProjectService(private val database: R2dbcDatabase) {
             ownerName = ownerNames(listOf(ownerId)).getValue(ownerId),
             targetStart = row[Projects.targetStart]?.toString(),
             targetEnd = row[Projects.targetEnd]?.toString(),
+            poolId = row[Projects.poolId].value,
             createdAt = row[Projects.createdAt],
             updatedAt = row[Projects.updatedAt],
         )
@@ -157,7 +159,9 @@ class ProjectService(private val database: R2dbcDatabase) {
             guard(programChain(programId).orNotFound("Program"))
             requireActiveOwner(request.ownerPersonId)
             val stamp = nowMillis()
-            val poolId = lockedDefaultPoolId()
+            // ONE call names the requested pool and the default (the deadlock rule); the default serves an omitted poolId.
+            val defaultPool = checkNotNull(requireActivePools(listOfNotNull(request.poolId), includeDefault = true))
+            val poolId = request.poolId ?: defaultPool
             val id = insertProjectRow(programId, request.name, request.description, request.ownerPersonId, window, poolId, stamp)
             result(id)
         }.value
@@ -189,14 +193,18 @@ class ProjectService(private val database: R2dbcDatabase) {
         return database.withPlanWrite {
             guard(projectChain(id).orNotFound("Project"))
             val window = targetWindow?.let { validateTargetWindow(it.targetStart, it.targetEnd) }
-            val before = Projects.select(Projects.ownerPersonId, Projects.targetStart, Projects.targetEnd)
+            val before = Projects.select(Projects.ownerPersonId, Projects.targetStart, Projects.targetEnd, Projects.poolId)
                 .where { (Projects.id eq id) and Projects.active() }
                 .toList().singleOrNull().orNotFound("Project")
             requireActiveOwner(request.ownerPersonId)
+            // An omitted poolId keeps the stored pool (no lock); a named one is locked FOR SHARE (400 when unknown or deleted).
+            val poolFrom = before[Projects.poolId].value
+            val poolTo = request.poolId?.also { requireActivePools(listOf(it)) } ?: poolFrom
             Projects.update({ (Projects.id eq id) and Projects.active() }) {
                 it[name] = request.name
                 it[description] = request.description
                 it[ownerPersonId] = request.ownerPersonId
+                it[poolId] = poolTo
                 if (targetWindow != null) {
                     it[targetStart] = window?.start
                     it[targetEnd] = window?.end
@@ -204,7 +212,9 @@ class ProjectService(private val database: R2dbcDatabase) {
                 it[updatedAt] = nowMillis()
             }
             val windowFrom = before.targetWindow()
-            ProjectUpdateOutcome(before[Projects.ownerPersonId].value, windowFrom, if (targetWindow == null) windowFrom else window)
+            ProjectUpdateOutcome(
+                before[Projects.ownerPersonId].value, windowFrom, if (targetWindow == null) windowFrom else window, poolFrom, poolTo,
+            )
         }.value
     }
 

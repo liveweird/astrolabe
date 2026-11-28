@@ -14,6 +14,7 @@ import { makeScale, toEpochDay } from "../utils/timelineScale";
 // teams read (`useTeamColours`); a team it lacks, or a read that has not answered, draws today's neutral bar.
 
 const milestone = (id: number, name: string, teamId: number, teamName: string, over: Partial<ProjectMilestone> = {}): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,
@@ -67,6 +68,7 @@ const viewOf = (over: Partial<ProjectView> = {}): ProjectView => ({
   revision: 10,
   jiraSites: [],
   project: {
+    poolId: 1,
     jira: null,
     flags: [],
     id: 7,

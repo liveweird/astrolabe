@@ -55,7 +55,7 @@ class HomeKernelsTest {
     ) =
         RoadmapProject(
             id = id, name = name, programId = programId, programName = "program$programId", workStreamId = 1u, workStreamName = "stream",
-            ownerPersonId = owner, ownerName = "owner$owner", targetStart = null, targetEnd = null, rankPosition = rank,
+            ownerPersonId = owner, ownerName = "owner$owner", targetStart = null, targetEnd = null, poolId = 1u, rankPosition = rank,
             teamIds = emptyList(),
             span = null, drift = null, flags = flags, can = RoadmapProjectCan(editTargetWindow = false),
         )

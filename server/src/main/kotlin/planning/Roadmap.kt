@@ -66,6 +66,8 @@ data class RoadmapProject(
     val ownerName: String,
     val targetStart: String?,
     val targetEnd: String?,
+    /** V36: the project's capacity pool. */
+    val poolId: UInt,
     val rankPosition: Int?,
     val teamIds: List<UInt>,
     val span: DateSpan?,

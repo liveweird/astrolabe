@@ -19,6 +19,7 @@ import { localIsoDate } from "../utils/isoDate";
 // set, a changed one has a reset, the picker is off while a run is open, and an empty choice keeps Propose off with its reason.
 
 const milestone = (id: number, name: string, teamId: number, teamName: string): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,
@@ -41,6 +42,7 @@ const VIEW: ProjectViewDocument = {
   revision: 10,
   jiraSites: [],
   project: {
+    poolId: 1,
     jira: null,
     flags: [],
     id: 7,

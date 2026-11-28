@@ -50,7 +50,7 @@ class ProjectViewService(private val database: R2dbcDatabase, private val extern
         val targetEnd = row[projects.targetEnd]
 
         val critical = loadCriticalPath(projectId, calendar)
-        val milestones = milestoneRows(projectId, actor, manage, critical.result, calendar)
+        val milestones = milestoneRows(projectId, row[projects.poolId].value, actor, manage, critical.result, calendar)
         // Inside the snapshot, after the calendar: the project's own Jira link and every milestone's, with the flags (1.3).
         val outside = external.flagsInTransaction(
             ExternalFlagRequest(projectIds = listOf(projectId), milestoneIds = milestones.map { it.view.id }, calendar = calendar),
@@ -76,6 +76,7 @@ class ProjectViewService(private val database: R2dbcDatabase, private val extern
                 ownerName = found.ownerName,
                 targetStart = targetStart?.toString(),
                 targetEnd = targetEnd?.toString(),
+                poolId = row[projects.poolId].value,
                 createdAt = row[projects.createdAt],
                 updatedAt = row[projects.updatedAt],
                 can = ProjectViewCan(
@@ -105,11 +106,13 @@ class ProjectViewService(private val database: R2dbcDatabase, private val extern
 
     /**
      * Every ACTIVE milestone of [projectId] with its team name, read WITHOUT an `active()` filter on the team: an active milestone's
-     * team is always active (`TeamService.delete`'s 409), the `ownerNames` reasoning. [manage] is the project-level edit/delete verdict;
-     * [critical] fills each scheduled milestone's slack and critical flag, [calendar] its `NO_WORKING_DAY` flag.
+     * team is always active (`TeamService.delete`'s 409), the `ownerNames` reasoning. [projectPool] is the project's pool (the effective
+     * pool of a milestone without an override); [manage] is the project-level edit/delete verdict; [critical] fills each scheduled
+     * milestone's slack and critical flag, [calendar] its `NO_WORKING_DAY` flag.
      */
     private suspend fun milestoneRows(
         projectId: UInt,
+        projectPool: UInt,
         actor: PlanActor,
         manage: Boolean,
         critical: CriticalPathResult,
@@ -140,6 +143,8 @@ class ProjectViewService(private val database: R2dbcDatabase, private val extern
                         estimateMd = row[milestones.estimateMd].toDouble(),
                         startDate = start?.toString(),
                         endDate = end?.toString(),
+                        poolId = row[milestones.poolId]?.value,
+                        effectivePoolId = effectivePool(row[milestones.poolId]?.value, projectPool),
                         createdAt = row[milestones.createdAt],
                         updatedAt = row[milestones.updatedAt],
                         slackDays = critical.slackByMilestone[id]?.let { Math.toIntExact(it) },

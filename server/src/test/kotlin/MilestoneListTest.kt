@@ -224,7 +224,7 @@ class MilestoneListTest {
         assertEquals(
             setOf(
                 "id", "projectId", "projectName", "name", "description", "teamId", "teamName", "estimateMd", "startDate", "endDate",
-                "pinned", "createdAt", "updatedAt",
+                "pinned", "poolId", "effectivePoolId", "createdAt", "updatedAt",
             ),
             row.keys,
             "rankPosition is gone from the row",

@@ -53,7 +53,10 @@ internal suspend fun teamMilestoneRows(
         .innerJoin(programs, { projects.programId }, { programs.id })
         .innerJoin(streams, { programs.workStreamId }, { streams.id })
         .join(ranks, JoinType.LEFT, onColumn = milestones.projectId, otherColumn = ranks.projectId)
-        .select(milestones.columns + listOf(projects.name, programs.id, programs.name, streams.id, streams.name, ranks.position))
+        .select(
+            milestones.columns +
+                listOf(projects.name, projects.poolId, programs.id, programs.name, streams.id, streams.name, ranks.position),
+        )
         .where { (milestones.teamId eq teamId) and milestones.active() }
         .toList()
         .map { row ->
@@ -85,6 +88,8 @@ internal suspend fun teamMilestoneRows(
                     estimateMd = row[milestones.estimateMd].toDouble(),
                     startDate = start?.toString(),
                     endDate = end?.toString(),
+                    poolId = row[milestones.poolId]?.value,
+                    effectivePoolId = effectivePool(row[milestones.poolId]?.value, row[projects.poolId].value),
                     createdAt = row[milestones.createdAt],
                     updatedAt = row[milestones.updatedAt],
                     projectName = row[projects.name],

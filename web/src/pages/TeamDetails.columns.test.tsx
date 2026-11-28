@@ -17,6 +17,7 @@ const BASELINE_KEY = "astrolabe.viewSettings.timeline.baseline";
 
 const LINKED = { bindingId: 6, connectionId: 1, issueKey: "E2E-3", start: null, end: null, rollup: null };
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: 0,

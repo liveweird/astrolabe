@@ -17,6 +17,7 @@ const KEY = "astrolabe.viewSettings.timeline.jiraBars";
 const flag = (kind: PlanFlag["kind"], severity: PlanFlag["severity"], over: Partial<PlanFlag> = {}): PlanFlag => ({ kind, severity, ...over });
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

@@ -79,6 +79,7 @@ data class PlanProject(
     val ownerName: String,
     val targetStart: String?,
     val targetEnd: String?,
+    val poolId: UInt,
     val createdAt: Long,
     val updatedAt: Long,
     val can: PlanProjectCan,

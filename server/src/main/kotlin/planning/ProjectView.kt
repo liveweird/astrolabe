@@ -65,6 +65,7 @@ data class ProjectViewProject(
     val ownerName: String,
     val targetStart: String?,
     val targetEnd: String?,
+    val poolId: UInt,
     val createdAt: Long,
     val updatedAt: Long,
     val can: ProjectViewCan,
@@ -97,6 +98,10 @@ data class ProjectMilestone(
     val estimateMd: Double,
     val startDate: String?,
     val endDate: String?,
+    /** V36: the milestone's own pool, null = it inherits the project's. */
+    val poolId: UInt?,
+    /** The pool the milestone's load counts against ([effectivePool]). */
+    val effectivePoolId: UInt,
     val createdAt: Long,
     val updatedAt: Long,
     /** Working days this milestone could slip before THIS project's end moves ([CriticalPathKernels]); null = unscheduled. */

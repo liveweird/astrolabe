@@ -3,6 +3,7 @@ import type { TeamMilestone, TeamView } from "../api/teams";
 import { applyAcceptedBatch, applyTeamOrder, applyTeamSchedule } from "./teamViewUpdate";
 
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

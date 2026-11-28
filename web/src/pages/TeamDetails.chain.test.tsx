@@ -33,6 +33,7 @@ const CRITICAL_KEY = "astrolabe.viewSettings.timeline.criticalPath";
 const BASELINE_KEY = "astrolabe.viewSettings.timeline.baseline";
 
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: 0,

@@ -116,6 +116,7 @@ internal fun Route.programRoutes(d: PlanRouteDeps) {
             "programId" to programId.toLong(),
             "name" to request.name,
             "ownerPersonId" to request.ownerPersonId.toLong(),
+            "poolId" to created.poolId.toLong(),
         )
         call.response.header(HttpHeaders.Location, call.application.href(ProjectsRoute.Id(id = id)))
         call.respond(HttpStatusCode.Created, created)

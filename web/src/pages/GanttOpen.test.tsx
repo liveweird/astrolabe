@@ -21,6 +21,7 @@ const VIEWPORT = 1200;
 const originals = (["clientWidth", "clientHeight"] as const).map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const);
 
 const roadmapProject = (id: number, start: string, end: string): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name: `Project ${id}`,
@@ -40,6 +41,7 @@ const roadmapProject = (id: number, start: string, end: string): RoadmapProject 
   can: { editTargetWindow: false },
 });
 const teamMilestone = (id: number, startDate: string, endDate: string): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: 0,

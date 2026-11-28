@@ -14,6 +14,7 @@ type WithCan<T extends { can: object }> = Omit<Partial<T>, "can"> & { can?: Part
 /** A project the caller may do everything to (`createDependency` included); override any member, `can` per flag. */
 function planProject(over: Named & WithCan<PlanProject>): PlanProject {
   return {
+    poolId: 1,
     programId: 1,
     workStreamId: 1,
     description: null,

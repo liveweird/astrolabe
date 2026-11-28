@@ -13,6 +13,7 @@ import { renderWithProviders } from "../test/render";
 const ANNOUNCE = "Showing the critical path to Audit";
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

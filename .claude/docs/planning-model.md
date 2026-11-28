@@ -53,7 +53,7 @@ Hierarchy **work stream → program → project**; every node has a REQUIRED OWN
 | `plan_state` | the single row (`CHECK id = 1`): `revision`, `ranking_revision` | the lock below; `ranking_revision` = the plan revision at which `roadmap_entries` was last written |
 | `work_streams` | `start_date NOT NULL`, `end_date NULL` (set only when the stream is CLOSED) | `ck_work_streams_end_after_start`; `uq_work_streams_name_active` on `LOWER(name)`, global |
 | `programs` | the work stream | `uq_programs_name_active` on `LOWER(name)`, global (about 20 programs, each named once) |
-| `projects` | the program, `target_start`/`target_end NULL` | `ck_projects_target_window` (both or neither), `ck_projects_target_order`; `uq_projects_program_name_active` on `(program_id, LOWER(name))` ("Discovery" recurs) |
+| `projects` | the program, `target_start`/`target_end NULL`, `pool_id NOT NULL` (V36, a plan field of the owner chain: `capacity-pools.md`) | `ck_projects_target_window` (both or neither), `ck_projects_target_order`; `uq_projects_program_name_active` on `(program_id, LOWER(name))` ("Discovery" recurs) |
 
 Every node also has name, description and `owner_person_id`. The name indexes are partial over ACTIVE rows, so a deleted or renamed node frees its name; the `409` wording is in `UNIQUE_CONSTRAINT_DETAILS` (`ErrorHandling.kt`). A program's span is derived from its projects and a project's span from its milestones: nothing is stored for them. A closed work stream still accepts new programs and projects. The owner is changed through the ordinary full-replace PUT.
 
@@ -148,6 +148,7 @@ The fourth level, under a project: a **name**, an optional **description**, **ex
 
 - **Table `milestones`** (`MilestoneService.Milestones`, `SoftDeletable`; no `ON DELETE` rule: projects and teams are only soft-deleted): `estimate_md NUMERIC(8,2) NOT NULL CHECK (>= 0)` (`persistence.md` "The NUMERIC column idiom"); `ck_milestones_schedule` (both dates or neither) and `ck_milestones_schedule_order`; `pinned` is on the wire (`ck_milestones_pinned_scheduled`: a pin needs dates), `schedule_revision` is internal and never on the wire.
 - Names are unique per project among ACTIVE rows, case-insensitively (`uq_milestones_project_name_active`, `409` "A milestone with this name already exists in this project").
+- **Pool (V36):** `milestones.pool_id` is the optional override of the project's pool, a plan field of the owner chain; the effective pool is `effectivePool(...)`, never stored (`capacity-pools.md` "Project and milestone pools").
 - **A new milestone is ALWAYS unscheduled**: the create body carries no dates, for every caller including ADMIN. Dates enter only through the schedule PUT, the batch accept, the cross-team accept or the Jira import's apply (which inserts the milestone unscheduled and dates it in the same plan write only where the caller manages its team).
 - **Estimate**: a JSON number (`estimateMd`), finite, `0 <= x < 1_000_000`, at most two decimals (`400` "Estimate must be a non-negative man-day figure with at most two decimals"), so the stored value is exactly the sent one. Zero is allowed (a zero-effort checkpoint). The spec has no `multipleOf` (unreliable for floats in validators).
 - **Dates** are inclusive: end ≥ start, a one-day milestone has `start == end`.

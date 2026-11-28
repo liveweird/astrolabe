@@ -85,7 +85,7 @@ internal fun Route.projectRoutes(d: PlanRouteDeps) {
         d.requireOwner(caller, chain, PROJECT)
         requireTargetWindowEditorOrAdmin(caller, d.callerPersonId(caller), chain, d.hasPermission)
         val body = call.receive<ProjectDetailsRequest>()
-        val fields = ProjectUpdateRequest(body.name, body.description, body.ownerPersonId).sanitized()
+        val fields = ProjectUpdateRequest(body.name, body.description, body.ownerPersonId, body.poolId).sanitized()
         val window = TargetWindowRequest(body.targetStart, body.targetEnd)
         validateProjectFields(fields.name, fields.description)
         val outcome = d.structure.projects.updateDetails(projectId, fields, window, d.ownerGuard(caller), d.windowGuard(caller))
@@ -151,6 +151,7 @@ internal fun Route.projectRoutes(d: PlanRouteDeps) {
             "name" to request.name,
             "teamId" to request.teamId.toLong(),
             "estimateMd" to request.estimateMd,
+            "poolId" to created.poolId?.toLong(),
         )
         call.response.header(HttpHeaders.Location, call.application.href(MilestonesRoute.Id(id = id)))
         call.respond(HttpStatusCode.Created, created)
@@ -167,6 +168,18 @@ private fun auditProjectUpdate(userId: UInt, projectId: UInt, request: ProjectUp
             "ownerFrom" to outcome.ownerFrom.toLong(), "ownerTo" to request.ownerPersonId.toLong(),
         )
     }
+    auditProjectPoolChange(userId, projectId, outcome)
+}
+
+private fun auditProjectPoolChange(userId: UInt, projectId: UInt, outcome: ProjectUpdateOutcome) {
+    if (outcome.poolFrom == outcome.poolTo) return
+    audit(
+        "project.pool_changed",
+        "byUserId" to userId.toLong(),
+        "projectId" to projectId.toLong(),
+        "poolFrom" to outcome.poolFrom.toLong(),
+        "poolTo" to outcome.poolTo.toLong(),
+    )
 }
 
 private fun auditTargetWindowChange(userId: UInt, projectId: UInt, from: TargetWindow?, to: TargetWindow?) {

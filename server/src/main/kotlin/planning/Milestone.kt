@@ -27,15 +27,21 @@ data class MilestoneCreateRequest(
     val teamId: UInt,
     /** Man-days: finite, `0 <= x < 1_000_000`, at most two decimals ([validateManDays]). */
     val estimateMd: Double,
+    /** The milestone's OWN pool, an ACTIVE pool (400 otherwise); omitted or null = it inherits its project's. */
+    val poolId: UInt? = null,
 )
 
-/** The plan fields of a milestone — never the dates (that is [MilestoneScheduleRequest]). PUT is a full replace. */
+/**
+ * The plan fields of a milestone — never the dates (that is [MilestoneScheduleRequest]). PUT is a full replace, [poolId] included:
+ * omitted or null clears the override (the milestone inherits its project's pool).
+ */
 @Serializable
 data class MilestoneUpdateRequest(
     val name: String,
     val description: String? = null,
     val teamId: UInt,
     val estimateMd: Double,
+    val poolId: UInt? = null,
 )
 
 /**
@@ -75,6 +81,10 @@ data class MilestoneResponse(
     val endDate: String?,
     /** The auto-proposal keeps the dates (V25); only ever true while scheduled. */
     val pinned: Boolean,
+    /** V36: the milestone's own pool, null = it inherits its project's. */
+    val poolId: UInt?,
+    /** The pool the milestone's load counts against: [poolId] else its project's (`effectivePool`). */
+    val effectivePoolId: UInt,
     val createdAt: Long,
     val updatedAt: Long,
 )
@@ -97,6 +107,10 @@ data class MilestoneListItem(
     val endDate: String?,
     /** The auto-proposal keeps the dates (V25); only ever true while scheduled. */
     val pinned: Boolean,
+    /** V36: the milestone's own pool, null = it inherits its project's. */
+    val poolId: UInt?,
+    /** The pool the milestone's load counts against: [poolId] else its project's (`effectivePool`). */
+    val effectivePoolId: UInt,
     val createdAt: Long,
     val updatedAt: Long,
 )
@@ -114,8 +128,8 @@ data class MilestoneListFilter(
 
 data class MilestoneListResult(val items: List<MilestoneListItem>, val total: Long)
 
-/** What a plan-field update replaced, for the audit delta: the STORED team before the write. */
-data class MilestoneUpdateOutcome(val teamFrom: UInt)
+/** What a plan-field update replaced, for the audit delta: the STORED team and the STORED override (null = inherits) before the write. */
+data class MilestoneUpdateOutcome(val teamFrom: UInt, val poolFrom: UInt?)
 
 /**
  * What a schedule write replaced: the STORED span before it (null = unscheduled), the team it was checked against, the new revision and

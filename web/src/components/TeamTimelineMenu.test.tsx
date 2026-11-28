@@ -6,6 +6,7 @@ import type { TeamMilestone, TeamView } from "../api/teams";
 import { renderWithProviders } from "../test/render";
 
 const milestone = (over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

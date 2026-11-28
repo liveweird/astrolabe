@@ -77,6 +77,13 @@ internal fun Route.milestoneRoutes(d: PlanRouteDeps) {
             // Who may schedule the milestone changed: a rights path, so its own trail line (the dates stay).
             audit("milestone.team_changed", *base, "teamFrom" to outcome.teamFrom.toLong(), "teamTo" to request.teamId.toLong())
         }
+        if (outcome.poolFrom != request.poolId) {
+            // The override moved (null = inherits): which pool the milestone's load counts against may have changed.
+            audit(
+                "milestone.pool_changed", *base,
+                "poolFrom" to outcome.poolFrom?.toLong(), "poolTo" to request.poolId?.toLong(),
+            )
+        }
         call.respond(HttpStatusCode.NoContent)
     }
     put<MilestonesRoute.Id.Schedule> { route ->

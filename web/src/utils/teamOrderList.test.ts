@@ -3,6 +3,7 @@ import type { TeamMilestone, TeamView } from "../api/teams";
 import { fullOrderList, placeScheduled } from "./teamOrderList";
 
 const milestone = (id: number, scheduled = true): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

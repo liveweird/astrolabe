@@ -68,6 +68,13 @@ class JiraImportApplyTest {
                 val fresh = MilestoneScheduleRequest(result.revision, "2045-01-09", "2045-01-13")
                 assertEquals(HttpStatusCode.OK, admin.putJson("/api/v1/milestones/$one/schedule", fresh).status)
 
+                // The created projects took the default pool; the created milestones inherit (no override).
+                val createdOf = { kind: JiraLevel -> result.created.filter { it.kind == kind }.joinToString(",") { it.id.toString() } }
+                val inDefault = "SELECT count(*) FROM projects WHERE id IN (${createdOf(JiraLevel.PROJECT)}) AND pool_id = ?"
+                assertEquals(2, jbScalar(inDefault, TestPools.defaultId().toInt()) { it.getInt(1) })
+                val overridden = "SELECT count(*) FROM milestones WHERE id IN (${createdOf(JiraLevel.MILESTONE)}) AND pool_id IS NOT NULL"
+                assertEquals(0, jbScalar(overridden) { it.getInt(1) })
+
                 val alpha = result.created.first { it.issueKey == "IMP-2" }.id
                 assertTrue("2045-01-0" in admin.get("/api/v1/views/project/$alpha").bodyAsText(), "the project view shows the 2045 bars")
                 val event = assertNotNull(audit.awaitEvent { it.message == "jira.import_applied" })
@@ -94,6 +101,32 @@ class JiraImportApplyTest {
             }
         } finally {
             deleteImpProgram()
+        }
+    }
+
+    @Test
+    fun `the created projects take the registry's CURRENT default pool and the created milestones inherit it`() = testApplication {
+        val f = importFixture("jia5")
+        val admin = f.w.admin.client
+        val pool = TestPools.seed(TestPools.name("jia5"))
+        try {
+            val scope = f.scope(defaultsOf(f))
+            val preview = admin.preview(f.connectionId, scope).previewBody()
+            val result = TestPools.withDefault(pool) { admin.applyImport(f.connectionId, scope, preview.ticks()).applyBody() }
+            val projects = result.created.filter { it.kind == JiraLevel.PROJECT }.map { it.id }
+            val milestones = result.created.filter { it.kind == JiraLevel.MILESTONE }.map { it.id }
+            assertEquals(2, projects.size)
+            for (id in projects) {
+                assertEquals(pool.toInt(), jbScalar("SELECT pool_id FROM projects WHERE id = ?", id.toInt()) { it.getInt(1) })
+            }
+            assertEquals(
+                0, jbScalar("SELECT count(*) FROM milestones WHERE id IN (${milestones.joinToString(",")}) AND pool_id IS NOT NULL") {
+                    it.getInt(1)
+                },
+            )
+        } finally {
+            deleteImpProgram()
+            TestPools.remove(pool)
         }
     }
 

@@ -12,6 +12,7 @@ import { renderWithProviders } from "../test/render";
 // row count a keyboard user changes from inside the grid. happy-dom lays nothing out, so the scroller is given a size (as Timeline.test.tsx does).
 
 const project = (id: number, programId: number): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name: `P${programId}-${id}`,

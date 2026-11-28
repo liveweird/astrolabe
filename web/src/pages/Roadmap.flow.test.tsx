@@ -14,6 +14,7 @@ import { renderWithProviders } from "../test/render";
 const flag = (severity: PlanFlag["severity"], teamId: number, count: number): PlanFlag => ({ kind: "FLOW_CAPACITY_MILESTONES", severity, teamId, count });
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

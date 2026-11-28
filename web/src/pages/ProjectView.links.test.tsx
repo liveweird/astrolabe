@@ -12,6 +12,7 @@ import { renderWithProviders } from "../test/render";
 // Unscheduled tray; the Dependencies table's ends. Its own subject (the project's whole-project end) and its own milestones' rows stay plain.
 
 const milestone = (id: number, name: string, teamId: number, teamName: string, over: Partial<ProjectMilestone> = {}): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,
@@ -61,6 +62,7 @@ const view: ProjectViewDocument = {
   revision: 10,
   jiraSites: [],
   project: {
+    poolId: 1,
     jira: null,
     flags: [],
     id: 7,

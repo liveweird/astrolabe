@@ -20,6 +20,7 @@ const viewOf = (over: Partial<ProjectViewDocument["project"]["can"]> = {}, jira:
   revision: 10,
   jiraSites: [{ connectionId: DEV_CONNECTION.id, siteUrl: DEV_CONNECTION.siteUrl, state: "CURRENT" as const, mappingOk: true }],
   project: {
+    poolId: 1,
     jira,
     flags: [],
     id: 7, programId: 70, workStreamId: 700, programName: "Billing", workStreamName: "Platform", name: "Invoices", description: null,

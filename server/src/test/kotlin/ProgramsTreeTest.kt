@@ -41,7 +41,8 @@ class ProgramsTreeTest {
         flags: List<FlagSeverity> = emptyList(),
     ) = RoadmapProject(
         id = id, name = name, programId = programId, programName = "program", workStreamId = 1u, workStreamName = "stream",
-        ownerPersonId = 1u, ownerName = "owner", targetStart = null, targetEnd = null, rankPosition = rank, teamIds = emptyList(),
+        ownerPersonId = 1u, ownerName = "owner", targetStart = null, targetEnd = null, poolId = 1u, rankPosition = rank,
+        teamIds = emptyList(),
         span = null, drift = null, flags = flags.map(::flag), can = RoadmapProjectCan(editTargetWindow = false),
     )
 

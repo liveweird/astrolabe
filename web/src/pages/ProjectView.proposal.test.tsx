@@ -42,6 +42,7 @@ const dropMove = (m: ProjectMilestone, days: number) =>
   );
 
 const milestone = (id: number, name: string, teamId: number, teamName: string, over: Partial<ProjectMilestone> = {}): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,
@@ -66,6 +67,7 @@ const viewOf = (scheduled: ProjectMilestone[], unscheduled: ProjectMilestone[]):
   revision: 10,
   jiraSites: [],
   project: {
+    poolId: 1,
     jira: null,
     flags: [],
     id: 7,

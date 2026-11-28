@@ -7,6 +7,7 @@ type Page = components["schemas"]["MilestonePage"];
 /** One scheduled milestone row; override any member (`startDate`/`endDate` null = unscheduled). */
 export function milestoneItem(over: Partial<Item> = {}): Item {
   return {
+    poolId: null, effectivePoolId: 1,
     id: 1,
     projectId: 7,
     projectName: "Invoices",

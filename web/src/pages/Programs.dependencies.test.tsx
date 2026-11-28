@@ -19,6 +19,7 @@ import { renderWithProviders } from "../test/render";
 // 1.29: the dependency panel under the Programs page's timeline (`PlanDependenciesPanel`): the same list as the Roadmap's, hidden and unread by default.
 
 const INVOICES: RoadmapProject = {
+  poolId: 1,
   jira: null,
   id: 1,
   name: "Invoices",

@@ -55,7 +55,10 @@ internal suspend fun insertProjectRow(
     }[projects.id].value
 }
 
-/** Inserts an UNSCHEDULED milestone under [projectId]; [scheduleRevision] is the plan revision the write will commit as. */
+/**
+ * Inserts an UNSCHEDULED milestone under [projectId]; [scheduleRevision] is the plan revision the write will commit as. [poolId] is the
+ * milestone's own pool, the caller's `requireActivePools` result; null = it inherits its project's.
+ */
 internal suspend fun insertMilestoneRow(
     projectId: UInt,
     teamId: UInt,
@@ -64,6 +67,7 @@ internal suspend fun insertMilestoneRow(
     estimate: BigDecimal,
     scheduleRevision: Long,
     stamp: Long,
+    poolId: UInt? = null,
 ): UInt {
     val milestones = MilestoneService.Milestones
     return milestones.insert {
@@ -72,6 +76,7 @@ internal suspend fun insertMilestoneRow(
         it[milestones.name] = name
         it[milestones.description] = description
         it[milestones.estimateMd] = estimate
+        it[milestones.poolId] = poolId
         it[milestones.scheduleRevision] = scheduleRevision
         it[milestones.createdAt] = stamp
         it[milestones.updatedAt] = stamp

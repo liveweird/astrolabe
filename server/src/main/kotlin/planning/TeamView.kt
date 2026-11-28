@@ -116,6 +116,10 @@ data class TeamMilestone(
     val estimateMd: Double,
     val startDate: String?,
     val endDate: String?,
+    /** V36: the milestone's own pool, null = it inherits its project's. */
+    val poolId: UInt?,
+    /** The pool the milestone's load counts against ([effectivePool]); the load kernels read it from here. */
+    val effectivePoolId: UInt,
     val createdAt: Long,
     val updatedAt: Long,
     val projectName: String,

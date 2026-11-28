@@ -21,6 +21,7 @@ import { localIsoDate } from "../utils/isoDate";
 const PER_TEAM_URL = "/api/v1/teams/1/schedule-proposal";
 
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

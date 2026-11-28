@@ -18,6 +18,7 @@ const unscheduledInPlan: Deviation = { kind: "UNSCHEDULED_IN_PLAN", severity: "I
 const flag = (deviation: Deviation): PlanFlag => ({ kind: "JIRA_DEVIATION", severity: deviation.severity, deviation: evidence(deviation) });
 
 const milestone = (id: number, name: string, over: Partial<ProjectMilestone> = {}): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,
@@ -47,6 +48,7 @@ const viewOf = (over: Partial<ProjectViewDocument> = {}): ProjectViewDocument =>
   revision: 10,
   jiraSites: SITES,
   project: {
+    poolId: 1,
     jira: null,
     flags: [],
     id: 7, programId: 70, workStreamId: 700, programName: "Billing", workStreamName: "Platform", name: "Invoices", description: null,

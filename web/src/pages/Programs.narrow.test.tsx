@@ -19,6 +19,7 @@ const PICK_KEY = "astrolabe.viewSettings.planning.programPick";
 const VISIBLE_ONLY = { ignore: 'script, style, [role="status"]' };
 
 const project = (id: number, name: string, programId: number, programName: string, workStreamId: number, workStreamName: string): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

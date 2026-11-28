@@ -99,9 +99,10 @@ internal class LockedApply(
     private val defaults = request.defaults ?: JiraImportDefaults()
     private val caller = ctx.caller
 
-    /** The per-row owners (1.14) by Jira id: used only for a PROGRAM or PROJECT the apply CREATES, ignored on every other row. */
+    /** The default pool, locked `FOR SHARE` once on the first created project ([defaultPool]); null until then. */
     private var defaultPoolId: UInt? = null
 
+    /** The per-row owners (1.14) by Jira id: used only for a PROGRAM or PROJECT the apply CREATES, ignored on every other row. */
     private val ownerOverrides: Map<String, UInt> =
         request.items.mapNotNull { item -> item.overrides?.ownerPersonId?.let { item.jiraId to it } }.toMap()
 

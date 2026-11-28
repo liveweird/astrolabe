@@ -165,6 +165,7 @@ describe("appendId / removeId", () => {
 });
 
 const project = (id: number, name: string): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

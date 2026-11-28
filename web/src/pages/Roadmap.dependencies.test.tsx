@@ -19,6 +19,7 @@ import { renderWithProviders } from "../test/render";
 // opened by the address, and the roadmap's own address handling (the remembered filters restoring themselves) leaving its parameters alone.
 
 const project = (id: number, name: string, rankPosition: number): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

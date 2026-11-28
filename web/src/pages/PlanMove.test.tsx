@@ -14,6 +14,7 @@ vi.mock("../utils/toast", () => ({ showSuccessToast: vi.fn() }));
 type FetchMock = ReturnType<typeof vi.fn>;
 
 const project = (id: number, name: string, programId: number, over: Partial<PlanProject["can"]> = {}): PlanProject => ({
+  poolId: 1,
   id,
   name,
   programId,

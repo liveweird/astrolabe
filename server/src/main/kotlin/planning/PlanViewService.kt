@@ -63,6 +63,7 @@ class PlanViewService(private val database: R2dbcDatabase) {
                                     ownerName = names.getValue(project[projects.ownerPersonId].value),
                                     targetStart = project[projects.targetStart]?.toString(),
                                     targetEnd = project[projects.targetEnd]?.toString(),
+                                    poolId = project[projects.poolId].value,
                                     createdAt = project[projects.createdAt],
                                     updatedAt = project[projects.updatedAt],
                                     can = PlanProjectCan(

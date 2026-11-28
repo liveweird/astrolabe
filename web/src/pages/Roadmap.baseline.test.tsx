@@ -19,6 +19,7 @@ const UNKNOWN = { type: "urn:astrolabe:problem:unknown-baseline", title: "Bad Re
 const move = (kind: Movement["kind"], startDays: number | null, endDays: number | null): Movement => ({ kind, startDays, endDays, estimateDelta: null });
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

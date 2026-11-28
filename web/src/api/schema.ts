@@ -749,7 +749,7 @@ export interface paths {
         put?: never;
         /**
          * Create a project under a program
-         * @description Creates a project under the program. An owner of the program or of its work stream, or ADMIN; `404` before `403` before the body. `ownerPersonId` must be an active person (`400` otherwise). The optional target window is both dates or neither, the end not before the start (`400`); whoever may create a project may set its window. The name must be unique among the active projects of this program, case-insensitively (`409`).
+         * @description Creates a project under the program. An owner of the program or of its work stream, or ADMIN; `404` before `403` before the body. `ownerPersonId` must be an active person (`400` otherwise). The optional target window is both dates or neither, the end not before the start (`400`); whoever may create a project may set its window. The name must be unique among the active projects of this program, case-insensitively (`409`). `poolId` names an active capacity pool (`400` "Unknown or deleted pool ids: N"); omitted = the default pool.
          */
         post: operations["createProject"];
         delete?: never;
@@ -794,7 +794,7 @@ export interface paths {
         get: operations["getProject"];
         /**
          * Replace a project's fields
-         * @description Replaces a project's name, description and owner. An owner on the project's chain (the project's own owner included) or ADMIN; `404` before `403` before the body. Any caller who may edit may reassign the owner to another active person (`400` otherwise). Use `PUT /projects/{id}/details` to replace the fields and target window together. Move to another program with `POST /projects/{id}/move`. A name clash within the program is `409`.
+         * @description Replaces a project's name, description and owner. An owner on the project's chain (the project's own owner included) or ADMIN; `404` before `403` before the body. Any caller who may edit may reassign the owner to another active person (`400` otherwise). Use `PUT /projects/{id}/details` to replace the fields and target window together. Move to another program with `POST /projects/{id}/move`. A name clash within the program is `409`. `poolId` names an active capacity pool (`400` otherwise); omitted keeps the stored pool. Pool changes are plan fields: one revision bump, no new permission.
          */
         put: operations["updateProject"];
         post?: never;
@@ -820,7 +820,7 @@ export interface paths {
         get?: never;
         /**
          * Replace a project's fields and target window together
-         * @description Replaces the project's name, description, owner and target window in one transaction. The caller needs both project field and target-window edit permissions; `404` before `403` before the body. Both date keys are required. Send both as `null` to clear the window. A name clash within the program is `409`.
+         * @description Replaces the project's name, description, owner and target window in one transaction. The caller needs both project field and target-window edit permissions; `404` before `403` before the body. Both date keys are required. Send both as `null` to clear the window. A name clash within the program is `409`. `poolId` as on `PUT /projects/{id}`.
          */
         put: operations["updateProjectDetails"];
         post?: never;
@@ -887,7 +887,7 @@ export interface paths {
         put?: never;
         /**
          * Create a milestone under a project
-         * @description Creates a milestone under the project: a name, an optional description, exactly one team and a man-day estimate, no owner. An owner on the project's chain (the project's own owner included) or ADMIN; `404` before `403` before the body. It is created unscheduled for every caller; dates enter only through `PUT /milestones/{id}/schedule`. `teamId` must name an active team (`400` "Unknown or deleted team ids: N"); `estimateMd` must be finite, `0 <= x < 1000000` with at most two decimals (`400`). The name must be unique among the active milestones of this project, case-insensitively (`409`).
+         * @description Creates a milestone under the project: a name, an optional description, exactly one team and a man-day estimate, no owner. An owner on the project's chain (the project's own owner included) or ADMIN; `404` before `403` before the body. It is created unscheduled for every caller; dates enter only through `PUT /milestones/{id}/schedule`. `teamId` must name an active team (`400` "Unknown or deleted team ids: N"); `estimateMd` must be finite, `0 <= x < 1000000` with at most two decimals (`400`). The name must be unique among the active milestones of this project, case-insensitively (`409`). An optional `poolId` is the milestone's own capacity pool (an active pool, `400` otherwise); omitted = it inherits the project's pool.
          */
         post: operations["createMilestone"];
         delete?: never;
@@ -932,7 +932,7 @@ export interface paths {
         get: operations["getMilestone"];
         /**
          * Replace a milestone's plan fields
-         * @description Replaces a milestone's name, description, team and estimate; the dates never change here (`PUT .../schedule`). An owner on the project's chain (the project's own owner included) or ADMIN; a team manager who owns nothing on the chain gets `403`. `404` before `403` before the body. A change of team keeps the dates, so the new team's manager inherits the bar, and drops the milestone from the old team's milestone order. The team must be active and the estimate valid (`400`); a name clash within the project is `409`.
+         * @description Replaces a milestone's name, description, team and estimate; the dates never change here (`PUT .../schedule`). An owner on the project's chain (the project's own owner included) or ADMIN; a team manager who owns nothing on the chain gets `403`. `404` before `403` before the body. A change of team keeps the dates, so the new team's manager inherits the bar, and drops the milestone from the old team's milestone order. The team must be active and the estimate valid (`400`); a name clash within the project is `409`. `poolId` is a full replace like the rest: an active pool sets the override (kept as given even when it equals the project's pool), omitted or `null` clears it (the milestone inherits).
          */
         put: operations["updateMilestone"];
         post?: never;
@@ -3410,6 +3410,11 @@ export interface components {
              * @description Both target dates or neither; not before `targetStart`.
              */
             targetEnd?: string | null;
+            /**
+             * Format: int32
+             * @description The project's capacity pool, an active pool (`400` otherwise). Omitted or null = the default pool.
+             */
+            poolId?: number | null;
         };
         ProjectUpdateRequest: {
             name: string;
@@ -3420,6 +3425,11 @@ export interface components {
              * @description The owner, an active person of the people directory (`400` otherwise).
              */
             ownerPersonId: number;
+            /**
+             * Format: int32
+             * @description The project's capacity pool, an active pool (`400` otherwise). Omitted or null = the stored pool is kept.
+             */
+            poolId?: number | null;
         };
         ProjectDetailsRequest: {
             name: string;
@@ -3440,6 +3450,11 @@ export interface components {
              * @description Both dates or both null; not before `targetStart`.
              */
             targetEnd: string | null;
+            /**
+             * Format: int32
+             * @description The project's capacity pool, an active pool (`400` otherwise). Omitted or null = the stored pool is kept.
+             */
+            poolId?: number | null;
         };
         ProgramMoveRequest: {
             /**
@@ -3487,6 +3502,11 @@ export interface components {
             /** Format: date */
             targetEnd: string | null;
             /**
+             * Format: int32
+             * @description The project's capacity pool (always set; the effective pool of a milestone without an override).
+             */
+            poolId: number;
+            /**
              * Format: int64
              * @description Epoch millis
              */
@@ -3516,6 +3536,11 @@ export interface components {
             targetStart: string | null;
             /** Format: date */
             targetEnd: string | null;
+            /**
+             * Format: int32
+             * @description The project's capacity pool (always set; the effective pool of a milestone without an override).
+             */
+            poolId: number;
             /** @description The name of the project's program. */
             programName: string;
             /** @description The name of the project's work stream. */
@@ -3565,6 +3590,16 @@ export interface components {
             /** @description The schedule proposal keeps this milestone on its dates; only ever true while it is scheduled. Set by the milestone team's manager or ADMIN (`PUT /milestones/{id}/pin`), cleared by an unschedule. */
             pinned: boolean;
             /**
+             * Format: int32
+             * @description The milestone's own capacity pool; null = it inherits its project's.
+             */
+            poolId: number | null;
+            /**
+             * Format: int32
+             * @description The pool the milestone's load counts against: `poolId`, else its project's pool.
+             */
+            effectivePoolId: number;
+            /**
              * Format: int64
              * @description Epoch millis
              */
@@ -3595,6 +3630,11 @@ export interface components {
              * @description Man-days, `0 <= x < 1000000` with at most two decimals (quarter days fit), else `400`; zero is a zero-effort checkpoint.
              */
             estimateMd: number;
+            /**
+             * Format: int32
+             * @description The milestone's own capacity pool, an active pool (`400` otherwise). Omitted or null = it inherits its project's pool (PUT is a full replace, so null clears an override).
+             */
+            poolId?: number | null;
         };
         MilestoneUpdateRequest: {
             name: string;
@@ -3610,6 +3650,11 @@ export interface components {
              * @description Man-days, `0 <= x < 1000000` with at most two decimals, else `400`.
              */
             estimateMd: number;
+            /**
+             * Format: int32
+             * @description The milestone's own capacity pool, an active pool (`400` otherwise). Omitted or null = it inherits its project's pool (PUT is a full replace, so null clears an override).
+             */
+            poolId?: number | null;
         };
         MilestoneScheduleRequest: {
             /**
@@ -3663,6 +3708,16 @@ export interface components {
             endDate: string | null;
             /** @description The schedule proposal keeps this milestone on its dates; only ever true while it is scheduled. Set by the milestone team's manager or ADMIN (`PUT /milestones/{id}/pin`), cleared by an unschedule. */
             pinned: boolean;
+            /**
+             * Format: int32
+             * @description The milestone's own capacity pool; null = it inherits its project's.
+             */
+            poolId: number | null;
+            /**
+             * Format: int32
+             * @description The pool the milestone's load counts against: `poolId`, else its project's pool.
+             */
+            effectivePoolId: number;
             /**
              * Format: int64
              * @description Epoch millis
@@ -3846,6 +3901,11 @@ export interface components {
             targetStart: string | null;
             /** Format: date */
             targetEnd: string | null;
+            /**
+             * Format: int32
+             * @description The project's capacity pool (always set; the effective pool of a milestone without an override).
+             */
+            poolId: number;
             /** Format: int64 */
             createdAt: number;
             /** Format: int64 */
@@ -4024,6 +4084,11 @@ export interface components {
             targetStart: string | null;
             /** Format: date */
             targetEnd: string | null;
+            /**
+             * Format: int32
+             * @description The project's capacity pool (always set; the effective pool of a milestone without an override).
+             */
+            poolId: number;
             /** Format: int64 */
             createdAt: number;
             /** Format: int64 */
@@ -4067,6 +4132,16 @@ export interface components {
             startDate: string | null;
             /** Format: date */
             endDate: string | null;
+            /**
+             * Format: int32
+             * @description The milestone's own capacity pool; null = it inherits its project's.
+             */
+            poolId: number | null;
+            /**
+             * Format: int32
+             * @description The pool the milestone's load counts against: `poolId`, else its project's pool.
+             */
+            effectivePoolId: number;
             /** @description The auto-proposal keeps this milestone on its dates; only ever true while it is scheduled. Set by the milestone team's manager or ADMIN (`PUT /milestones/{id}/pin`), cleared by an unschedule. */
             pinned: boolean;
             /**
@@ -4305,6 +4380,16 @@ export interface components {
             startDate: string | null;
             /** Format: date */
             endDate: string | null;
+            /**
+             * Format: int32
+             * @description The milestone's own capacity pool; null = it inherits its project's.
+             */
+            poolId: number | null;
+            /**
+             * Format: int32
+             * @description The pool the milestone's load counts against: `poolId`, else its project's pool.
+             */
+            effectivePoolId: number;
             /** @description The auto-proposal keeps this milestone on its dates; only ever true while it is scheduled. Set by the milestone team's manager or ADMIN (`PUT /milestones/{id}/pin`), cleared by an unschedule. */
             pinned: boolean;
             /**
@@ -4753,6 +4838,11 @@ export interface components {
             targetStart: string | null;
             /** Format: date */
             targetEnd: string | null;
+            /**
+             * Format: int32
+             * @description The project's capacity pool (always set; the effective pool of a milestone without an override).
+             */
+            poolId: number;
             /**
              * Format: int32
              * @description The project's position in the global rank; null = unranked.

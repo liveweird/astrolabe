@@ -22,6 +22,7 @@ type FetchMock = ReturnType<typeof vi.fn>;
 const CHECK_URL = "/api/v1/schedule-proposals/check";
 
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: null,

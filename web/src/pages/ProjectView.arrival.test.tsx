@@ -15,6 +15,7 @@ import { renderWithProviders } from "../test/render";
 // And the not-scheduled address (`?milestones=unscheduled`): the Unscheduled heading takes the focus once. The hook's own cases: hooks/useUnscheduledArrival.test.tsx.
 
 const milestone = (id: number, name: string, over: Partial<ProjectMilestone> = {}): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,
@@ -39,6 +40,7 @@ const viewOf = (scheduled: ProjectMilestone[], unscheduled: ProjectMilestone[]):
   revision: 10,
   jiraSites: [],
   project: {
+    poolId: 1,
     jira: null,
     flags: [],
     id: 7,

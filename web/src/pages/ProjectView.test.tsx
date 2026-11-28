@@ -44,6 +44,7 @@ const dropMove = (m: ProjectMilestone, days: number) =>
   );
 
 const milestone = (id: number, name: string, over: Partial<ProjectMilestone> = {}): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,
@@ -76,6 +77,7 @@ const viewOf = (over: Partial<ProjectViewDocument> = {}): ProjectViewDocument =>
   revision: 10,
   jiraSites: [],
   project: {
+    poolId: 1,
     jira: null,
     flags: [],
     id: 7,
@@ -395,6 +397,23 @@ describe("Project view page", () => {
     expect(within(dialog).getByRole("textbox", { name: "Estimate" })).toHaveValue("12.25");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(await within(dialog).findByText("A milestone with this name already exists in this project")).toBeInTheDocument();
+  });
+
+  test("saving an edit sends the milestone's own pool back: the PUT is a full replace and would clear the override", async () => {
+    const withOverride = { ...view, scheduled: view.scheduled.map((m) => (m.id === 1 ? { ...m, poolId: 7, effectivePoolId: 7 } : m)) };
+    mockFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === "PUT" && url === "/api/v1/milestones/1") return Promise.resolve(new Response(null, { status: 204 }));
+      if (url === "/api/v1/views/project/7") return Promise.resolve(jsonResponse(200, withOverride));
+      return Promise.resolve(jsonResponse(404, { title: "x", status: 404 }));
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    await user.click(screen.getByRole("button", { name: "Operations for Discovery" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Edit Discovery" }));
+    await user.click(within(await screen.findByRole("dialog", { name: "Edit milestone" })).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls(mockFetch, "PUT", /milestones\/1$/)).toHaveLength(1));
+    expect(calls(mockFetch, "PUT", /milestones\/1$/)[0].body).toMatchObject({ poolId: 7 });
   });
 
   test("Edit schedule… PUTs the expected revision and the dates; the next change carries the revision the PUT answered", async () => {

@@ -12,6 +12,7 @@ import ch.nokillswit.infra.paging.applyPaging
 import ch.nokillswit.infra.paging.pagedRead
 import ch.nokillswit.teams.CapacityPoolService
 import ch.nokillswit.teams.TeamService
+import ch.nokillswit.teams.requireActivePools
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.util.AttributeKey
 import kotlinx.coroutines.flow.toList
@@ -95,7 +96,7 @@ class MilestoneService(private val database: R2dbcDatabase) {
             .innerJoin(streams, { programs.workStreamId }, { streams.id })
             .innerJoin(teams, { Milestones.teamId }, { teams.id })
         val total = joined.selectAll().where { predicate }.count()
-        val rows = joined.select(Milestones.columns + projects.name + teams.name)
+        val rows = joined.select(Milestones.columns + projects.name + projects.poolId + teams.name)
             .where { predicate }
             .applyPaging(paging, SORTABLE_COLUMNS)
             .toList()
@@ -113,6 +114,8 @@ class MilestoneService(private val database: R2dbcDatabase) {
                     startDate = row[Milestones.startDate]?.toString(),
                     endDate = row[Milestones.endDate]?.toString(),
                     pinned = row[Milestones.pinned],
+                    poolId = row[Milestones.poolId]?.value,
+                    effectivePoolId = effectivePool(row[Milestones.poolId]?.value, row[projects.poolId].value),
                     createdAt = row[Milestones.createdAt],
                     updatedAt = row[Milestones.updatedAt],
                 )
@@ -134,6 +137,9 @@ class MilestoneService(private val database: R2dbcDatabase) {
         val row = Milestones.selectAll().where { (Milestones.id eq id) and Milestones.active() }.toList().singleOrNull()
             ?: return null
         val teamId = row[Milestones.teamId].value
+        val projects = ProjectService.Projects
+        val projectPool = projects.select(projects.poolId).where { projects.id eq row[Milestones.projectId] }
+            .toList().single()[projects.poolId].value
         return MilestoneResponse(
             id = id,
             projectId = row[Milestones.projectId].value,
@@ -145,6 +151,8 @@ class MilestoneService(private val database: R2dbcDatabase) {
             startDate = row[Milestones.startDate]?.toString(),
             endDate = row[Milestones.endDate]?.toString(),
             pinned = row[Milestones.pinned],
+            poolId = row[Milestones.poolId]?.value,
+            effectivePoolId = effectivePool(row[Milestones.poolId]?.value, projectPool),
             createdAt = row[Milestones.createdAt],
             updatedAt = row[Milestones.updatedAt],
         )
@@ -175,35 +183,40 @@ class MilestoneService(private val database: R2dbcDatabase) {
         return database.withPlanWrite { revision ->
             guard(projectChain(projectId).orNotFound("Project"))
             requireActiveTeam(request.teamId)
+            request.poolId?.let { requireActivePools(listOf(it)) } // pool rows last in the lock order (`persistence.md`)
             val stamp = nowMillis()
-            val id = insertMilestoneRow(projectId, request.teamId, request.name, request.description, estimate, revision + 1, stamp)
+            val id = insertMilestoneRow(
+                projectId, request.teamId, request.name, request.description, estimate, revision + 1, stamp, request.poolId,
+            )
             result(id)
         }.value
     }
 
     /**
-     * Plan-field replace under the plan lock (name, description, team, estimate — NEVER the dates or `schedule_revision`: a team change
-     * keeps the bar for the new team's manager to move or unschedule, and takes the milestone out of the old team's order). The chain is
-     * re-read and [guard] re-run first (missing = 404).
+     * Plan-field replace under the plan lock (name, description, team, estimate and the pool override, null = inherit — NEVER the
+     * dates or `schedule_revision`: a team change keeps the bar for the new team's manager to move or unschedule, and takes the
+     * milestone out of the old team's order). The chain is re-read and [guard] re-run first (missing = 404).
      */
     suspend fun update(id: UInt, request: MilestoneUpdateRequest, guard: PlanGuard): MilestoneUpdateOutcome {
         val estimate = validateMilestoneFields(request.name, request.description, request.estimateMd)
         return database.withPlanWrite {
             guard(milestoneChain(id).orNotFound(MILESTONE).owners)
-            val before = Milestones.select(Milestones.teamId).where { (Milestones.id eq id) and Milestones.active() }
+            val before = Milestones.select(Milestones.teamId, Milestones.poolId).where { (Milestones.id eq id) and Milestones.active() }
                 .toList().singleOrNull().orNotFound(MILESTONE)
             requireActiveTeam(request.teamId)
+            request.poolId?.let { requireActivePools(listOf(it)) }
             Milestones.update({ (Milestones.id eq id) and Milestones.active() }) {
                 it[name] = request.name
                 it[description] = request.description
                 it[teamId] = request.teamId
+                it[poolId] = request.poolId
                 it[estimateMd] = estimate
                 it[updatedAt] = nowMillis()
             }
             val teamFrom = before[Milestones.teamId].value
             // The milestone leaves the old team's order (its positions close up); the new team lists it only when its manager does.
             if (teamFrom != request.teamId) removeFromTeamOrder(id)
-            MilestoneUpdateOutcome(teamFrom)
+            MilestoneUpdateOutcome(teamFrom, before[Milestones.poolId]?.value)
         }.value
     }
 

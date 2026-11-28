@@ -55,6 +55,7 @@ const flag = (kind: PlanFlag["kind"], severity: PlanFlag["severity"], days: numb
 });
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

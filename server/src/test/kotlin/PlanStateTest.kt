@@ -93,6 +93,12 @@ class PlanStateTest {
         bumps(1, "update project", {
             admin.putJson("/api/v1/projects/$projectId", ProjectUpdateRequest(planName("j"), null, owner)).status
         }, HttpStatusCode.NoContent)
+        bumps(1, "update a project's pool", {
+            admin.putJson("/api/v1/projects/$projectId", ProjectUpdateRequest(planName("j"), null, owner, TestPools.defaultId())).status
+        }, HttpStatusCode.NoContent)
+        bumps(0, "400 on an unknown pool", {
+            admin.putJson("/api/v1/projects/$projectId", ProjectUpdateRequest(planName("j"), null, owner, 999999u)).status
+        }, HttpStatusCode.BadRequest)
         bumps(1, "set the target window", {
             admin.putJson("/api/v1/projects/$projectId/target-window", TargetWindowRequest("2026-02-01", "2026-02-28")).status
         }, HttpStatusCode.NoContent)
@@ -143,6 +149,12 @@ class PlanStateTest {
         bumps(1, "update milestone", {
             admin.putJson("/api/v1/milestones/$id", MilestoneUpdateRequest(name, "d", t.teamId, 2.0)).status
         }, HttpStatusCode.NoContent)
+        bumps(1, "an override of the milestone's pool", {
+            admin.putJson("/api/v1/milestones/$id", MilestoneUpdateRequest(name, "d", t.teamId, 2.0, TestPools.defaultId())).status
+        }, HttpStatusCode.NoContent)
+        bumps(0, "400 on an unknown pool", {
+            admin.putJson("/api/v1/milestones/$id", MilestoneUpdateRequest(name, "d", t.teamId, 2.0, 999999u)).status
+        }, HttpStatusCode.BadRequest)
         bumps(1, "schedule", {
             t.manager.client.putJson("/api/v1/milestones/$id/schedule", MilestoneScheduleRequest(TestPlan.revision(), "2026-11-02",
                 "2026-11-06")).status

@@ -16,6 +16,7 @@ const TODAY = "2026-06-10";
 const VIEWPORT = 1200;
 
 const milestone = (id: number, name: string, startDate: string, endDate: string): ProjectMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   id,
@@ -39,6 +40,7 @@ const viewOf = (scheduled: ProjectMilestone[]): ProjectViewDocument => ({
   revision: 10,
   jiraSites: [],
   project: {
+    poolId: 1,
     jira: null,
     flags: [],
     id: 7,

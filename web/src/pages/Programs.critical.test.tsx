@@ -14,6 +14,7 @@ import { applyProgramsWindow } from "../utils/targetWindowUpdate";
 // arrows of the chain's pairs (rolled-up ones included) are marked and the panel lists the chain with "(folded or not picked)".
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => ({
+  poolId: 1,
   jira: null,
   id,
   name,

@@ -15,6 +15,7 @@ import { makeScale, toEpochDay } from "../utils/timelineScale";
 // critical arrows, and nothing of it while the page's toggle is off. The server's block is read, never recomputed.
 
 const milestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone => ({
+  poolId: null, effectivePoolId: 1,
   jira: null,
   flags: [],
   slackDays: 0,
