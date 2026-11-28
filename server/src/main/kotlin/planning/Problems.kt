@@ -35,5 +35,14 @@ const val BASELINE_LIMIT_PROBLEM = "urn:astrolabe:problem:baseline-limit"
  */
 const val UNKNOWN_BASELINE_PROBLEM = "urn:astrolabe:problem:unknown-baseline"
 
+/**
+ * The `type` of the 409 an outline apply answers when the plan, recomputed under the plan lock, no longer hashes to the `previewHash` the
+ * client confirmed (a milestone was renamed, deleted or added, a team went): nothing is written, the SPA reloads the preview.
+ */
+const val STALE_OUTLINE_PREVIEW_PROBLEM = "urn:astrolabe:problem:stale-outline-preview"
+
+/** The `type` of the 409 an outline apply answers while the saved draft has blockers (`outlines.md`): nothing is written. */
+const val OUTLINE_NOT_READY_PROBLEM = "urn:astrolabe:problem:outline-not-ready"
+
 /** The most ids a `400` for unknown or deleted ids lists in its `detail` (the ranking PUT and the team-order PUT). */
 internal const val MAX_LISTED_MISSING = 20

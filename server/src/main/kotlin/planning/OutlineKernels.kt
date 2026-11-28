@@ -86,7 +86,8 @@ internal object OutlineKernels {
         val linked = outline.entries.mapNotNull { it.milestoneId }.toSet()
         val creates = outline.entries.filter { it.milestoneId == null }.map { createOf(it, figures[it.key], facts) }
         val (updates, kept) = linkedPlans(outline.entries, figures, live)
-        val unlisted = facts.milestones.filter { it.id !in linked }.map { OutlineDigestMilestone(it.id, it.name) }
+        // By id, never the project view's date order: a reschedule of an unlisted milestone must not stale a confirmed preview.
+        val unlisted = facts.milestones.filter { it.id !in linked }.sortedBy { it.id }.map { OutlineDigestMilestone(it.id, it.name) }
         val hash = fingerprintOf(OutlineDigest.serializer(), OutlineDigest(blockers, creates, updates, kept, unlisted))
         return OutlinePreview(
             hash = hash,
@@ -187,21 +188,35 @@ internal object OutlineKernels {
     }
 
     /** Each list entry's assigned leaves' man-days by priority (an entry with none is absent): the read-only figures of its row. */
-    fun priorityFigures(nodes: List<StoredOutlineNode>): Map<String, OutlineFigures> {
+    fun priorityFigures(nodes: List<StoredOutlineNode>): Map<String, OutlineFigures> =
+        priorityCenti(nodes).mapValues { it.value.toWire() }
+
+    /** [priorityFigures] in hundredths, what a frozen version stores per milestone (an entry with no leaf is absent). */
+    fun priorityCenti(nodes: List<StoredOutlineNode>): Map<String, StoredOutlineFigures> {
         val leaves = nodes.filterIndexed { index, _ -> isLeaf(nodes, index) }.filter { it.entryKey != null }
-        return leaves.groupBy { checkNotNull(it.entryKey) }.mapValues { (_, assigned) -> figuresOf(assigned) }
+        return leaves.groupBy { checkNotNull(it.entryKey) }.mapValues { (_, assigned) -> centiFiguresOf(assigned) }
     }
 
-    private fun figuresOf(leaves: List<StoredOutlineNode>): OutlineFigures {
+    /** How many leaves are assigned to each list entry (an entry with none is absent). */
+    fun assignedLeafCounts(nodes: List<StoredOutlineNode>): Map<String, Int> =
+        nodes.filterIndexed { index, _ -> isLeaf(nodes, index) }.mapNotNull { it.entryKey }.groupingBy { it }.eachCount()
+
+    /** The sum in hundredths of the won't-do leaves' estimates (the version's `wont_do_md`). */
+    fun wontDoCenti(nodes: List<StoredOutlineNode>): Long =
+        nodes.filterIndexed { index, node -> isLeaf(nodes, index) && node.wontDo == true }.sumOf { it.estimateCenti ?: 0L }
+
+    private fun centiFiguresOf(leaves: List<StoredOutlineNode>): StoredOutlineFigures {
         val byPriority = LongArray(PRIORITY_SLOTS)
         for (leaf in leaves) byPriority[leaf.priority?.ordinal ?: NO_PRIORITY_SLOT] += leaf.estimateCenti ?: 0L
-        return OutlineFigures(
-            must = byPriority[OutlinePriority.MUST.ordinal].centiToMd(),
-            should = byPriority[OutlinePriority.SHOULD.ordinal].centiToMd(),
-            could = byPriority[OutlinePriority.COULD.ordinal].centiToMd(),
-            none = byPriority[NO_PRIORITY_SLOT].centiToMd(),
+        return StoredOutlineFigures(
+            must = byPriority[OutlinePriority.MUST.ordinal],
+            should = byPriority[OutlinePriority.SHOULD.ordinal],
+            could = byPriority[OutlinePriority.COULD.ordinal],
+            none = byPriority[NO_PRIORITY_SLOT],
         )
     }
+
+    private fun figuresOf(leaves: List<StoredOutlineNode>): OutlineFigures = centiFiguresOf(leaves).toWire()
 
     private fun totals(leaves: List<StoredOutlineNode>): OutlineTotals {
         var assigned = 0L

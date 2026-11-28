@@ -140,6 +140,14 @@ class OutlineService(private val database: R2dbcDatabase) {
             OutlineSaved(stored, stored + 1, burstStart, document.nodes.size, document.entries.size)
         }
 
+    /**
+     * The apply, ONE plan write ([withPlanWrite]: the plan lock, one revision bump, also when nothing changed): [applyOutlineWrite]
+     * holds the order and the refusals. Lock order: the plan lock, the caller's person, the draft row, the new entries' teams `FOR SHARE`
+     * ascending; a draft save takes no plan lock, so the two cannot wait on each other in a cycle.
+     */
+    suspend fun apply(projectId: UInt, userId: UInt, request: OutlineApplyRequest, guard: PlanGuard): PlanWrite<OutlineApplied> =
+        database.withPlanWrite { revision -> applyOutlineWrite(projectId, userId, request, guard, revision + 1) }
+
     /** The newest apply's header and its creator, or null when the version row is gone (it cannot be) or its login is. */
     private suspend fun lastApplied(versionId: UInt): OutlineLastApplied? {
         val versions = OutlineVersions

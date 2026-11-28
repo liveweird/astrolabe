@@ -142,6 +142,25 @@ class PlanStateTest {
     }
 
     @Test
+    fun `an outline apply bumps the plan revision by one, a refused one and the version reads by none`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("olapp", teams = true)
+        val owner = w.projectOwner.client
+        val entry = TestOutlines.fresh("Applied", w.requireTeams().teamId)
+        val draft = owner.saveOutline(w.projectId, listOf(entry), listOf(TestOutlines.node(1, "Leaf", 1.0, entry = entry)))
+        val before = TestPlan.revision()
+        assertEquals(HttpStatusCode.Conflict, owner.applyOutline(w.projectId, draft, expected = draft.revision + 5).status)
+        assertEquals(HttpStatusCode.Forbidden, w.stranger.client.applyOutline(w.projectId, draft).status)
+        assertEquals(HttpStatusCode.NotFound, owner.applyOutline(999_999u, draft).status)
+        assertEquals(before, TestPlan.revision(), "a refusal moves nothing")
+        val applied = owner.applyOutline(w.projectId, draft)
+        assertEquals(HttpStatusCode.OK, applied.status)
+        assertEquals(before + 1, TestPlan.revision())
+        assertEquals(HttpStatusCode.OK, owner.getOutlineVersions(w.projectId).status)
+        assertEquals(before + 1, TestPlan.revision(), "the version reads take no lock and move nothing")
+    }
+
+    @Test
     fun `every milestone write bumps the revision by one and a rejected or read-only request leaves it alone`() = testApplication {
         usePostgresTestcontainer()
         val w = planWorld("msrev", teams = true)

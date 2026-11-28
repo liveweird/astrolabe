@@ -61,7 +61,7 @@ Every node also has name, description and `owner_person_id`. The name indexes ar
 
 `R2dbcDatabase.withPlanWrite { revision -> … }` = one transaction: `SELECT revision FROM plan_state WHERE id = 1 FOR UPDATE`, run the block, `UPDATE plan_state SET revision = revision + 1`.
 
-**Every mutation of `work_streams`, `programs`, `projects`, `roadmap_entries`, `milestones`, `dependencies`, `team_milestone_orders` / `team_order_state`, `work_stream_orders` / `program_orders` / `program_order_state`, `public_holidays` and the `baselines` registry with its frozen rows runs inside it.** The Jira import's apply is such a writer too: the ONE Jira write that takes `withPlanWrite`, after every HTTP call; it takes the bind's advisory lock right after the plan lock (`persistence.md`).
+**Every mutation of `work_streams`, `programs`, `projects`, `roadmap_entries`, `milestones`, `dependencies`, `team_milestone_orders` / `team_order_state`, `work_stream_orders` / `program_orders` / `program_order_state`, `public_holidays` and the `baselines` registry with its frozen rows runs inside it.** An outline's apply is such a writer too (`outlines.md`); its draft save is not. The Jira import's apply is such a writer too: the ONE Jira write that takes `withPlanWrite`, after every HTTP call; it takes the bind's advisory lock right after the plan lock (`persistence.md`).
 
 A block that throws (404/409/400 found after the lock) rolls back the bump with everything else; a no-op PUT still bumps (conservative). Consequences the code relies on:
 

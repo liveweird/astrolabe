@@ -1763,6 +1763,119 @@ paths:
               schema: { $ref: '#/components/schemas/ProblemDetail' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/v1/projects/{id}/outline/apply:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    post:
+      tags: [plan]
+      operationId: applyProjectOutline
+      summary: Apply a project's outline to its milestones
+      description: >-
+        Turns the saved draft's milestone list into the project's milestones and freezes a version, in one plan write (one plan
+        revision, also when nothing changed). New entries become unscheduled milestones with the summed estimate of their leaves;
+        a linked milestone gets its pending name and, when a leaf is assigned to it, its summed estimate. It never deletes a
+        milestone and never changes a date, pin, team or pool. An owner on the project's chain (the project's own owner included) or
+        ADMIN; `404` before `403` before the body; the guard is re-checked under the lock. `expectedRevision` is the draft revision
+        the client read and `previewHash` the `preview.hash` it confirmed; the plan is recomputed under the lock. `409`, nothing
+        written: `urn:astrolabe:problem:stale-revision` (the draft moved), `urn:astrolabe:problem:stale-outline-preview` (the
+        project's milestones no longer match the confirmed preview) or `urn:astrolabe:problem:outline-not-ready` (the draft still has
+        blockers).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutlineApplyRequest'
+      responses:
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '200':
+          description: The outline was applied and its version frozen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutlineApplyResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The draft moved, the plan no longer matches the confirmed preview, or the draft has blockers (`type` is `urn:astrolabe:problem:stale-revision`, `urn:astrolabe:problem:stale-outline-preview` or `urn:astrolabe:problem:outline-not-ready`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/v1/projects/{id}/outline/versions:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [plan]
+      operationId: listProjectOutlineVersions
+      summary: List a project's outline versions
+      description: >-
+        The versions the project's applies froze, as headers only (no document). Any authenticated user; `404` when the project, its
+        program or its work stream is missing or deleted. Paged; sortable by `id` (default, also the tiebreaker), `number` and
+        `createdAt`; any other sort key is `400`.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: A page of version headers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutlineVersionPage'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/v1/outline-versions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [plan]
+      operationId: getOutlineVersion
+      summary: Read one outline version
+      description: >-
+        One frozen version: its header, the list and tree as they were applied (a new entry still without a milestone, a pending
+        rename still pending), what the apply did to each entry (with the leaves' man-days by priority) and the milestones it left
+        alone. Any authenticated user; `404` when the version, its project, program or work stream is missing or deleted.
+      responses:
+        '200':
+          description: The version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutlineVersion'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/v1/outline-versions/{id}/changes:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [plan]
+      operationId: getOutlineVersionChanges
+      summary: Read what changed in the outline since a version
+      description: >-
+        The version against the project's current draft, matched by key: the items that differ (added, removed, renamed, a new
+        estimate, priority, assignment or place) and every list entry with its man-days by priority then and now. A project with no
+        draft compares against an empty one (`draftRevision` 0). Any authenticated user; `404` when the version, its project,
+        program or work stream is missing or deleted.
+      responses:
+        '200':
+          description: The differences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutlineChanges'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/v1/milestones:
     get:
       tags: [plan]
@@ -8461,12 +8574,14 @@ components:
             - `urn:astrolabe:problem:jira-upstream` (502) - Jira did not answer a Peek or an import read; the detail names the failure code only
             - `urn:astrolabe:problem:last-admin` (409) - the last active administrator cannot be demoted or deleted
             - `urn:astrolabe:problem:milestone-unscheduled` (409) - a pin of an unscheduled milestone
+            - `urn:astrolabe:problem:outline-not-ready` (409) - an outline apply while the saved draft still has blockers
             - `urn:astrolabe:problem:password-change-locked` (429) - the self password change is locked after repeated wrong current passwords
             - `urn:astrolabe:problem:person-email-taken` (409) - an active person already has this email (a person create or update, or a user create with `alsoCreatePerson`)
             - `urn:astrolabe:problem:person-login-taken` (409) - another active person is already linked to this login
             - `urn:astrolabe:problem:run-in-progress` (409) - a sync run of this kind is already unfinished for the connection
             - `urn:astrolabe:problem:stale-deviations` (409) - an acknowledge whose fingerprint is no longer the binding's, or whose binding has no deviation
-            - `urn:astrolabe:problem:stale-revision` (409) - a write whose `expectedRevision` is stale (a ranking, schedule or team-order PUT, or a batch schedule from a future revision)
+            - `urn:astrolabe:problem:stale-outline-preview` (409) - an outline apply whose confirmed preview no longer matches the project's milestones
+            - `urn:astrolabe:problem:stale-revision` (409) - a write whose `expectedRevision` is stale (a ranking, schedule, team-order or outline PUT or apply, or a batch schedule from a future revision)
             - `urn:astrolabe:problem:stale-scope` (409) - a batch accept whose team plan changed since its proposal (a pin flipped meanwhile included)
             - `urn:astrolabe:problem:unknown-baseline` (400) - a view's `?baseline=` names a baseline that is unknown or deleted: clear the pick and reload
         title:
@@ -10284,7 +10399,7 @@ components:
       required: [projectId, exists, revision, appliedRevision, can, entries, nodes, unlisted, unlistedTruncated, preview, lastApplied]
       description: >-
         A project's outline draft. While `exists` is false it is the project's active milestones as a linked list with no tree.
-        `appliedRevision` is the outline revision the last apply used, null when it was never applied.
+        `appliedRevision` is the draft revision the last apply left behind (equal to `revision` while the draft is unedited since), null when it was never applied.
       properties:
         projectId: { type: integer, format: int32, minimum: 0 }
         exists: { type: boolean }
@@ -10307,3 +10422,205 @@ components:
         unlistedTruncated: { type: boolean }
         preview: { $ref: '#/components/schemas/OutlinePreview' }
         lastApplied: { allOf: [{ $ref: '#/components/schemas/OutlineLastApplied' }], nullable: true }
+    OutlineApplyRequest:
+      type: object
+      required: [expectedRevision, previewHash]
+      properties:
+        expectedRevision: { type: integer, format: int64, minimum: 0, description: The draft revision the client read (`ProjectOutline.revision`). }
+        previewHash: { type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: "The `preview.hash` the user confirmed." }
+    OutlineVersionRef:
+      type: object
+      required: [id, number]
+      properties:
+        id: { type: integer, format: int32, minimum: 1 }
+        number: { type: integer, format: int32, minimum: 1, description: The version's number within its project. }
+    OutlineCreatedMilestone:
+      type: object
+      required: [entryKey, milestoneId]
+      properties:
+        entryKey: { type: string }
+        milestoneId: { type: integer, format: int32, minimum: 1 }
+    OutlineApplyResponse:
+      type: object
+      required: [revision, planRevision, version, created, updatedIds]
+      description: >-
+        What an apply did. `revision` is the draft's revision afterwards (the relinked draft), `planRevision` the plan revision the
+        apply left behind, `created` the new milestones by list entry and `updatedIds` the linked milestones whose name or estimate changed.
+      properties:
+        revision: { type: integer, format: int64, minimum: 2 }
+        planRevision: { type: integer, format: int64, minimum: 1 }
+        version: { $ref: '#/components/schemas/OutlineVersionRef' }
+        created:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OutlineCreatedMilestone' }
+        updatedIds:
+          type: array
+          maxItems: 100
+          description: Ascending.
+          items: { type: integer, format: int32, minimum: 1 }
+    OutlineVersionSummary:
+      type: object
+      required: [id, projectId, number, outlineRevision, planRevision, nodeCount, leafCount, entryCount, createdCount, updatedCount, totalMd, wontDoMd, createdAt, createdBy]
+      description: >-
+        One frozen version's header. `outlineRevision` is the draft revision that was applied and `planRevision` the plan revision the
+        apply left behind; `totalMd` is what the list entries total, `wontDoMd` what was set aside.
+      properties:
+        id: { type: integer, format: int32, minimum: 1 }
+        projectId: { type: integer, format: int32, minimum: 1 }
+        number: { type: integer, format: int32, minimum: 1 }
+        outlineRevision: { type: integer, format: int64, minimum: 1 }
+        planRevision: { type: integer, format: int64, minimum: 1 }
+        nodeCount: { type: integer, format: int32, minimum: 0 }
+        leafCount: { type: integer, format: int32, minimum: 0 }
+        entryCount: { type: integer, format: int32, minimum: 0 }
+        createdCount: { type: integer, format: int32, minimum: 0 }
+        updatedCount: { type: integer, format: int32, minimum: 0 }
+        totalMd: { type: number, format: double, minimum: 0 }
+        wontDoMd: { type: number, format: double, minimum: 0 }
+        createdAt: { type: integer, format: int64, description: Epoch millis }
+        createdBy: { allOf: [{ $ref: '#/components/schemas/BaselineCreator' }], nullable: true, description: Null when the login is gone. }
+    OutlineVersionPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutlineVersionSummary'
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+    OutlineApplyAction:
+      type: string
+      enum: [CREATED, UPDATED, UNCHANGED, NOTHING_ASSIGNED]
+      description: What an apply did to an entry's milestone. NOTHING_ASSIGNED = no leaf was assigned, so the estimate stayed.
+    OutlineAppliedEntry:
+      type: object
+      required: [key, action, milestoneId, name, nameFrom, teamName, estimateMd, estimateFromMd, leafCount, byPriority]
+      description: >-
+        What an apply did to one list entry: the milestone as it was left, the leaves assigned to it and their man-days by priority.
+        `nameFrom` is set only for a rename and `estimateFromMd` only for a linked milestone.
+      properties:
+        key: { type: string }
+        action: { $ref: '#/components/schemas/OutlineApplyAction' }
+        milestoneId: { type: integer, format: int32, minimum: 1 }
+        name: { type: string }
+        nameFrom: { type: string, nullable: true }
+        teamName: { type: string, description: "The milestone's team as text, as it was." }
+        estimateMd: { type: number, format: double, minimum: 0 }
+        estimateFromMd: { type: number, format: double, minimum: 0, nullable: true }
+        leafCount: { type: integer, format: int32, minimum: 0 }
+        byPriority: { $ref: '#/components/schemas/OutlineFigures' }
+    OutlineUnlistedMilestone:
+      type: object
+      required: [milestoneId, name, teamName, estimateMd, startDate, endDate]
+      description: A project milestone the list did not name, as it was when the version was applied.
+      properties:
+        milestoneId: { type: integer, format: int32, minimum: 1 }
+        name: { type: string }
+        teamName: { type: string }
+        estimateMd: { type: number, format: double, minimum: 0 }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+    OutlineVersion:
+      type: object
+      required: [version, entries, nodes, applied, unlisted, unlistedCount]
+      description: >-
+        One frozen version: the list and tree as they were applied and what the apply did. `unlisted` holds at most 500 of the
+        `unlistedCount` milestones the list did not name.
+      properties:
+        version: { $ref: '#/components/schemas/OutlineVersionSummary' }
+        entries:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OutlineEntryDoc' }
+        nodes:
+          type: array
+          maxItems: 1000
+          items: { $ref: '#/components/schemas/OutlineNodeDoc' }
+        applied:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/OutlineAppliedEntry' }
+        unlisted:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/OutlineUnlistedMilestone' }
+        unlistedCount: { type: integer, format: int32, minimum: 0 }
+    OutlineNodeChangeKind:
+      type: string
+      enum: [ADDED, REMOVED, RENAMED, ESTIMATE, PRIORITY, ASSIGNMENT, MOVED]
+      description: >-
+        How an item differs. MOVED = another parent, or another item of both sides before it among the same parent's children.
+    OutlineEntryChangeKind:
+      type: string
+      enum: [ADDED, REMOVED, RENAMED, FIGURES]
+      description: How a list entry differs. FIGURES = the man-days of its leaves, in total or by priority.
+    OutlineAssignment:
+      type: object
+      required: [entryKey, wontDo]
+      description: A leaf's place, one list entry or set aside; both empty means nowhere yet.
+      properties:
+        entryKey: { type: string, nullable: true }
+        wontDo: { type: boolean }
+    OutlineNodeChange:
+      type: object
+      required: [key, kinds, nameFrom, nameTo, estimateFrom, estimateTo, priorityFrom, priorityTo, assignmentFrom, assignmentTo]
+      description: >-
+        One item that differs between the version (`...From`) and the draft (`...To`); a side the item is not on is null, and a side
+        it is on is filled whatever the kinds say.
+      properties:
+        key: { type: string }
+        kinds:
+          type: array
+          items: { $ref: '#/components/schemas/OutlineNodeChangeKind' }
+        nameFrom: { type: string, nullable: true }
+        nameTo: { type: string, nullable: true }
+        estimateFrom: { type: number, format: double, minimum: 0, nullable: true }
+        estimateTo: { type: number, format: double, minimum: 0, nullable: true }
+        priorityFrom: { $ref: '#/components/schemas/OutlinePriority' }
+        priorityTo: { $ref: '#/components/schemas/OutlinePriority' }
+        assignmentFrom: { allOf: [{ $ref: '#/components/schemas/OutlineAssignment' }], nullable: true }
+        assignmentTo: { allOf: [{ $ref: '#/components/schemas/OutlineAssignment' }], nullable: true }
+    OutlineEntryChange:
+      type: object
+      required: [key, kinds, nameFrom, nameTo, figuresFrom, figuresTo, totalFromMd, totalToMd]
+      description: >-
+        One list entry then (the version) and now (the draft); `kinds` is empty when nothing differs. The figures are the man-days of
+        the leaves assigned to the entry, by priority and in total; a side the entry is not on is null.
+      properties:
+        key: { type: string }
+        kinds:
+          type: array
+          items: { $ref: '#/components/schemas/OutlineEntryChangeKind' }
+        nameFrom: { type: string, nullable: true }
+        nameTo: { type: string, nullable: true, description: "The draft's name for it: a pending rename, else its linked milestone's own." }
+        figuresFrom: { allOf: [{ $ref: '#/components/schemas/OutlineFigures' }], nullable: true }
+        figuresTo: { allOf: [{ $ref: '#/components/schemas/OutlineFigures' }], nullable: true }
+        totalFromMd: { type: number, format: double, minimum: 0, nullable: true }
+        totalToMd: { type: number, format: double, minimum: 0, nullable: true }
+    OutlineChanges:
+      type: object
+      required: [versionId, number, projectId, outlineRevision, draftRevision, unchanged, nodes, entries]
+      description: >-
+        A version against the project's current draft, by key. `nodes` lists only the items that differ; `entries` every list entry on
+        either side, with an empty `kinds` where nothing differs. `unchanged` is true when nothing at all differs.
+      properties:
+        versionId: { type: integer, format: int32, minimum: 1 }
+        number: { type: integer, format: int32, minimum: 1 }
+        projectId: { type: integer, format: int32, minimum: 1 }
+        outlineRevision: { type: integer, format: int64, minimum: 1, description: The draft revision the version applied. }
+        draftRevision: { type: integer, format: int64, minimum: 0, description: The draft's revision now; 0 when the project has no draft. }
+        unchanged: { type: boolean }
+        nodes:
+          type: array
+          maxItems: 2000
+          items: { $ref: '#/components/schemas/OutlineNodeChange' }
+        entries:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/OutlineEntryChange' }

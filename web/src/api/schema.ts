@@ -944,6 +944,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/outline/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a project's outline to its milestones
+         * @description Turns the saved draft's milestone list into the project's milestones and freezes a version, in one plan write (one plan revision, also when nothing changed). New entries become unscheduled milestones with the summed estimate of their leaves; a linked milestone gets its pending name and, when a leaf is assigned to it, its summed estimate. It never deletes a milestone and never changes a date, pin, team or pool. An owner on the project's chain (the project's own owner included) or ADMIN; `404` before `403` before the body; the guard is re-checked under the lock. `expectedRevision` is the draft revision the client read and `previewHash` the `preview.hash` it confirmed; the plan is recomputed under the lock. `409`, nothing written: `urn:astrolabe:problem:stale-revision` (the draft moved), `urn:astrolabe:problem:stale-outline-preview` (the project's milestones no longer match the confirmed preview) or `urn:astrolabe:problem:outline-not-ready` (the draft still has blockers).
+         */
+        post: operations["applyProjectOutline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/outline/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List a project's outline versions
+         * @description The versions the project's applies froze, as headers only (no document). Any authenticated user; `404` when the project, its program or its work stream is missing or deleted. Paged; sortable by `id` (default, also the tiebreaker), `number` and `createdAt`; any other sort key is `400`.
+         */
+        get: operations["listProjectOutlineVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outline-versions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read one outline version
+         * @description One frozen version: its header, the list and tree as they were applied (a new entry still without a milestone, a pending rename still pending), what the apply did to each entry (with the leaves' man-days by priority) and the milestones it left alone. Any authenticated user; `404` when the version, its project, program or work stream is missing or deleted.
+         */
+        get: operations["getOutlineVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/outline-versions/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read what changed in the outline since a version
+         * @description The version against the project's current draft, matched by key: the items that differ (added, removed, renamed, a new estimate, priority, assignment or place) and every list entry with its man-days by priority then and now. A project with no draft compares against an empty one (`draftRevision` 0). Any authenticated user; `404` when the version, its project, program or work stream is missing or deleted.
+         */
+        get: operations["getOutlineVersionChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/milestones": {
         parameters: {
             query?: never;
@@ -5964,12 +6052,14 @@ export interface components {
              *     - `urn:astrolabe:problem:jira-upstream` (502) - Jira did not answer a Peek or an import read; the detail names the failure code only
              *     - `urn:astrolabe:problem:last-admin` (409) - the last active administrator cannot be demoted or deleted
              *     - `urn:astrolabe:problem:milestone-unscheduled` (409) - a pin of an unscheduled milestone
+             *     - `urn:astrolabe:problem:outline-not-ready` (409) - an outline apply while the saved draft still has blockers
              *     - `urn:astrolabe:problem:password-change-locked` (429) - the self password change is locked after repeated wrong current passwords
              *     - `urn:astrolabe:problem:person-email-taken` (409) - an active person already has this email (a person create or update, or a user create with `alsoCreatePerson`)
              *     - `urn:astrolabe:problem:person-login-taken` (409) - another active person is already linked to this login
              *     - `urn:astrolabe:problem:run-in-progress` (409) - a sync run of this kind is already unfinished for the connection
              *     - `urn:astrolabe:problem:stale-deviations` (409) - an acknowledge whose fingerprint is no longer the binding's, or whose binding has no deviation
-             *     - `urn:astrolabe:problem:stale-revision` (409) - a write whose `expectedRevision` is stale (a ranking, schedule or team-order PUT, or a batch schedule from a future revision)
+             *     - `urn:astrolabe:problem:stale-outline-preview` (409) - an outline apply whose confirmed preview no longer matches the project's milestones
+             *     - `urn:astrolabe:problem:stale-revision` (409) - a write whose `expectedRevision` is stale (a ranking, schedule, team-order or outline PUT or apply, or a batch schedule from a future revision)
              *     - `urn:astrolabe:problem:stale-scope` (409) - a batch accept whose team plan changed since its proposal (a pin flipped meanwhile included)
              *     - `urn:astrolabe:problem:unknown-baseline` (400) - a view's `?baseline=` names a baseline that is unknown or deleted: clear the pick and reload
              * @default about:blank
@@ -7909,7 +7999,7 @@ export interface components {
             edit: boolean;
             apply: boolean;
         };
-        /** @description A project's outline draft. While `exists` is false it is the project's active milestones as a linked list with no tree. `appliedRevision` is the outline revision the last apply used, null when it was never applied. */
+        /** @description A project's outline draft. While `exists` is false it is the project's active milestones as a linked list with no tree. `appliedRevision` is the draft revision the last apply left behind (equal to `revision` while the draft is unedited since), null when it was never applied. */
         ProjectOutline: {
             /** Format: int32 */
             projectId: number;
@@ -7926,6 +8016,193 @@ export interface components {
             unlistedTruncated: boolean;
             preview: components["schemas"]["OutlinePreview"];
             lastApplied: components["schemas"]["OutlineLastApplied"] | null;
+        };
+        OutlineApplyRequest: {
+            /**
+             * Format: int64
+             * @description The draft revision the client read (`ProjectOutline.revision`).
+             */
+            expectedRevision: number;
+            /** @description The `preview.hash` the user confirmed. */
+            previewHash: string;
+        };
+        OutlineVersionRef: {
+            /** Format: int32 */
+            id: number;
+            /**
+             * Format: int32
+             * @description The version's number within its project.
+             */
+            number: number;
+        };
+        OutlineCreatedMilestone: {
+            entryKey: string;
+            /** Format: int32 */
+            milestoneId: number;
+        };
+        /** @description What an apply did. `revision` is the draft's revision afterwards (the relinked draft), `planRevision` the plan revision the apply left behind, `created` the new milestones by list entry and `updatedIds` the linked milestones whose name or estimate changed. */
+        OutlineApplyResponse: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            planRevision: number;
+            version: components["schemas"]["OutlineVersionRef"];
+            created: components["schemas"]["OutlineCreatedMilestone"][];
+            /** @description Ascending. */
+            updatedIds: number[];
+        };
+        /** @description One frozen version's header. `outlineRevision` is the draft revision that was applied and `planRevision` the plan revision the apply left behind; `totalMd` is what the list entries total, `wontDoMd` what was set aside. */
+        OutlineVersionSummary: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            projectId: number;
+            /** Format: int32 */
+            number: number;
+            /** Format: int64 */
+            outlineRevision: number;
+            /** Format: int64 */
+            planRevision: number;
+            /** Format: int32 */
+            nodeCount: number;
+            /** Format: int32 */
+            leafCount: number;
+            /** Format: int32 */
+            entryCount: number;
+            /** Format: int32 */
+            createdCount: number;
+            /** Format: int32 */
+            updatedCount: number;
+            /** Format: double */
+            totalMd: number;
+            /** Format: double */
+            wontDoMd: number;
+            /**
+             * Format: int64
+             * @description Epoch millis
+             */
+            createdAt: number;
+            /** @description Null when the login is gone. */
+            createdBy: components["schemas"]["BaselineCreator"] | null;
+        };
+        OutlineVersionPage: {
+            items: components["schemas"]["OutlineVersionSummary"][];
+            page: number;
+            pageSize: number;
+            /** Format: int64 */
+            total: number;
+        };
+        /**
+         * @description What an apply did to an entry's milestone. NOTHING_ASSIGNED = no leaf was assigned, so the estimate stayed.
+         * @enum {string}
+         */
+        OutlineApplyAction: "CREATED" | "UPDATED" | "UNCHANGED" | "NOTHING_ASSIGNED";
+        /** @description What an apply did to one list entry: the milestone as it was left, the leaves assigned to it and their man-days by priority. `nameFrom` is set only for a rename and `estimateFromMd` only for a linked milestone. */
+        OutlineAppliedEntry: {
+            key: string;
+            action: components["schemas"]["OutlineApplyAction"];
+            /** Format: int32 */
+            milestoneId: number;
+            name: string;
+            nameFrom: string | null;
+            /** @description The milestone's team as text, as it was. */
+            teamName: string;
+            /** Format: double */
+            estimateMd: number;
+            /** Format: double */
+            estimateFromMd: number | null;
+            /** Format: int32 */
+            leafCount: number;
+            byPriority: components["schemas"]["OutlineFigures"];
+        };
+        /** @description A project milestone the list did not name, as it was when the version was applied. */
+        OutlineUnlistedMilestone: {
+            /** Format: int32 */
+            milestoneId: number;
+            name: string;
+            teamName: string;
+            /** Format: double */
+            estimateMd: number;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+        };
+        /** @description One frozen version: the list and tree as they were applied and what the apply did. `unlisted` holds at most 500 of the `unlistedCount` milestones the list did not name. */
+        OutlineVersion: {
+            version: components["schemas"]["OutlineVersionSummary"];
+            entries: components["schemas"]["OutlineEntryDoc"][];
+            nodes: components["schemas"]["OutlineNodeDoc"][];
+            applied: components["schemas"]["OutlineAppliedEntry"][];
+            unlisted: components["schemas"]["OutlineUnlistedMilestone"][];
+            /** Format: int32 */
+            unlistedCount: number;
+        };
+        /**
+         * @description How an item differs. MOVED = another parent, or another item of both sides before it among the same parent's children.
+         * @enum {string}
+         */
+        OutlineNodeChangeKind: "ADDED" | "REMOVED" | "RENAMED" | "ESTIMATE" | "PRIORITY" | "ASSIGNMENT" | "MOVED";
+        /**
+         * @description How a list entry differs. FIGURES = the man-days of its leaves, in total or by priority.
+         * @enum {string}
+         */
+        OutlineEntryChangeKind: "ADDED" | "REMOVED" | "RENAMED" | "FIGURES";
+        /** @description A leaf's place, one list entry or set aside; both empty means nowhere yet. */
+        OutlineAssignment: {
+            entryKey: string | null;
+            wontDo: boolean;
+        };
+        /** @description One item that differs between the version (`...From`) and the draft (`...To`); a side the item is not on is null, and a side it is on is filled whatever the kinds say. */
+        OutlineNodeChange: {
+            key: string;
+            kinds: components["schemas"]["OutlineNodeChangeKind"][];
+            nameFrom: string | null;
+            nameTo: string | null;
+            /** Format: double */
+            estimateFrom: number | null;
+            /** Format: double */
+            estimateTo: number | null;
+            priorityFrom: components["schemas"]["OutlinePriority"];
+            priorityTo: components["schemas"]["OutlinePriority"];
+            assignmentFrom: components["schemas"]["OutlineAssignment"] | null;
+            assignmentTo: components["schemas"]["OutlineAssignment"] | null;
+        };
+        /** @description One list entry then (the version) and now (the draft); `kinds` is empty when nothing differs. The figures are the man-days of the leaves assigned to the entry, by priority and in total; a side the entry is not on is null. */
+        OutlineEntryChange: {
+            key: string;
+            kinds: components["schemas"]["OutlineEntryChangeKind"][];
+            nameFrom: string | null;
+            /** @description The draft's name for it: a pending rename, else its linked milestone's own. */
+            nameTo: string | null;
+            figuresFrom: components["schemas"]["OutlineFigures"] | null;
+            figuresTo: components["schemas"]["OutlineFigures"] | null;
+            /** Format: double */
+            totalFromMd: number | null;
+            /** Format: double */
+            totalToMd: number | null;
+        };
+        /** @description A version against the project's current draft, by key. `nodes` lists only the items that differ; `entries` every list entry on either side, with an empty `kinds` where nothing differs. `unchanged` is true when nothing at all differs. */
+        OutlineChanges: {
+            /** Format: int32 */
+            versionId: number;
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            projectId: number;
+            /**
+             * Format: int64
+             * @description The draft revision the version applied.
+             */
+            outlineRevision: number;
+            /**
+             * Format: int64
+             * @description The draft's revision now; 0 when the project has no draft.
+             */
+            draftRevision: number;
+            unchanged: boolean;
+            nodes: components["schemas"]["OutlineNodeChange"][];
+            entries: components["schemas"]["OutlineEntryChange"][];
         };
     };
     responses: {
@@ -10117,6 +10394,138 @@ export interface operations {
             };
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    applyProjectOutline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutlineApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description The outline was applied and its version frozen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineApplyResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The draft moved, the plan no longer matches the confirmed preview, or the draft has blockers (`type` is `urn:astrolabe:problem:stale-revision`, `urn:astrolabe:problem:stale-outline-preview` or `urn:astrolabe:problem:outline-not-ready`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    listProjectOutlineVersions: {
+        parameters: {
+            query?: {
+                /** @description 1-based page index. Defaults to 1. */
+                page?: components["parameters"]["Page"];
+                /** @description Rows per page. Defaults to 20, maximum 100. */
+                pageSize?: components["parameters"]["PageSize"];
+                /**
+                 * @description Sort spec. Format: `field` (ascending) or `-field` (descending). Multiple fields are
+                 *     comma-separated, leftmost wins: `sort=-updatedAt,name`. The endpoint declares its
+                 *     sortable-field whitelist; unknown fields are rejected with `400`. `id` ascending is
+                 *     always appended as a deterministic tiebreaker.
+                 */
+                sort?: components["parameters"]["Sort"];
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of version headers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineVersionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    getOutlineVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineVersion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    getOutlineVersionChanges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The differences */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineChanges"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
             500: components["responses"]["InternalServerError"];
         };
     };

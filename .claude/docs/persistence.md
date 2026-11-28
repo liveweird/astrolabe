@@ -165,7 +165,7 @@ A feature service MAY query, or WRITE, another feature's Exposed table objects d
 | `work_streams` | `planning/WorkStreamService` | `planning/`, `jira/`, `people/` (`ownsActivePlanNode`) | none | planning plan |
 | `programs` | `planning/ProgramService` | `WorkStreamService`, `planning/`, `jira/`, `people/` | `jira/` (`insertProgramRow`) | planning plan, jira |
 | `projects` | `planning/ProjectService` | `ProgramService`, `planning/`, `teams/CapacityPoolService` (`capacityPoolPlanUsage`), `jira/`, `people/` | `jira/` (`insertProjectRow`) | planning plan, jira |
-| `milestones` | `planning/MilestoneService` | `planning/`, `teams/TeamService` (`hasActiveMilestones`), `teams/CapacityPoolService` (`capacityPoolPlanUsage`), `jira/` | `ProjectService` (`deleteMilestonesOf`), `TeamScheduleService` (`writeSchedules`), `jira/` (`insertMilestoneRow`, `writeSchedules`) | planning plan, jira |
+| `milestones` | `planning/MilestoneService` | `planning/`, `teams/TeamService` (`hasActiveMilestones`), `teams/CapacityPoolService` (`capacityPoolPlanUsage`), `jira/` | `ProjectService` (`deleteMilestonesOf`), `TeamScheduleService` (`writeSchedules`), `jira/` (`insertMilestoneRow`, `writeSchedules`), `planning/OutlineApply.kt` (`applyOutlineWrite`: `insertMilestoneRow`, name and estimate only) | planning plan, jira |
 | `dependencies` | `planning/DependencyService` | the timeline views, the dependency list, the three proposal services, `TeamScheduleService`, `BaselineService` | `MilestoneService`, `ProjectService` (`deleteDependenciesOf`) | planning plan |
 | `roadmap_entries` | `planning/RoadmapService` | the roadmap, programs, team and home views, the three proposal services, `BaselineService` | `ProjectService` (`removeFromRanking`) | planning plan |
 | `team_milestone_orders`, `team_order_state` | `planning/TeamOrderService` | `TeamViewService`, the three proposal services, `TeamScheduleService` | `MilestoneService` (`removeFromTeamOrder`), `ProjectService` (`removeFromTeamOrders`): `team_milestone_orders` only | planning plan |
@@ -173,7 +173,7 @@ A feature service MAY query, or WRITE, another feature's Exposed table objects d
 | `public_holidays` | `planning/PublicHolidayService` | `planning/`, `jira/` (`DeviationViewService`, `JiraImportService`), `flow/` (`CapacityImportService`, `CapacityDeviationService`), all through `loadWorkingCalendar()` | none | planning views |
 | `saved_schedule_proposals` | `planning/SavedProposalService` | none | none (not plan state: no plan write, no lock but its own table lock) | planning proposals and baselines |
 | `baselines` and its four frozen row tables | `planning/BaselineService` | the timeline views with `?baseline=N` (`BaselineRows.kt`, `BaselineCaptures.kt`), `BaselineViewService` | none (frozen: the V20 and V33 triggers refuse any change) | planning views, planning proposals and baselines |
-| `project_outlines`, `outline_versions` | `planning/OutlineService` | none | none (the draft is not plan state: no plan lock; the versions are frozen by the V38 triggers) | `outlines.md` |
+| `project_outlines`, `outline_versions` | `planning/OutlineService` | none | none (a draft save is not plan state: no plan lock; the apply is a plan write that inserts the version and relinks the draft; the versions are frozen by the V38 triggers) | `outlines.md` |
 
 ### The matrix: integrations and telemetry
 

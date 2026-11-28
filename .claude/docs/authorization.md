@@ -211,8 +211,10 @@ The draft is not plan state (`outlines.md`): the owner chain of the project (the
 |---|---|---|
 | `GET /projects/{id}/outline` | any authenticated user | the project chain ?: 404 (project, program or work stream gone) → 200 with the caller's `can` |
 | `PUT /projects/{id}/outline` | the project chain's owners or ADMIN | **read-before-guard**: chain ?: 404 → `requireOwnerOrAdmin` 403 → body decodes ?: 400 → the document's shape 400 → (one short transaction, no plan lock) chain re-read 404 → the guard again with the person `FOR SHARE` 403 → references 400 → `expectedRevision` not the stored one 409 `stale-revision` → 200 `{revision}` |
+| `POST /projects/{id}/outline/apply` | the same | **read-before-guard**, then ONE plan write: chain 404 → `requireOwnerOrAdmin` 403 → body 400 → (under the plan lock) chain 404 → the guard again with the person `FOR SHARE` 403 → `stale-revision` / `stale-outline-preview` / `outline-not-ready` 409 → 200 |
+| `GET /projects/{id}/outline/versions`, `GET /outline-versions/{id}`, `…/changes` | any authenticated user | the version, its project and ancestors ?: 404 → 200 (no lock, no audit) |
 
-Pinned by: `OutlineTest`, `PlanPermissionsTest`.
+Pinned by: `OutlineTest`, `OutlineApplyGuardsTest`, `OutlineVersionTest`, `PlanPermissionsTest`.
 
 ### Dependencies
 

@@ -168,7 +168,8 @@ data class OutlineCan(val edit: Boolean, val apply: Boolean)
 /**
  * `GET /projects/{id}/outline`: the draft, or, while [exists] is false, the project's milestones as a linked list with no tree
  * (revision 0). [unlisted] are the active milestones no entry points at (at most [MAX_OUTLINE_UNLISTED], [unlistedTruncated]);
- * [appliedRevision] is the outline revision the last apply used, null when it was never applied.
+ * [appliedRevision] is the draft revision the last apply left behind (equal to [revision] while the draft is unedited since), null
+ * when it was never applied.
  */
 @Serializable
 data class ProjectOutline(

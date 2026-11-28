@@ -54,11 +54,29 @@ The service adds the references the database answers: a linked milestone must ex
 
 ## The apply
 
-Filled by the slice that builds it: the plan write and its lock order, the three 409s, what it touches in the plan, the relink of the draft and the audit lines.
+`planning/OutlineApply.kt` (the body), `OutlineApplyRoutes.kt` (the route and its audit); `OutlineService.apply` opens the write. `POST /projects/{id}/outline/apply` takes `{expectedRevision, previewHash}` (the revision the page read and the `preview.hash` the user confirmed) and answers `{revision, planRevision, version{id, number}, created[{entryKey, milestoneId}], updatedIds}`.
+
+- **Order.** Before the lock: chain (404), `requireOwnerOrAdmin` (403), the body (400: a negative revision, a hash that is not 64 lower-case hex digits). Then ONE `withPlanWrite` (one bump, also when nothing changed; a refusal rolls back and bumps none): chain re-read (404), the guard again with the person `FOR SHARE` (403), the draft row `FOR NO KEY UPDATE` (`409 stale-revision`: the stored revision, 0 = no row, must equal `expectedRevision`), the project's active milestones read, the new entries' teams `FOR SHARE` ascending, `OutlineKernels.plan` recomputed.
+  Lock order: plan lock, the caller's person, the outline row, the teams. A draft save takes no plan lock, so the two cannot wait on each other in a cycle.
+- **Two more 409s,** nothing written: `urn:astrolabe:problem:stale-outline-preview` (the recomputed `hash` is not the confirmed one: a milestone was renamed, deleted or added, a team went) first, then `urn:astrolabe:problem:outline-not-ready` (any blocker; a project never saved has `OUTLINE_EMPTY`). What was confirmed is what is written, or nothing is.
+- **Writes.** Creates through `insertMilestoneRow` (unscheduled, unpinned, no pool override, `schedule_revision` the new plan revision, the summed estimate, in no team order). Updates write only `name` (a pending rename) and `estimate_md` (only where a leaf is assigned) and `updated_at`: never a date, `schedule_revision`, pin, team, pool or description, and nothing is deleted. Then the version row (`number` the project's next; its totals summed from the hundredths) and the relinked draft.
+  The name blockers fold with Kotlin's `lowercase()` while the unique index folds with `LOWER()`: on an exotic character they can disagree, and the `23505` that escapes is the central whole-request `409`, as in the Jira import's apply.
+- **The relinked draft:** created entries get their milestone id, every pending rename and new-entry team is cleared (the list follows the plan again), `revision + 1` and `applied_revision` set to that same revision with `applied_version_id`: while the two are equal the draft is unedited since the apply. The user's `updated_by_user_id` and `updated_at` are stamped (so a save right after reads as the same burst).
+- **Elsewhere in the plan.**
+  - Jira: a binding is by milestone id and nothing is recreated, so every binding stays; a renamed bound milestone reads `RENAMED` on Deviations, a changed estimate raises or clears `ESTIMATE_DIFFERS`, a new milestone under a bound project shows in its `UNLINKED_IN_PLAN` line.
+  - Proposals: a new milestone, a changed estimate or a rename that reorders a team flips that team's scope digest, so an open proposal is refused once with `stale-scope`; no `schedule_revision` moves, so no drag is staled.
+  - Team order: no row is written and `team_order_state` is not stamped; new milestones follow the listed ones. Baselines show the new estimates as `estimateDelta`.
+- **Audit** (after the commit): one `outline.applied`, then per milestone written the `milestone.created` / `milestone.updated` a hand edit emits, so the trail reads the same (`observability.md`).
+- Pinned by `OutlineApplyTest`, `OutlineApplyGuardsTest` (the held-at-the-lock cases), `OutlineApplyEffectsTest`, `OutlineScaleTest` (1,000 items, 100 new milestones, loose bounds), `PlanStateTest`.
 
 ## Versions
 
-Filled by the slice that builds them: the list, the one version, the changes against the draft.
+`OutlineVersionService` (reads only) and `OutlineVersionRoutes.kt`; every read is any login's and `404` when the version's project, program or work stream is gone.
+
+- **The stored version** (`OutlineVersionStored.kt`, the draft's `STORED_OUTLINE_FORMAT`; `StoredOutlineFormatTest` pins it, `version-format-N.json`): the draft AS APPLIED (a new entry still without its milestone, a rename still pending), per entry what the apply did (`CREATED`, `UPDATED`, `UNCHANGED`, `NOTHING_ASSIGNED`; the name and estimate before and after, the team as text, the leaves assigned and their man-days by priority in hundredths) and the milestones the list did not name (at most 500, `unlistedCount` whole). Blockers are never stored (an apply runs with none).
+- **`GET /projects/{id}/outline/versions`:** the paged headers (sortable `id`, `number`, `createdAt`; default `id`), never the document. **`GET /outline-versions/{id}`:** the header, the frozen list and tree, `applied` and `unlisted`.
+- **`GET /outline-versions/{id}/changes`:** that version against the project's CURRENT draft, by key (`OutlineChangeKernels`, pure). `nodes` lists only the items that differ, each with its kinds: `ADDED`, `REMOVED`, `RENAMED`, `ESTIMATE`, `PRIORITY`, `ASSIGNMENT`, `MOVED` (another parent, or another item before it among the siblings both sides have).
+  `entries` lists every list entry on either side with the man-days by priority and in total then and now and its kinds (`ADDED`, `REMOVED`, `RENAMED`, `FIGURES`; empty = unchanged), so "changed only" is the page's filter. `unchanged` is true when nothing differs. A linked entry's draft name is its pending rename, else the live milestone's own.
 
 ## Autosave exceptions
 

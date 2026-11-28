@@ -4,6 +4,10 @@ import ch.nokillswit.infra.json.canonicalJson
 import ch.nokillswit.planning.OutlinePriority
 import ch.nokillswit.planning.STORED_OUTLINE_FORMAT
 import ch.nokillswit.planning.StoredOutline
+import ch.nokillswit.planning.OutlineApplyAction
+import ch.nokillswit.planning.StoredOutlineVersion
+import ch.nokillswit.planning.decodeStoredOutlineVersion
+import ch.nokillswit.planning.encodeStoredOutlineVersion
 import ch.nokillswit.planning.decodeStoredOutline
 import ch.nokillswit.planning.encodeStoredOutline
 import kotlin.test.Test
@@ -71,5 +75,51 @@ class StoredOutlineFormatTest {
     @Test
     fun `a format no decoder exists for is refused loudly`() {
         assertFailsWith<IllegalStateException> { decodeStoredOutline(99, golden(1)) }
+        assertFailsWith<IllegalStateException> { decodeStoredOutlineVersion(99, versionGolden(1)) }
+    }
+
+    /** Format -> the fingerprint of a frozen version's document (it nests [StoredOutline]) when that format was current. Append-only. */
+    private val versionHistory = mapOf(
+        1 to "d2477c720be044b73af6ed4a2671c6b51787010da6d02f2b4e0f6606098d397a",
+    )
+
+    private fun versionGolden(format: Int): String =
+        checkNotNull(javaClass.getResource("/outline/version-format-$format.json")) { "no version golden for format $format" }.readText()
+
+    @Test
+    fun `the version document's serial shape matches the current format's fingerprint`() {
+        val current = STORED_OUTLINE_FORMAT.toInt()
+        assertEquals(current, versionHistory.keys.max(), "the newest line is the current format's: append one when bumping")
+        assertEquals(
+            versionHistory.getValue(current),
+            serialShapeFingerprint(StoredOutlineVersion.serializer().descriptor),
+            "the frozen version's shape changed: add a format with its own decoder, bump STORED_OUTLINE_FORMAT and add the new line",
+        )
+    }
+
+    @Test
+    fun `every version format ever written still decodes - format 1`() {
+        val stored = decodeStoredOutlineVersion(1, versionGolden(1))
+        assertEquals(decodeStoredOutline(1, golden(1)), stored.outline, "the frozen tree is a draft document of the same format")
+        assertEquals(
+            listOf(
+                OutlineApplyAction.UPDATED, OutlineApplyAction.CREATED, OutlineApplyAction.NOTHING_ASSIGNED, OutlineApplyAction.UNCHANGED,
+            ),
+            stored.applied.map { it.action },
+        )
+        val renamed = stored.applied[0]
+        assertEquals("Design" to 500L, renamed.nameFrom to renamed.estimateFromCenti)
+        assertEquals(125L, renamed.byPriority.must)
+        assertNull(stored.applied[1].nameFrom)
+        assertEquals(99_999_999L, stored.applied[1].byPriority.could)
+        assertEquals(100L, stored.applied[3].byPriority.should + stored.applied[3].byPriority.none)
+        assertEquals(listOf("2026-11-02" to "2026-11-06", null to null), stored.unlisted.map { it.startDate to it.endDate })
+        assertEquals(2, stored.unlistedCount)
+    }
+
+    @Test
+    fun `the current writer reproduces the version golden byte for byte once canonical`() {
+        val golden = versionGolden(STORED_OUTLINE_FORMAT.toInt())
+        assertEquals(canonicalJson(golden), encodeStoredOutlineVersion(decodeStoredOutlineVersion(STORED_OUTLINE_FORMAT, golden)))
     }
 }

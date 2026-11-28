@@ -32,7 +32,8 @@ import io.ktor.server.routing.routing
  * `DependencyRoutes.kt`, `PlanViewRoutes.kt`, `RoadmapRoutes.kt`, `TeamOrderRoutes.kt`, since V34 `PlanOrderRoutes.kt` (`PUT
  * /work-stream-order` and `PUT /work-streams/{id}/program-order`), `TeamScheduleRoutes.kt`,
  * `CrossTeamScheduleRoutes.kt`, since 1.26 `SavedProposalRoutes.kt` (`/saved-schedule-proposals`, not plan state), since V38
- * `OutlineRoutes.kt` (`/projects/{id}/outline`, the draft: not plan state), and since V19
+ * `OutlineRoutes.kt` (`/projects/{id}/outline`, the draft: not plan state), `OutlineApplyRoutes.kt` (its apply, a plan write) and
+ * `OutlineVersionRoutes.kt` (the frozen versions, read-only), and since V19
  * `PublicHolidayRoutes.kt` - the ADMIN registry `/public-holidays`, guard-before-read, whose writes are plan writes, and since V20
  * `BaselineRoutes.kt` - the registry `/baselines`, written by ADMIN or a `ROADMAP_EDITOR`, guard-before-read like the ranking) — the first
  * deliberate exception to the one-routes-file template (`conventions.md`): twelve resources with different guards would blow the
@@ -80,6 +81,7 @@ fun Application.configurePlanningRoutes() {
     val savedProposals = attributes[SavedProposalServiceKey]
     val planOrder = attributes[PlanOrderServiceKey]
     val outlines = attributes[OutlineServiceKey]
+    val outlineVersions = attributes[OutlineVersionServiceKey]
     routing {
         authenticate {
             workStreamRoutes(deps)
@@ -97,6 +99,8 @@ fun Application.configurePlanningRoutes() {
             baselineRoutes(deps, baselines)
             savedProposalRoutes(deps, savedProposals)
             outlineRoutes(deps, outlines)
+            outlineApplyRoutes(deps, outlines)
+            outlineVersionRoutes(outlineVersions)
         }
     }
 }

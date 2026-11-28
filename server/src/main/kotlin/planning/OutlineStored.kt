@@ -45,7 +45,7 @@ data class StoredOutlineNode(
 data class StoredOutline(val entries: List<StoredOutlineEntry>, val nodes: List<StoredOutlineNode>)
 
 /** The stored documents' JSON: [ApiJson] without nulls and defaults, so a node costs only what it says. */
-private val storedOutlineJson = Json(from = ApiJson) {
+internal val storedOutlineJson = Json(from = ApiJson) {
     explicitNulls = false
     encodeDefaults = false
 }
