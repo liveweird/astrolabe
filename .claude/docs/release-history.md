@@ -13,6 +13,21 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.0.0 — capacity pools: teams split their capacity, projects and milestones draw on a pool
+
+The user's request of 2026-11-28: teams split capacity into pools by percentage; a project belongs by default to one pool, a milestone may override it and consumes its pool's capacity; visible and manageable in the screens; bump the major. Built on `rel/2.0`, 15 commits, local only; feature doc `capacity-pools.md`.
+
+Four answers (each the recommended option): one global ADMIN-curated pool list with per-team percentages (0 allowed); the split rides each capacity period and sums to 100; overload is per pool with no borrowing, the total still shown; the version is 2.0.0. Migrations V36 and V37 (schema 37).
+
+- **Section-2 answers:** Q1 one load series with a pool picker on the team page's strip; Q2 a separate `PUT /capacity-periods/{id}/pool-split` that keeps a Flow period's `source`; Q4 a default pool, which ADMIN moves; Q8 a Prioritization pool filter.
+- **Defaults taken (recommended):** Q3 drop `warningWeeks`, `warningWeeksTruncated` and `currentWeekStart` from `GET /views/team-load`; Q5 whole percents; Q6 baselines freeze the pools (the split, each milestone's effective pool, each project's pool); Q7 keep the SQL defaults, so a 1.39 build can still write after the migration (rollback-safe).
+- **Build decisions:** the proposal placement keeps one ledger lane per pool, with no team-total cap, and WIP stays team-total; V36 creates "General" as the default, every project goes in it and every period gets 100 % of it, so screens look unchanged until a second pool exists; the default pool cannot be deleted and an in-use pool's delete is refused (`409`); with two or more pools in play the UI shows pool detail, with one it reads as 1.39.
+- **Breaking API change (`feat(api)!`, 1d0db192):** `GET /views/team-load` no longer carries `warningWeeks`, `warningWeeksTruncated` or `currentWeekStart` (no page read them since 1.36); the document shrinks from about 28 KB to 3.5 KB for 15 teams and no longer depends on the clock. Every other spec change is additive: `/capacity-pools`, `poolId` and `effectivePoolId`, `pools[]` on periods and weeks, `pool-split`.
+- **Migration (schema 37):** V36 `capacity_pools` with the default "General", `projects.pool_id`, `milestones.pool_id` (NULL = the project's), `team_capacity_periods.pool_split` with a sum-to-100 CHECK; V37 adds the frozen side to the baseline tables (NULL = taken before 2.0). Take a `pg_dump -Fc` first (`app-releases.md`); a 1.39 build still writes on the new schema through the SQL defaults.
+- **Stored proposal format 5** (`STORED_PROPOSAL_FORMAT`): the scope token covers the effective pools and the splits, so an open proposal is refused once (`409 stale-scope`) and every saved one reads UNREADABLE.
+- **Size gates moved:** the cross-team run's gate 600,000 -> 800,000 B and the saved record's 650,000 -> 850,000 B, measured with a second pool at 75/25; the sample plan gains a second pool.
+- **Not built** (BACKLOG `[new]` items): merging one pool into another (an in-use pool cannot be deleted today), a pool picker on the Jira import (imported projects land in the default pool), a reader for the frozen project and milestone `pool_id` in the baseline views (captured, not shown), per-pool WIP limits.
+
 ### v1.39.0 — proposals for everyone: a team page preview, the teams a project waits on, Prioritization
 
 Built overnight on 2026-11-28: before leaving at 01:24 the user chose "More proposal items" as the work after 1.38 (three Increments items, promoted in a949b10b). Every open question took the recommended option (the user's standing "recommended default"), each listed below for review. A minor bump; web, e2e and docs only (the spec changes only in `info.version`); no migration (schema 35). Step 0 moved "Shared checks" and "The Gantt preview" into `proposals-preview.md`.

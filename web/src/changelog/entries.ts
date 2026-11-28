@@ -17,6 +17,26 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.0.0",
+    date: "2026-11-28",
+    en: `**Capacity pools: teams split their capacity, projects and milestones draw on a pool**
+
+- **Pools:** an administrator keeps one list of capacity pools (for example Development and Maintenance) on the new Capacity pools page, with one default pool. Every project and every capacity period starts in the default pool, so nothing looks different until a second pool exists.
+- **A team splits its capacity:** a capacity period divides its man-days between the pools in whole percents adding up to 100. The capacity table shows each split and "Change split…" changes it alone, for this period or every later one; a period from Flow stays Flow's.
+- **A project has a pool, a milestone may have its own:** pick them in the project and milestone forms; the Gantts get a Pool column, and "own" marks a milestone that differs from its project.
+- **Load and overload per pool:** a week is over when the team or any one of its pools is over, with no borrowing between pools. The team page's load strip gets a "Load" picker (Total or one pool) and the weekly table a Pools column.
+- **Proposals and baselines:** a schedule proposal places each milestone against its own pool's share (a proposal saved before this version can no longer be opened: delete it and run again), a baseline freezes the split, and the comparison shows a split that changed. Prioritization can be filtered by pool.
+- **API (\`/api/v1\`), a breaking change:** \`GET /views/team-load\` no longer carries \`currentWeekStart\`, \`warningWeeksTruncated\` or each row's \`warningWeeks\`; no page has used them.`,
+    pl: `**Pule przepustowości: zespoły dzielą swoją przepustowość, projekty i kamienie milowe korzystają z puli**
+
+- **Pule:** administrator/ka prowadzi jedną listę pul przepustowości (na przykład Rozwój i Utrzymanie) na nowej stronie „Pule przepustowości”, z jedną pulą domyślną. Każdy projekt i każdy okres przepustowości zaczyna w puli domyślnej, więc nic się nie zmienia, dopóki nie powstanie druga pula.
+- **Zespół dzieli swoją przepustowość:** okres przepustowości dzieli osobodni między pule w pełnych procentach, które dają razem 100. Tabela przepustowości pokazuje każdy podział, a „Zmień podział…” zmienia sam podział, dla tego okresu lub wszystkich późniejszych; okres z Flow nadal pozostaje okresem z Flow.
+- **Projekt ma pulę, kamień milowy może mieć własną:** wybierasz je w formularzach projektu i kamienia milowego; wykresy Gantta mają kolumnę „Pula”, a „własna” oznacza kamień milowy inny niż jego projekt.
+- **Obciążenie i przeciążenie według puli:** tydzień jest przeciążony, gdy przeciążony jest zespół albo którakolwiek z jego pul, bez pożyczania między pulami. Wykres obciążenia na stronie zespołu ma wybór „Obciążenie” (Razem lub jedna pula), a tabela tygodni kolumnę „Pule”.
+- **Propozycje i punkty odniesienia:** propozycja harmonogramu umieszcza każdy kamień milowy w udziale jego własnej puli (propozycji zapisanej przed tą wersją nie da się już otworzyć: usuń ją i uruchom ponownie), punkt odniesienia zamraża podział, a porównanie pokazuje zmieniony podział. Priorytetyzację można filtrować według puli.
+- **API (\`/api/v1\`), zmiana niezgodna wstecz:** \`GET /views/team-load\` nie zwraca już \`currentWeekStart\`, \`warningWeeksTruncated\` ani \`warningWeeks\` w wierszach; żadna strona z nich nie korzystała.`,
+  },
+  {
     version: "1.39.0",
     date: "2026-11-28",
     en: `**Schedule proposals for everyone: a team page preview, the teams a project waits on, Prioritization**
