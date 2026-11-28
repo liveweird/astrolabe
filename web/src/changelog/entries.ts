@@ -17,6 +17,32 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.2.0",
+    date: "2026-11-29",
+    en: `**A checkup: the same pages, more consistent, and a few things that were wrong**
+
+- **Man-days read short:** "14" and "8.5", not "14.00"; two decimals stay only where Astrolabe compares the plan with Flow's capacity, because that is the exact figure it flags. The unit now agrees with the number in Polish too.
+- **A zoom keeps your place:** changing the zoom keeps the date at the centre of the chart in view, instead of landing on an empty stretch.
+- **Gantts open where the bars are:** when most of the first screen's rows would show no bar, the chart opens at the first bar (with the Today marker kept whole).
+- **The team page starts simpler:** the Estimate and Pool columns are hidden until you show them (your own choice still wins), the buttons fit one row, and the weekly load figure stays inside its week. On Prioritization and the Roadmap overview, the program or owner sits on a second line under the name.
+- **The same look everywhere:** badges are in sentence case and a neutral status (an updated row, a new version, "you", a zero count) is gray, so cyan stays for what you can click and red for what blocks. Links in a sentence look like links, placeholders are easier to read, and every page has its "about this page" note. Home is called Home, the search palette ranks a name above a keyword, and someone sent away from an admin page is told why.
+- **Not found looks the same too:** a record that is gone or failed to load shows its kind as the heading, a "← Back to…" link above it and, for a failure, a titled alert.
+- **Fixes:** the Public holidays page adds through a "New holiday" dialog and deletes from a row menu; the project page's Delete moved into an operations menu and "Link to Jira…" shows only when a Jira connection can take it; People, Users and Feature flags scroll inside their tables at phone width; the outline's apply dialog keeps its buttons in view; the outline version page links its milestones.
+- **Polish wording:** one word for each thing ("szacunek" for an estimate, "konto" for a user record), one way of writing the inclusive forms, and the older changelog entries follow it.
+- **API (\`/api/v1\`), a rename that affects only the web app:** the outline's revisions have one name each. \`revision\` is the draft's own, \`appliedRevision\` (on the outline) the one an apply left behind and \`fromRevision\` (on a version and its changes) the one that apply read, replacing \`outlineRevision\` and \`draftRevision\`; an unlisted milestone's own id is \`id\`, not \`milestoneId\`.`,
+    pl: `**Przegląd: te same strony, spójniejsze, i kilka poprawionych błędów**
+
+- **Osobodni krócej:** „14” i „8.5”, nie „14.00”; dwa miejsca po przecinku zostały tylko tam, gdzie Astrolabe porównuje plan z pojemnością z Flow, bo to dokładna wartość, którą oznacza. Jednostka zgadza się teraz z liczbą także po polsku.
+- **Zmiana powiększenia zachowuje miejsce:** zmiana powiększenia zostawia w środku widoku tę samą datę, zamiast lądować na pustym odcinku.
+- **Wykresy Gantta otwierają się tam, gdzie są paski:** gdy większość wierszy pierwszego ekranu nie miałaby paska, wykres otwiera się na pierwszym pasku (ze znacznikiem Dziś w całości).
+- **Strona zespołu zaczyna prościej:** kolumny Szacunek i Pula są ukryte, dopóki ich nie pokażesz (twój własny wybór nadal ma pierwszeństwo), przyciski mieszczą się w jednym rzędzie, a tygodniowe obciążenie zostaje wewnątrz swojego tygodnia. W Priorytetyzacji i w przeglądzie Roadmapy program lub właściciel/ka są w drugim wierszu pod nazwą.
+- **Wszędzie tak samo:** plakietki są pisane zdaniem, a neutralny status (zmieniony wiersz, nowa wersja, „Ty”, zerowa liczba) jest szary, więc cyjan zostaje dla tego, co można kliknąć, a czerwień dla tego, co blokuje. Linki w zdaniach wyglądają jak linki, teksty zastępcze są czytelniejsze, a każda strona ma notkę „o tej stronie”. Strona główna nazywa się tak samo w menu i w nagłówku, paleta poleceń stawia nazwę przed słowem kluczowym, a osoba odesłana ze strony administracyjnej dowiaduje się dlaczego.
+- **Brak rekordu też wygląda tak samo:** rekord, którego już nie ma lub który się nie wczytał, ma w nagłówku swój rodzaj, nad nim link „← Wróć do…” i, przy błędzie, alert z tytułem.
+- **Poprawki:** strona Święta państwowe dodaje je w oknie „Nowe święto” i usuwa z menu wiersza; Usuń na stronie projektu jest w menu operacji, a „Powiąż z Jirą…” pojawia się tylko, gdy połączenie z Jirą może go przyjąć; Osoby, Użytkownicy/czki i Flagi funkcji przewijają się wewnątrz tabel na telefonie; okno zastosowania zarysu trzyma przyciski w zasięgu; strona wersji zarysu linkuje jego kamienie milowe.
+- **Polskie brzmienie:** jedno słowo na jedną rzecz („szacunek” dla oszacowania, „konto” dla rekordu użytkownika/czki), jeden zapis form inkluzywnych, a starsze wpisy dziennika zmian też się go trzymają.
+- **API (\`/api/v1\`), zmiana nazw dotycząca tylko aplikacji webowej:** rewizje zarysu mają po jednej nazwie. \`revision\` to rewizja samego szkicu, \`appliedRevision\` (w zarysie) ta, którą zostawiło zastosowanie, a \`fromRevision\` (w wersji i jej zmianach) ta, którą zastosowanie odczytało; zastępują \`outlineRevision\` i \`draftRevision\`, a identyfikator niewymienionego kamienia milowego to \`id\`, nie \`milestoneId\`.`,
+  },
+  {
     version: "2.1.0",
     date: "2026-11-28",
     en: `**Project outlines: break a project down, estimate it, and derive its milestones**

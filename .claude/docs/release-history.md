@@ -13,6 +13,40 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.2.0 — the checkup: shared building blocks, one wording, one chrome, the timelines' behaviour, the guardrails
+
+The user's request of 2026-11-28, after a checkup of v2.1.0 (code, ten dimensions, plus a visual pass on a throwaway stack): "Do both batches as 2.2.0, all recommendations accepted". Built on `rel/2.2`, local only; the plan lives outside the repository. A minor, not a patch: the outline's wire names change (Q4), a breaking change for the web only.
+
+Nine answers (each the recommended option):
+
+- **Q1** man-days shown trimmed ("14", "8.5"), two decimals only on the Flow capacity-comparison rows, where the server flags that exact figure; units through one plural family (`{{count}}`), right in Polish for 1 and fractions.
+- **Q2** Polish glossary: an estimate is "szacunek", a user record "konto" in actions and titles ("Użytkownicy/czki" stays the page name).
+- **Q3** the Polish impersonal form ("Zapisano", "Utworzono") is allowed for completed-action toasts and statuses; no rewrite of the other texts.
+- **Q4** the outline's wire names renamed now (see below).
+- **Q5** every page toolbar is `xs` through one shared constant.
+- **Q6** eslint `max-len` 200.
+- **Q7** a new drag surface silences dnd-kit and speaks through the page's status region.
+- **Q8** a zoom keeps the date at the centre of the visible chart.
+- **Q9** a Gantt whose first screen would show mostly rows without a bar opens at the first bar.
+
+- **Deviations from the plan:**
+  - **Q4:** the version-side field became `fromRevision`, not `appliedRevision`: a version's number is one below the outline's `appliedRevision` for the same apply, so one name would have meant two numbers. `outlineRevision` and `draftRevision` were renamed accordingly (`revision` stays the draft's own), and `OutlineUnlistedMilestone.milestoneId` became `id`. Wire DTOs only: `STORED_OUTLINE_FORMAT`, the stored JSON, the golden files, the column and the audit keys are unchanged.
+  - **Team names on the outline version page stay plain text:** a version freezes names, not ids (BACKLOG).
+  - **The Polish week labels stay "W48":** they are built language-neutral (BACKLOG).
+  - **The older changelog entries' Polish was aligned** with the glossary (Q2).
+- **What each commit did:**
+  - `refactor(server)`: no real-dataset figures in comments and no citation of a donor `build-times.md` entry that does not exist here; five no-op `@Suppress` and the routes files' complexity exemption gone; every not-found through `orNotFound`; the outline's stale message, revision check and parent walk written once; the capacity-import kernel no longer imports Ktor; test-only helpers moved to the tests.
+  - `docs:` the README for 2.2.0, the list-endpoint ledger and the lost-update inventory for the outline and pool writes, the problem-type catalogue as URNs, "Programs page" wording replaced by the Roadmap's overview mode, headroom in the always-loaded docs, and `web/CLAUDE.md` rules for Q1, Q3, Q5, Q7 and sentence-case badges.
+  - `refactor(web)`: one number-format util (a scanner bans `toFixed` elsewhere), one problem-type table, one toolbar-size module, shared drag constants, one fresh-outline fetch, one pool-name fallback, `FormErrorAlert` for every red alert (scanner-pinned), one inline loading component, a reset for every module-level state.
+  - `fix(web)` timelines: Q8 and Q9, the team page's Estimate and Pool hidden by default (a viewer's own choice wins) and its buttons on one row, the program or owner on a second line under the name, the weekly load figure kept in its week.
+  - `fix(i18n)`: one word for each thing in both languages, one inclusive notation, "position N of M" in the outline's announcements, curly quotes in English.
+  - `refactor(api)!`: the Q4 renames (spec, server, tests, `schema.ts`, web, `outlines.md`, `outlines-web.md`).
+  - `fix(web)` chrome: badges in sentence case by the theme and neutral statuses gray, prose links that look like links, placeholders at 4.5:1, one not-found and load-failed pattern, an "about this page" note everywhere, Home called Home, the palette ranking a name above a keyword, a notice for a non-admin sent away, the read-only note for readers.
+  - `fix(web)` pages: no page-wide sideways scroll at 390 px, the outline apply dialog's sticky footer, the project header's operations menu and a conditional "Link to Jira…", the Public holidays dialog and row menu, the empty-list pager, the outline version page's milestone links.
+  - The guardrails commit: knip in production mode as a gate in `scripts/gates.sh web`, eslint `max-len` 200, `max-lines-per-function` split into a production and a test limit, the web `lines` coverage floor raised to 99, the accessibility e2e fixture moved to a helper.
+  - The visual re-check fixes, from the 2.2.0 image on the sample plan: the team page's view toolbar on one row at 1440 px (EN and PL), the load figure on a plate (no fill edge through it at month zoom), the "about this page" on the person and connection pages, and the not-found text no longer claiming a never-existing id was deleted. The Today pill over a group label and three small leftovers went to the BACKLOG.
+- **No migration** (schema 38). **Not built** (BACKLOG `[new]` items): `useOutlineEditor` behind a context, a shared core for the proposal hooks, `configureErrorHandling` split, the Jira and Flow one-caller helpers, the team id frozen in outline versions, the Polish decimal comma, Polish week labels, the 200%-text clipping of the two-line Gantt name cells, the 24 px spacing of the stacked name and owner links (WCAG 2.5.8), the Today pill over a group label and the small visual leftovers of the re-check.
+
 ### v2.1.0 — project outlines: a breakdown tree per project, applied to its milestones
 
 The user's request of 2026-11-28: an outline is a project-rooted tree breakdown of any depth, used to estimate a project and derive its milestones. A leaf has an estimate and a priority and goes to EITHER a milestone OR a "won't do" stash; the milestone list is user-named and user-ordered; an explicit Apply populates the project's milestones and saves the outline's details for inspection; a later review updates milestones and estimates, never dates; no tasks, no new Jira links. Built on `rel/2.1`, 10 commits with this release, tagged `v2.1.0`; feature docs `outlines.md` and `outlines-web.md`.

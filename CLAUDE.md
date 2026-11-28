@@ -15,7 +15,7 @@ team manager schedules milestones (manual drag/resize, or accept a server propos
 
 **Roadmap:** 0.1–0.9 the plan, timelines, dependencies, capacity, auto-proposal, baselines · 1.0.0 checkup · 1.1–1.4 Jira sync, import, polling, coverage · 1.5–1.6 Flow, capacity · 1.7–1.8 planning, cross-team run · 1.9–1.13 follow-ups and fixes · 1.14–1.16 import under a linked node, import entry points, timeline extras ·
 1.17–1.23 Home figures and links, list pages and filters, view ETags, database time limit · 1.24 technical checkup · 1.25–1.28 reliability, saved proposals, baselines of links and capacity, the Plan page as one tree ·
-1.29–2.0 one Roadmap, Projects, team colours, names as links, Team load in Teams, proposals on the Gantts, Gantt columns, a compact header, proposal runs, proposals for everyone, capacity pools · **2.1.0 (current)** project outlines: a tree breakdown per project, applied to its milestones.
+1.29–2.1 one Roadmap, Projects, team colours, names as links, Team load in Teams, proposals on the Gantts, Gantt columns, a compact header, proposal runs, proposals for everyone, capacity pools, project outlines · **2.2.0 (current)** the checkup: one number format, wording and page chrome, a zoom keeps its centre date.
 One row a version, the user's decisions, assumptions: `.claude/docs/product.md`; what each version shipped: `.claude/docs/release-history.md`. Open items: `BACKLOG.md`.
 
 Brand: deep cyan (the `astrolabe` colour tuple in `web/src/theme.ts`, `primaryShade: { light: 8, dark: 9 }`); the logo a stylised astrolabe.
