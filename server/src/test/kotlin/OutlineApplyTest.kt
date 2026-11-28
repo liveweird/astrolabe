@@ -101,7 +101,7 @@ class OutlineApplyTest {
         assertEquals(2, first.leafCount)
         assertEquals(2.25, version.applied[1].byPriority.could)
         assertEquals(3.0, version.applied[2].estimateMd, "a kept milestone's figure is its own")
-        assertEquals(listOf(legacy), version.unlisted.map { it.milestoneId })
+        assertEquals(listOf(legacy), version.unlisted.map { it.id })
         assertEquals(1, version.unlistedCount)
         assertNull(version.entries[1].milestoneId, "the frozen list is the draft as applied: the new entry has no milestone there")
         assertEquals("Design two", version.entries[0].name)
@@ -109,7 +109,7 @@ class OutlineApplyTest {
         val header = version.version
         assertEquals(listOf(1, 1, 3, 4), listOf(header.createdCount, header.updatedCount, header.entryCount, header.leafCount))
         assertEquals(listOf(6.75, 4.0), listOf(header.totalMd, header.wontDoMd))
-        assertEquals(draft.revision, header.outlineRevision)
+        assertEquals(draft.revision, header.fromRevision)
         assertEquals(applied.planRevision, header.planRevision)
         assertNotNull(header.createdBy)
         assertEquals(w.projectOwner.userId, header.createdBy?.userId)

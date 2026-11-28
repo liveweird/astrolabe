@@ -1021,7 +1021,7 @@ export interface paths {
         };
         /**
          * Read what changed in the outline since a version
-         * @description The version against the project's current draft, matched by key: the items that differ (added, removed, renamed, a new estimate, priority, assignment or place) and every list entry with its man-days by priority then and now. A project with no draft compares against an empty one (`draftRevision` 0). Any authenticated user; `404` when the version, its project, program or work stream is missing or deleted.
+         * @description The version against the project's current draft, matched by key: the items that differ (added, removed, renamed, a new estimate, priority, assignment or place) and every list entry with its man-days by priority then and now. A project with no draft compares against an empty one (`revision` 0). Any authenticated user; `404` when the version, its project, program or work stream is missing or deleted.
          */
         get: operations["getOutlineVersionChanges"];
         put?: never;
@@ -8051,7 +8051,7 @@ export interface components {
             /** @description Ascending. */
             updatedIds: number[];
         };
-        /** @description One frozen version's header. `outlineRevision` is the draft revision that was applied and `planRevision` the plan revision the apply left behind; `totalMd` is what the list entries total, `wontDoMd` what was set aside. */
+        /** @description One frozen version's header. `fromRevision` is the draft revision the apply read (the apply leaves the draft at `fromRevision + 1`, which is then `ProjectOutline.appliedRevision`) and `planRevision` the plan revision the apply left behind; `totalMd` is what the list entries total, `wontDoMd` what was set aside. */
         OutlineVersionSummary: {
             /** Format: int32 */
             id: number;
@@ -8060,7 +8060,7 @@ export interface components {
             /** Format: int32 */
             number: number;
             /** Format: int64 */
-            outlineRevision: number;
+            fromRevision: number;
             /** Format: int64 */
             planRevision: number;
             /** Format: int32 */
@@ -8115,10 +8115,10 @@ export interface components {
             leafCount: number;
             byPriority: components["schemas"]["OutlineFigures"];
         };
-        /** @description A project milestone the list did not name, as it was when the version was applied. */
+        /** @description A project milestone the list did not name, as it was when the version was applied; `id` is the milestone's own id. */
         OutlineUnlistedMilestone: {
             /** Format: int32 */
-            milestoneId: number;
+            id: number;
             name: string;
             teamName: string;
             /** Format: double */
@@ -8182,7 +8182,7 @@ export interface components {
             /** Format: double */
             totalToMd: number | null;
         };
-        /** @description A version against the project's current draft, by key. `nodes` lists only the items that differ; `entries` every list entry on either side, with an empty `kinds` where nothing differs. `unchanged` is true when nothing at all differs. */
+        /** @description A version against the project's current draft, by key. `nodes` lists only the items that differ; `entries` every list entry on either side, with an empty `kinds` where nothing differs. `unchanged` is true when nothing at all differs. `revision` is the draft's own revision now and `fromRevision` the draft revision the version was applied from (never read `revision == fromRevision` as "unedited": the apply leaves the draft at `fromRevision + 1`). */
         OutlineChanges: {
             /** Format: int32 */
             versionId: number;
@@ -8192,14 +8192,14 @@ export interface components {
             projectId: number;
             /**
              * Format: int64
-             * @description The draft revision the version applied.
+             * @description The draft revision this version was applied from; the apply leaves the draft at `fromRevision + 1`, which is then `ProjectOutline.appliedRevision`.
              */
-            outlineRevision: number;
+            fromRevision: number;
             /**
              * Format: int64
              * @description The draft's revision now; 0 when the project has no draft.
              */
-            draftRevision: number;
+            revision: number;
             unchanged: boolean;
             nodes: components["schemas"]["OutlineNodeChange"][];
             entries: components["schemas"]["OutlineEntryChange"][];

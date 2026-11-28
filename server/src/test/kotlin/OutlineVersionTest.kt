@@ -100,6 +100,10 @@ class OutlineVersionTest {
         assertTrue(settled.nodes.isEmpty() && settled.entries.all { it.kinds.isEmpty() })
 
         val now = owner.getOutline(w.projectId).body<ProjectOutline>()
+        assertEquals(draft.revision, frozen.version.fromRevision, "a version records the draft revision the apply read")
+        assertEquals(frozen.version.fromRevision + 1, now.appliedRevision, "the apply leaves the draft one revision above it")
+        assertEquals(now.revision, settled.revision)
+        assertEquals(frozen.version.fromRevision, settled.fromRevision)
         val newKey = TestOutlines.key()
         val docs = now.entries.map { OutlineEntryDoc(it.key, it.milestoneId, it.name, it.teamId) }
         val edited = listOf(
@@ -109,14 +113,16 @@ class OutlineVersionTest {
             TestOutlines.node(2, "A2 renamed", 1.5, OutlinePriority.COULD, docs[0], key = k2),
             TestOutlines.node(1, "N", 1.0, wontDo = true, key = newKey),
         )
-        owner.saveOutline(w.projectId, docs, edited)
+        val saved = owner.saveOutline(w.projectId, docs, edited)
 
         val changes = reader.getOutlineChanges(version.id)
         assertEquals(ok, changes.status)
         val body = changes.body<OutlineChanges>()
         assertFalse(body.unchanged)
         assertEquals(version.id, body.versionId)
-        assertTrue(body.draftRevision > body.outlineRevision)
+        assertEquals(frozen.version.fromRevision, body.fromRevision)
+        assertEquals(saved.revision, body.revision, "the draft's own revision now: what the last save left")
+        assertEquals(now.appliedRevision, saved.appliedRevision, "an edit moves revision, never appliedRevision")
         val kinds = body.nodes.associate { it.key to it.kinds.toSet() }
         assertEquals(
             mapOf(

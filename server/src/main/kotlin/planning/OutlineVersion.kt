@@ -34,7 +34,7 @@ data class OutlineVersionSummary(
     val id: UInt,
     val projectId: UInt,
     val number: Int,
-    val outlineRevision: Long,
+    val fromRevision: Long,
     val planRevision: Long,
     val nodeCount: Int,
     val leafCount: Int,
@@ -67,7 +67,7 @@ data class OutlineAppliedEntry(
 /** A project milestone the list did not name, as it was when the version was applied. */
 @Serializable
 data class OutlineUnlistedMilestone(
-    val milestoneId: UInt,
+    val id: UInt,
     val name: String,
     val teamName: String,
     val estimateMd: Double,
@@ -135,16 +135,17 @@ data class OutlineEntryChange(
 
 /**
  * `GET /outline-versions/{id}/changes`: that version against the project's CURRENT draft, matched by key. [nodes] lists the items
- * that differ (at most [MAX_OUTLINE_CHANGES]); [entries] every list entry on either side. [draftRevision] is 0 while the project has no
- * draft row.
+ * that differ (at most [MAX_OUTLINE_CHANGES]); [entries] every list entry on either side. [revision] is the draft's own now (0 while
+ * the project has no draft row), [fromRevision] the draft revision the version was applied from (the apply leaves the draft at
+ * `fromRevision + 1`).
  */
 @Serializable
 data class OutlineChanges(
     val versionId: UInt,
     val number: Int,
     val projectId: UInt,
-    val outlineRevision: Long,
-    val draftRevision: Long,
+    val fromRevision: Long,
+    val revision: Long,
     val unchanged: Boolean,
     val nodes: List<OutlineNodeChange>,
     val entries: List<OutlineEntryChange>,

@@ -9,7 +9,7 @@ export function versionSummary(over: Partial<OutlineVersionSummary> = {}): Outli
     id: 31,
     projectId: 7,
     number: 1,
-    outlineRevision: 4,
+    fromRevision: 4,
     planRevision: 12,
     nodeCount: 4,
     leafCount: 3,
@@ -54,7 +54,7 @@ export function frozenVersion(over: Partial<OutlineVersion> = {}): OutlineVersio
       applied(901, { action: "UPDATED", milestoneId: 11, name: "Design", estimateMd: 4.5, estimateFromMd: 5, leafCount: 2, byPriority: { must: 3, should: 1.5, could: 0, none: 0 } }),
       applied(902, { action: "CREATED", milestoneId: 21, name: "Build", estimateMd: 2.25, leafCount: 1, byPriority: { must: 0, should: 0, could: 2.25, none: 0 } }),
     ],
-    unlisted: [{ milestoneId: 12, name: "Legacy", teamName: "Delivery", estimateMd: 2, startDate: null, endDate: null }],
+    unlisted: [{ id: 12, name: "Legacy", teamName: "Delivery", estimateMd: 2, startDate: null, endDate: null }],
     unlistedCount: 1,
     ...over,
   };
@@ -66,8 +66,8 @@ export function changesSince(over: Partial<OutlineChanges> = {}): OutlineChanges
     versionId: 31,
     number: 1,
     projectId: 7,
-    outlineRevision: 4,
-    draftRevision: 6,
+    fromRevision: 4,
+    revision: 6,
     unchanged: false,
     nodes: [
       {

@@ -148,7 +148,7 @@ describe("OutlineVersion", () => {
           { ...base.applied[0], action: "NOTHING_ASSIGNED", nameFrom: "Old name", estimateFromMd: null },
           { ...base.applied[1], action: "UNCHANGED", estimateFromMd: base.applied[1].estimateMd },
         ],
-        unlisted: [{ milestoneId: 12, name: "Legacy", teamName: "Delivery", estimateMd: 2, startDate: "2026-12-01", endDate: "2026-12-05" }],
+        unlisted: [{ id: 12, name: "Legacy", teamName: "Delivery", estimateMd: 2, startDate: "2026-12-01", endDate: "2026-12-05" }],
         unlistedCount: 3,
       }),
     });

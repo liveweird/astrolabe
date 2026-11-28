@@ -76,7 +76,7 @@ export default function OutlineVersionMilestones({ version }: { version: Outline
           <Text size="sm">{t("outline.apply.unlistedNote")}</Text>
           <List size="sm" aria-label={t("outline.apply.unlistedAria")}>
             {unlisted.map((milestone) => (
-              <List.Item key={milestone.milestoneId}>
+              <List.Item key={milestone.id}>
                 {milestone.startDate === null
                   ? t("outline.version.unlistedUnscheduled", { name: milestone.name, team: milestone.teamName, md: manDaysText(t, milestone.estimateMd) })
                   : t("outline.version.unlistedScheduled", { name: milestone.name, team: milestone.teamName, md: manDaysText(t, milestone.estimateMd), start: formatDate(isoDateToEpochMillis(milestone.startDate)) })}
