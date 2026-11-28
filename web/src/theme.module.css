@@ -648,7 +648,9 @@ table.table {
   background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
 }
 
-.rowCurrent:focus-visible {
+.rowCurrent:focus-visible,
+/* The outline's focus stops (its grid cells and the list row the missing list focuses) take the same ring. */
+.outlineStop:focus-visible {
   outline: 2px solid var(--astrolabe-accent-ink);
   outline-offset: -2px;
 }

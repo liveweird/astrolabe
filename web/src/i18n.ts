@@ -19,6 +19,7 @@ import enUsers from "./locales/en/users.json";
 import enHome from "./locales/en/home.json";
 import enFlow from "./locales/en/flow.json";
 import enJira from "./locales/en/jira.json";
+import enOutline from "./locales/en/outline.json";
 import enPeople from "./locales/en/people.json";
 import enPlan from "./locales/en/plan.json";
 import enPools from "./locales/en/pools.json";
@@ -79,6 +80,7 @@ export const en = {
   home: enHome,
   flow: enFlow,
   jira: enJira,
+  outline: enOutline,
   people: enPeople,
   plan: enPlan,
   pools: enPools,

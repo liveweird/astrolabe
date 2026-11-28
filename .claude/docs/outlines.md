@@ -69,4 +69,16 @@ The user approved three exceptions to house rules, so the editor can save by its
 
 ## Web
 
-Filled by the web slices: the read-only page, the keyboard editor and the save loop, the apply dialog and the versions.
+The page is `/projects/:id/outline` (`pages/ProjectOutline.tsx`, lazy, beside `projects/:id`; the Projects nav leaf owns it; `utils/outlineLinks.ts` `outlinePath`), reached by the "Outline" link in `ProjectPageHeader`. The key editor, the save loop, the apply dialog and the versions are filled by the slices that build them.
+
+**The read-only page** (everyone, whatever `can`): `GET /projects/{id}/outline` under `["plan","outline",id]` (`api/outline.ts`, `outlineKey`); a load failure keeps the h2 and the way back (`EditPageLoadState`, a 404 says the project is gone). The h2 "Outline" has the facts line (the newest apply and "Edited since the last apply" when `revision != appliedRevision`) and three h3 sections:
+- **Breakdown:** the tree, `components/OutlineTree.tsx` + `OutlineTreeRow.tsx`.
+  - A `Table role="treegrid"` with every descendant role set (`rowgroup`, `row`, `columnheader`, `gridcell`) and `aria-readonly`; a row carries `aria-level`, `aria-posinset`, `aria-setsize` and, on a parent, `aria-expanded`; a parent's estimate is its dimmed sum.
+  - One Tab stop through `useRovingGrid` unchanged (`r` = the place among the VISIBLE rows, `c` = `OUTLINE_COLUMNS`); the tree wraps its `onKeyDown`: on the name cell Right opens a closed parent, Left closes an open one or steps to the parent, everything else is the hook's. The disclosure button is `tabIndex={-1}` (a pointer's, the arrows are the keyboard's).
+  - Folds are `hooks/useOutlineFolds.ts`: per visit, not remembered; Expand all / Collapse all; `reveal(key)` opens the ancestors of a node.
+- **Milestones:** `OutlineMilestones.tsx`: per entry its team, "M 10 · S 4 · C 2" (the server's `byPriority`; `abbr`s that name themselves), the outline's total with the plan's figure beneath where they differ (or "Nothing is assigned: the estimate stays" for a `NOTHING_ASSIGNED` keep), the fixed Won't do row, the orange Not assigned note (the preview's `totals`) and, as an h4, the milestones the list does not name.
+- **What's missing:** `OutlineMissing.tsx`: the preview's blockers (the server's verdict, never recomputed), one sentence per kind naming the leaf or entry, a "Show" button that focuses that row: the page opens the folds over a node (`reveal`) and hands the tree and the list ONE `OutlineFocusRequest` (`kind`, `key`, a counter so the same row can be asked twice).
+
+**Arithmetic.** `utils/outlineTotals.ts` (hundredths, `outlineRollUps`, `outlinePriorityFigures`) is the web twin of `OutlineKernels.rollUps` / `priorityFigures`; `outlineTotals.test.ts` carries the same hand-counted vectors as `OutlineKernelsTest`, so a change on either side fails one of them. Today only the tree's parent sums use it; the editing slice reuses it for the local roll-ups (the autosave exceptions above). `utils/outlineTree.ts` derives rows (parent, leaf, sibling place) and the visible set from the flat document.
+
+Tests: `outlineTotals.test.ts`, `outlineTree.test.ts`, `ProjectOutline.test.tsx` (`test/outline.ts` builds a document), and the route in `headingOutline.test.tsx`'s fetch table.

@@ -22,6 +22,7 @@ section of the page you touch before changing it, and put a new page's mechanics
 - [Home](#home)
 - [Plan](#plan)
 - [Project view](#project-view)
+- [Project outline](#project-outline)
 - [Roadmap](#roadmap)
 - [Programs](#programs)
 - [Dependencies](#dependencies)
@@ -817,6 +818,10 @@ The page's co-located tests (`ProjectView*.test.tsx` incl. `.jira`, `.jiraTray`,
 pointer drag, the resize handle, the tray drop under scroll, the keyboard sensor, the stale notice), `dependencies.spec.ts` (link, ghost row, arrow, cycle refusal, delete) and `project-proposal.spec.ts`.
 
 `ProjectView.test.tsx` runs the page against a small fetch-mock server (a schedule PUT applies the dates and bumps the revision; the dependency and picker routes are stubbed) and wraps `DndContext` to hand the test the page's drop handler; fake timers (`Date` only) pin "today".
+
+## Project outline
+
+`/projects/:id/outline` (`pages/ProjectOutline.tsx`; the "Outline" link in `ProjectPageHeader`; `outlinePath` in `utils/outlineLinks.ts`): a project's breakdown tree, its milestone list and what is missing. The page, the treegrid, the folds, the focus request and the arithmetic twin of the server's kernel: `outlines.md` "Web". It is no Timeline page and the Plan tree's table is not reused.
 
 ## Roadmap
 

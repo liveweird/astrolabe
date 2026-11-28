@@ -1,9 +1,11 @@
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
+import { Link as RouterLink } from "react-router-dom";
 import { Button } from "@mantine/core";
-import { IconPencil, IconPlus, IconTrash } from "@tabler/icons-react";
+import { IconListTree, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react";
 import type { ProjectView as ProjectViewDocument } from "../api/milestones";
 import type { JiraMark, JiraMarks } from "../utils/jiraMarks";
+import { outlinePath } from "../utils/outlineLinks";
 import { ProjectJiraButton, ProjectJiraImportButton } from "./JiraChips";
 import EntityLink from "./EntityLink";
 import PageHeader from "./PageHeader";
@@ -50,6 +52,9 @@ export default function ProjectPageHeader({ project, marks, titleRef, onNewMiles
               {t("project.newMilestone")}
             </Button>
           )}
+          <Button component={RouterLink} to={outlinePath(project.id)} variant="default" leftSection={<IconListTree size={16} />}>
+            {t("outline.link")}
+          </Button>
           {(project.can.edit || project.can.editTargetWindow) && (
             <Button variant="default" leftSection={<IconPencil size={16} />} onClick={onEdit}>
               {t("common.action.edit")}
