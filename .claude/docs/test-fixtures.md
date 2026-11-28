@@ -329,6 +329,15 @@ Files: `e2e/tests/team-run.spec.ts` (the team page's "Plan together with", 1.38)
 - Seeded per test: ONE manager login whose person manages BOTH teams A and B (one capacity period each from Monday 2050-01-03, 10 MD/week), a project with `a1` on A scheduled 2050-03-01..02, `b1` on B scheduled 2050-03-03..04 and the link `a1 -FS-> b1` (so A's page names B's milestone).
 - The hand-counted run: `a1` 01-03..04, `b1` 01-05. The spec holds the lock `holiday-dictionary`; its tests: plan together and accept, the empty picker (the per-team route), the picker row at 390 px, axe over the open run in both schemes.
 
+### The e2e capacity-pools world
+
+Files: `e2e/tests/capacity-pools.spec.ts` (prefix `e2e-pool-*`; the registry tests also `e2e-pool-read-*`), `e2e/tests/capacity-pools-default.spec.ts` (`e2e-pool-default-*`), the pools describe of `e2e/tests/accessibility.spec.ts` (`e2e-axe-pool-*`). Year **2051** for the figures (a team from Monday 2051-01-02; no holiday written, a proposal only previewed, no lock).
+
+- **Who touches pools.** The registry is global and never empty (the seeded default). `capacity-pools.spec.ts` owns the pool writes other specs could see; any other spec may create and delete its own non-default pools (`accessibility.spec.ts`'s describe creates two and deletes them last in its afterAll). A spec needing two pools in play names its own and passes `poolId`/`pools` explicitly; none asserts how many pools exist.
+- **No spec in the parallel project moves the default.** Every project and period another file creates reads it, so a move while they run lands their rows in a pool with 0 % share and flakes their proposal and load assertions. The one test that moves it (`capacity-pools-default.spec.ts`) runs in the second Playwright project `chromium-default-pool` (`dependencies: ["chromium"]`, which `testIgnore`s that file), i.e. alone after every other file; its afterEach restores the default through the API whatever failed.
+- **A world** (seeded per test through the admin API, removed in the afterEach, the plan rows first, then the pools): two pools A and B (never the default), a lead, a team, a work stream, a program, a project (its pool named) and milestones (an override named where the test wants one), plus the team's capacity periods with an explicit `pools` split. The default is read from the API where a test needs it, never assumed. The figures are counted in the scenario file: the load world (10 MD/week split 60/40, a 5 MD milestone in B: 5 of B's 4 is over, 5 of 10 in total is not) and the placement world (A alone from 2051-01-02, 50/50 from 2051-02-06: A's milestone on the first day, B's waits for B's share).
+- A registry write moves no plan revision, so the worlds need no revision handling for it; the team view's revision is read for each schedule write as in the other worlds.
+
 ### The e2e baselines world
 
 Files: `e2e/tests/baselines.spec.ts`; prefix `e2e-bl-*`. Year **2043** (2043-01-01 is a Thursday, so the Mondays are 01-05, 01-12, 01-19, 01-26; nothing writes a holiday there).

@@ -1966,13 +1966,13 @@ Files: `pages/CapacityPools.tsx`, `components/CapacityPoolEditorModal.tsx`; the 
   (the words are localized; a sentence of another shape reads without numbers). A 404 or 409 on delete also re-reads the list; a failed Make default reads inline above the table (a 404 also re-reads the list). The server's `detail` is never rendered.
 - **The registry is global state**, so e2e controls outside dialogs key on the page's own rows, never on how many pools exist.
 
-The co-located `CapacityPools.test.tsx`, `PoolName.test.tsx`, `PoolSelect.test.tsx`, `usePools.test.tsx`, `api/capacityPools.test.ts`; the real browser is `e2e/tests/capacity-pools.spec.ts` (the one spec that writes pools).
+The co-located `CapacityPools.test.tsx`, `PoolName.test.tsx`, `PoolSelect.test.tsx`, `usePools.test.tsx`, `api/capacityPools.test.ts`; the real browser is `e2e/tests/capacity-pools.spec.ts` and `capacity-pools-default.spec.ts` (the only specs that move the default or touch pools other specs could see).
 
 ### Pools across the app
 
 The pool UI per screen (the feature: `capacity-pools.md`).
 
-**The page** (`/capacity-pools`, above): everyone reads the registry, ADMIN writes (New pool, Edit, Make default, Delete); the name is plain text, the default carries a gray badge. The shared pieces for the other web slices: `api/capacityPools.ts`, `hooks/usePools.ts` (`["capacity-pools","list"]`: `byId`, `defaultId`, `multiple`), `components/PoolName.tsx`, `components/PoolSelect.tsx`. A dialog shows its pool fields only while `multiple` is true; the e2e rule: only `capacity-pools.spec.ts` writes pools.
+**The page** (`/capacity-pools`, above): everyone reads the registry, ADMIN writes (New pool, Edit, Make default, Delete); the name is plain text, the default carries a gray badge. The shared pieces for the other web slices: `api/capacityPools.ts`, `hooks/usePools.ts` (`["capacity-pools","list"]`: `byId`, `defaultId`, `multiple`), `components/PoolName.tsx`, `components/PoolSelect.tsx`. A dialog shows its pool fields only while `multiple` is true; the e2e rule: only the capacity-pools specs move the default or touch pools other specs could see; any other spec may create and delete its own non-default pools.
 
 **The forms and the Gantt rows** :
 - **Project editor:** a "Pool" select while the registry holds two or more pools, the default preselected on a create (the saved body names it, so what the viewer saw is what is stored); an edit sends `poolId` only when it differs from the project's pool as the editor opened (a PUT without it keeps the stored one), and the field is read-only without `can.edit`. The project page's facts line reads "Pool: X" under the same rule.

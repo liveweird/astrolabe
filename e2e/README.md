@@ -13,7 +13,7 @@ Owns: how to run the suite against a named stack, the parallel state-ownership r
 - **Seeded accounts are never mutated.** The seed admin (`admin@astrolabe.local`) is a shared read-mostly actor: specs sign in as it but must not change its password, roles, language or state; a spec that needs a mutated account creates a throwaway. Seeded accounts must stay English: every login applies the stored language to that session's UI, so a Polish seed admin would flip parallel specs mid-run. `mfa` never touches the seed admin's MFA flag (enabling it would make every spec's login demand a code).
 - **The Teams registry is shared, append-only state.** Several specs create teams concurrently (`teams`, `accessibility`), so a spec only ever appends and removes its OWN uniquely named `e2e-*` rows, never edits or deletes another's or a shared seed. Since 1.32 the Teams page is one unpaged table of at most 200 teams (a full run holds far fewer at once) and its Name filter narrows the rows already read.
 - **Only `public-holidays.spec.ts` writes holidays, and only in 2040.** A spec that needs the calendar, or must be sure no holiday touches its figures, uses its own far-off year and records it in its scenario's Owns line (the table in "The holiday dictionary and the far-off years").
-- **Only `capacity-pools.spec.ts` writes capacity pools.** The registry is global, like the holiday dictionary: that spec uses unique `e2e-pool-*` names, deletes them in its afterEach, and never asserts the registry's size. **No e2e moves the default pool** (Make default is pinned by the unit tests): another spec's new project would land in the moved-to pool. Any other spec only reads pools (a scan of the page, a pool picker) and keys its controls on what it created itself.
+- **Capacity pools:** only the capacity-pools specs move the default or touch pools other specs could see; any other spec may create and delete its own non-default pools (`accessibility.spec.ts`: `e2e-axe-pool-*`). The registry is global, like the holiday dictionary: `capacity-pools.spec.ts` uses unique `e2e-pool-*` names, deletes them in its afterEach, and never asserts the registry's size. The default is moved only by `capacity-pools-default.spec.ts`, alone, in its own Playwright project ("The capacity pool registry" below). Any other spec keys its controls on what it created itself.
 - A spec that owns a synced connection or edits global settings gets a Playwright lock (`test.describe.configure({ lock })`) against the specs that read the affected figures, rather than running at another time. A lock is held by a spec's whole run.
 - A spec that asks for a sync run (through the API or by pressing the button) does it as a throwaway administrator of its own, `apiAsThrowawayAdmin(prefix)`, and adds its line to the tally in "Rate buckets shared by the suite".
 - A future spec minting globally-visible state (banners, org-wide notifications) runs in its own dependent project phase, not in the parallel pool.
@@ -102,14 +102,25 @@ tests may be order-dependent); different files run concurrently. That is only so
 | 2048 | `roadmap-proposal` (two teams from Monday 2048-01-06) |
 | 2049 | `project-proposal` (two teams from Monday 2049-01-04) |
 | 2050 | `team-run` (two teams from Monday 2050-01-03) |
+| 2051 | `capacity-pools` (one team from Monday 2051-01-02, a second period from Monday 2051-02-06; it writes no holiday, and only previews a proposal) |
 | 2027 | `dependencies`, `team-view` |
 | 2026 | `accessibility` |
 | none | `jira-polling` and `dialog-focus` date nothing |
 
 Nothing writes a holiday in any year but 2040. **Precondition of the figure-pinning specs:** the stack under test must hold no public holiday on the days they pin
-(`dependencies`: 2027-01-25..02-12; `team-view`: February 2027) nor in 2040 to 2049 outside `public-holidays`' own rows; the Polish
+(`dependencies`: 2027-01-25..02-12; `team-view`: February 2027) nor in 2040 to 2051 outside `public-holidays`' own rows; the Polish
 preset of the sample plan's years (about 2025-2028) has no day in those windows, so it is harmless, but a hand-added holiday there
 would shift their figures. This is a rule, not a guard: a fail-fast check on 2026/2027 would trip on that preset.
+
+### The capacity pool registry
+
+- The pool list is **global state**, like the holiday dictionary: `capacity-pools.spec.ts` creates, renames and deletes pools others could meet; its pools carry unique `e2e-pool-*` names and go in the afterEach AFTER the rows that name them (a pool in use answers 409, which fails the teardown).
+  Any other spec may create and delete its own non-default pools (`accessibility.spec.ts`'s capacity pools describe: `e2e-axe-pool-*`, created in its beforeAll and deleted last in its afterAll).
+- **No spec in the parallel `chromium` project moves the default pool.** Every project and capacity period another file creates reads the default, so a move while those run would put their rows in a pool with 0 % share and flake their proposal and load assertions.
+  The one test that moves it (`capacity-pools-default.spec.ts`: Make default on a second pool and back) runs in the second Playwright project, `chromium-default-pool`, which `dependencies: ["chromium"]` starts only after every other file has finished (`chromium` has `testIgnore` for it); a failed first project skips it, and `npx playwright test --no-deps --project=chromium-default-pool` runs it alone. Its afterEach restores the default through the API whatever failed.
+- No spec asserts how many pools exist (the registry holds at least the default). A spec that needs two pools in play names its own through the API and passes `poolId` / `pools` explicitly.
+  With two or more pools every dialog shows its Pool field and a page its pool detail where the data names two pools; a spec that only reads other figures is unaffected, because its rows all sit in the default pool.
+- The pool figures are dated in 2051 (`capacity-pools`: a team from Monday 2051-01-02); the spec writes no holiday there and only previews a proposal, so it takes no holiday lock.
 
 ### Locks and stub scenarios
 
@@ -149,7 +160,7 @@ One line a spec: what it proves. The design (actors, owned state, numbered steps
 
 ### Accounts, shell and shared chrome
 
-- [`accessibility.spec.ts`](scenarios/accessibility.md) — axe WCAG A/AA scans (`color-contrast` included) of the login screen and every authenticated list, form and detail page, the open menus, dialogs and page descriptions, the person page's lists, the timeline overlays (proposal, baseline, critical path, the team page's critical chain) and the Jira and Flow pages, in light and dark and at a mobile width; each describe on an API-seeded world of its own.
+- [`accessibility.spec.ts`](scenarios/accessibility.md) — axe WCAG A/AA scans (`color-contrast` included) of the login screen and every authenticated list, form and detail page, the open menus, dialogs and page descriptions, the person page's lists, the timeline overlays (proposal, baseline, critical path, the team page's critical chain) and the Jira and Flow pages and the capacity pools (the registry with two pools, the period editor's split, the team page's Load picker on a pool), in light and dark and at a mobile width; each describe on an API-seeded world of its own.
 - [`auth.spec.ts`](scenarios/auth.md) — login, logout, invalid credentials and a guarded deep link with query and hash; an explicit sign-out from a non-home protected page returns the next sign-in to Home, also while server revocation is delayed.
 - [`shell.spec.ts`](scenarios/shell.md) — the icon rail collapses and expands the navbar and remembers it across a reload; the account menu's theme items switch and persist the color scheme; the tab title names the page and a navigation moves the focus to `#main-content`; Tab closes the open account menu; Home's three links reach their pages; a page's description opens from its info button and Escape closes it, the focus back on the button; the deploy notice shows once a newer build is served, survives a navigation and goes after Reload.
 - [`changelog.spec.ts`](scenarios/changelog.md) — the what's-new dot on a fresh device leads to the changelog via the version stamp and clears once read.
@@ -174,7 +185,8 @@ One line a spec: what it proves. The design (actors, owned state, numbered steps
   is hidden until shown, remembered, opened by an address and filtered through the panel's own address names.
 - [`view-revalidation.spec.ts`](scenarios/view-revalidation.md) — the view reads revalidate: an API rename shows on the next in-app open of the team page (the kept tag meets a `200`), and a later open is answered `304` with the new name still shown and no load-failure alert.
 - [`public-holidays.spec.ts`](scenarios/public-holidays.md) — the public-holiday dictionary, in 2040: add, the duplicate-date message, the Polish preset (14 rows, again adds none), delete behind a confirmation; a regular user has no add strip, preset or delete; a holiday moves a dependency's "needs" date by a working day and deleting it restores it.
-- [`capacity-pools.spec.ts`](scenarios/capacity-pools.md) — the capacity pool registry page: an administrator adds a pool, meets the taken-name message, renames and deletes it; meets the refusal to delete the current default pool (it stays the default, never moved); a regular user reads the list with no New pool button and no row menu. The only spec that writes pools: unique `e2e-pool-*` names, deleted in the afterEach.
+- [`capacity-pools.spec.ts`](scenarios/capacity-pools.md) — capacity pools (2.0): the registry page (an administrator adds a pool, meets the taken-name message, renames and deletes it; the current default's delete is refused; a regular user reads the list with no controls) and the pools across the app, in 2051: a team's capacity period split 60/40 in the capacity editor (a total of 110 refused, a new period opens on and inherits the split in force), a project's pool and a milestone's override from their editors (the project page's "Pool: X", the Gantt's Pool column with "own"), the team page's Load picker (a pool's series, and the pool-over mark and "Pool over its share" on a week over in one pool but not in total), a schedule proposal that places each milestone against its own pool's lane (no borrowing: the second pool's milestone waits for its share), and the Prioritization pool filter. Unique `e2e-pool-*` names, the pools deleted last in the afterEach.
+- [`capacity-pools-default.spec.ts`](scenarios/capacity-pools-default.md) — an administrator makes a second pool the default and puts the original back. The only test that moves the global default, so it runs alone in the second Playwright project (`chromium-default-pool`, after every other file); the afterEach restores the default through the API.
 
 ### Timelines and scheduling
 

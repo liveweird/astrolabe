@@ -16,6 +16,7 @@
 // `e2e-axe-jira-*` names, dated in 2044), created and deleted via the API; the connection is deleted FIRST in the afterAll (its binding goes with it).
 // The connection is manual-only and refreshed once through the API in the beforeAll (one manual run: its status reads Current), and the Deviations scans
 // that acknowledge the world's one item withdraw the acknowledgement again in a finally.
+// The capacity pools describe (the last one) owns two pools (`e2e-axe-pool-*`, created and deleted via the API; its own non-default pools, which any spec may create and delete; only the capacity-pools specs move the default) and a team, a plan and one milestone of their own, dated in 2026.
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import {
   accountMenu,
@@ -178,7 +179,7 @@ const AUTHED_PAGES: { path: string; heading: string; settled?: Settled }[] = [
   {
     path: "/capacity-pools",
     heading: "Capacity pools",
-    // The registry always holds its default pool, so the table is there (a read: only capacity-pools.spec.ts writes pools).
+    // The registry always holds its default pool, so the table is there (a read: only the capacity-pools specs touch pools other specs could see).
     settled: async (page) => {
       await expect(page.getByRole("table", { name: "Capacity pools", exact: true })).toBeVisible();
     },
@@ -1507,5 +1508,101 @@ test.describe("the Flow pages", () => {
   test.describe("dark scheme", () => {
     test.use({ colorScheme: "dark" });
     registerFlowScans("dark");
+  });
+});
+
+// The capacity pools (2.0), with two pools in play: the registry page with a second pool, the capacity period editor with its split between pools, and the team page with the
+// Load picker on a pool (pool B's series, the weekly table open with its Pools column and "Pool over its share"). One world of its own, dated in 2026: pools A and B
+// (`e2e-axe-pool-*`; pools are global state, so this describe creates only these two, never moves the default, and deletes them LAST in its afterAll), a team with 10 MD/week from
+// Monday 2026-02-02 split 60/40, and one 5 MD milestone of a project in pool B scheduled 2026-02-02..06 (B's share is 4: over its share, the total is not). Written through the API
+// in the beforeAll; `capacity-pools.spec.ts` drives the same pages through the UI.
+test.describe("the capacity pools", () => {
+  let api: APIRequestContext;
+  let teamId: number;
+  let teamName: string;
+  let poolA: string;
+  let poolB: string;
+  const paths: string[] = []; // delete paths in creation order (the pools first, so they go last); the afterAll deletes them in reverse
+
+  test.beforeAll(async () => {
+    ({ api } = await apiAsAdmin());
+    const create = (path: string, data: object, tear: string) => createTracked(api, paths, path, data, tear);
+    poolA = uniqueText("e2e-axe-pool-a");
+    poolB = uniqueText("e2e-axe-pool-b");
+    const poolAId = await create("/api/v1/capacity-pools", { name: poolA }, "/api/v1/capacity-pools");
+    const poolBId = await create("/api/v1/capacity-pools", { name: poolB }, "/api/v1/capacity-pools");
+    const personId = await create("/api/v1/people", { name: uniqueText("e2e-axe-pool-owner") }, "/api/v1/people");
+    teamName = uniqueText("e2e-axe-pool-team");
+    teamId = await create("/api/v1/teams", { name: teamName }, "/api/v1/teams");
+    const period = await api.post(`/api/v1/teams/${teamId}/capacity`, {
+      data: { effectiveFrom: "2026-02-02", mdPerWeek: 10, pools: [{ poolId: poolAId, percent: 60 }, { poolId: poolBId, percent: 40 }] },
+    });
+    expect(period.status(), await period.text()).toBe(201);
+    const streamId = await create("/api/v1/work-streams", { name: uniqueText("e2e-axe-pool-stream"), ownerPersonId: personId, startDate: "2026-01-05" }, "/api/v1/work-streams");
+    const programId = await create(`/api/v1/work-streams/${streamId}/programs`, { name: uniqueText("e2e-axe-pool-program"), ownerPersonId: personId }, "/api/v1/programs");
+    const projectId = await create(`/api/v1/programs/${programId}/projects`, { name: uniqueText("e2e-axe-pool-project"), ownerPersonId: personId, poolId: poolBId }, "/api/v1/projects");
+    const milestone = await api.post(`/api/v1/projects/${projectId}/milestones`, { data: { name: uniqueText("e2e-axe-pool-ms"), teamId, estimateMd: 5 } });
+    expect(milestone.status(), await milestone.text()).toBe(201);
+    const milestoneId = ((await milestone.json()) as { id: number }).id;
+    const view = (await (await api.get(`/api/v1/views/team/${teamId}`)).json()) as { revision: number };
+    const placed = await api.put(`/api/v1/milestones/${milestoneId}/schedule`, { data: { expectedRevision: view.revision, startDate: "2026-02-02", endDate: "2026-02-06" } });
+    expect(placed.status(), await placed.text()).toBe(200);
+  });
+  test.afterAll(async () => {
+    await deleteViaApi(paths.splice(0).reverse()).finally(() => api?.dispose());
+  });
+
+  function registerPoolScans(scheme: Scheme): void {
+    const suffix = scheme === "dark" ? " in the dark scheme" : "";
+
+    test(`/capacity-pools with two pools has no WCAG A/AA violations${suffix}`, async ({ page }) => {
+      await login(page);
+      await page.goto("/capacity-pools");
+      await expect(page.getByRole("heading", { level: 2, name: "Capacity pools", exact: true })).toBeVisible();
+      const table = page.getByRole("table", { name: "Capacity pools", exact: true });
+      await expect(table.getByRole("row").filter({ hasText: poolA })).toBeVisible();
+      await expect(table.getByRole("row").filter({ hasText: poolB })).toBeVisible();
+      await expect(table.locator(".mantine-Badge-root", { hasText: "Default" })).toHaveCount(1);
+      await expectScheme(page, scheme);
+      await scan(page);
+    });
+
+    test(`the capacity period modal with the split between pools has no WCAG A/AA violations${suffix}`, async ({ page }) => {
+      await login(page);
+      await page.goto(`/teams/${teamId}`);
+      await expect(page.getByRole("heading", { level: 2, name: teamName })).toBeVisible();
+      await rowOperation(page, "2026-02-02", "Edit the period from 2026-02-02");
+      const dialog = page.getByRole("dialog", { name: "Edit the capacity period" });
+      await expect(dialog).toBeVisible();
+      // axe measures contrast against the fade-in's partial opacity, so the scan waits for the dialog to settle.
+      await expect(dialog).toHaveCSS("opacity", "1");
+      await expect(dialog.getByRole("group", { name: "Split between pools" })).toBeVisible();
+      await expect(dialog.getByLabel(poolA, { exact: true })).toHaveValue("60 %");
+      await expect(dialog.getByLabel(poolB, { exact: true })).toHaveValue("40 %");
+      await expectScheme(page, scheme);
+      await scan(page, '[role="dialog"]');
+    });
+
+    test(`/teams/:id with the Load picker on a pool has no WCAG A/AA violations${suffix}`, async ({ page }) => {
+      await login(page);
+      await page.goto(`/teams/${teamId}`);
+      await expect(page.getByRole("heading", { level: 2, name: teamName })).toBeVisible();
+      const picker = page.getByRole("combobox", { name: "Load", exact: true });
+      await picker.click();
+      await page.getByRole("option", { name: poolB, exact: true }).click();
+      await expect(picker).toHaveValue(poolB);
+      await expect(page.locator('[data-week="2026-02-02"]')).toHaveAttribute("data-overloaded", "true");
+      await page.getByRole("button", { name: "Show the weekly figures" }).click();
+      const weekly = page.getByRole("table", { name: "Weekly load of the team" });
+      await expect(weekly.getByRole("columnheader", { name: "Pools", exact: true })).toBeVisible();
+      await expect(weekly.getByRole("row").filter({ hasText: "2026-02-02" })).toContainText("Pool over its share");
+      await expectScheme(page, scheme);
+      await scan(page);
+    });
+  }
+  registerPoolScans("light");
+  test.describe("dark scheme", () => {
+    test.use({ colorScheme: "dark" });
+    registerPoolScans("dark");
   });
 });

@@ -36,5 +36,11 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: "off",
   },
-  projects: [{ name: "chromium", use: desktopChrome }],
+  projects: [
+    // Every file but one runs here, in parallel.
+    { name: "chromium", use: desktopChrome, testIgnore: /capacity-pools-default\.spec\.ts/ },
+    // The default capacity pool is global state that every project and capacity period another file creates reads, so the one file that MOVES it runs in a project of its own that
+    // depends on `chromium`: it starts only after every other file has finished (and not at all when one of them failed; `--no-deps` runs it alone).
+    { name: "chromium-default-pool", use: desktopChrome, testMatch: /capacity-pools-default\.spec\.ts/, dependencies: ["chromium"] },
+  ],
 });

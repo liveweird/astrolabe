@@ -98,7 +98,7 @@ The proposals place each milestone against its EFFECTIVE pool's lane, with no bo
 
 ## Web
 
-Every screen shows pool UI only when the registry (dialogs) or the page's own data (everything else) holds two or more pools; with one pool the app reads as before. Only `capacity-pools.spec.ts` writes pools. Per screen (`web-internals.md` "Pools across the app"):
+Every screen shows pool UI only when the registry (dialogs) or the page's own data (everything else) holds two or more pools; with one pool the app reads as before. In e2e only the capacity-pools specs move the default or touch pools other specs could see (any other spec may create and delete its own non-default pools); the default moves in `capacity-pools-default.spec.ts` alone, in its own Playwright project. Per screen (`web-internals.md` "Pools across the app"):
 - the `/capacity-pools` page and the shared `usePools`, `PoolName` and `PoolSelect`;
 - the project and milestone editors and the Gantts' Pool column;
 - the split in the capacity editor;
