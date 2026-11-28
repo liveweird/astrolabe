@@ -156,6 +156,21 @@ describe("propose", () => {
     expect(result.current.note).toBeNull();
   });
 
+  test("nothing placed because the split gives the milestones' pool no share: the note names the pool instead of asking for a period", async () => {
+    proposalAnswer = jsonResponse(200, { ...PROPOSAL, moves: [], unchanged: [], unplaced: [{ milestoneId: 1, name: "m1", projectId: 7, projectName: "Invoices", poolId: 2, reason: "NO_CAPACITY" }] });
+    const periods = [{ effectiveFrom: "2042-01-01", mdPerWeek: 10, pools: [{ poolId: 1, percent: 100, mdPerWeek: 10 }] }];
+    const shares = { periods, poolName: (id: number) => (id === 2 ? "Maintenance" : `Pool ${id}`) };
+    const { result } = renderHook(() => useScheduleProposal(1, announce, false, null, false, shares), { wrapper });
+    act(() => void result.current.propose());
+    await waitFor(() => expect(result.current.note).toBe("noShare"));
+    const text = "Nothing could be placed: no share for the Maintenance pool after 2042-01-05 — change the team's split or the project's pool.";
+    expect(result.current.noteText).toBe(text);
+    expect(announce).toHaveBeenCalledWith(text);
+    act(() => result.current.dismiss());
+    expect(result.current.note).toBeNull();
+    expect(result.current.noteText).toBeNull();
+  });
+
   test("the server's refusals read in the page's words: 403 forbidden, 404 gone, anything else a generic failure", async () => {
     const { result } = renderHook(() => useScheduleProposal(1, announce, false, null), { wrapper });
     proposalAnswer = () => jsonResponse(403, { title: "Forbidden", status: 403 });

@@ -11,14 +11,15 @@ import java.time.LocalDate
  * [postCheck]; nothing here moves a date.
  *
  * "Never exceeds capacity" is checked on two levels (see [ScheduleLedger]): every day (`used + rate <= dailyCap`) and every ISO week a
- * candidate touches (`weekUsed + rate * days <= weekCap`, exact, over ALL the week's working days). Fixed load that overbooks a day, or
+ * candidate touches (`weekUsed + rate * days <= weekCap`, exact, over ALL the week's working days), in the lane of the milestone's own
+ * capacity pool (no borrowing between pools; the WIP limit is one count for the team). Fixed load that overbooks a day, or
  * sits on a day without capacity, is what makes the second level necessary: the daily test alone would let such a week overflow.
  */
 
 /**
  * One of the team's milestones as the scheduler sees it: [span] null = unscheduled; [key] is its place in the team's effective order;
  * [pinned] (V25) makes a dated milestone FIXED whatever its start (the manager's "keep this one"); [poolId] is its EFFECTIVE capacity
- * pool (`effectivePool`), which the weekly load counts it against (the placement still reads the team's total until S4b).
+ * pool (`effectivePool`), which the weekly load counts it against and the placement books it in (`ScheduleLedger`: one lane per pool).
  */
 data class TeamScheduleItem(
     val id: UInt,
@@ -215,19 +216,20 @@ private class Pass(private val inputs: ScheduleInputs, private val team: List<Te
 
         val firstDay = calendar.nextWorkingDayOnOrAfter(inputs.asOf.plusDays(1))
         val firstUsable = usableDayOnOrAfter(firstDay, periods, calendar)
-        val ledger = firstUsable?.let { ScheduleLedger(it, periods, calendar, inputs.horizonWeeks) }
+        val pools = team.mapTo(HashSet()) { it.poolId }
+        val ledger = firstUsable?.let { ScheduleLedger(it, periods, calendar, inputs.horizonWeeks, pools) }
         if (ledger != null) fixed.forEach { bookFixed(ledger, it) }
 
         val constraints = ScheduleConstraints(links, movable, values, calendar)
         for (m in constraints.placementOrder()) {
             val bounds = constraints.bounds(m)
             val earliest = maxOf(calendar.workingDayIndex(firstDay), bounds.startIndex ?: Long.MIN_VALUE)
-            val start = usableDayOnOrAfter(calendar.workingDayOfIndex(earliest), periods, calendar)
+            val start = usableDayOnOrAfter(calendar.workingDayOfIndex(earliest), periods, calendar, m.poolId)
             if (start == null || ledger == null) {
                 unplaced[m.id] = UnplacedReason.NO_CAPACITY
                 continue
             }
-            val slot = ledger.findSlot(calendar.workingDayIndex(start), m.estimateMd, bounds.endIndex)
+            val slot = ledger.findSlot(m.poolId, calendar.workingDayIndex(start), m.estimateMd, bounds.endIndex)
             if (slot == null) unplaced[m.id] = UnplacedReason.NO_ROOM else commit(ledger, m, slot)
         }
     }
@@ -237,12 +239,12 @@ private class Pass(private val inputs: ScheduleInputs, private val team: List<Te
         val span = checkNotNull(item.span)
         val first = calendar.workingDayIndex(calendar.nextWorkingDayOnOrAfter(span.start))
         val last = calendar.workingDayIndex(calendar.previousWorkingDayOnOrBefore(span.end))
-        if (last >= first) ledger.add(first, last, exactOf(item.estimateMd).over((last - first + 1).toInt()))
+        if (last >= first) ledger.add(item.poolId, first, last, exactOf(item.estimateMd).over((last - first + 1).toInt()))
     }
 
     private fun commit(ledger: ScheduleLedger, m: TeamScheduleItem, slot: Slot) {
         val span = DaySpan(ledger.dateOf(slot.first), ledger.dateOf(slot.last))
-        ledger.add(slot.first, slot.last, slot.rate)
+        ledger.add(m.poolId, slot.first, slot.last, slot.rate)
         values.put(m.id, m.projectId, span)
         placed[m.id] = Placement(m.id, m.span, span)
     }

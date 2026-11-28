@@ -246,6 +246,8 @@
     "readOnly": "A proposal is open, so the schedule is read-only — discard it first, then make your change.",
     "nothing": "Nothing to propose: every milestone has started or stays where it is.",
     "noCapacity": "Nothing could be placed: the team has no capacity after {{date}} — add a capacity period first.",
+    "noShare_one": "Nothing could be placed: no share for the {{pools}} pool after {{date}} — change the team's split or the project's pool.",
+    "noShare_other": "Nothing could be placed: no share for the {{pools}} pools after {{date}} — change the team's split or the projects' pools.",
     "forbidden": "Only the team's manager or an administrator can propose a schedule",
     "gone": "This team no longer exists — reload the page",
     "invalid": "The proposal could not be applied — propose again",

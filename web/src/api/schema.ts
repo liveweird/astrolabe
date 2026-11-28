@@ -5659,7 +5659,7 @@ export interface components {
              */
             poolId: number;
             /**
-             * @description NO_CAPACITY: no working day with capacity at or after the milestone's earliest start (add a capacity period). NO_ROOM: usable days exist but no span fits within 520 weeks of the team's first usable day.
+             * @description NO_CAPACITY: no working day with capacity in the milestone's pool at or after its earliest start (add a capacity period, or give the pool a share). NO_ROOM: usable days exist but no span fits within 520 weeks of the team's first usable day.
              * @enum {string}
              */
             reason: "NO_CAPACITY" | "NO_ROOM";

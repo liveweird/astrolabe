@@ -11,6 +11,7 @@ import {
   linkTotals,
   newlyScheduledCount,
   noteOf,
+  poolsWithoutShare,
   outcomeOf,
   outcomeSentence,
   overlayCheck,
@@ -122,6 +123,38 @@ describe("noteOf", () => {
     expect(noteOf(proposal({ unplaced: [unplaced("NO_CAPACITY"), unplaced("NO_CAPACITY")] }))).toBe("noCapacity");
     expect(noteOf(proposal({ unplaced: [unplaced("NO_CAPACITY"), unplaced("NO_ROOM")] }))).toBeNull();
     expect(noteOf(proposal({ unplaced: [unplaced("NO_CAPACITY")], unchanged: [9] }))).toBeNull();
+  });
+});
+
+describe("poolsWithoutShare", () => {
+  const period = (effectiveFrom: string, mdPerWeek: number, ...pools: [number, number][]) => ({
+    effectiveFrom,
+    mdPerWeek,
+    pools: pools.map(([poolId, percent]) => ({ poolId, percent, mdPerWeek: (mdPerWeek * percent) / 100 })),
+  });
+  const rows = (...poolIds: number[]) => poolIds.map((poolId) => ({ poolId }));
+
+  test("the team has capacity and no period from asOf on gives the unplaced milestones' pool a share: that pool", () => {
+    expect(poolsWithoutShare(rows(2, 2), [period("2042-01-01", 10, [1, 100])], "2042-01-05")).toEqual([2]);
+    // A share held only by a period that ended before asOf does not count.
+    expect(poolsWithoutShare(rows(2), [period("2041-06-01", 10, [2, 100]), period("2041-12-01", 10, [1, 100])], "2042-01-05")).toEqual([2]);
+  });
+
+  test("a share in the period in force or a later one, no capacity at all, or a pool that has a share: the plain no-capacity words", () => {
+    expect(poolsWithoutShare(rows(2), [period("2042-01-01", 10, [1, 50], [2, 50])], "2042-01-05")).toEqual([]);
+    expect(poolsWithoutShare(rows(2), [period("2042-01-01", 10, [1, 100]), period("2042-02-01", 10, [1, 50], [2, 50])], "2042-01-05")).toEqual([]);
+    expect(poolsWithoutShare(rows(2), [], "2042-01-05")).toEqual([]);
+    expect(poolsWithoutShare(rows(2), [period("2042-01-01", 0, [1, 100])], "2042-01-05")).toEqual([]);
+    // One of the pools has a share: the cause is not (only) the split.
+    expect(poolsWithoutShare(rows(1, 2), [period("2042-01-01", 10, [1, 100])], "2042-01-05")).toEqual([]);
+  });
+
+  test("the sentence names the pools, in both languages", () => {
+    expect(i18n.t("teams.proposal.noShare", { count: 1, pools: "Maintenance", date: "2042-01-05" })).toBe(
+      "Nothing could be placed: no share for the Maintenance pool after 2042-01-05 — change the team's split or the project's pool.",
+    );
+    expect(tPl("teams.proposal.noShare", { count: 1, pools: "Rozwój i Utrzymanie", date: "2042-01-05" })).toContain("brak udziału puli Rozwój i Utrzymanie po 2042-01-05");
+    expect(tPl("teams.proposal.noShare", { count: 2, pools: "A, B", date: "2042-01-05" })).toContain("brak udziału pul A, B");
   });
 });
 

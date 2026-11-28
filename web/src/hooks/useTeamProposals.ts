@@ -10,6 +10,7 @@ import { useProposalRights } from "./useProposalRights";
 import { MAX_RUN_TEAMS, useRunTeams } from "./useRunTeams";
 import { useScheduleCheck } from "./useScheduleCheck";
 import { useScheduleProposal } from "./useScheduleProposal";
+import { useShareContext } from "./useShareContext";
 import { teamViewKey } from "./useTeamSchedule";
 import { useTickedProjects } from "./useTickedProjects";
 
@@ -32,6 +33,7 @@ const NO_TEAMS: number[] = [];
  */
 export function useTeamProposals(teamId: number, announce: (text: string) => void, loading: boolean, baseline: number | null, chain: boolean, view: TeamView | undefined) {
   const queryClient = useQueryClient();
+  const shares = useShareContext(view);
   const others = useRunTeams(NO_TEAMS);
   const [used, setUsed] = useState<"alone" | "together">("alone");
   // A viewer without `can.schedule` (1.39) may still preview: the run over this team alone (the per-team route keeps its 403), whatever they chose.
@@ -40,7 +42,7 @@ export function useTeamProposals(teamId: number, announce: (text: string) => voi
   // A manager running alone needs none (the page's flag decides, as always).
   const needsRun = others.chosen || (view !== undefined && !manager);
   const rights = useProposalRights(needsRun);
-  const alone = useScheduleProposal(teamId, announce, loading, baseline, chain);
+  const alone = useScheduleProposal(teamId, announce, loading, baseline, chain, shares);
   const together = useCrossTeamProposal(announce, {
     acceptable: rights.acceptable,
     onAccepted: (result, items) => queryClient.setQueryData<TeamView>(teamViewKey(teamId, baseline, chain), (current) => current && applyAcceptedBatch(current, result, items)),
@@ -95,6 +97,7 @@ export function useTeamProposals(teamId: number, announce: (text: string) => voi
     selected,
     note: flow.note,
     noteDate: flow.noteDate,
+    noteText: flow.noteText,
     outcome: flow.outcome,
     stale: flow.stale,
     rescoped: flow.rescoped,

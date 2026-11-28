@@ -44,8 +44,12 @@ class JiraImportScaleTest {
     }
 
     companion object {
-        /** Loose: at least 5x the figure measured on the dev machine (about 1 s and 2 s), so a slower runner never flakes it. */
-        private const val TRIPWIRE_MS = 10_000.0
+        /**
+         * Loose: about 5x the figure measured on the dev machine (about 1.7 s and 3.7 s), so a slower runner never flakes it. It is the
+         * cross-team tripwire's 20 s because the full gate runs beside other Gradle builds: a 10 s bound failed once at a machine load
+         * average above 10 while the same apply took 3.7 s alone. A tripwire for a lock held for tens of seconds, not a benchmark.
+         */
+        private const val TRIPWIRE_MS = 20_000.0
 
         @JvmStatic
         @BeforeClass

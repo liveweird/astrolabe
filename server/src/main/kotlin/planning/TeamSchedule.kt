@@ -176,7 +176,7 @@ data class ScheduleProposalUnplaced(
     val name: String,
     val projectId: UInt,
     val projectName: String,
-    /** The milestone's effective capacity pool (V36): the one the reason is about once placement is per pool. */
+    /** The milestone's effective capacity pool (V36): the lane the placement tested, so the pool the reason is about. */
     val poolId: UInt,
     val reason: UnplacedReason,
 )

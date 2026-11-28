@@ -203,6 +203,8 @@ export function useCrossTeamProposal(announce: (text: string) => void, options: 
     stale,
     /** The last accept was refused because the run teams' plan changed since the run: the open preview is the fresh one, ticks kept. */
     rescoped,
+    /** The run words its notes through `words`; only the per-team proposal has a `noShare` sentence. */
+    noteText: null,
     /** The sentences this page words itself for the notes (`ProposalNotes`). */
     words,
     /** The inline failure of the last propose or accept (already words), or `null`. */

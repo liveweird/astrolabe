@@ -6,10 +6,13 @@ import { isStaleScope, proposeTeamSchedule, scheduleTeamMilestones, type Schedul
 import { localIsoDate } from "../utils/isoDate";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
 import { saveErrorMessage } from "../utils/saveError";
-import { acceptItems, noteOf, outcomeOf, outcomeSentence, type ProposalNote, type ProposalOutcome } from "../utils/scheduleProposal";
+import { acceptItems, noteOf, outcomeOf, outcomeSentence, poolsWithoutShare, type ProposalNote, type ProposalOutcome, type SharePeriod } from "../utils/scheduleProposal";
 import { applyAcceptedBatch } from "../utils/teamViewUpdate";
 import { useRefusal } from "./useRefusal";
 import { teamViewKey, teamWriteKey } from "./useTeamSchedule";
+
+/** What the "no share" note reads: the team's periods (with their splits) and a pool's name by id. */
+export type ShareContext = { periods: readonly SharePeriod[]; poolName: (poolId: number) => string };
 
 const PROPOSE_ERROR_KEYS = {
   forbidden: "teams.proposal.forbidden",
@@ -53,13 +56,21 @@ type AcceptVariables = { expectedRevision: number; scopeHash: string; items: Ret
  * milestones that were ticked and still move, and `rescoped` says so until the next action. A fresh proposal with nothing to show
  * opens nothing and leaves its usual `note`.
  */
-export function useScheduleProposal(teamId: number, announce: (text: string) => void, loading: boolean, baseline: number | null, chain = false) {
+export function useScheduleProposal(
+  teamId: number,
+  announce: (text: string) => void,
+  loading: boolean,
+  baseline: number | null,
+  chain = false,
+  shares?: ShareContext,
+) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [proposal, setProposal] = useState<ScheduleProposal | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [note, setNote] = useState<ProposalNote | null>(null);
   const [noteDate, setNoteDate] = useState("");
+  const [noteText, setNoteText] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ProposalOutcome | null>(null);
   const [stale, setStale] = useState(false);
   const [rescoped, setRescoped] = useState(false);
@@ -80,9 +91,15 @@ export function useScheduleProposal(teamId: number, announce: (text: string) => 
       keptTicks.current = null;
       const found = noteOf(result);
       if (found !== null) {
-        setNote(found);
+        // No capacity because the split gives the milestones' pool no share (the team itself has capacity): say that, not "add a period".
+        const lacking = found === "noCapacity" && shares ? poolsWithoutShare(result.unplaced, shares.periods, result.asOf) : [];
+        const text = lacking.length > 0 && shares
+          ? t("teams.proposal.noShare", { count: lacking.length, pools: lacking.map(shares.poolName).join(", "), date: result.asOf })
+          : null;
+        setNote(text === null ? found : "noShare");
         setNoteDate(result.asOf);
-        announce(found === "nothing" ? t("teams.proposal.nothing") : t("teams.proposal.noCapacity", { date: result.asOf }));
+        setNoteText(text);
+        announce(text ?? (found === "nothing" ? t("teams.proposal.nothing") : t("teams.proposal.noCapacity", { date: result.asOf })));
         return;
       }
       setProposal(result);
@@ -137,6 +154,7 @@ export function useScheduleProposal(teamId: number, announce: (text: string) => 
   /** A fresh start: the previous note, outcome and failures are about the last proposal. */
   const clearMessages = () => {
     setNote(null);
+    setNoteText(null);
     setOutcome(null);
     setStale(false);
     setRescoped(false);
@@ -162,6 +180,8 @@ export function useScheduleProposal(teamId: number, announce: (text: string) => 
     /** A proposal that opened nothing: the page says why in a note (`noteDate` is the request's `asOf`: "no capacity after {{date}}"). */
     note,
     noteDate,
+    /** The sentence of a `noShare` note, already translated; `null` for the other notes. */
+    noteText,
     /** What the last accept came to, until the next action. */
     outcome,
     /** The last accept was refused as a whole (the plan is from before the proposal): the preview closed and the view reloaded. */

@@ -115,6 +115,30 @@ class ScheduleKernelsScaleTest {
         assertTrue(ScaleFigures.median(run) <= CROSS_TRIPWIRE_MS, "proposeMany took ${ScaleFigures.median(run)} ms (median)")
     }
 
+    @Test
+    fun `15 teams of the sample's density with two pools at 75-25 run across teams inside the tripwire`() {
+        val single = sampleWorld()
+        val input = single.copy(
+            teams = single.teams.map { run ->
+                run.copy(
+                    team = run.team.map { it.copy(poolId = if (it.id % SECOND_POOL_EVERY == 0u) 2u else SOLE_POOL) },
+                    periods = run.periods.map { it.copy(split = mapOf(SOLE_POOL to 75, 2u to 25)) },
+                )
+            },
+        )
+        val result = ScheduleKernels.proposeMany(input)
+        val movable = input.teams.sumOf { run -> run.team.count { !it.pinned } }
+        val listed = result.byTeam.values.sumOf { it.placements.size + it.unplaced.size }
+        assertEquals(movable, listed, "every movable milestone is placed or listed")
+        val secondPool = input.teams.flatMap { run -> run.team.filter { it.poolId == 2u }.map { it.id } }.toSet()
+        val placedInSecond = result.byTeam.values.sumOf { team -> team.placements.count { it.milestoneId in secondPool } }
+        assertTrue(placedInSecond > 0, "the second pool's milestones are placed in their own lane")
+        val run = ScaleFigures.series(CROSS_WARMUPS, CROSS_RUNS) { ScheduleKernels.proposeMany(input) }
+        ScaleFigures.printSeries("proposeMany 15 teams, $ITEM_TOTAL milestones, two pools 75/25", run)
+        println("scale-figure\tproposeMany two pools passes\t${result.passes} (settled=${result.settled}), placements ${result.placements}")
+        assertTrue(ScaleFigures.median(run) <= CROSS_TRIPWIRE_MS, "proposeMany with two pools took ${ScaleFigures.median(run)} ms (median)")
+    }
+
     /** 15 teams in the sample's sizes, their milestones spread over ~100 projects, ~300 FS links (a third across teams). */
     private fun sampleWorld(): MultiTeamInputs {
         val random = Random(SEED)
@@ -193,5 +217,6 @@ class ScheduleKernelsScaleTest {
         const val CROSS_WARMUPS = 1
         const val CROSS_RUNS = 3
         const val CROSS_TRIPWIRE_MS = 20_000.0
+        const val SECOND_POOL_EVERY = 4u
     }
 }

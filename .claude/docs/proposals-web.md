@@ -10,6 +10,7 @@ A third write path, `hooks/useScheduleProposal.ts`. "Propose schedule" (timeline
 `asOf`. A proposal with something to show opens the **Proposed schedule section** (`components/TeamProposal.tsx`, h3, under the timeline before the Unscheduled tray; its summary line, table and
 unplaced rows are `components/ProposalTable.tsx`, a controlled, action-free table over the structural `ProposalContent`, which the cross-team page composes once per team); one with nothing to show
 (nothing to propose / no capacity: add a period first) opens nothing and says so in a note. The page is read-only while a proposal is requested or open (`hooks/useProposalLock.ts`).
+  Since 2.0.0 the team page's own proposal says `noShare` instead when the team has capacity but no period from `asOf` on gives the unplaced milestones' pool a share: it names the pool(s) and asks for a change of the split or the project's pool (`poolsWithoutShare`, `teams.proposal.noShare`); the run's note keeps its words.
 
 - **The section** is controlled by the hook (`selected`, `toggle`, `selectAll`, `selectNone`, `accept`, `discard`).
   - A summary line ("3 moves · 1 newly scheduled · 2 stay · 1 could not be placed"), a RED "N links would be violated" badge for links violated AFTER and not before (a gray "N links stay violated" for

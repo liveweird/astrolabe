@@ -193,6 +193,10 @@ class TeamScheduleScopeTest {
                     },
                 )
                 for ((label, change) in changes) {
+                    // The proposal places against the pools (2.0.0): a project left in a pool with no share by the previous change would
+                    // propose nothing, so every case starts from the default pool and no override.
+                    jbSql("UPDATE projects SET pool_id = ? WHERE id = ?", default.toInt(), s.w.projectId.toInt())
+                    jbSql("UPDATE milestones SET pool_id = NULL WHERE id = ?", s.x2.toInt())
                     val proposal = manager.proposal(s.t.teamId)
                     assertTrue(proposal.moves.isNotEmpty(), "$label: there is something to accept")
                     change()

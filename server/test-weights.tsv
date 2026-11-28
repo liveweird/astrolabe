@@ -233,6 +233,9 @@ ch.nokillswit.PlanStructureTest	1.6
 ch.nokillswit.PlanViewSnapshotTest	0.2
 ch.nokillswit.PlanViewTest	3.5
 ch.nokillswit.PolishHolidaysTest	0.0
+ch.nokillswit.PoolLoadViewTest	1.4
+ch.nokillswit.PoolPlacementProposalTest	0.4
+ch.nokillswit.PoolPlacementTest	0.1
 ch.nokillswit.PoolStatsTest	0.0
 ch.nokillswit.PooledConnectionPinTest	0.9
 ch.nokillswit.PostgresImagePinTest	0.0
@@ -273,6 +276,7 @@ ch.nokillswit.SavedProposalTest	2.7
 ch.nokillswit.ScheduleCheckTest	2.1
 ch.nokillswit.ScheduleKernelsScaleTest	3.1
 ch.nokillswit.ScheduleKernelsTest	0.1
+ch.nokillswit.ScheduleLedgerEquivalenceTest	7.7
 ch.nokillswit.SchedulePolicyTest	0.0
 ch.nokillswit.ScheduleProposalTest	3.1
 ch.nokillswit.ScheduleScopeTest	0.0

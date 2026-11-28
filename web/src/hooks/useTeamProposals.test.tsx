@@ -78,6 +78,7 @@ beforeEach(() => {
     scheduled: [row(5, "2042-03-02", "2042-03-03"), row(7, "2042-03-09", "2042-03-10")],
     unscheduled: [row(6, null, null)],
     order: { custom: true, revision: 1, milestoneIds: [5, 7] },
+    capacity: { periods: [] },
     dependencies: [
       { id: 1, predecessor: end("MILESTONE", 21, 2), successor: end("MILESTONE", 5, 1), type: "FS", lagDays: 0, check: { status: "OK" }, critical: false, can: { edit: false, delete: false } },
     ],
@@ -141,6 +142,22 @@ describe("alone (nothing chosen)", () => {
     await waitFor(() => expect(result.current.proposals.proposal).toBeNull());
     expect(bodies(SCHEDULES_URL)).toEqual([{ expectedRevision: 12, scopeHash: "a".repeat(64), items: [{ milestoneId: 6, startDate: "2042-04-06", endDate: "2042-04-07" }] }]);
     expect(calls(ACCEPT_URL)).toHaveLength(0);
+  });
+
+  test("alone, nothing placed because the split gives the milestones' pool no share: the note names the pool (the page's periods, the registry's names)", async () => {
+    VIEW.capacity.periods = [{ effectiveFrom: "2042-01-01", mdPerWeek: 10, pools: [{ poolId: 1, percent: 100, mdPerWeek: 10 }] }] as unknown as typeof VIEW.capacity.periods;
+    const unplaced = { milestoneId: 6, name: "m6", projectId: 7, projectName: "Invoices", poolId: 2, reason: "NO_CAPACITY" };
+    const answer = { ...SOLO, moves: [], unchanged: [], unplaced: [unplaced] };
+    const answering = mockFetch as unknown as (url: string, init?: RequestInit) => Promise<Response>;
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => (url === PER_TEAM_URL ? Promise.resolve(jsonResponse(200, answer)) : answering(url, init))));
+    const { result } = await page();
+    act(() => {
+      expect(result.current.proposals.propose()).toBe(true);
+    });
+    await waitFor(() => expect(result.current.proposals.note).toBe("noShare"));
+    // The registry is not stubbed here: the pool reads by its id.
+    expect(result.current.proposals.noteText).toContain("no share for the Pool 2 pool after 2042-01-05");
+    expect(result.current.proposals.proposal).toBeNull();
   });
 });
 

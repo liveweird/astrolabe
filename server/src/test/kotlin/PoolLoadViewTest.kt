@@ -147,7 +147,7 @@ class PoolLoadViewTest {
     }
 
     @Test
-    fun `a proposal's moves and unplaced name the effective pool and its weeks carry the pools - still placed against the total`() =
+    fun `a proposal's moves and unplaced name the effective pool and its weeks carry the pools`() =
         testApplication {
             usePostgresTestcontainer()
             val w = planWorld("plv4", teams = true)

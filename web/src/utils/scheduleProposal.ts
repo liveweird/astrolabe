@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { CrossTeamProposal, ScheduleCheckTeam } from "../api/scheduleProposals";
-import type { ScheduleProposal, ScheduleProposalEnd, ScheduleProposalLink, ScheduleProposalMove, SkippedSchedule, TeamScheduleBatchResponse } from "../api/teams";
+import type { CapacityPeriod, ScheduleProposal, ScheduleProposalEnd, ScheduleProposalLink, ScheduleProposalMove, SkippedSchedule, TeamScheduleBatchResponse } from "../api/teams";
 import type { TimelineBarData } from "./timelineModel";
 
 /**
@@ -31,6 +31,8 @@ export type ProposalFlow = {
   rescoped: boolean;
   dismiss: () => void;
   error: string | null;
+  /** The sentence of a `noShare` note (already translated), when the page words it. */
+  noteText?: string | null;
   /** Page-own sentences that replace the team page's for the "no capacity", "stale" and "re-proposed" notes (the cross-team page speaks of several teams). */
   words?: ProposalWords;
 };
@@ -95,8 +97,27 @@ export function changeSentence(move: ScheduleProposalMove, t: TFunction): string
 /**
  * A proposal the page states in a note instead of opening a preview: `nothing` when no milestone would move and none is left unplaced,
  * `noCapacity` when none would move, none stays and every movable milestone lacks capacity ("add a capacity period first"), else `null`.
+ * The page turns `noCapacity` into `noShare` when the cause is the pools' split ({@link poolsWithoutShare}).
  */
-export type ProposalNote = "nothing" | "noCapacity";
+export type ProposalNote = "nothing" | "noCapacity" | "noShare";
+
+/** A capacity period as the "no share" note reads it (the team view's own periods). */
+export type SharePeriod = Pick<CapacityPeriod, "effectiveFrom" | "mdPerWeek" | "pools">;
+
+/**
+ * The pools behind a `noCapacity` note whose cause is the SPLIT, not the team's capacity (2.0.0): the distinct pools of the unplaced milestones
+ * when the team has capacity from `asOf` on (the period in force that day or any later one has man-days) and none of those periods gives any of
+ * these pools a share; else `[]` (the note keeps its words: add a capacity period).
+ */
+export function poolsWithoutShare(unplaced: readonly { poolId: number }[], periods: readonly SharePeriod[], asOf: string): number[] {
+  const started = periods.filter((period) => period.effectiveFrom <= asOf);
+  const inForce = started.length === 0 ? [] : [started.reduce((best, period) => (period.effectiveFrom > best.effectiveFrom ? period : best))];
+  const ahead = [...inForce, ...periods.filter((period) => period.effectiveFrom > asOf)].filter((period) => period.mdPerWeek > 0);
+  if (ahead.length === 0) return [];
+  const pools = [...new Set(unplaced.map((row) => row.poolId))];
+  const lacking = pools.filter((poolId) => ahead.every((period) => !period.pools.some((share) => share.poolId === poolId && share.percent > 0)));
+  return lacking.length === pools.length ? lacking : [];
+}
 
 export function noteOf(proposal: Pick<ScheduleProposal, "moves" | "unchanged" | "unplaced">): ProposalNote | null {
   if (proposal.moves.length > 0) return null;
