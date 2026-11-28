@@ -10,6 +10,7 @@ import i18n from "../i18n";
 import { RUN } from "../test/crossTeamRun";
 import { headingOutline } from "../test/headings";
 import { jsonResponse, routeFetch } from "../test/http";
+import { ONE_POOL } from "../test/capacityPools";
 import { renderWithProviders } from "../test/render";
 import { roadmapProject, roadmapView } from "../test/roadmapView";
 import { roadmapModePath, roadmapPath } from "../utils/planLinks";
@@ -45,6 +46,7 @@ const reads = (path: string) => mockFetch.mock.calls.filter(([url]) => String(ur
 
 beforeEach(() => {
   mockFetch = routeFetch({
+    "GET /api/v1/capacity-pools": ONE_POOL,
     "GET /api/v1/views/roadmap": ROADMAP,
     "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
     "GET /api/v1/views/programs": PROGRAMS,
@@ -251,6 +253,7 @@ describe("RoadmapModes: the switch", () => {
     const team = { id: 1, name: "Platform" };
     const planned = roadmapView({ teams: [team], ranked: [{ position: 1, project: roadmapProject({ id: 1, name: "Invoices", rankPosition: 1, teamIds: [1] }) }] });
     mockFetch = routeFetch({
+      "GET /api/v1/capacity-pools": ONE_POOL,
       "GET /api/v1/views/roadmap": planned,
       "GET /api/v1/teams": { items: [], page: 1, pageSize: 100, total: 0 },
       "GET /api/v1/views/programs": PROGRAMS,

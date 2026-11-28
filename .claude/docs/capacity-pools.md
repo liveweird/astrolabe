@@ -96,4 +96,9 @@ Filled by the slice that makes a baseline freeze and compare the split and the p
 - `components/PoolSplitFields.tsx` (percent per active pool, "Total: N %", "must add up to 100 %"), the block in `CapacityPeriodModal` (a new period prefills from the period before its date, an edit shows its own; `pools` is sent only when changed; a Flow period whose split alone changed is saved through the split write and stays Flow's).
 - The table's "Split" column (only when a listed period has two or more pools, the man-days are the server's) and `CapacitySplitModal` behind the row item "Change split…" (`PUT /capacity-periods/{id}/pool-split`, "Also apply to the N later periods", a Flow period stays Flow's).
 
-The rest is filled by the later web slices (the load strip and the proposals, the baseline section, the Prioritization filter).
+**The Prioritization filter** (`web-internals.md` "Filters"): a "Pool" select as the eighth filter key (`poolId` in the address, `roadmap.filter.pool` in the memory, `RoadmapFilters.poolId`), drawn only while the registry holds two or more pools.
+It matches the PROJECT's own pool: a milestone override into the chosen pool does not make a project match, and the field's description says so.
+It narrows like the other filters: the badge, Prioritization's proposal over the shown projects' teams and its "Clear the filters" (`clear()`).
+The page reads the registry (`knownPoolIds`), so a deleted pool, a single-pool registry or a failed read filters nothing. The overview Roadmap has no filter panel and no pool filter.
+
+The rest is filled by the later web slices (the load strip and the proposals, the baseline section).

@@ -5,6 +5,7 @@ import Roadmap from "./Roadmap";
 import type { RoadmapActions } from "../components/RoadmapTimeline";
 import { routeFetch } from "../test/http";
 import { DASHBOARDS, INVOICES, RUN, TEAMS, TEAM_LIST } from "../test/overviewRun";
+import { ONE_POOL } from "../test/capacityPools";
 import { renderWithProviders } from "../test/render";
 import { roadmapView } from "../test/roadmapView";
 
@@ -25,6 +26,7 @@ beforeEach(() => {
   actions = null;
   const view = roadmapView({ revision: 7, can: { editRank: true }, teams: TEAMS, ranked: [{ position: 1, project: { ...INVOICES, rankPosition: 1 } }], unranked: [DASHBOARDS] });
   mockFetch = routeFetch({
+    "GET /api/v1/capacity-pools": ONE_POOL,
     "GET /api/v1/teams": TEAM_LIST,
     "GET /api/v1/views/roadmap": view,
     "GET /api/v1/public-holidays": { items: [] },

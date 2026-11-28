@@ -162,7 +162,10 @@
     "severity": "Waga flag",
     "clearSeverity": "Wyczyść filtr wagi flag",
     "flaggedOnly": "Tylko projekty z flagami",
-    "unrankedOnly": "Tylko projekty bez rankingu"
+    "unrankedOnly": "Tylko projekty bez rankingu",
+    "pool": "Pula",
+    "clearPool": "Wyczyść filtr puli",
+    "poolHint": "Pula samego projektu; własna pula kamienia milowego się nie liczy."
   },
   "stale": "Roadmapa zmieniła się w międzyczasie — lista została wczytana ponownie. Twoja ostatnia zmiana nie została zapisana; wykonaj ją jeszcze raz, jeśli nadal jej chcesz.",
   "saveForbidden": "Nie masz uprawnień do zmiany roadmapy",

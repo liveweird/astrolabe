@@ -15,6 +15,7 @@ import {
   flagEntries,
   flagTotals,
   knownFilters,
+  knownPoolIds,
   knownPick,
   neighbourOf,
   ownerOptions,
@@ -29,16 +30,16 @@ import {
   type RoadmapFilters,
 } from "./roadmapRows";
 
-const NONE: RoadmapFilters = { workStreamId: null, teamId: null, ownerPersonId: null, flaggedOnly: false, severity: null, unrankedOnly: false };
+const NONE: RoadmapFilters = { workStreamId: null, teamId: null, ownerPersonId: null, flaggedOnly: false, severity: null, unrankedOnly: false, poolId: null };
 
 const flag = (kind: PlanFlag["kind"], severity: PlanFlag["severity"], over: Partial<PlanFlag> = {}): PlanFlag => ({ kind, severity, days: 3, ...over });
 
 const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): RoadmapProject => roadmapProject({ id, name, ...over });
 
 const A = project(1, "Alpha", { teamIds: [7], flags: [flag("DRIFT_END_EARLY", "INFO"), flag("DRIFT_END_LATE", "WARNING")] });
-const B = project(2, "Beta", { programId: 11, programName: "Compliance", workStreamId: 2, workStreamName: "Ops", ownerPersonId: 6, ownerName: "Tania Tax", teamIds: [7, 8] });
+const B = project(2, "Beta", { poolId: 2, programId: 11, programName: "Compliance", workStreamId: 2, workStreamName: "Ops", ownerPersonId: 6, ownerName: "Tania Tax", teamIds: [7, 8] });
 const C = project(3, "Gamma", { flags: [flag("RANK_INVERSION", "WARNING", { teamId: 7, otherProjectId: 1 })] });
-const D = project(4, "Delta", { programId: 11, programName: "Compliance", workStreamId: 2, workStreamName: "Ops", ownerPersonId: 6, ownerName: "Tania Tax" });
+const D = project(4, "Delta", { poolId: 2, programId: 11, programName: "Compliance", workStreamId: 2, workStreamName: "Ops", ownerPersonId: 6, ownerName: "Tania Tax" });
 
 const view = (over: Partial<RoadmapView> = {}): RoadmapView =>
   roadmapView({
@@ -71,6 +72,9 @@ describe("visibleProjects", () => {
     ["warning severity (a project with a warning among its flags)", { ...NONE, severity: "WARNING" as const }, [1, 3], []],
     ["info severity (a project with an info, the other severity alone does not count)", { ...NONE, severity: "INFO" as const }, [1], []],
     ["unranked only", { ...NONE, unrankedOnly: true }, [], [4]],
+    ["pool (the project's own pool: only Beta and Delta are in pool 2)", { ...NONE, poolId: 2 }, [2], [4]],
+    ["pool that no project has", { ...NONE, poolId: 9 }, [], []],
+    ["pool AND team", { ...NONE, poolId: 2, teamId: 8 }, [2], []],
     ["unranked only with a work stream that has none", { ...NONE, unrankedOnly: true, workStreamId: 1 }, [], []],
   ])("the %s filter", (_name, filters, ranked, unranked) => {
     const visible = visibleProjects(view(), filters, null);
@@ -114,6 +118,23 @@ describe("options and stored values", () => {
     });
   });
 
+  test("the pool filter is known by the registry: kept while it is unread, dropped once read and gone, or while the registry holds a single pool", () => {
+    const pooled = { ...NONE, poolId: 2 };
+    const registry = (ids: number[], over: Partial<Parameters<typeof knownPoolIds>[0]> = {}) => ({
+      settled: true,
+      failed: false,
+      multiple: ids.length >= 2,
+      byId: new Map(ids.map((id) => [id, {}])),
+      ...over,
+    });
+    expect(knownFilters(view(), pooled)).toEqual(pooled);
+    expect(knownFilters(view(), pooled, knownPoolIds(registry([], { settled: false })))).toEqual(pooled);
+    expect(knownFilters(view(), pooled, knownPoolIds(registry([1, 2])))).toEqual(pooled);
+    expect(knownFilters(view(), pooled, knownPoolIds(registry([1, 3])))).toEqual(NONE);
+    expect(knownFilters(view(), pooled, knownPoolIds(registry([2])))).toEqual(NONE);
+    expect(knownFilters(view(), pooled, knownPoolIds(registry([], { settled: false, failed: true })))).toEqual(NONE);
+  });
+
   test("a stored pick keeps the programs that exist; none left = no pick", () => {
     expect([...(knownPick(view(), [11, 99]) ?? [])]).toEqual([11]);
     expect(knownPick(view(), [99])).toBeNull();
@@ -131,6 +152,7 @@ describe("options and stored values", () => {
     expect(activeFilterCount({ ...NONE, workStreamId: 1, teamId: 7, flaggedOnly: true }, new Set([10]))).toBe(4);
     expect(activeFilterCount({ ...NONE, severity: "WARNING" }, null)).toBe(1);
     expect(activeFilterCount({ ...NONE, unrankedOnly: true }, null)).toBe(1);
+    expect(activeFilterCount({ ...NONE, poolId: 2 }, null)).toBe(1);
     expect(activeFilterCount({ ...NONE, severity: "INFO", unrankedOnly: true, flaggedOnly: true }, new Set([10]))).toBe(4);
   });
 });
@@ -190,7 +212,7 @@ describe("visibleRemoved (1.10)", () => {
   });
 
   test("a team, owner, flagged-only, severity or unranked-only filter hides them all: a deleted project's teams, owner, flags and live rank are not known", () => {
-    for (const filter of [{ teamId: 7 }, { ownerPersonId: 5 }, { flaggedOnly: true }, { severity: "WARNING" as const }, { unrankedOnly: true }]) expect(visibleRemoved(withRemoved, { ...NONE, ...filter }, null)).toEqual([]);
+    for (const filter of [{ teamId: 7 }, { ownerPersonId: 5 }, { flaggedOnly: true }, { severity: "WARNING" as const }, { unrankedOnly: true }, { poolId: 2 }]) expect(visibleRemoved(withRemoved, { ...NONE, ...filter }, null)).toEqual([]);
   });
 
   test("datesOf covers their frozen spans", () => {

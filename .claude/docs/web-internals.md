@@ -879,20 +879,25 @@ matches when `teamIds` has it), owner, and:
   control and still lists every flag of the rows shown;
 - flagged only;
 - **unranked projects only** (a switch): no ranked row is shown, the unranked ones pass the other filters as before;
+- the **pool** (a select "Pool", Any / each pool; Prioritization only, the overview has no filter panel): drawn only while the registry holds two or more pools (`usePools().multiple`).
+  It reads the PROJECT's own `poolId` (the field's description says so): a project with a milestone override into the chosen pool does NOT match, as the row document names no milestone pools.
+  It narrows like every other filter (the badge, `activeFilterCount`, so Prioritization's proposal runs over the shown projects' teams, with its "hidden by the current filters" note and "Clear the filters");
+  a baseline's removed projects are hidden by it (nothing frozen says their pool);
 - the **program pick** (a `MultiSelect`, empty = all; its memory is the ONE key `planning.programPick`, which the programs page reads and writes through `hooks/useProgramPick.ts`).
 
 They apply client-side through `utils/roadmapRows.ts` (`visibleProjects`; an id the address or the memory names and the view no longer has is ignored, `knownFilters`/`knownPick`), and
-to the facts line and the panel too.
+to the facts line and the panel too. The pool is known by the REGISTRY, not the view (`knownPoolIds(usePools())`): an id the registry no longer has, a registry of fewer than two pools
+or a failed read filters nothing (a filter nobody can see is never in force); while the first read is on its way the id is kept.
 
 ### The URL holds the filters
 
-Flow's rule (its `useReportFilter`, ported): the address bar always holds the filters the page shows, and the seven stored keys (`roadmap.filter.workStream|team|owner|flagged|severity|unranked`,
+Flow's rule (its `useReportFilter`, ported): the address bar always holds the filters the page shows, and the eight stored keys (`roadmap.filter.workStream|team|owner|flagged|severity|unranked|pool`,
 `planning.programPick`) are the Roadmap's MEMORY, not its state.
 
 - Parameters (`utils/roadmapFilterParams.ts`, pure: `parseRoadmapFilter`, `roadmapFilterParams`, `hasRoadmapFilterParams`; the ONE spelling of a filtered link is `roadmapFilteredPath`
   in `utils/planLinks.ts`): `workStreamId`, `teamId`, `ownerPersonId` (one positive integer each, `idOf`'s rule), `flagged=true` and `unranked=true` (the exact word),
-  `severity=WARNING|INFO` (exact; the Deviations address's spelling) and `programId` repeated for the pick (de-duplicated, ascending, at most 100).
-- Written in the order `programId, workStreamId, teamId, ownerPersonId, flagged, severity, unranked`. A malformed or unknown value is dropped, an id the plan no longer has filters
+  `severity=WARNING|INFO` (exact; the Deviations address's spelling), `poolId` (one positive integer; a Prioritization-only name like the others) and `programId` repeated for the pick (de-duplicated, ascending, at most 100).
+- Written in the order `programId, workStreamId, teamId, ownerPersonId, flagged, severity, unranked, poolId` (the pool last, so every address written before it reads and writes as before). A malformed or unknown value is dropped, an id the plan no longer has filters
   nothing.
 
 | Situation | Shown | Address | Remembered keys |
@@ -900,10 +905,10 @@ Flow's rule (its `useReportFilter`, ported): the address bar always holds the fi
 | bare URL, nothing remembered | no filter | stays bare | untouched |
 | bare URL, something remembered | the remembered filters and pick | rewritten by `replace` to say so | untouched |
 | a URL naming any filter parameter | exactly what it names (anything unnamed is off, the pick included) | as written | untouched |
-| the user changes a filter or the pick | the new whole state | rewritten by `replace` (bare when empty) | all seven written with the new state |
+| the user changes a filter or the pick | the new whole state | rewritten by `replace` (bare when empty) | all eight written with the new state |
 | Back / forward | what that URL names | as navigated | untouched |
 
-The hook answers `{ filters, pick, setFilters, setPick }`; the remembered state is read once at mount; a foreign parameter in the address is kept. A change is never a push and no effect
+The hook answers `{ filters, pick, setFilters, setPick, clear }` (`clear` drops every filter, the pool included, and the pick in one change); the remembered state is read once at mount; a foreign parameter in the address is kept. A change is never a push and no effect
 writes the memory on a link's arrival. The overview mode follows the same rule for the pick alone (`programId`, the same key remembered: "Programs").
 
 ### The baseline overlay
@@ -2370,7 +2375,7 @@ When a feature needs one of these, port the sibling's `web/` implementation and 
   reload after a failed lazy chunk, `main.tsx`). **Web Lock:** `astrolabe.auth.refresh`. **CSS variables:** `--astrolabe-*`.
 - **View settings** (`astrolabe.viewSettings.<key>`, each a `useStoredState` with its own validator): `appShell.navCollapsed`, `home.mine.ownOnly`, `telemetry.panelOpen|range|sections`, the list
   pages' `…filter.*` and `…filtersOpen`, and the timeline and planning keys below.
-- **The Roadmap's six filter keys** (`roadmap.filter.workStream|team|owner|flagged|severity|unranked`) and `planning.programPick` are MEMORY, not state: the address holds the state and only the user's
+- **The Roadmap's seven filter keys** (`roadmap.filter.workStream|team|owner|flagged|severity|unranked|pool`) and `planning.programPick` are MEMORY, not state: the address holds the state and only the user's
   own change writes them ("The URL holds the filters" under "Roadmap"); the overview does too for the pick; **`roadmap.mode`** is the mode last chosen with the switch (a link naming a mode never writes it).
 - **`projects.last`** (the project `/projects` opens), **`project.dependenciesOpen`**, **`roadmap.dependenciesOpen`**: `projects-view.md`.
 - **The Plan page's** `plan.collapsed` (folded node keys), `plan.pins`, `plan.pinnedCollapsed`, `plan.pinnedOpen` and `plan.filtersOpen` (`plan-tree.md`); its filters and focus are address-only.

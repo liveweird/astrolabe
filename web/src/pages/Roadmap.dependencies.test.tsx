@@ -13,6 +13,7 @@ import { milestonePage } from "../test/milestones";
 import { dependencyListView, dependencyRow, violatedRow } from "../test/dependencyList";
 import { jsonResponse, routeFetch } from "../test/http";
 import { planOf } from "../test/planView";
+import { ONE_POOL } from "../test/capacityPools";
 import { renderWithProviders } from "../test/render";
 
 // 1.29: the Roadmap's dependency panel (`PlanDependenciesPanel`, its own tests beside it): its place under the Flags, hidden and unread by default,
@@ -54,6 +55,7 @@ const dependencyReads = () => mockFetch.mock.calls.filter(([url]) => String(url)
 
 beforeEach(() => {
   mockFetch = routeFetch({
+    "GET /api/v1/capacity-pools": ONE_POOL,
     "GET /api/v1/views/roadmap": VIEW,
     "GET /api/v1/baselines": { items: [], can: { manage: false } },
     "GET /api/v1/public-holidays": { items: [] },
@@ -139,6 +141,7 @@ describe("Roadmap page: the dependency panel", () => {
   // 1.30: the panel reads its own endpoint, so it sits outside the body: the view read's failure hides the timeline and nothing else.
   test("a failed view read shows the error alert AND the panel's rows (the address names the panel)", async () => {
     mockFetch = routeFetch({
+      "GET /api/v1/capacity-pools": ONE_POOL,
       "GET /api/v1/views/roadmap": jsonResponse(500, { title: "Internal error", status: 500 }),
       "GET /api/v1/views/dependencies": () => dependencyListView([violatedRow({ id: 1 }, 3), dependencyRow({ id: 2 })]),
       "GET /api/v1/views/plan": planOf([{ id: 700, name: "Platform", programs: [{ id: 70, name: "Billing", projects: [{ id: 1, name: "Invoices" }] }] }]),
@@ -156,6 +159,7 @@ describe("Roadmap page: the dependency panel", () => {
     const user = userEvent.setup();
     let answer: () => Response = () => jsonResponse(500, { title: "Internal error", status: 500 });
     mockFetch = routeFetch({
+      "GET /api/v1/capacity-pools": ONE_POOL,
       "GET /api/v1/views/roadmap": () => answer(),
       "GET /api/v1/baselines": { items: [], can: { manage: false } },
       "GET /api/v1/public-holidays": { items: [] },
@@ -180,6 +184,7 @@ describe("Roadmap page: the dependency panel", () => {
 
   test("an empty plan has no panel once the view is known", async () => {
     mockFetch = routeFetch({
+      "GET /api/v1/capacity-pools": ONE_POOL,
       "GET /api/v1/views/roadmap": { ...VIEW, ranked: [], unranked: [] },
       "GET /api/v1/views/dependencies": () => dependencyListView([]),
       "GET /api/v1/views/plan": planOf([]),
@@ -195,6 +200,7 @@ describe("Roadmap page: the dependency panel", () => {
   test("a link naming the panel focuses its heading only once the page's view has arrived, never while only the loading block is above it", async () => {
     const view = deferred<Response>();
     mockFetch = routeFetch({
+      "GET /api/v1/capacity-pools": ONE_POOL,
       "GET /api/v1/views/roadmap": () => view.promise,
       "GET /api/v1/baselines": { items: [], can: { manage: false } },
       "GET /api/v1/public-holidays": { items: [] },

@@ -1,14 +1,14 @@
 import { idOf } from "./deviationFilters";
 import type { RoadmapFilters } from "./roadmapRows";
 
-/** The Roadmap's whole filter state: the six filters and the program pick (the ids of the picked programs; empty = every program). */
+/** The Roadmap's whole filter state: the seven filters and the program pick (the ids of the picked programs; empty = every program). */
 export type RoadmapFilterState = { filters: RoadmapFilters; pick: number[] };
 
 /** What a link may name: any of the filters and the pick (an unnamed one is off). */
 export type RoadmapFilterLink = { filters?: Partial<RoadmapFilters>; pick?: readonly number[] };
 
-/** The seven parameter names, in the order they are written. */
-const NAMES = ["programId", "workStreamId", "teamId", "ownerPersonId", "flagged", "severity", "unranked"] as const;
+/** The eight parameter names, in the order they are written (`poolId` last: every address written before the pool filter reads and writes as before). */
+const NAMES = ["programId", "workStreamId", "teamId", "ownerPersonId", "flagged", "severity", "unranked", "poolId"] as const;
 
 /** A flag severity a URL may name (the exact words; anything else is dropped). */
 const severityOf = (value: string | null): RoadmapFilters["severity"] => (value === "WARNING" || value === "INFO" ? value : null);
@@ -16,7 +16,7 @@ const severityOf = (value: string | null): RoadmapFilters["severity"] => (value 
 /** More programs than this in one URL are cut (the plan has about twenty). */
 const MAX_PICK = 100;
 
-/** True when the URL names any of the seven filter parameters (even a malformed one): such a URL is taken as written, a bare one is not. */
+/** True when the URL names any of the eight filter parameters (even a malformed one): such a URL is taken as written, a bare one is not. */
 export function hasRoadmapFilterParams(params: URLSearchParams): boolean {
   return NAMES.some((name) => params.has(name));
 }
@@ -56,6 +56,7 @@ export function parseRoadmapFilter(params: URLSearchParams): RoadmapFilterState 
       flaggedOnly: params.get("flagged") === "true",
       severity: severityOf(params.get("severity")),
       unrankedOnly: params.get("unranked") === "true",
+      poolId: idOf(params.get("poolId")) ?? null,
     },
     pick,
   };
@@ -71,10 +72,11 @@ export function roadmapFilterParams({ filters, pick }: RoadmapFilterLink): URLSe
   if (filters?.flaggedOnly === true) params.set("flagged", "true");
   if (filters?.severity != null) params.set("severity", filters.severity);
   if (filters?.unrankedOnly === true) params.set("unranked", "true");
+  if (filters?.poolId != null) params.set("poolId", String(filters.poolId));
   return params;
 }
 
-/** The URL's search with its seven filter parameters replaced by `state`'s; a foreign parameter is kept. */
+/** The URL's search with its eight filter parameters replaced by `state`'s; a foreign parameter is kept. */
 export function withRoadmapFilterParams(current: URLSearchParams, state: RoadmapFilterLink): URLSearchParams {
   const next = new URLSearchParams(current);
   for (const name of NAMES) next.delete(name);

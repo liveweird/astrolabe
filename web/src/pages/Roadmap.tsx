@@ -29,6 +29,7 @@ import { isRejectedTarget, useCriticalAnnouncement, useCriticalTarget } from "..
 import { useJiraBarsPick } from "../hooks/useJiraBarsPick";
 import { useOverviewProposal } from "../hooks/useOverviewProposal";
 import { usePlanScale } from "../hooks/usePlanScale";
+import { usePools } from "../hooks/usePools";
 import { useRoadmapFilters } from "../hooks/useRoadmapFilters";
 import { useRoadmapRanking } from "../hooks/useRoadmapRanking";
 import { useRowMenuFocus } from "../hooks/useRowMenuFocus";
@@ -47,6 +48,7 @@ import {
   flagTotals,
   knownFilters,
   knownPick,
+  knownPoolIds,
   neighbourOf,
   visibleProjects,
   visibleRemoved,
@@ -184,8 +186,9 @@ function RoadmapBody({
   const jiraBars = useJiraBarsPick();
   const jira = jiraBars.shown ? jiraWindow(datesOf(view), localIsoDate()) : null;
 
-  // The address (or the remembered values) may name things that are gone; the filters and the pick are read through what the view still has.
-  const filters = knownFilters(view, urlFilters);
+  // The address (or the remembered values) may name things that are gone; the filters and the pick are read through what the view (and, for the pool, the registry) still has.
+  const pools = usePools();
+  const filters = knownFilters(view, urlFilters, knownPoolIds(pools));
   const pick = knownPick(view, urlPick);
   const visible = visibleProjects(view, filters, pick);
   const removed = visibleRemoved(view, filters, pick);

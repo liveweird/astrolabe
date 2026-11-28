@@ -22,6 +22,8 @@ export type RoadmapFilters = {
   severity: PlanFlag["severity"] | null;
   /** Keep the unranked projects only: no ranked row is shown. */
   unrankedOnly: boolean;
+  /** Keep the projects whose OWN pool is this one (`RoadmapProject.poolId`; a milestone's override into it does not count); null = any. */
+  poolId: number | null;
 };
 
 /** What the filters and the program pick leave of the view: the ranked rows (keeping the server's positions, so a gap shows) and the unranked ones. */
@@ -56,14 +58,27 @@ export function programOptions(view: RoadmapView): ProgramOption[] {
   return [...programs.values()].sort(byNameThenId);
 }
 
-/** A stored filter id the view no longer offers (the project moved, the person left) filters nothing instead of hiding every row. */
-export function knownFilters(view: RoadmapView, filters: RoadmapFilters): RoadmapFilters {
+/**
+ * The pool ids the Pool filter may name, from the registry read: `undefined` while the read is on its way (the id is kept, so the first paint is not wider than the
+ * second), none once it has failed or the registry holds fewer than two pools (the filter is not drawn, so it must not be in force either).
+ */
+export function knownPoolIds(pools: { settled: boolean; failed: boolean; multiple: boolean; byId: ReadonlyMap<number, unknown> }): ReadonlySet<number> | undefined {
+  if (!pools.settled && !pools.failed) return undefined;
+  return new Set(pools.multiple ? pools.byId.keys() : []);
+}
+
+/**
+ * A stored filter id the view no longer offers (the project moved, the person left) filters nothing instead of hiding every row. The pool filter is known by the
+ * registry, not the view (`poolIds`, {@link knownPoolIds}).
+ */
+export function knownFilters(view: RoadmapView, filters: RoadmapFilters, poolIds?: ReadonlySet<number>): RoadmapFilters {
   const has = (options: readonly NamedId[], id: number | null) => (id !== null && options.some((option) => option.id === id) ? id : null);
   return {
     ...filters,
     workStreamId: has(workStreamOptions(view), filters.workStreamId),
     teamId: has(view.teams, filters.teamId),
     ownerPersonId: has(ownerOptions(view), filters.ownerPersonId),
+    poolId: poolIds === undefined || (filters.poolId !== null && poolIds.has(filters.poolId)) ? filters.poolId : null,
   };
 }
 
@@ -87,6 +102,7 @@ export function visibleProjects(view: RoadmapView, filters: RoadmapFilters, pick
     (filters.workStreamId === null || project.workStreamId === filters.workStreamId) &&
     (filters.teamId === null || project.teamIds.includes(filters.teamId)) &&
     (filters.ownerPersonId === null || project.ownerPersonId === filters.ownerPersonId) &&
+    (filters.poolId === null || project.poolId === filters.poolId) &&
     (!filters.flaggedOnly || project.flags.length > 0) &&
     (filters.severity === null || project.flags.some((flag) => flag.severity === filters.severity));
   return { ranked: filters.unrankedOnly ? [] : view.ranked.filter((entry) => keeps(entry.project)), unranked: view.unranked.filter(keeps) };
@@ -94,17 +110,17 @@ export function visibleProjects(view: RoadmapView, filters: RoadmapFilters, pick
 
 /**
  * The baseline's deleted projects the filters and the program pick leave visible (1.10): the work stream filter and the pick compare the ids the
- * baseline froze; a team, owner, flagged-only, severity or unranked-only filter hides them ALL (nothing frozen says a deleted project's teams or owner,
+ * baseline froze; a team, owner, pool, flagged-only, severity or unranked-only filter hides them ALL (nothing frozen says a deleted project's teams, owner or pool,
  * and it has no flags and no live rank: a row the filter might exclude is never shown).
  */
 export function visibleRemoved(view: Pick<RoadmapView, "baseline">, filters: RoadmapFilters, pick: ReadonlySet<number> | null): RemovedProject[] {
-  if (filters.teamId !== null || filters.ownerPersonId !== null || filters.flaggedOnly || filters.severity !== null || filters.unrankedOnly) return [];
+  if (filters.teamId !== null || filters.ownerPersonId !== null || filters.poolId !== null || filters.flaggedOnly || filters.severity !== null || filters.unrankedOnly) return [];
   return (view.baseline?.removedProjects ?? []).filter((gone) => (pick === null || pick.has(gone.programId)) && (filters.workStreamId === null || gone.workStreamId === filters.workStreamId));
 }
 
 /** How many filters are in force (the toggle's badge): each field of the filters, plus the program pick. */
 export function activeFilterCount(filters: RoadmapFilters, pick: ReadonlySet<number> | null): number {
-  const set = [filters.workStreamId, filters.teamId, filters.ownerPersonId].filter((id) => id !== null).length;
+  const set = [filters.workStreamId, filters.teamId, filters.ownerPersonId, filters.poolId].filter((id) => id !== null).length;
   return set + (filters.flaggedOnly ? 1 : 0) + (filters.severity === null ? 0 : 1) + (filters.unrankedOnly ? 1 : 0) + (pick === null ? 0 : 1);
 }
 

@@ -5,18 +5,19 @@ import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useRoadmapFilters } from "./useRoadmapFilters";
 import { renderWithProviders } from "../test/render";
 
-const OFF = { workStreamId: null, teamId: null, ownerPersonId: null, flaggedOnly: false, severity: null, unrankedOnly: false };
+const OFF = { workStreamId: null, teamId: null, ownerPersonId: null, flaggedOnly: false, severity: null, unrankedOnly: false, poolId: null };
 const KEY = (name: string) => `astrolabe.viewSettings.${name}`;
 const stored = (name: string) => JSON.parse(localStorage.getItem(KEY(name)) ?? "null") as unknown;
 const ALL_KEYS = ["roadmap.filter.workStream", "roadmap.filter.team", "roadmap.filter.owner", "roadmap.filter.flagged",
   "roadmap.filter.severity",
   "roadmap.filter.unranked",
+  "roadmap.filter.pool",
   "planning.programPick",
 ];
 
 /** Shows what the hook answers and the address, and gives the test the user's changes and two navigations. */
 function Probe() {
-  const { filters, pick, setFilters, setPick } = useRoadmapFilters();
+  const { filters, pick, setFilters, setPick, clear } = useRoadmapFilters();
   const location = useLocation();
   const navigate = useNavigate();
   return (
@@ -27,6 +28,8 @@ function Probe() {
       <button onClick={() => setFilters({ teamId: 4 })}>team 4</button>
       <button onClick={() => setFilters({ severity: "INFO" })}>severity info</button>
       <button onClick={() => setFilters({ flaggedOnly: false, teamId: null, workStreamId: null })}>clear filters</button>
+      <button onClick={() => setFilters({ poolId: 3 })}>pool 3</button>
+      <button onClick={clear}>clear all</button>
       <button onClick={() => setPick([])}>clear pick</button>
       <button onClick={() => setPick([21])}>pick 21</button>
       <button onClick={() => navigate("/roadmap?flagged=true")}>go flagged</button>
@@ -136,6 +139,36 @@ describe("useRoadmapFilters", () => {
     expect(url()).toBe("");
     expect(shown().filters.teamId).toBeNull();
     for (const key of ALL_KEYS) expect(stored(key)).toEqual(key === "planning.programPick" ? [] : ["roadmap.filter.flagged", "roadmap.filter.unranked"].includes(key) ? false : null);
+  });
+
+  test("the pool filter is read from the address and the memory, written with the rest, and clear() drops it with every other filter and the pick", async () => {
+    localStorage.setItem(KEY("roadmap.filter.pool"), "3");
+    localStorage.setItem(KEY("roadmap.filter.team"), "4");
+    localStorage.setItem(KEY("planning.programPick"), "[11]");
+    renderWithProviders(<Probe />, { route: "/roadmap" });
+    const user = userEvent.setup();
+    expect(shown().filters).toMatchObject({ poolId: 3, teamId: 4 });
+    expect(await screen.findByText("?programId=11&teamId=4&poolId=3")).toBeInTheDocument();
+    await user.click(screen.getByText("clear all"));
+    expect(url()).toBe("");
+    expect(shown()).toEqual({ filters: OFF, pick: [] });
+    expect(stored("roadmap.filter.pool")).toBeNull();
+    expect(stored("roadmap.filter.team")).toBeNull();
+    expect(stored("planning.programPick")).toEqual([]);
+    await user.click(screen.getByText("pool 3"));
+    expect(url()).toBe("?poolId=3");
+    expect(stored("roadmap.filter.pool")).toBe(3);
+  });
+
+  test("a stored pool that is not an integer reads as off, and a link naming one is shown as written without touching the memory", () => {
+    localStorage.setItem(KEY("roadmap.filter.pool"), '"x"');
+    const { unmount } = renderWithProviders(<Probe />, { route: "/roadmap" });
+    expect(shown().filters.poolId).toBeNull();
+    unmount();
+    localStorage.setItem(KEY("roadmap.filter.pool"), "9");
+    renderWithProviders(<Probe />, { route: "/roadmap?poolId=2" });
+    expect(shown().filters.poolId).toBe(2);
+    expect(stored("roadmap.filter.pool")).toBe(9);
   });
 
   test("a pick change is written to the shared pick key and the address", async () => {

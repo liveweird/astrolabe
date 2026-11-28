@@ -10,6 +10,7 @@ import type { PlanFlag, RoadmapLink, RoadmapProject, RoadmapView } from "../api/
 import { applyRanking } from "../utils/roadmapOrder";
 import { headingOutline } from "../test/headings";
 import { openPageInfo } from "../test/pageInfo";
+import { ONE_POOL, TWO_POOLS } from "../test/capacityPools";
 import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
 
@@ -127,6 +128,7 @@ const LINKS: RoadmapLink[] = [
 const STALE = { type: "urn:astrolabe:problem:stale-revision", title: "Conflict", status: 409, detail: "stale" };
 
 let view: RoadmapView;
+let pools: unknown; // the registry's answer; null = the read fails
 let putStatus: { status: number; body?: unknown };
 
 /** A tiny server: GET answers the current view; an accepted PUT applies the list and bumps the ranking revision. */
@@ -134,6 +136,7 @@ function serve(mockFetch: FetchMock) {
   mockFetch.mockImplementation((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method === "GET" && url === "/api/v1/views/roadmap") return Promise.resolve(jsonResponse(200, view));
+    if (method === "GET" && url === "/api/v1/capacity-pools") return Promise.resolve(pools === null ? jsonResponse(500, { title: "x", status: 500 }) : jsonResponse(200, pools));
     if (method === "GET" && url === "/api/v1/schedule-proposals/teams") return Promise.resolve(jsonResponse(200, { items: [], truncated: false }));
     if (method === "GET" && url === "/api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: [{ id: 1, date: "2026-03-18", name: "Founders' Day" }] }));
     if (method === "PUT" && url === "/api/v1/roadmap/ranking") {
@@ -149,6 +152,22 @@ function serve(mockFetch: FetchMock) {
 const puts = (mockFetch: FetchMock) =>
   mockFetch.mock.calls.filter(([u, init]) => u === "/api/v1/roadmap/ranking" && (init as RequestInit).method === "PUT").map(([, init]) => JSON.parse((init as RequestInit).body as string));
 const gets = (mockFetch: FetchMock) => mockFetch.mock.calls.filter(([u, init]) => u === "/api/v1/views/roadmap" && ((init as RequestInit | undefined)?.method ?? "GET") === "GET").length;
+
+/** The address the page shows, for the tests that pin what the filters write to it. */
+function Where() {
+  const location = useLocation();
+  return <p data-testid="where">{location.pathname + location.search}</p>;
+}
+
+const renderAt = (route: string) =>
+  renderWithProviders(
+    <>
+      <Roadmap />
+      <Where />
+    </>,
+    { route },
+  );
+const where = () => screen.getByTestId("where").textContent;
 
 const grid = () => screen.getByRole("grid", { name: "Roadmap timeline" });
 /** The rows of the grid below the header: a project's name, or the divider's caption. */
@@ -168,6 +187,7 @@ let mockFetch: FetchMock;
 
 beforeEach(() => {
   view = viewOf();
+  pools = ONE_POOL;
   putStatus = { status: 200 };
   dndProps = null;
   mockFetch = vi.fn();
@@ -615,19 +635,6 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
   const facts = () => screen.getByRole("group", { name: "Roadmap facts" });
   const stored = (name: string) => JSON.parse(localStorage.getItem(`astrolabe.viewSettings.roadmap.filter.${name}`) ?? "null") as unknown;
 
-  function Where() {
-    const location = useLocation();
-    return <p data-testid="where">{location.pathname + location.search}</p>;
-  }
-  const renderAt = (route: string) =>
-    renderWithProviders(
-      <>
-        <Roadmap />
-        <Where />
-      </>,
-      { route },
-    );
-  const where = () => screen.getByTestId("where").textContent;
   async function openFiltersPanel(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: /^Filters/ }));
   }
@@ -969,5 +976,104 @@ describe("Roadmap page: without rights and the empty states", () => {
     mockFetch.mockResolvedValue(jsonResponse(500, { title: "x", status: 500 }));
     renderWithProviders(<Roadmap />);
     expect(await screen.findByText("Could not load the roadmap")).toBeInTheDocument();
+  });
+});
+
+describe("Roadmap page: the pool filter", () => {
+  const POOL_KEY = "astrolabe.viewSettings.roadmap.filter.pool";
+  const stored = () => JSON.parse(localStorage.getItem(POOL_KEY) ?? "null") as unknown;
+  const TWO = TWO_POOLS; // 1 Product (the default), 2 Maintenance
+  // Taxes and Ledger draw from Maintenance; the others from Product (the fixtures' default pool 1).
+  beforeEach(() => {
+    view = viewOf({
+      ranked: [
+        { position: 1, project: INVOICES },
+        { position: 2, project: { ...TAXES, poolId: 2 } },
+        { position: 3, project: AUDIT },
+      ],
+      unranked: [{ ...LEDGER, poolId: 2 }],
+    });
+  });
+
+  const openFiltersPanel = async (user: ReturnType<typeof userEvent.setup>) => user.click(await screen.findByRole("button", { name: /^Filters/ }));
+
+  test("a registry of one pool draws no Pool field", async () => {
+    const user = userEvent.setup();
+    renderAt("/roadmap");
+    await screen.findByRole("grid", { name: "Roadmap timeline" });
+    await openFiltersPanel(user);
+    expect(screen.getByRole("combobox", { name: "Team" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Pool" })).toBeNull();
+  });
+
+  test("two pools: the select lists them, says whose pool it reads, narrows the rows, is written to the address and remembered, and its clear button undoes it", async () => {
+    pools = TWO;
+    const user = userEvent.setup();
+    renderAt("/roadmap");
+    await screen.findByRole("grid", { name: "Roadmap timeline" });
+    await openFiltersPanel(user);
+    expect(await screen.findByText("The project's own pool; a milestone with its own pool does not count.")).toBeInTheDocument();
+    await user.click(await screen.findByRole("combobox", { name: "Pool" }));
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(expect.arrayContaining(["Maintenance", "Product"]));
+    await user.click(screen.getByRole("option", { name: "Maintenance" }));
+    expect(rowLabels()).toEqual(["Taxes", "Unranked", "Ledger"]);
+    expect(where()).toBe("/roadmap?poolId=2");
+    expect(stored()).toBe(2);
+    expect(screen.getByRole("button", { name: /^Filters/ })).toHaveTextContent("1");
+    await user.click(screen.getByLabelText("Clear pool filter"));
+    expect(rowLabels()).toEqual(["Invoices", "Taxes", "Audit", "Unranked", "Ledger"]);
+    expect(where()).toBe("/roadmap");
+    expect(stored()).toBeNull();
+  });
+
+  test("?poolId= is shown as written, the select reads it, and the memory is not written", async () => {
+    pools = TWO;
+    const user = userEvent.setup();
+    renderAt("/roadmap?poolId=1");
+    await screen.findByRole("grid", { name: "Roadmap timeline" });
+    expect(rowLabels()).toEqual(["Invoices", "Audit"]);
+    await openFiltersPanel(user);
+    expect(await screen.findByRole("combobox", { name: "Pool" })).toHaveValue("Product");
+    expect(localStorage.getItem(POOL_KEY)).toBeNull();
+  });
+
+  test("a pool the registry no longer has filters nothing, and so does one while the registry holds a single pool", async () => {
+    pools = TWO;
+    const { unmount } = renderAt("/roadmap?poolId=99");
+    await screen.findByRole("grid", { name: "Roadmap timeline" });
+    await waitFor(() => expect(rowLabels()).toEqual(["Invoices", "Taxes", "Audit", "Unranked", "Ledger"]));
+    expect(screen.getByRole("button", { name: /^Filters/ })).not.toHaveTextContent("1");
+    unmount();
+    pools = ONE_POOL;
+    renderAt("/roadmap?poolId=2");
+    await screen.findByRole("grid", { name: "Roadmap timeline" });
+    await waitFor(() => expect(rowLabels()).toEqual(["Invoices", "Taxes", "Audit", "Unranked", "Ledger"]));
+  });
+
+  test("while the registry read is pending the address's pool stays in force: the rows are narrowed, not widened and narrowed again", async () => {
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const answer = mockFetch.getMockImplementation() as (url: string, init?: RequestInit) => Promise<Response>;
+    mockFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url === "/api/v1/capacity-pools") await gate;
+      return answer(url, init);
+    });
+    pools = TWO;
+    const user = userEvent.setup();
+    renderAt("/roadmap?poolId=2");
+    await screen.findByRole("grid", { name: "Roadmap timeline" });
+    expect(rowLabels()).toEqual(["Taxes", "Unranked", "Ledger"]);
+    await openFiltersPanel(user);
+    expect(screen.queryByRole("combobox", { name: "Pool" })).toBeNull();
+    release?.();
+    expect(await screen.findByRole("combobox", { name: "Pool" })).toHaveValue("Maintenance");
+    expect(rowLabels()).toEqual(["Taxes", "Unranked", "Ledger"]);
+  });
+
+  test("a failed registry read never leaves a filter nobody can see in force", async () => {
+    pools = null; // the registry read answers 500
+    renderAt("/roadmap?poolId=2");
+    await screen.findByRole("grid", { name: "Roadmap timeline" });
+    await waitFor(() => expect(rowLabels()).toEqual(["Invoices", "Taxes", "Audit", "Unranked", "Ledger"]));
   });
 });

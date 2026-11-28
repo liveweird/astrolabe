@@ -8,6 +8,7 @@ import type { RoadmapProject, RoadmapView } from "../api/roadmap";
 import { ACCEPT_URL, CHECK_URL, RUN_URL, SAVED_URL } from "../test/crossTeamRun";
 import { routeFetch } from "../test/http";
 import { DASHBOARDS, INVOICES, RUN, TEAMS, TEAM_LIST } from "../test/overviewRun";
+import { ONE_POOL, TWO_POOLS } from "../test/capacityPools";
 import { renderWithProviders } from "../test/render";
 import { roadmapProject, roadmapView } from "../test/roadmapView";
 import { localIsoDate } from "../utils/isoDate";
@@ -51,6 +52,7 @@ let rights: { id: number; name: string }[];
 let mockFetch: ReturnType<typeof routeFetch>;
 
 const routes = () => ({
+  "GET /api/v1/capacity-pools": ONE_POOL,
   "GET /api/v1/teams": TEAM_LIST,
   "GET /api/v1/views/roadmap": () => view,
   "GET /api/v1/public-holidays": { items: [] },
@@ -117,6 +119,36 @@ describe("asking for the proposal", () => {
     const user = userEvent.setup();
     await proposed(user, "/roadmap?mode=prioritization&teamId=3");
     expect(bodies("POST", RUN_URL)).toEqual([{ asOf: localIsoDate(), teamIds: [3] }]);
+  });
+
+  test("the pool filter narrows the run to the visible projects' teams, as every other filter does", async () => {
+    view = { ...view, ranked: [{ position: 1, project: RANKED_INVOICES }, { position: 2, project: { ...TAXES, poolId: 2 } }] };
+    mockFetch = routeFetch({ ...routes(), "GET /api/v1/capacity-pools": TWO_POOLS });
+    vi.stubGlobal("fetch", mockFetch);
+    const user = userEvent.setup();
+    await proposed(user, "/roadmap?mode=prioritization&poolId=2");
+    expect(bodies("POST", RUN_URL)).toEqual([{ asOf: localIsoDate(), teamIds: [1, 2] }]);
+    expect(within(grid()).queryByRole("link", { name: "Open project Invoices" })).toBeNull();
+  });
+
+  test("with the pool filter on, a chosen team set counts the projects it hides in the filters' words, and Clear the filters drops the pool too", async () => {
+    view = { ...view, ranked: [{ position: 1, project: RANKED_INVOICES }, { position: 2, project: { ...TAXES, poolId: 2 } }] };
+    mockFetch = routeFetch({ ...routes(), "GET /api/v1/capacity-pools": TWO_POOLS });
+    vi.stubGlobal("fetch", mockFetch);
+    const user = userEvent.setup();
+    await opened("/roadmap?mode=prioritization&poolId=2");
+    await waitFor(() => expect(document.querySelectorAll(".mantine-MultiSelect-pill").length).toBeGreaterThan(0));
+    await user.click(screen.getByRole("combobox", { name: "Teams in the run" }));
+    await user.click(await screen.findByRole("option", { name: "Gamma" }));
+    await user.keyboard("{Escape}");
+    await user.click(proposeButton());
+    await screen.findByRole("heading", { name: "Schedule proposal" });
+    expect(bodies("POST", RUN_URL)).toEqual([{ asOf: localIsoDate(), teamIds: [1, 2, 3] }]);
+    expect(screen.getByText("2 of the projects this proposal moves are hidden by the current filters")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear the filters" }));
+    await waitFor(() => expect(within(grid()).getByRole("link", { name: "Open project Invoices" })).toBeInTheDocument());
+    expect(screen.queryByText(/hidden by the current filters/)).toBeNull();
+    expect(localStorage.getItem("astrolabe.viewSettings.roadmap.filter.pool")).toBe("null");
   });
 
   test("a chosen team set replaces the page's; the picker is gone while the run is open", async () => {

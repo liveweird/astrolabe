@@ -11,12 +11,12 @@ import {
 } from "./roadmapFilterParams";
 import type { RoadmapFilters } from "./roadmapRows";
 
-const NONE: RoadmapFilters = { workStreamId: null, teamId: null, ownerPersonId: null, flaggedOnly: false, severity: null, unrankedOnly: false };
+const NONE: RoadmapFilters = { workStreamId: null, teamId: null, ownerPersonId: null, flaggedOnly: false, severity: null, unrankedOnly: false, poolId: null };
 const parse = (query: string) => parseRoadmapFilter(new URLSearchParams(query));
 
 describe("roadmapFilterParams", () => {
-  test("every combination of the seven names survives a round trip", () => {
-    for (let mask = 0; mask < 256; mask++) {
+  test("every combination of the eight names survives a round trip", () => {
+    for (let mask = 0; mask < 512; mask++) {
       const state = {
         filters: {
           workStreamId: mask & 1 ? 3 : null,
@@ -25,6 +25,7 @@ describe("roadmapFilterParams", () => {
           flaggedOnly: (mask & 8) !== 0,
           severity: mask & 32 ? (mask & 128 ? ("INFO" as const) : ("WARNING" as const)) : null,
           unrankedOnly: (mask & 64) !== 0,
+          poolId: mask & 256 ? 7 : null,
         },
         pick: mask & 16 ? [11, 12] : []
       };
@@ -32,12 +33,12 @@ describe("roadmapFilterParams", () => {
     }
   });
 
-  test("the output has one stable order: programId ascending, work stream, team, owner, flagged, severity, unranked", () => {
+  test("the output has one stable order: programId ascending, work stream, team, owner, flagged, severity, unranked, pool", () => {
     const params = roadmapFilterParams({
-      filters: { workStreamId: 3, teamId: 4, ownerPersonId: 5, flaggedOnly: true, severity: "INFO", unrankedOnly: true },
+      filters: { workStreamId: 3, teamId: 4, ownerPersonId: 5, flaggedOnly: true, severity: "INFO", unrankedOnly: true, poolId: 7 },
       pick: [12, 11],
     });
-    expect(params.toString()).toBe("programId=11&programId=12&workStreamId=3&teamId=4&ownerPersonId=5&flagged=true&severity=INFO&unranked=true");
+    expect(params.toString()).toBe("programId=11&programId=12&workStreamId=3&teamId=4&ownerPersonId=5&flagged=true&severity=INFO&unranked=true&poolId=7");
     // every address 1.19 wrote reads and writes as before
     expect(roadmapFilterParams({ filters: { workStreamId: 3, flaggedOnly: true }, pick: [11] }).toString()).toBe("programId=11&workStreamId=3&flagged=true");
   });
@@ -58,6 +59,14 @@ describe("roadmapFilterParams", () => {
     }
   });
 
+  test("poolId is one positive integer: a malformed, repeated-garbage or non-positive value is dropped", () => {
+    expect(parse("poolId=7").filters).toEqual({ ...NONE, poolId: 7 });
+    expect(roadmapFilterParams({ filters: { poolId: 7 } }).toString()).toBe("poolId=7");
+    for (const query of ["poolId=0", "poolId=-1", "poolId=abc", "poolId=", "poolId=1e3", "poolId=2147483648"]) expect(parse(query).filters.poolId).toBeNull();
+    // a repeated key is read as its first value, as the other single-id filters are
+    expect(parse("poolId=7&poolId=8").filters.poolId).toBe(7);
+  });
+
   test("a malformed id, flagged=false, flagged=1 and an unknown name are dropped", () => {
     const parsed = parse("workStreamId=0&teamId=abc&ownerPersonId=-2&flagged=false&colour=red&programId=x&programId=");
     expect(parsed).toEqual({ filters: NONE, pick: [] });
@@ -76,16 +85,16 @@ describe("roadmapFilterParams", () => {
     expect(roadmapFilterParams({ pick: Array.from({ length: 150 }, (_, i) => i + 1) }).getAll("programId")).toHaveLength(100);
   });
 
-  test("a bare URL, and one carrying only a foreign parameter, name no filter; any of the seven names does, even malformed", () => {
+  test("a bare URL, and one carrying only a foreign parameter, name no filter; any of the eight names does, even malformed", () => {
     expect(hasRoadmapFilterParams(new URLSearchParams(""))).toBe(false);
     expect(hasRoadmapFilterParams(new URLSearchParams("colour=red&page=2"))).toBe(false);
-    for (const name of ["programId", "workStreamId", "teamId", "ownerPersonId", "flagged", "severity", "unranked"]) {
+    for (const name of ["programId", "workStreamId", "teamId", "ownerPersonId", "flagged", "severity", "unranked", "poolId"]) {
       expect(hasRoadmapFilterParams(new URLSearchParams(`${name}=zzz`))).toBe(true);
     }
   });
 
-  test("the seven names are replaced in a URL and a foreign parameter is kept", () => {
-    const next = withRoadmapFilterParams(new URLSearchParams("colour=red&teamId=9&programId=1&programId=2&severity=INFO&unranked=true"), {
+  test("the eight names are replaced in a URL and a foreign parameter is kept", () => {
+    const next = withRoadmapFilterParams(new URLSearchParams("colour=red&teamId=9&programId=1&programId=2&severity=INFO&unranked=true&poolId=3"), {
       filters: { flaggedOnly: true },
       pick: [5],
     });
@@ -94,6 +103,7 @@ describe("roadmapFilterParams", () => {
       "colour=red&severity=WARNING&unranked=true",
     );
     expect(withRoadmapFilterParams(new URLSearchParams("flagged=true"), {}).toString()).toBe("");
+    expect(withRoadmapFilterParams(new URLSearchParams("colour=red"), { filters: { poolId: 4 } }).toString()).toBe("colour=red&poolId=4");
   });
 
   test("isRoadmapFilterEmpty is true only when nothing narrows", () => {
@@ -102,6 +112,7 @@ describe("roadmapFilterParams", () => {
     expect(isRoadmapFilterEmpty({ filters: NONE, pick: [1] })).toBe(false);
     expect(isRoadmapFilterEmpty({ filters: { ...NONE, severity: "INFO" }, pick: [] })).toBe(false);
     expect(isRoadmapFilterEmpty({ filters: { ...NONE, unrankedOnly: true }, pick: [] })).toBe(false);
+    expect(isRoadmapFilterEmpty({ filters: { ...NONE, poolId: 2 }, pick: [] })).toBe(false);
   });
 });
 
@@ -131,8 +142,8 @@ describe("the program pick alone (the Programs page's)", () => {
 });
 
 describe("hasPrioritizationOnlyParams", () => {
-  test("names the six filters of the Prioritization mode, not the program pick both modes read", () => {
-    for (const name of ["workStreamId", "teamId", "ownerPersonId", "flagged", "severity", "unranked"]) {
+  test("names the seven filters of the Prioritization mode, not the program pick both modes read", () => {
+    for (const name of ["workStreamId", "teamId", "ownerPersonId", "flagged", "severity", "unranked", "poolId"]) {
       expect(hasPrioritizationOnlyParams(new URLSearchParams(`${name}=x`))).toBe(true);
     }
     expect(hasPrioritizationOnlyParams(new URLSearchParams("programId=3&mode=overview&dependencies=ok"))).toBe(false);
