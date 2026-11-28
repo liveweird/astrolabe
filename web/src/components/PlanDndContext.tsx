@@ -1,25 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type Announcements, type DragStartEvent } from "@dnd-kit/core";
+import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragStartEvent } from "@dnd-kit/core";
 import { useTranslation } from "react-i18next";
 import type { PlanView } from "../api/plan";
 import { PlanDragContext } from "../hooks/usePlanDragKey";
 import { siblingBlocks, siblingIds, slotAt, slotEdge, type BlockRect, type OrderNode } from "../utils/planOrder";
 import type { PlanTreeRow } from "../utils/planTree";
 import { isRowNoop, rowPositionAfter, verticalOnly } from "../utils/timelineDrag";
-import { ROW_AUTO_SCROLL } from "../utils/timelineDragTracking";
+import { ROW_AUTO_SCROLL, ROW_POINTER_SENSOR, SILENT_ANNOUNCEMENTS } from "../utils/timelineDragTracking";
 import classes from "../theme.module.css";
 import type { PlanDragData } from "./PlanRowHandle";
-
-/** dnd-kit's own live region says nothing: the page's one status region is the single announcer (pick-up, move, drop, cancel). */
-const SILENT: Announcements = {
-  onDragStart: () => undefined,
-  onDragMove: () => undefined,
-  onDragOver: () => undefined,
-  onDragEnd: () => undefined,
-  onDragCancel: () => undefined,
-};
-
-const SENSOR = { activationConstraint: { distance: 5 } };
 
 type Line = { slot: number; top: number; left: number; width: number };
 
@@ -72,7 +61,7 @@ export default function PlanDndContext({
   const [line, setLine] = useState<Line | null>(null);
   // The running drag from its start (dnd-kit swaps an active node's data for an empty one when it unmounts) and where the pointer was when it began.
   const drag = useRef<{ data: PlanDragData; startY: number; parentKey: string | null; slot: number | null } | null>(null);
-  const sensors = useSensors(useSensor(PointerSensor, SENSOR));
+  const sensors = useSensors(useSensor(PointerSensor, ROW_POINTER_SENSOR));
   // The live pointer's client y while a row is held (null before it first moves: the pick-up position stands in).
   const pointerY = useRef<number | null>(null);
   const followPointer = useCallback((event: PointerEvent) => {
@@ -160,7 +149,7 @@ export default function PlanDndContext({
         onDragMove={onDragMove}
         onDragEnd={onDragEnd}
         onDragCancel={onDragCancel}
-        accessibility={{ announcements: SILENT, screenReaderInstructions: { draggable: "" } }}
+        accessibility={{ announcements: SILENT_ANNOUNCEMENTS, screenReaderInstructions: { draggable: "" } }}
       >
         {children}
         {line !== null && <div aria-hidden="true" data-plan-slot={line.slot} className={classes.planRowDropLine} style={{ top: line.top - 1, left: line.left, width: line.width }} />}

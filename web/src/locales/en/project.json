@@ -53,8 +53,6 @@
     "estimate": "Estimate",
     "slack": "Slack"
   },
-  "estimateUnit_one": "{{count}} man-day",
-  "estimateUnit_other": "{{count}} man-days",
   "barAria": "{{name}}, {{team}}, {{start}} to {{end}}, {{estimate}}",
   "windowBand": "Target window {{start}} – {{end}}",
   "driftBand_one": "{{count}} day past the target end",

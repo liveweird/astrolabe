@@ -4,7 +4,7 @@ import { Badge, Group, Stack, Switch, Table, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { getOutlineVersionChanges, outlineChangesKey, type OutlineChanges, type OutlineEntryChange, type OutlineNodeChange } from "../api/outline";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd } from "../utils/formatNumber";
 import ErrorAlert from "./ErrorAlert";
 import LoadingBlock from "./LoadingBlock";
 import OutlineFigures from "./OutlineFigures";

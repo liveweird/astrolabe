@@ -6,7 +6,7 @@
 import { ApiError, buildQuery, jsonRequest, voidRequest } from "./http";
 import { revalidatedRequest } from "./revalidate";
 import type { components } from "./schema";
-import { ALREADY_BOUND_TYPE } from "./sync";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 type Schemas = components["schemas"];
 
@@ -39,40 +39,29 @@ export type JiraImportSkipReason = JiraImportResult["skipped"][number]["reason"]
 export type JiraEstimateUnit = NonNullable<NonNullable<JiraMapping["estimate"]>["unit"]>;
 export type JiraAuthScheme = JiraConnection["authScheme"];
 
-/** The RFC 7807 `type` of the 409 a mapping PUT / Peek answers before any Test connection has stored a discovery. */
-const NOT_DISCOVERED_TYPE = "urn:astrolabe:problem:jira-not-discovered";
-/** … of the 409 when the stored token cannot be decrypted (a changed `DATA_ENCRYPTION_KEY`): enter it again. */
-const TOKEN_UNREADABLE_TYPE = "urn:astrolabe:problem:jira-token-unreadable";
-
-/** … of the 409 when the connection's mapping no longer fits the site: an administrator has to fix it. */
-const MAPPING_INVALID_TYPE = "urn:astrolabe:problem:jira-mapping-invalid";
-
-/** … of the 409 when a rooted import's linked node cannot be read from (no usable link, the Jira item gone, moved out of the connection's projects or at another level). */
-const ROOT_UNUSABLE_TYPE = "urn:astrolabe:problem:jira-root-unusable";
-
 /** A 409 telling the node or the issue is already linked to something else. */
 export function isAlreadyBound(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === ALREADY_BOUND_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.alreadyBound;
 }
 
 /** A 409 telling the connection's mapping no longer fits the site. */
 export function isJiraMappingInvalid(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === MAPPING_INVALID_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.jiraMappingInvalid;
 }
 
 /** A 409 telling the connection has no discovery yet: "Test the connection first". */
 export function isJiraNotDiscovered(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === NOT_DISCOVERED_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.jiraNotDiscovered;
 }
 
 /** A 409 telling the stored token cannot be decrypted: edit the connection and enter the token again. */
 export function isJiraTokenUnreadable(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === TOKEN_UNREADABLE_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.jiraTokenUnreadable;
 }
 
 /** A 409 telling a rooted import (1.14) cannot start from the linked node: see the Deviations page. */
 export function isJiraRootUnusable(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === ROOT_UNUSABLE_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.jiraRootUnusable;
 }
 
 type JiraConnectionListQuery = { page: number; pageSize: number; sort?: string };

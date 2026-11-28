@@ -20,7 +20,7 @@
 1. The administrator signs in, opens `/teams?warning=overloaded` and clicks, in the spec's team row, the link "1 week overloaded: open the weekly load of team <team>" (the badge).
    - *Expected*: the team page's heading (h2) is the team's name.
 2. They read the page without clicking anything.
-   - *Expected*: the table "Weekly load of the team" is visible already (its button reads "Hide the weekly figures", `aria-expanded=true`), its scroll region holds the keyboard focus and is in the viewport (the Flow section above it has landed by then), and the address has no `load` parameter (dropped with a `replace`); the table has exactly one row "W14 · 2027-04-05" with one badge matching `Overloaded · +N.NN MD` (a pattern: a holiday in that week would change the capacity, never the week or the load), and that row is marked (`aria-current="true"`) and in the viewport. The link's address is `?load=overloaded`: the badge names the kind of week it counts.
+   - *Expected*: the table "Weekly load of the team" is visible already (its button reads "Hide the weekly figures", `aria-expanded=true`), its scroll region holds the keyboard focus and is in the viewport (the Flow section above it has landed by then), and the address has no `load` parameter (dropped with a `replace`); the table has exactly one row "W14 · 2027-04-05" with one badge matching `Overloaded · +N man-days` (N trimmed: "10", "8.5") (a pattern: a holiday in that week would change the capacity, never the week or the load), and that row is marked (`aria-current="true"`) and in the viewport. The link's address is `?load=overloaded`: the badge names the kind of week it counts.
 
 ## Scenario: the Teams page shows every warning badge whole at 1440 px and does not scroll sideways at 390 px
 

@@ -16,7 +16,7 @@ import { refOf } from "../utils/entityLinks";
 import { OUTLINE_MAX_NAME } from "../utils/outlineEdit";
 import { fromCenti, toCenti } from "../utils/outlineTotals";
 import { outlineEntryLabel } from "../utils/outlineTree";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd, manDaysText } from "../utils/formatNumber";
 import DestructiveMenuItem from "./DestructiveMenuItem";
 import EntityLink from "./EntityLink";
 import OutlineFigures from "./OutlineFigures";
@@ -250,7 +250,7 @@ export default function OutlineEntryRow({
           plan !== total && (
             <Text size="xs" c="dimmed">
               {t("outline.milestones.inPlan", {
-                md: formatMd(fromCenti(plan)),
+                md: manDaysText(t, fromCenti(plan)),
               })}
             </Text>
           )

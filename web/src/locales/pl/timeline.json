@@ -132,8 +132,8 @@
   },
   "strip": {
     "proposedLabel": "Proponowane obciążenie",
-    "cell": "Tydzień od {{week}}: {{load}} z {{capacity}} osobodni",
-    "cellNoCapacity": "Tydzień od {{week}}: {{load}} osobodni, brak ustawionej przepustowości",
+    "cell": "Tydzień od {{week}}: {{load}} z {{capacity}}",
+    "cellNoCapacity": "Tydzień od {{week}}: {{load}}, brak ustawionej przepustowości",
     "wip_one": "; do {{count}} kamienia milowego w toku",
     "wip_few": "; do {{count}} kamieni milowych w toku",
     "wip_many": "; do {{count}} kamieni milowych w toku",

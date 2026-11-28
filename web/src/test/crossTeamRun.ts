@@ -2,6 +2,7 @@
 import type { SavedProposalRecord, SavedProposalSummary } from "../api/savedProposals";
 import type { CrossTeamProposal, CrossTeamProposalTeam } from "../api/scheduleProposals";
 import type { ScheduleProposalLink, ScheduleProposalMove } from "../api/teams";
+import { PROBLEM_TYPE } from "../api/problemTypes";
 
 export const RUN_URL = "/api/v1/schedule-proposals";
 export const ACCEPT_URL = "/api/v1/schedule-proposals/accept";
@@ -9,8 +10,8 @@ export const CHECK_URL = "/api/v1/schedule-proposals/check";
 export const TEAMS_URL = "/api/v1/schedule-proposals/teams";
 export const SAVED_URL = "/api/v1/saved-schedule-proposals";
 
-export const STALE_SCOPE = { type: "urn:astrolabe:problem:stale-scope", title: "Conflict", status: 409, detail: "scope" };
-export const STALE_REVISION = { type: "urn:astrolabe:problem:stale-revision", title: "Conflict", status: 409, detail: "stale" };
+export const STALE_SCOPE = { type: PROBLEM_TYPE.staleScope, title: "Conflict", status: 409, detail: "scope" };
+export const STALE_REVISION = { type: PROBLEM_TYPE.staleRevision, title: "Conflict", status: 409, detail: "stale" };
 
 export const move = (milestoneId: number, name: string, start: string, end: string, over: Partial<ScheduleProposalMove> = {}): ScheduleProposalMove => ({
   milestoneId,

@@ -10,7 +10,7 @@ import { asksForDependenciesFocus } from "../utils/dependencyListLinks";
 import { ANCHORED_HEADING_STYLE } from "../utils/layout";
 import PlanDependenciesContent from "./PlanDependenciesContent";
 import TableDisclosure from "./TableDisclosure";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /** The view-settings key of the show/hide choice (`astrolabe.viewSettings.roadmap.dependenciesOpen`), one for the Roadmap and the Programs page. */
 const OPEN_KEY = "roadmap.dependenciesOpen";

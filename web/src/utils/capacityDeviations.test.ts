@@ -9,13 +9,13 @@ import {
   capacityKindLabel,
   countCapacityDeviations,
   entryRows,
-  formatMd,
   hasStaleFlowSource,
   isOpen,
   sprintLabel,
   staleFlowConnection,
   verifiedFlowAt,
 } from "./capacityDeviations";
+import { formatMdExact } from "./formatNumber";
 
 const en = i18n.getFixedT("en");
 const pl = i18n.getFixedT("pl");
@@ -25,21 +25,21 @@ describe("capacityDeviationSentence - CAPACITY_DIFFERS (a positive gap = the pla
   test("the plan has more: the figures with two decimals, the gap as a positive number", () => {
     const row = differsRow();
     expect(capacityDeviationSentence(row, en)).toBe(`${SPRINT}: the plan has 36.00 man-days, Flow 30.00 — 6.00 more in the plan`);
-    expect(capacityDeviationSentence(row, pl)).toBe(`${SPRINT}: w planie jest 36.00 osobodni, we Flow 30.00 — o 6.00 osobodni więcej w planie`);
+    expect(capacityDeviationSentence(row, pl)).toBe(`${SPRINT}: w planie jest 36.00 osobodnia, we Flow 30.00 — o 6.00 więcej w planie`);
   });
 
   test("the plan has less: the gap is said without its sign", () => {
     const row = differsRow({ planMd: 44, flowMd: 48, flowTotalMd: 48 });
     expect(row.severity).toBe("INFO");
     expect(capacityDeviationSentence(row, en)).toBe(`${SPRINT}: the plan has 44.00 man-days, Flow 48.00 — 4.00 less in the plan`);
-    expect(capacityDeviationSentence(row, pl)).toBe(`${SPRINT}: w planie jest 44.00 osobodni, we Flow 48.00 — o 4.00 osobodni mniej w planie`);
+    expect(capacityDeviationSentence(row, pl)).toBe(`${SPRINT}: w planie jest 44.00 osobodnia, we Flow 48.00 — o 4.00 mniej w planie`);
   });
 
   test("a fixed per-sprint figure that shares days names Flow's whole-sprint total as well; an equal total adds nothing", () => {
     const shared = differsRow({ planMd: 30, flowMd: 22, flowTotalMd: 44 });
     expect(capacityDeviationSentence(shared, en)).toBe(`${SPRINT}: the plan has 30.00 man-days, Flow 22.00 — 8.00 more in the plan. Flow plans 44.00 man-days for the whole sprint; 22.00 fall on the days it holds here.`);
     expect(capacityDeviationSentence(shared, pl)).toBe(
-      `${SPRINT}: w planie jest 30.00 osobodni, we Flow 22.00 — o 8.00 osobodni więcej w planie. Flow planuje 44.00 osobodni na cały sprint; na dni, które sprint zajmuje w planie, przypada 22.00.`,
+      `${SPRINT}: w planie jest 30.00 osobodnia, we Flow 22.00 — o 8.00 więcej w planie. Flow planuje 44.00 osobodnia na cały sprint; na dni, które sprint zajmuje w planie, przypada 22.00.`,
     );
     expect(capacityDeviationSentence(differsRow({ flowTotalMd: 30 }), en)).not.toContain("whole sprint");
     // Totals that differ only below the second decimal are the same figure.
@@ -58,7 +58,7 @@ describe("capacityDeviationSentence - the other kinds", () => {
   test("no capacity in the plan names Flow's figure; without it, only the sprint", () => {
     const row = missingRow(90002, "2047-01-21", "2047-02-01", { sprintName: "E2E Flow Sprint 2" });
     expect(capacityDeviationSentence(row, en)).toBe(`${SPRINT}: no capacity in the plan, Flow has 40.00 man-days`);
-    expect(capacityDeviationSentence(row, pl)).toBe(`${SPRINT}: brak przepustowości w planie, Flow podaje 40.00 osobodni`);
+    expect(capacityDeviationSentence(row, pl)).toBe(`${SPRINT}: brak przepustowości w planie, Flow podaje 40.00 osobodnia`);
     const bare = missingRow(90002, "2047-01-21", "2047-02-01", { sprintName: "E2E Flow Sprint 2", flowMd: null });
     expect(capacityDeviationSentence(bare, en)).toBe(`${SPRINT}: no capacity in the plan`);
     expect(capacityDeviationSentence(bare, pl)).toBe(`${SPRINT}: brak przepustowości w planie`);
@@ -87,9 +87,9 @@ describe("sprintLabel", () => {
   });
 
   test("man-days always carry two decimals and a dot", () => {
-    expect(formatMd(6)).toBe("6.00");
-    expect(formatMd(0.5)).toBe("0.50");
-    expect(formatMd(1234.5)).toBe("1234.50");
+    expect(formatMdExact(6)).toBe("6.00");
+    expect(formatMdExact(0.5)).toBe("0.50");
+    expect(formatMdExact(1234.5)).toBe("1234.50");
   });
 });
 

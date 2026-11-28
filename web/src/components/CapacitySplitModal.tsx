@@ -6,7 +6,7 @@ import { usePools } from "../hooks/usePools";
 import { percentsOfPeriod, splitIsValid, toShares, type Percents } from "../utils/poolSplit";
 import { saveErrorMessage } from "../utils/saveError";
 import { showSuccessToast } from "../utils/toast";
-import { mdText } from "../utils/weekLoadText";
+import { manDaysText } from "../utils/formatNumber";
 import PoolSplitFields from "./PoolSplitFields";
 import RegistryEditorActions from "./RegistryEditorActions";
 
@@ -76,7 +76,7 @@ export default function CapacitySplitModal({
       >
         <Stack>
           <Text size="sm" c="dimmed">
-            {t("teams.view.split.changeIntro", { date: period.effectiveFrom, md: mdText(period.mdPerWeek) })}
+            {t("teams.view.split.changeIntro", { date: period.effectiveFrom, md: manDaysText(t, period.mdPerWeek) })}
           </Text>
           {period.source === "FLOW" && (
             <Alert color="gray" variant="light" role="note">

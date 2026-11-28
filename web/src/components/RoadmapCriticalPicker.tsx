@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Group, Select, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { RoadmapProject } from "../api/roadmap";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /** The "no target" option's value (a project's value is its id in digits, which this can never be). */
 const NONE = "none";

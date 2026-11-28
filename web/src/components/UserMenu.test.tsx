@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { renderWithProviders, screen, waitFor } from "../test/render";
 import i18n from "../i18n";
-import { RedirectIfAuthed, RequireAuth } from "../auth";
+import { consumeSignedOut, RedirectIfAuthed, RequireAuth } from "../auth";
 import Login from "../pages/Login";
 import UserMenu from "./UserMenu";
 
@@ -55,6 +55,8 @@ describe("UserMenu", () => {
   afterEach(async () => {
     vi.unstubAllGlobals();
     localStorage.clear();
+    // Signing out flags the login notice in module state (`auth.tsx`).
+    consumeSignedOut();
     document.documentElement.removeAttribute("data-mantine-color-scheme");
     await i18n.changeLanguage("en");
   });

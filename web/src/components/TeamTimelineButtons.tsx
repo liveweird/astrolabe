@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { TeamView } from "../api/teams";
 import type { TeamProposals } from "../hooks/useTeamProposals";
 import { MAX_RUN_TEAMS } from "../hooks/useRunTeams";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 import RunTeamsPicker from "./RunTeamsPicker";
 
 /**

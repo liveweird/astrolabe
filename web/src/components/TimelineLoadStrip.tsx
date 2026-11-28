@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { formatMd, stripCells, type LoadWeek, type StripCell } from "../utils/timelineLoad";
+import { formatMd, manDaysText } from "../utils/formatNumber";
+import { stripCells, type LoadWeek, type StripCell } from "../utils/timelineLoad";
 import type { TimelineScale } from "../utils/timelineScale";
 import classes from "../theme.module.css";
 
@@ -8,8 +9,8 @@ import classes from "../theme.module.css";
 function titleOf(t: TFunction, cell: StripCell, pools: PoolNames | undefined): string {
   const base =
     cell.capacity === null
-      ? t("timeline.strip.cellNoCapacity", { week: cell.weekStart, load: formatMd(cell.load) })
-      : t("timeline.strip.cell", { week: cell.weekStart, load: formatMd(cell.load), capacity: formatMd(cell.capacity) });
+      ? t("timeline.strip.cellNoCapacity", { week: cell.weekStart, load: manDaysText(t, cell.load) })
+      : t("timeline.strip.cell", { week: cell.weekStart, load: formatMd(cell.load), capacity: manDaysText(t, cell.capacity) });
   const wip = cell.maxWip > 0 ? t("timeline.strip.wip", { count: cell.maxWip }) : "";
   const flow = cell.flowCapacity === null ? "" : t("timeline.strip.flowCapacity");
   const series = pools?.series == null ? "" : t("timeline.strip.pool", { pool: pools.series });

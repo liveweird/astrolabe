@@ -156,8 +156,8 @@
         "to": "Do (włącznie)"
       },
       "openEnd": "bez końca",
-      "figure": "{{md}} osobodni/tydz. · WIP {{wip}}",
-      "figureNoWip": "{{md}} osobodni/tydz. · bez limitu WIP",
+      "figure": "{{md}} na tydzień · WIP {{wip}}",
+      "figureNoWip": "{{md}} na tydzień · bez limitu WIP",
       "noCapacity": "Brak przepustowości",
       "splitOnly": "Zmienił się tylko podział między pulami",
       "truncated": "Zmieniło się więcej zakresów przepustowości, niż się tu mieści: wyświetlamy pierwsze {{count}} (ostatni zespół może być ucięty), a sumy obejmują wszystkie zespoły."

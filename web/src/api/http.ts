@@ -12,6 +12,7 @@ import {
   persistRefreshedSession,
   type SessionSnapshot,
 } from "./session";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 
@@ -257,16 +258,13 @@ export class MalformedAnswerError extends Error {
   }
 }
 
-/** The `type` of the `500` the server answers when the database cancelled a statement at its time limit (`documentation.yaml` `InternalServerError`). */
-export const DATABASE_TIMEOUT_PROBLEM = "urn:astrolabe:problem:database-timeout";
-
 /**
- * True for that typed `500`: the server has already spent its whole statement limit on the request, so the page says "the request timed
+ * True for the typed `500` (`PROBLEM_TYPE.databaseTimeout`, `documentation.yaml` `InternalServerError`) the server answers when the database cancelled a statement at its time limit: the server has already spent its whole statement limit on the request, so the page says "the request timed
  * out" at once. The cancelled transaction was rolled back, but an earlier committed step of the same request may stay, so a message
  * never claims that nothing was saved.
  */
 export function isDatabaseTimeout(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 500 && err.type === DATABASE_TIMEOUT_PROBLEM;
+  return err instanceof ApiError && err.status === 500 && err.type === PROBLEM_TYPE.databaseTimeout;
 }
 
 /**

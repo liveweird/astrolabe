@@ -110,7 +110,7 @@ test("clicking a team's overloaded badge opens its page with the weekly load tab
   await expect(page).not.toHaveURL(/load=/);
   const week = weekly.getByRole("row").filter({ hasText: "W14 · 2027-04-05" });
   await expect(week).toHaveCount(1);
-  await expect(week.getByText(/^Overloaded · \+\d+\.\d{2} MD$/)).toHaveCount(1);
+  await expect(week.getByText(/^Overloaded · \+\d+(\.\d+)? man-days?$/)).toHaveCount(1);
   await expect(week).toHaveAttribute("aria-current", "true");
   await expect(week).toBeInViewport();
 });

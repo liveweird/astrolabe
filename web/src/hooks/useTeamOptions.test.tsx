@@ -31,7 +31,7 @@ describe("useTeamOptions", () => {
     );
     const { wrapper } = clientAndWrapper();
     const { result } = renderHook(() => useTeamOptions(), { wrapper });
-    expect(result.current).toEqual({ teams: [], settled: false, failed: false });
+    expect(result.current).toEqual({ teams: [], settled: false, failed: false, error: null });
     release();
     await waitFor(() => expect(result.current.settled).toBe(true));
     expect(result.current.teams.map((team) => team.name)).toEqual(["Backend"]);
@@ -42,6 +42,23 @@ describe("useTeamOptions", () => {
     const { client, wrapper } = clientAndWrapper();
     const { result } = renderHook(() => useTeamOptions(), { wrapper });
     await waitFor(() => expect(client.getQueryState(["teams", "options"])?.status).toBe("error"));
-    expect(result.current).toEqual({ teams: [], settled: false, failed: true });
+    expect(result.current).toMatchObject({ teams: [], settled: false, failed: true });
+    expect(result.current.error).not.toBeNull();
+  });
+
+  test("a disabled hook is empty even when the shared key already holds the teams", async () => {
+    const { client, wrapper } = clientAndWrapper();
+    client.setQueryData(["teams", "options"], [{ id: 3, name: "Backend" }]);
+    const { result } = renderHook(() => useTeamOptions({ enabled: false }), { wrapper });
+    expect(result.current).toEqual({ teams: [], settled: false, failed: false, error: null });
+  });
+
+  test("a disabled read makes no request", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const { wrapper } = clientAndWrapper();
+    const { result } = renderHook(() => useTeamOptions({ enabled: false }), { wrapper });
+    expect(result.current).toEqual({ teams: [], settled: false, failed: false, error: null });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

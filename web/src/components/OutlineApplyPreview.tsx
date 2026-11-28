@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, List, Stack, Table, Text } from "@mantine/core";
+import { List, Stack, Table, Text } from "@mantine/core";
 import type { ProjectOutline } from "../api/outline";
 import { outlineBlockerWords } from "../utils/outlineBlockers";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd, manDaysText } from "../utils/formatNumber";
+import FormErrorAlert from "./FormErrorAlert";
 
 /** One titled part of the preview: its label and a table (or list) named after it. */
 function Part({ label, children }: { label: string; children: ReactNode }) {
@@ -30,7 +31,7 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
   return (
     <Stack gap="sm">
       {!preview.ready && (
-        <Alert color="red" variant="light" title={t("outline.apply.blockedTitle")}>
+        <FormErrorAlert title={t("outline.apply.blockedTitle")}>
           <List listStyleType="disc" size="sm" aria-label={t("outline.missing.aria")}>
             {preview.blockers.map((blocker) => {
               const { sentence } = words(blocker);
@@ -42,7 +43,7 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
               {t("outline.missing.cut", { shown: preview.blockers.length, total })}
             </Text>
           )}
-        </Alert>
+        </FormErrorAlert>
       )}
       {preview.creates.length > 0 && (
         <Part label={t("outline.apply.creates", { n: preview.creates.length })}>
@@ -52,7 +53,7 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
                 <Table.Tr key={create.entryKey}>
                   <Table.Td>{create.name}</Table.Td>
                   <Table.Td>{create.teamName ?? t("outline.milestones.teamUnknown")}</Table.Td>
-                  <Table.Td ta="right">{t("outline.apply.md", { md: formatMd(create.estimateMd) })}</Table.Td>
+                  <Table.Td ta="right">{manDaysText(t, create.estimateMd)}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -68,8 +69,8 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
                   <Table.Td>{update.nameTo === null ? update.nameFrom : t("outline.apply.change", { from: update.nameFrom, to: update.nameTo })}</Table.Td>
                   <Table.Td ta="right">
                     {update.estimateTo === null
-                      ? t("outline.apply.md", { md: formatMd(update.estimateFrom) })
-                      : t("outline.apply.change", { from: formatMd(update.estimateFrom), to: t("outline.apply.md", { md: formatMd(update.estimateTo) }) })}
+                      ? manDaysText(t, update.estimateFrom)
+                      : t("outline.apply.change", { from: formatMd(update.estimateFrom), to: manDaysText(t, update.estimateTo) })}
                   </Table.Td>
                 </Table.Tr>
               ))}
@@ -85,7 +86,7 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
                 <Table.Tr key={kept.entryKey}>
                   <Table.Td>{kept.name}</Table.Td>
                   <Table.Td>{t(`outline.apply.keptReason.${kept.reason}`)}</Table.Td>
-                  <Table.Td ta="right">{t("outline.apply.md", { md: formatMd(kept.estimateMd) })}</Table.Td>
+                  <Table.Td ta="right">{manDaysText(t, kept.estimateMd)}</Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -107,7 +108,7 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
           )}
         </Part>
       )}
-      {preview.totals.wontDoMd > 0 && <Text size="sm">{t("outline.apply.wontDo", { md: formatMd(preview.totals.wontDoMd) })}</Text>}
+      {preview.totals.wontDoMd > 0 && <Text size="sm">{t("outline.apply.wontDo", { md: manDaysText(t, preview.totals.wontDoMd) })}</Text>}
       <Text size="sm" c="dimmed">
         {t("outline.apply.dates")} {t("outline.apply.neverDeletes")} {t("outline.apply.jira")}
       </Text>

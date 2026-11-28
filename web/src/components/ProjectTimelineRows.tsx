@@ -21,6 +21,7 @@ import PoolCell from "./PoolCell";
 import SlackCell from "./SlackCell";
 import TeamNameCell from "./TeamNameCell";
 import EntityLink from "./EntityLink";
+import { manDaysText } from "../utils/formatNumber";
 
 /*
  * The view -> `TimelineRowData` adapter of the project timeline: the pure builders `ProjectTimeline` composes (the summary row, a milestone row, the
@@ -28,7 +29,7 @@ import EntityLink from "./EntityLink";
  */
 
 /** The estimate with its unit ("12.25 man-days"). */
-export const estimateText = (t: TFunction, milestone: ProjectMilestone) => t("project.estimateUnit", { count: milestone.estimateMd });
+export const estimateText = (t: TFunction, milestone: ProjectMilestone) => manDaysText(t, milestone.estimateMd);
 
 /** Does the caller have any row action on this milestone? Without one there is no menu (and, in the grid, a plain static cell stays the stop). */
 export const hasMenu = ({ can }: ProjectMilestone, canLink: boolean) => can.edit || can.schedule || can.delete || canLink;
@@ -285,7 +286,7 @@ export function baselineRows(view: ProjectView, t: TFunction, { criticalPath, fl
           {row.teamName}
         </Text>,
         <Text key="estimate" component="span" size="sm" c="dimmed">
-          {t("project.estimateUnit", { count: row.estimateMd })}
+          {manDaysText(t, row.estimateMd)}
         </Text>,
         row.reason === "unscheduled" && trayBars.has(row.milestoneId) ? jiraRowMenu(view.unscheduled.find((m) => m.id === row.milestoneId), scheduleOnJira) : null,
       ],

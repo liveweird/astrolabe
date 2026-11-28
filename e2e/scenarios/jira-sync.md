@@ -87,7 +87,7 @@ read "2"). The stub's own figure for its E2E data (`endLaterWorkingDays: 3`) is 
 5. The owner reloads the Deviations page.
    - *Expected*: the connection's row is "Succeeded" and no longer says no refresh has finished; the milestone's row (one) shows E2E-4 "E2E Epic One", "Plan 2044-01-04 →
      2044-01-13", "Jira 2044-01-04 → 2044-01-08", "Ends 3 working days later than Jira" and, the connection declaring 0.5 man-days per point against `E2E-4`'s 5 points,
-     "Estimate is 3.00 man-days in the plan and 2.50 man-days in Jira".
+     "Estimate is 3 man-days in the plan and 2.5 man-days in Jira".
 
 ## Scenario: unlinking the milestone removes its deviation, a deleted Jira item reads as gone and one moved out of the connection's projects reads as moved out of scope
 

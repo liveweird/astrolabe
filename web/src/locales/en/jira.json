@@ -409,7 +409,6 @@
       "dates": "{{start}} to {{end}}",
       "targetWindow": "Target window {{start}} to {{end}}",
       "noDates": "No dates",
-      "estimate": "{{n}} man-days",
       "teamAria": "Team for {{key}}",
       "ownerAria": "Owner for {{key}}",
       "ownerReset": "Use the owner chosen in the first step",

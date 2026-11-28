@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import type { BaselineView, BaselineViewMilestone, BaselineViewProject } from "../api/baselines";
-import { formatMd } from "./timelineLoad";
+import { formatMd } from "./formatNumber";
 import { foldDiacritics } from "./text";
 
 /** The comparison page's client-side filters (the document is already the CHANGED rows only; nothing here refetches). */

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Group, Loader, Modal, Stack, Text } from "@mantine/core";
+import { Button, Modal, Stack, Text } from "@mantine/core";
 import { useJiraImport } from "../hooks/useJiraImport";
 import type { JiraImportMatch } from "../api/jira";
 import { emptyScope, type PreviewCarry, toApplyRequest, toScope, type ImportConnection, type ImportRoot, type ImportSource, type ScopeForm, withMatches } from "../utils/jiraImport";
 import JiraImportOutcomeStep from "./JiraImportOutcomeStep";
 import JiraImportPreviewStep from "./JiraImportPreviewStep";
 import JiraImportScopeStep from "./JiraImportScopeStep";
+import { InlineLoading } from "./LoadingBlock";
 
 const PHASE_NUMBER = { scope: 1, preview: 2, outcome: 3 } as const;
 
@@ -127,13 +128,11 @@ export default function JiraImportModal({
           <JiraImportOutcomeStep connection={connection} result={run.result} busy={run.busy !== null} failure={run.failure} onPreviewAgain={() => previewAgain()} onClose={onClose} />
         )}
         {run.busy === "preview" && (
-          <Group gap="xs" role="status">
-            <Loader size="xs" />
-            <Text size="sm">{t("jira.import.reading")}</Text>
+          <InlineLoading label={t("jira.import.reading")}>
             <Button variant="default" size="compact-sm" onClick={run.cancelPreview}>
               {t("jira.import.stopReading")}
             </Button>
-          </Group>
+          </InlineLoading>
         )}
       </Stack>
     </Modal>

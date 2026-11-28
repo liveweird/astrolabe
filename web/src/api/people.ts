@@ -4,6 +4,7 @@
 
 import { ApiError, buildQuery, jsonRequest, voidRequest } from "./http";
 import type { paths } from "./schema";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 export type PersonPage = paths["/api/v1/people"]["get"]["responses"]["200"]["content"]["application/json"];
 export type PersonListItem = PersonPage["items"][number];
@@ -11,19 +12,15 @@ export type PersonResponse = paths["/api/v1/people/{id}"]["get"]["responses"]["2
 export type PersonCreateBody = paths["/api/v1/people"]["post"]["requestBody"]["content"]["application/json"];
 export type PersonUpdateBody = paths["/api/v1/people/{id}"]["put"]["requestBody"]["content"]["application/json"];
 
-/** The RFC 7807 `type` of the 409 when an active person already has this email (a person write, or a user create with `alsoCreatePerson`). */
-const PERSON_EMAIL_TAKEN_TYPE = "urn:astrolabe:problem:person-email-taken";
-/** … of the 409 when another active person is already linked to this login. */
-const PERSON_LOGIN_TAKEN_TYPE = "urn:astrolabe:problem:person-login-taken";
 
 /** A 409 telling an active person already has this email. */
 export function isPersonEmailTaken(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === PERSON_EMAIL_TAKEN_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.personEmailTaken;
 }
 
 /** A 409 telling another active person is already linked to this login. */
 export function isPersonLoginTaken(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === PERSON_LOGIN_TAKEN_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.personLoginTaken;
 }
 
 type PersonListQuery = {

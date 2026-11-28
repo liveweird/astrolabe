@@ -114,7 +114,7 @@ describe("the team page's Flow section", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const row = await within(await screen.findByRole("table", { name: "Capacity periods of the team" })).findByRole("row", { name: /2026-11-09/ });
-    await waitFor(() => expect(row).toHaveTextContent("Product 80 % (16.00) · Maintenance 20 % (4.00)"));
+    await waitFor(() => expect(row).toHaveTextContent("Product 80 % (16) · Maintenance 20 % (4)"));
     expect(row).toHaveTextContent("Flow");
     expect(within(row).getByText("Flow").closest(".mantine-Badge-root")).toHaveAttribute("title", "Sprint 101");
     expect(reads("PUT /api/v1/capacity-periods/40")).toBe(0);

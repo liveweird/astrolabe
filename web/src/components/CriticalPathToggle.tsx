@@ -1,6 +1,6 @@
 import { Button } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /**
  * The "Critical path" toggle of the timelines' `toolbar` slot: a button (`aria-pressed`, filled while on) switching the page's critical-path

@@ -239,7 +239,7 @@ test("a team manager links the team to its Flow team, previews the capacity impo
     await expect(cells.nth(2), sprint.name).toHaveText(`${sprint.start} ${DASH} ${sprint.end}`);
     await expect(cells.nth(3), sprint.name).toHaveText(String(sprint.workingDays));
     await expect(cells.nth(4), sprint.name).toHaveText(String(sprint.flowMd));
-    await expect(cells.nth(5), sprint.name).toHaveText(sprint.mdPerWeek);
+    await expect(cells.nth(5), sprint.name).toHaveText(String(Number(sprint.mdPerWeek)));
     await expect(cells.nth(6), sprint.name).toHaveText("Create");
     await expect(dialog.getByRole("checkbox", { name: `Import ${sprint.name}` })).toBeChecked();
   }

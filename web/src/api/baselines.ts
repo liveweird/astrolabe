@@ -5,6 +5,7 @@
 import { ApiError, buildQuery, jsonRequest, voidRequest } from "./http";
 import { revalidatedRequest } from "./revalidate";
 import type { components } from "./schema";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 type Schemas = components["schemas"];
 
@@ -30,15 +31,11 @@ export type BaselineCapacityFigure = Schemas["BaselineCapacityFigure"];
 /** The most active baselines there can be (the server's cap; a create at the cap is a 409, delete one first). */
 export const BASELINE_CAP = 100;
 
-/** The problem `type` of the 409 a create answers when {@link BASELINE_CAP} baselines are already active. */
-const BASELINE_LIMIT_TYPE = "urn:astrolabe:problem:baseline-limit";
 
-/** The problem `type` of the 400 a view answers when its `?baseline=` names a baseline that is unknown or deleted. */
-const UNKNOWN_BASELINE_TYPE = "urn:astrolabe:problem:unknown-baseline";
 
 /** A 400 with the unknown-baseline problem type: the id the page held (its remembered pick) is gone, so the page drops the pick. */
 export function isUnknownBaseline(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 400 && err.type === UNKNOWN_BASELINE_TYPE;
+  return err instanceof ApiError && err.status === 400 && err.type === PROBLEM_TYPE.unknownBaseline;
 }
 
 /** The query string of a view's `?baseline=`: empty for no pick (the document is then exactly the plain view). */
@@ -49,7 +46,7 @@ export function baselineSuffix(baseline: number | null | undefined): string {
 
 /** A 409 with the baseline-limit problem type (a 409 without it is a name clash). */
 export function isBaselineLimit(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === BASELINE_LIMIT_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.baselineLimit;
 }
 
 /** The active baselines, newest first, with the caller's `can.manage` — a bounded set (≤ 100), unpaged. */

@@ -70,8 +70,8 @@ describe("TeamCapacity: the split between pools", () => {
     rerender(<TeamCapacity view={view([ONE, SPLIT])} />);
     expect(screen.getByRole("columnheader", { name: "Split" })).toBeInTheDocument();
     const rows = within(screen.getByRole("table", { name: "Capacity periods of the team" })).getAllByRole("row");
-    await waitFor(() => expect(rows[2]).toHaveTextContent("Product 75 % (7.50) · Maintenance 25 % (2.50)"));
-    expect(rows[1]).toHaveTextContent("Product 100 % (10.00)");
+    await waitFor(() => expect(rows[2]).toHaveTextContent("Product 75 % (7.5) · Maintenance 25 % (2.5)"));
+    expect(rows[1]).toHaveTextContent("Product 100 % (10)");
   });
 
   test("the row menu offers Change split… only while the registry holds two or more pools, and only to who may edit the capacity", async () => {

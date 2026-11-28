@@ -21,7 +21,7 @@ import RowActionsMenu from "./RowActionsMenu";
 import ScrollRegion from "./ScrollRegion";
 import SlackCell from "./SlackCell";
 import TableDisclosure from "./TableDisclosure";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 const NO_WRAP = { whiteSpace: "nowrap" } as const;
 

@@ -4,39 +4,32 @@
 
 import { ApiError, jsonRequest, voidRequest } from "./http";
 import type { components } from "./schema";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 type Schemas = components["schemas"];
 
 export type CapacityPool = Schemas["CapacityPoolResponse"];
 export type CapacityPoolBody = Schemas["CapacityPoolCreateRequest"] & Schemas["CapacityPoolUpdateRequest"];
 
-/** The RFC 7807 `type` of the 409 when an active pool already has this name (case-insensitively). */
-const NAME_TAKEN_TYPE = "urn:astrolabe:problem:capacity-pool-name-taken";
-/** … of the 409 when 20 active pools exist (the cap). */
-const LIMIT_TYPE = "urn:astrolabe:problem:capacity-pool-limit";
-/** … of the 409 when a delete meets a project, a milestone override or a capacity period that still names the pool. */
-const IN_USE_TYPE = "urn:astrolabe:problem:capacity-pool-in-use";
-/** … of the 409 when a delete meets the default pool. */
-const DEFAULT_TYPE = "urn:astrolabe:problem:capacity-pool-default";
 
 /** A 409 telling an active pool already has this name. */
 export function isCapacityPoolNameTaken(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === NAME_TAKEN_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.capacityPoolNameTaken;
 }
 
 /** A 409 telling the registry is at its cap of 20 active pools. */
 export function isCapacityPoolLimit(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === LIMIT_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.capacityPoolLimit;
 }
 
 /** A 409 telling the pool is still named by an active project, milestone override or capacity period. */
 export function isCapacityPoolInUse(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === IN_USE_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.capacityPoolInUse;
 }
 
 /** A 409 telling the pool is the default (make another pool the default first). */
 export function isCapacityPoolDefault(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === DEFAULT_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.capacityPoolDefault;
 }
 
 /** What still names a pool: the three counts of the in-use 409's `detail`. */

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
-import { Alert, Button, Stack, Text } from "@mantine/core";
+import { Button, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
+import FormErrorAlert from "./FormErrorAlert";
 
 /**
  * The telemetry panel's crash fallback. The panel's open flag survives a reload, so a render crash inside it would otherwise come
@@ -10,14 +11,14 @@ export default function TelemetryPanelCrash({ onClose }: { onClose: () => void }
   const { t } = useTranslation();
   return (
     <Stack p="md">
-      <Alert color="red" variant="light" icon={<IconAlertTriangle />} title={t("telemetry.crash.title")}>
+      <FormErrorAlert icon={<IconAlertTriangle />} title={t("telemetry.crash.title")}>
         <Stack gap="sm" align="flex-start">
           <Text size="sm">{t("telemetry.crash.message")}</Text>
           <Button color="red" variant="light" onClick={onClose}>
             {t("telemetry.crash.close")}
           </Button>
         </Stack>
-      </Alert>
+      </FormErrorAlert>
     </Stack>
   );
 }

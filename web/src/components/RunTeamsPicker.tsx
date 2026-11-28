@@ -2,7 +2,7 @@ import { Button, Group, MultiSelect } from "@mantine/core";
 import { IconRestore } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { useTeamOptions } from "../hooks/useTeamOptions";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /**
  * The teams a schedule proposal is asked over (1.38), any active team (`useTeamOptions`): a searchable multi-select named "Teams in the run" (or by the `label` a page shows), and, only

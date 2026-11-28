@@ -182,10 +182,10 @@ describe("the weekly load table's Pools column", () => {
     const table = await screen.findByRole("table", { name: "Weekly load of the team" });
     expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Week", "Load (man-days)", "Capacity (man-days)", "Pools", "In progress (peak)", "Status"]);
     const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows[0].textContent).toContain("Product 6.00 / 7.00");
-    expect(rows[0].textContent).toContain("Maintenance 8.00 / 7.00, over its share by 1.00");
+    expect(rows[0].textContent).toContain("Product 6 / 7");
+    expect(rows[0].textContent).toContain("Maintenance 8 / 7, over its share by 1");
     expect(within(rows[0]).getByText("Pool over its share")).toBeInTheDocument();
-    expect(rows[1].textContent).toContain("Product 5.00 / 14.00");
+    expect(rows[1].textContent).toContain("Product 5 / 14");
     expect(screen.getByText("1 week overloaded")).toBeInTheDocument();
   });
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Badge, Button, Group, Loader, Stack, Text, Title, VisuallyHidden } from "@mantine/core";
+import { Alert, Badge, Button, Group, Stack, Text, Title, VisuallyHidden } from "@mantine/core";
 import { IconArrowsMaximize, IconArrowsMinimize, IconListTree } from "@tabler/icons-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -15,7 +15,7 @@ import FilterPanel from "../components/FilterPanel";
 import FormErrorAlert from "../components/FormErrorAlert";
 import JiraBarsToggle from "../components/JiraBarsToggle";
 import { JiraStaleNote } from "../components/JiraChips";
-import LoadingBlock from "../components/LoadingBlock";
+import LoadingBlock, { InlineLoading } from "../components/LoadingBlock";
 import OverviewProposalSection from "../components/OverviewProposalSection";
 import PageHeader from "../components/PageHeader";
 import PlanDependenciesPanel from "../components/PlanDependenciesPanel";
@@ -294,12 +294,7 @@ function ProgramsBody({
               {t("programs.timelineTitle")}
             </Title>
             {writing && (
-              <Group gap={6} role="status">
-                <Loader size="xs" />
-                <Text size="sm" c="dimmed">
-                  {t("project.saving")}
-                </Text>
-              </Group>
+              <InlineLoading label={t("project.saving")} dimmed />
             )}
           </Group>
           <ProgramsTimeline

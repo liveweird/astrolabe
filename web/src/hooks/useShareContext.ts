@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { TeamView } from "../api/teams";
-import { usePools } from "./usePools";
+import { poolNameOf, usePools } from "./usePools";
 import type { ShareContext } from "./useScheduleProposal";
 
 const NO_PERIODS: TeamView["capacity"]["periods"] = [];
@@ -15,7 +15,7 @@ export function useShareContext(view: TeamView | undefined): ShareContext {
   const { byId } = usePools();
   const periods = view?.capacity.periods ?? NO_PERIODS;
   return useMemo(
-    () => ({ periods, poolName: (poolId) => byId.get(poolId)?.name ?? t("pools.unknown", { id: poolId }) }),
+    () => ({ periods, poolName: (poolId) => poolNameOf(byId, poolId, t) }),
     [periods, byId, t],
   );
 }

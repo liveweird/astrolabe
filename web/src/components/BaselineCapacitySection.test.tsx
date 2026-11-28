@@ -33,10 +33,10 @@ describe("BaselineCapacitySection (1.26)", () => {
     expect(within(table()).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["From", "To (inclusive)", "Baseline", "Current"]);
     expect(lines()).toEqual([
       ["Payments"],
-      ["2043-02-02", "2043-02-27", "20 MD/week · WIP 3", "10 MD/week · WIP 3"],
-      ["2043-03-02", "no end", "20 MD/week · no WIP limit", "No capacity"],
+      ["2043-02-02", "2043-02-27", "20 man-days per week · WIP 3", "10 man-days per week · WIP 3"],
+      ["2043-03-02", "no end", "20 man-days per week · no WIP limit", "No capacity"],
       ["Web"],
-      ["2043-01-05", "2043-01-30", "No capacity", "7.5 MD/week · WIP 2"],
+      ["2043-01-05", "2043-01-30", "No capacity", "7.5 man-days per week · WIP 2"],
     ]);
     expect(screen.queryByRole("note")).toBeNull();
   });
@@ -85,7 +85,7 @@ describe("BaselineCapacitySection (1.26)", () => {
           sides={null}
         />,
       );
-      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 MD/week · WIP 3Delivery 70 % · Maintenance 30 %", "10 MD/week · WIP 3"]);
+      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 man-days per week · WIP 3Delivery 70 % · Maintenance 30 %", "10 man-days per week · WIP 3"]);
     });
 
     test("one pool at 100 % shows nothing, and so does an absent split", () => {
@@ -95,7 +95,7 @@ describe("BaselineCapacitySection (1.26)", () => {
           sides={null}
         />,
       );
-      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 MD/week · WIP 3", "10 MD/week · WIP 3"]);
+      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 man-days per week · WIP 3", "10 man-days per week · WIP 3"]);
       expect(screen.queryByText(/Only the split/)).toBeNull();
     });
 
@@ -111,8 +111,8 @@ describe("BaselineCapacitySection (1.26)", () => {
       expect(lines()[1]).toEqual([
         "2043-02-02",
         "no end",
-        "20 MD/week · WIP 3Delivery 70 % · Maintenance 30 %",
-        "20 MD/week · WIP 3Delivery 100 %Only the split between pools changed",
+        "20 man-days per week · WIP 3Delivery 70 % · Maintenance 30 %",
+        "20 man-days per week · WIP 3Delivery 100 %Only the split between pools changed",
       ]);
     });
 
@@ -123,7 +123,7 @@ describe("BaselineCapacitySection (1.26)", () => {
           sides={{ then: "Q2", now: "Q3" }}
         />,
       );
-      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 MD/week · WIP 3", "10 MD/week · WIP 3Delivery 70 % · Maintenance 30 %"]);
+      expect(lines()[1]).toEqual(["2043-02-02", "no end", "20 man-days per week · WIP 3", "10 man-days per week · WIP 3Delivery 70 % · Maintenance 30 %"]);
       expect(screen.queryByText(/Only the split/)).toBeNull();
     });
   });

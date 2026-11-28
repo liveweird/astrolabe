@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { BaselineCapacity, BaselineCapacityFigure } from "../api/baselines";
 import { splitDiffers, splitLine, splitOnlyChange } from "../utils/baselineSplit";
 import ScrollRegion from "./ScrollRegion";
+import { manDaysText } from "../utils/formatNumber";
 
 const NO_WRAP = { whiteSpace: "nowrap" } as const;
 const TABLE_MAX_HEIGHT = 420;
@@ -11,7 +12,7 @@ const TABLE_MAX_HEIGHT = 420;
 /** A capacity figure in words (man-days per week and the WIP limit); null = no capacity in force, a figure of its own, not zero. */
 function figureText(figure: BaselineCapacityFigure | null, t: TFunction): string {
   if (figure === null) return t("baselines.compare.capacity.noCapacity");
-  return t(figure.wipLimit === null ? "baselines.compare.capacity.figureNoWip" : "baselines.compare.capacity.figure", { md: figure.mdPerWeek, wip: figure.wipLimit });
+  return t(figure.wipLimit === null ? "baselines.compare.capacity.figureNoWip" : "baselines.compare.capacity.figure", { md: manDaysText(t, figure.mdPerWeek), wip: figure.wipLimit });
 }
 
 /**

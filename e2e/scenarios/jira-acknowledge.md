@@ -13,8 +13,8 @@
   shared Test connection bucket (the beforeAll's, per worker start of the file).
 
 The stub's `E2E` project (`sample-data/jira/expected.json`): `E2E-2` "E2E Initiative Alpha", `E2E-4` "E2E Epic One" (Mon 2044-01-04 to Fri 01-08, 5 points), `E2E-5` "E2E Epic Two"
-(Tue 2044-02-01 to Thu 02-10, 8 points, a child of `E2E-2`). At 0.5 man-days per point `E2E-4` reads 2.50 man-days and `E2E-5` 4.00. A milestone bound to `E2E-4`, scheduled
-2044-01-04 to **Wed 01-13** with 3 man-days, raises THREE lines: End (a warning, "Ends 3 working days later than Jira"), Estimate ("Estimate is 3.00 man-days in the plan and 2.50
+(Tue 2044-02-01 to Thu 02-10, 8 points, a child of `E2E-2`). At 0.5 man-days per point `E2E-4` reads 2.5 man-days and `E2E-5` 4. A milestone bound to `E2E-4`, scheduled
+2044-01-04 to **Wed 01-13** with 3 man-days, raises THREE lines: End (a warning, "Ends 3 working days later than Jira"), Estimate ("Estimate is 3 man-days in the plan and 2.5
 man-days in Jira") and Renamed (its name differs from "E2E Epic One"; both are infos). Each line has its own button named by the Jira key and the kind ("Acknowledge E2E-4: End"),
 every button is matched by its FULL accessible name (`exact`), because "Acknowledge E2E-4: End" is a substring of "Unacknowledge E2E-4: End". With two or more open lines the row's
 head also offers "Acknowledge all (N) open deviations of E2E-4", with two or more acknowledged "Withdraw all (N) acknowledged deviations of E2E-4".
@@ -37,7 +37,7 @@ head also offers "Acknowledge all (N) open deviations of E2E-4", with two or mor
 1. The owner acknowledges the End and the Estimate lines one by one.
    - *Expected*: both read "Acknowledged by …" and the head offers **Withdraw all (2)**; Renamed stays open, so the row stays in the Open list.
 2. The administrator changes the milestone's estimate from 3 to 4 man-days through the API, and the owner reloads.
-   - *Expected*: the row reads "Estimate is 4.00 man-days in the plan and 2.50 man-days in Jira"; the Estimate line is open again, "… · changed since", with **Acknowledge E2E-4: Estimate**;
+   - *Expected*: the row reads "Estimate is 4 man-days in the plan and 2.5 man-days in Jira"; the Estimate line is open again, "… · changed since", with **Acknowledge E2E-4: Estimate**;
      the End line still reads "Acknowledged by …" with no "changed since" and **Unacknowledge E2E-4: End**.
 3. The owner acknowledges the Estimate line again, then the administrator moves the milestone's end to Thu 2044-01-14 through the API, and the owner reloads.
    - *Expected*: the row reads "Ends 4 working days later than Jira"; ONLY the End line is open again ("… · changed since", **Acknowledge E2E-4: End**); the re-acknowledged Estimate line

@@ -131,8 +131,8 @@ describe("The comparison page's frozen links and capacity (1.26)", () => {
     const table = await screen.findByRole("table", { name: "Capacity changes" });
     const rows = within(table).getAllByRole("row").slice(2).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
     expect(rows).toEqual([
-      ["2043-02-02", "2043-02-27", "20 MD/week · no WIP limitDelivery 70 % · Maintenance 30 %", "20 MD/week · no WIP limitDelivery 100 %Only the split between pools changed"],
-      ["2043-03-02", "no end", "20 MD/week · no WIP limitDelivery 70 % · Maintenance 30 %", "10 MD/week · no WIP limit"],
+      ["2043-02-02", "2043-02-27", "20 man-days per week · no WIP limitDelivery 70 % · Maintenance 30 %", "20 man-days per week · no WIP limitDelivery 100 %Only the split between pools changed"],
+      ["2043-03-02", "no end", "20 man-days per week · no WIP limitDelivery 70 % · Maintenance 30 %", "10 man-days per week · no WIP limit"],
     ]);
   });
 });

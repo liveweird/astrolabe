@@ -1,5 +1,5 @@
 // Jira acknowledgement per line (1.12), against the compose stack's Jira STUB and its isolated `E2E` project (every date in 2044): a milestone bound to `E2E-4` ("E2E Epic One",
-// Mon 2044-01-04 to Fri 01-08, 5 points) that ends on Wed 01-13 with an estimate of 3 man-days (at 0.5 man-days per point Jira says 2.50) raises THREE lines - End (a warning,
+// Mon 2044-01-04 to Fri 01-08, 5 points) that ends on Wed 01-13 with an estimate of 3 man-days (at 0.5 man-days per point Jira says 2.5) raises THREE lines - End (a warning,
 // three working days later), Estimate and Renamed (infos) - and one bound to `E2E-5` ("E2E Epic Two", Tue 2044-02-01 to Thu 02-10, 8 points) that ends on Tue 02-15 with an estimate of
 // 4 man-days raises TWO (End, Renamed). Each line has its own Acknowledge / Unacknowledge button, a row with two or more open lines also **Acknowledge all (N)**, with two or more
 // acknowledged **Withdraw all (N)**. The owner acknowledges one line and the others stay open (the project page's flag names only them); a plan-side change reopens only the line
@@ -59,7 +59,7 @@ async function asAdmin<T>(use: (api: APIRequestContext) => Promise<T>): Promise<
   }
 }
 
-/** Saves the mapping the discovery proposes with 0.5 man-days per story point: `E2E-4` (5 points) then reads as 2.50 man-days, `E2E-5` (8 points) as 4.00. */
+/** Saves the mapping the discovery proposes with 0.5 man-days per story point: `E2E-4` (5 points) then reads as 2.5 man-days, `E2E-5` (8 points) as 4. */
 async function declareHalfManDayPerPoint(api: APIRequestContext, connectionId: number): Promise<void> {
   const path = `${CONNECTIONS}/${connectionId}/mapping`;
   const read = await api.get(path);
@@ -155,7 +155,7 @@ test("the owner acknowledges one line of a milestone's deviations: the other lin
   await expect(row).toHaveCount(1);
   // Three lines: the warning and two infos; each has its own button and, with several open, the batch button heads them.
   await expect(row).toContainText("Ends 3 working days later than Jira");
-  await expect(row).toContainText("Estimate is 3.00 man-days in the plan and 2.50 man-days in Jira");
+  await expect(row).toContainText("Estimate is 3 man-days in the plan and 2.5 man-days in Jira");
   await expect(row).toContainText(`Named “E2E Epic One” in Jira and “${milestone.name}” in the plan`);
   for (const kind of ["End", "Estimate", "Renamed"]) await expect(button(row, `Acknowledge E2E-4: ${kind}`)).toBeVisible();
   await expect(button(row, "Acknowledge all (3) open deviations of E2E-4")).toBeVisible();
@@ -186,7 +186,7 @@ test("the owner acknowledges one line of a milestone's deviations: the other lin
   await expect(page.getByRole("grid", { name: "Milestone timeline" })).toBeVisible();
   await expect(flag).toHaveCount(1);
   await expect(flag).toHaveAttribute("data-flags", "0,2");
-  await expect(flag).toHaveAttribute("title", /Estimate is 3\.00 man-days in the plan and 2\.50 man-days in Jira/);
+  await expect(flag).toHaveAttribute("title", /Estimate is 3 man-days in the plan and 2\.5 man-days in Jira/);
   await expect(flag).not.toHaveAttribute("title", /Ends 3 working days later than Jira/);
 });
 
@@ -214,7 +214,7 @@ test("a plan-side change to one line keeps the other acknowledged line, and movi
     expect(changed.status(), await changed.text()).toBe(204);
   });
   await page.reload();
-  await expect(row).toContainText("Estimate is 4.00 man-days in the plan and 2.50 man-days in Jira");
+  await expect(row).toContainText("Estimate is 4 man-days in the plan and 2.5 man-days in Jira");
   await expect(estimate).toContainText("· changed since");
   await expect(button(row, "Acknowledge E2E-4: Estimate")).toBeVisible();
   await expect(end).toContainText("Acknowledged by");
@@ -268,7 +268,7 @@ test("Acknowledge all acknowledges every open line and Withdraw all reopens them
 
 test("the milestone's team manager acknowledges its line and has no button on the project's row", async ({ page }) => {
   const world = await seedWorld(true);
-  // E2E-5 runs Tue 2044-02-01 to Thu 02-10 with 8 points (4.00 man-days at 0.5 each): the milestone's 4 man-days agree, its end on Tue 02-15 is three working days
+  // E2E-5 runs Tue 2044-02-01 to Thu 02-10 with 8 points (4 man-days at 0.5 each): the milestone's 4 man-days agree, its end on Tue 02-15 is three working days
   // later (Fri 11, Mon 14, Tue 15) - two lines, End and Renamed. The project is bound to E2E-2 ("E2E Initiative Alpha", E2E-5's own parent in Jira).
   const milestone = await seedMilestone(world, "managed", 4, "2044-02-01", "2044-02-15");
   const milestoneBinding = await bindNode("MILESTONE", milestone.id, "E2E-5");

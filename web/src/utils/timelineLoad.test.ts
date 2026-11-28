@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatMd, stripCells, type LoadWeek } from "./timelineLoad";
+import { stripCells, type LoadWeek } from "./timelineLoad";
 import { makeScale, toEpochDay, type Zoom } from "./timelineScale";
 
 // 2027-02-01 is a Monday; the range is the four whole weeks 2027-01-25 .. 2027-02-21.
@@ -17,18 +17,6 @@ const week = (over: Partial<LoadWeek> = {}): LoadWeek => ({
 });
 
 const only = (w: LoadWeek, zoom: Zoom = "week") => stripCells([w], scaleOf(zoom))[0];
-
-describe("formatMd", () => {
-  test.each([
-    [14, "14"],
-    [8.5, "8.5"],
-    [0.8, "0.8"],
-    [0, "0"],
-    [12.25, "12.25"],
-  ])("%s reads %s", (value, text) => {
-    expect(formatMd(value)).toBe(text);
-  });
-});
 
 describe("a cell sits at xOf(monday) and spans seven days", () => {
   test.each([

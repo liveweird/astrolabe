@@ -9,7 +9,7 @@ import { useOutlineHeldRun } from "../hooks/useOutlineHeldRun";
 import { OUTLINE_INDENT_LEVELS, OUTLINE_INDENT_PX } from "../utils/outlineDrag";
 import { OUTLINE_MAX_NAME } from "../utils/outlineEdit";
 import { OUTLINE_COLUMNS, type OutlineRow } from "../utils/outlineTree";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd, manDaysText } from "../utils/formatNumber";
 import { TextCellEditor } from "./OutlineCellEditors";
 import { EstimateCell, MilestoneCell, PriorityCell, type OutlineChoice } from "./OutlineTreeCells";
 import OutlineRowHandle from "./OutlineRowHandle";
@@ -105,7 +105,7 @@ export default function OutlineTreeRow({
         {row.leaf ? (
           <EstimateCell node={node} editor={editor} editing={editing} />
         ) : (
-          <Text size="sm" c="dimmed" title={t("outline.tree.sum", { md: formatMd(fromCenti(rollUp)) })}>
+          <Text size="sm" c="dimmed" title={t("outline.tree.sum", { md: manDaysText(t, fromCenti(rollUp)) })}>
             {formatMd(fromCenti(rollUp))}
           </Text>
         )}

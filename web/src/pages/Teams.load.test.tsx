@@ -6,11 +6,12 @@ import { screen, waitFor, within } from "../test/render";
 import { headingOutline } from "../test/headings";
 import { requestsAnswered } from "../test/requestsAnswered";
 import { jsonResponse, notModified } from "../test/http";
-import { DATABASE_TIMEOUT_PROBLEM, shouldRetryQuery } from "../api/http";
+import { shouldRetryQuery } from "../api/http";
 import { forgetRevalidated } from "../api/revalidate";
 import { TEAM_LOAD_KEY } from "../api/teamLoad";
 import { teamLoadRow, teamLoadView } from "../test/teamLoad";
 import { loadReads, renderTeamsPage } from "../test/teamsPage";
+import { PROBLEM_TYPE } from "../api/problemTypes";
 
 // The Teams page's load figures (the Team load page folded into it, 1.32): the table, the facts line, the filters, the states.
 
@@ -322,7 +323,7 @@ describe("Teams page: the load figures", () => {
   });
 
   test("a read the database did not finish makes ONE request and says the request timed out, with the production retry policy", async () => {
-    answer = () => jsonResponse(500, { type: DATABASE_TIMEOUT_PROBLEM, title: "Internal Server Error", status: 500, detail: "The database did not answer in time. Try again shortly." });
+    answer = () => jsonResponse(500, { type: PROBLEM_TYPE.databaseTimeout, title: "Internal Server Error", status: 500, detail: "The database did not answer in time. Try again shortly." });
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: shouldRetryQuery, retryDelay: 0 } } });
     renderTeamsPage("/teams", queryClient);
     const alert = await screen.findByRole("alert");
@@ -346,7 +347,7 @@ describe("Teams page: the load figures", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: shouldRetryQuery, retryDelay: 0 } } });
     renderTeamsPage("/teams", queryClient);
     await table();
-    answer = () => jsonResponse(500, { type: DATABASE_TIMEOUT_PROBLEM, title: "Internal Server Error", status: 500 });
+    answer = () => jsonResponse(500, { type: PROBLEM_TYPE.databaseTimeout, title: "Internal Server Error", status: 500 });
     const before = reads().length;
     await queryClient.refetchQueries({ queryKey: TEAM_LOAD_KEY });
     expect(await screen.findByText("The request timed out. Try again.")).toBeInTheDocument();

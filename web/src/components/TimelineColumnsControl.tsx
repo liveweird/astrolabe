@@ -3,7 +3,7 @@ import { IconChevronDown } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { useMenuTabExit } from "../hooks/useMenuTabExit";
 import type { TimelineColumnView } from "../utils/timelineColumns";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /**
  * The Gantt's "Hide columns" control (`timeline.md` "Hidden columns"), the page's `toolbar` slot: a disclosure button that collapses every column

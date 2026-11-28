@@ -5,7 +5,6 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  type Announcements,
   type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
@@ -16,20 +15,9 @@ import type { OutlineEditor } from "../hooks/useOutlineEditor";
 import { gapAt, OUTLINE_INDENT_LEVELS, OUTLINE_INDENT_PX, projectDrop, runKeys, type DropPlan } from "../utils/outlineDrag";
 import type { OutlineDoc } from "../utils/outlineEdit";
 import type { OutlineRow } from "../utils/outlineTree";
-import { ROW_AUTO_SCROLL } from "../utils/timelineDragTracking";
+import { ROW_AUTO_SCROLL, ROW_POINTER_SENSOR, SILENT_ANNOUNCEMENTS } from "../utils/timelineDragTracking";
 import classes from "../theme.module.css";
 import type { OutlineDragData } from "./OutlineRowHandle";
-
-/** dnd-kit's own live region says nothing: the page's one status region (`editor.say`) is the single announcer (pick-up, each new place, drop, cancel). */
-const SILENT: Announcements = {
-  onDragStart: () => undefined,
-  onDragMove: () => undefined,
-  onDragOver: () => undefined,
-  onDragEnd: () => undefined,
-  onDragCancel: () => undefined,
-};
-
-const SENSOR = { activationConstraint: { distance: 5 } };
 
 /** The drop line: where it is on the screen (fixed, client coordinates) and what it stands for. */
 interface Line {
@@ -88,7 +76,7 @@ export default function OutlineDndContext({
     /** A first move says where the row is even when that is no place (outside the tree), then only a new place is said. */
     moved: boolean;
   } | null>(null);
-  const sensors = useSensors(useSensor(PointerSensor, SENSOR));
+  const sensors = useSensors(useSensor(PointerSensor, ROW_POINTER_SENSOR));
 
   /** The plan for the pointer NOW: the gap among the other rows as laid out on the screen, the level from the horizontal offset; null outside the tree. */
   const planNow = (delta: { x: number; y: number }): Line | null => {
@@ -212,7 +200,7 @@ export default function OutlineDndContext({
         onDragEnd={onDragEnd}
         onDragCancel={onDragCancel}
         accessibility={{
-          announcements: SILENT,
+          announcements: SILENT_ANNOUNCEMENTS,
           screenReaderInstructions: { draggable: "" },
         }}
       >

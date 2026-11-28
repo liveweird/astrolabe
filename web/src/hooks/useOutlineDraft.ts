@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { getProjectOutline, outlineKey, putProjectOutline, type OutlineEntry, type ProjectOutline } from "../api/outline";
+import { fetchFreshOutline, outlineKey, putProjectOutline, type OutlineEntry, type ProjectOutline } from "../api/outline";
 import { OutlineDraftStore } from "../utils/outlineDraftStore";
 import type { OutlineDoc } from "../utils/outlineEdit";
 import { localOutline } from "../utils/outlineLocal";
@@ -87,7 +87,7 @@ export function useOutlineDraft(projectId: number, server: ProjectOutline, teamN
 
   /** Drops the local draft and takes the server's (after `stale`, or on the user's word). */
   const reload = useCallback(async () => {
-    const fresh = await queryClient.fetchQuery({ queryKey: outlineKey(projectId), queryFn: () => getProjectOutline(projectId), staleTime: 0 });
+    const fresh = await fetchFreshOutline(queryClient, projectId);
     store.reset(docOf(fresh), fresh.revision);
   }, [queryClient, projectId, store]);
 

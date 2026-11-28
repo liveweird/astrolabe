@@ -97,7 +97,7 @@ overlap only warns), and a new `m3` (2 MD) is scheduled 2043-01-19..01-21.
 3. The project OWNER (a reader) opens `/baselines/<id>`.
    - *Expected*: the **Links** section (h3) lists, in the "Changed links" table, the row of `m1`: the change "Added", predecessor "<m1> · <P>", successor
      "<m2> · <P>", no baseline side ("—") and "Finish → Start (FS) · 0 working days" now. The **Capacity** section (h3) lists, in "Capacity changes", T's group
-     with ONE range: from 2043-02-02, to "no end", then "10 MD/week · no WIP limit", now "5 MD/week · no WIP limit" (the weeks before 02-02 are equal on both
+     with ONE range: from 2043-02-02, to "no end", then "10 man-days per week · no WIP limit", now "5 man-days per week · no WIP limit" (the weeks before 02-02 are equal on both
      sides, so they are not listed). Both are read in this spec's own row and group: the tables hold other specs' changes too, so nothing counts rows or reads
      the totals.
 4. They open P's page (`/projects/<id>`) and pick the baseline in the **Baseline** picker.

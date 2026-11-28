@@ -6,6 +6,7 @@ import type { OutlineDraft } from "../hooks/useOutlineDraft";
 import type { OutlineEditor } from "../hooks/useOutlineEditor";
 import { indent, moveDown, moveUp, outdent } from "../utils/outlineEdit";
 import { saveErrorMessage } from "../utils/saveError";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 import FormErrorAlert from "./FormErrorAlert";
 import OutlineKeyHelp from "./OutlineKeyHelp";
 
@@ -36,10 +37,10 @@ export default function OutlineToolbar({ editor, draft, onReload }: { editor: Ou
   return (
     <Stack gap="xs">
       <Group gap="xs" wrap="wrap" role="toolbar" aria-label={t("outline.toolbar.aria")}>
-        <Button variant="default" size="compact-sm" leftSection={<IconPlus size={14} />} data-outline-add onClick={() => editor.addBelow(key)}>
+        <Button variant="default" size={TOOLBAR_CONTROL_SIZE} leftSection={<IconPlus size={14} />} data-outline-add onClick={() => editor.addBelow(key)}>
           {t("outline.toolbar.add")}
         </Button>
-        <Button variant="default" size="compact-sm" leftSection={<IconSubtask size={14} />} disabled={key === null} onClick={() => key !== null && editor.addSub(key)}>
+        <Button variant="default" size={TOOLBAR_CONTROL_SIZE} leftSection={<IconSubtask size={14} />} disabled={key === null} onClick={() => key !== null && editor.addSub(key)}>
           {t("outline.toolbar.addChild")}
         </Button>
         {button(t("outline.toolbar.indent"), <IconIndentIncrease size={16} />, () => key !== null && editor.move("indent", key), can.indent)}
@@ -57,7 +58,7 @@ export default function OutlineToolbar({ editor, draft, onReload }: { editor: Ou
         <Alert color="orange" variant="light" role="note">
           <Group justify="space-between" gap="sm" wrap="nowrap">
             <Text size="sm">{t("outline.save.staleNote")}</Text>
-            <Button size="compact-sm" variant="default" onClick={onReload}>
+            <Button size={TOOLBAR_CONTROL_SIZE} variant="default" onClick={onReload}>
               {t("outline.save.reload")}
             </Button>
           </Group>
@@ -67,7 +68,7 @@ export default function OutlineToolbar({ editor, draft, onReload }: { editor: Ou
         <FormErrorAlert>
           <Group justify="space-between" gap="sm" wrap="nowrap">
             <Text size="sm">{saveErrorMessage(draft.error, t, SAVE_ERRORS)}</Text>
-            <Button size="compact-sm" variant="default" onClick={onReload}>
+            <Button size={TOOLBAR_CONTROL_SIZE} variant="default" onClick={onReload}>
               {t("outline.save.reload")}
             </Button>
           </Group>

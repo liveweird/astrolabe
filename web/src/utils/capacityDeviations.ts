@@ -1,11 +1,9 @@
 import type { TFunction } from "i18next";
 import type { CapacityDeviation, CapacityDeviationConnection, CapacityDeviationKind } from "../api/capacityDeviations";
+import { formatMdExact, manDaysExactText } from "./formatNumber";
 import { hasStaleSource, isStaleSource, verifiedAt } from "./staleness";
 
 type Detail = CapacityDeviation["detail"];
-
-/** Man-days the way the whole app shows them: two decimals, a dot (never a locale's separator - the figures must read the same in a test and in the e2e). */
-export const formatMd = (md: number): string => md.toFixed(2);
 
 /** "E2E Flow Sprint 2 (2047-01-21 – 2047-02-01)": Flow's own sprint name, then its dates when both are known; an unnamed sprint reads by its id. */
 export function sprintLabel(detail: Detail, t: TFunction): string {
@@ -20,7 +18,7 @@ export function capacityKindLabel(kind: CapacityDeviationKind, t: TFunction): st
 
 /** `flowTotalMd` is Flow's total for the whole sprint; it differs from `flowMd` (the share that falls on the days the sprint holds in the plan) for a fixed per-sprint figure that shares days with an earlier sprint. */
 function sharesDays(flowMd: number, flowTotalMd: number | null): flowTotalMd is number {
-  return flowTotalMd !== null && formatMd(flowTotalMd) !== formatMd(flowMd);
+  return flowTotalMd !== null && formatMdExact(flowTotalMd) !== formatMdExact(flowMd);
 }
 
 function differs(detail: Detail, t: TFunction): string {
@@ -28,16 +26,16 @@ function differs(detail: Detail, t: TFunction): string {
   if (planMd === null || flowMd === null || gapMd === null) return t("deviations.kind.CAPACITY_DIFFERS");
   const base = t(gapMd > 0 ? "deviations.capacity.differsMore" : "deviations.capacity.differsLess", {
     sprint: sprintLabel(detail, t),
-    plan: formatMd(planMd),
-    flow: formatMd(flowMd),
-    gap: formatMd(Math.abs(gapMd)),
+    plan: manDaysExactText(t, planMd),
+    flow: formatMdExact(flowMd),
+    gap: formatMdExact(Math.abs(gapMd)),
   });
-  return sharesDays(flowMd, flowTotalMd) ? `${base}. ${t("deviations.capacity.fixedFigure", { total: formatMd(flowTotalMd), flow: formatMd(flowMd) })}` : base;
+  return sharesDays(flowMd, flowTotalMd) ? `${base}. ${t("deviations.capacity.fixedFigure", { total: manDaysExactText(t, flowTotalMd), flow: formatMdExact(flowMd) })}` : base;
 }
 
 function missing(detail: Detail, t: TFunction): string {
   const sprint = sprintLabel(detail, t);
-  return detail.flowMd === null ? t("deviations.capacity.missingBare", { sprint }) : t("deviations.capacity.missing", { sprint, flow: formatMd(detail.flowMd) });
+  return detail.flowMd === null ? t("deviations.capacity.missingBare", { sprint }) : t("deviations.capacity.missing", { sprint, flow: manDaysExactText(t, detail.flowMd) });
 }
 
 /**

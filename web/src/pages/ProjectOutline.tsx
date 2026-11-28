@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { getProjectOutline, outlineKey, type ProjectOutline as ProjectOutlineDocument } from "../api/outline";
 import { ApiError } from "../api/http";
-import { listEveryTeam } from "../api/teams";
 import ConfirmActionModal from "../components/ConfirmActionModal";
 import EditPageLoadState from "../components/EditPageLoadState";
 import EntityLink from "../components/EntityLink";
@@ -21,6 +20,7 @@ import { useOutlineDraft } from "../hooks/useOutlineDraft";
 import { useOutlineEditor } from "../hooks/useOutlineEditor";
 import { useOutlineEntries } from "../hooks/useOutlineEntries";
 import { useOutlineFolds } from "../hooks/useOutlineFolds";
+import { useTeamOptions } from "../hooks/useTeamOptions";
 import { refOf } from "../utils/entityLinks";
 import { formatDateTime } from "../utils/formatDate";
 import { projectPath } from "../utils/planLinks";
@@ -49,8 +49,6 @@ function AppliedFacts({ outline }: { outline: ProjectOutlineDocument }) {
   );
 }
 
-const NO_TEAMS: readonly { id: number; name: string }[] = [];
-
 /**
  * A loaded outline: the tree, the milestones the leaves go to and what is missing. The owner chain edits (`can.edit`): the draft saves itself
  * (`useOutlineDraft`), the editor runs the tree's commands (`useOutlineEditor`) and the list's (`useOutlineEntries`), and the page owns what they share: the
@@ -59,7 +57,7 @@ const NO_TEAMS: readonly { id: number; name: string }[] = [];
 function OutlineBody({ id, outline: server }: { id: number; outline: ProjectOutlineDocument }) {
   const { t } = useTranslation();
   const canEdit = server.can.edit;
-  const teams = useQuery({ queryKey: ["teams", "options"], queryFn: listEveryTeam, enabled: canEdit }).data ?? NO_TEAMS;
+  const { teams } = useTeamOptions({ enabled: canEdit });
   const teamNames = useMemo(() => new Map(teams.map((team) => [team.id, team.name])), [teams]);
   const draft = useOutlineDraft(id, server, teamNames);
   const outline = draft.view;

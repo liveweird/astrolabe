@@ -20,8 +20,8 @@
    - *Expected*: the POST succeeds; the Capacity table's row reads 2027-02-03, 8 and 1.
 3. From the tray row's menu they choose **Edit schedule of <first>**, enter 2027-02-01 and 2027-02-05 and Save.
    - *Expected*: the schedule PUT succeeds; the strip's cell for the week of 2027-02-01 is overloaded; the facts line reads "1 week
-     overloaded". With the weekly table expanded ("Show the weekly figures") that week reads capacity 4.80 (the Wednesday-to-Friday
-     share of 8 over the week's five days), peak WIP 1 and the status "Overloaded · +5.20 MD", not "Over WIP limit".
+     overloaded". With the weekly table expanded ("Show the weekly figures") that week reads capacity 4.8 (the Wednesday-to-Friday
+     share of 8 over the week's five days), peak WIP 1 and the status "Overloaded · +5.2 man-days", not "Over WIP limit".
 4. They press **Schedule <second>** in the tray.
    - *Expected*: the milestone becomes a bar for one calendar week from today and leaves the tray ("Every milestone is scheduled.").
 5. From that row's menu they choose **Edit schedule of <second>** and set 2027-02-04 to 2027-02-05.

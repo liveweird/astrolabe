@@ -3,7 +3,7 @@ import { Button, Stack, Table, Text, Title } from "@mantine/core";
 import type { OutlineMilestone } from "../api/outline";
 import type { OutlineEntryEditor } from "../hooks/useOutlineEntries";
 import { refOf } from "../utils/entityLinks";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd } from "../utils/formatNumber";
 import EntityLink from "./EntityLink";
 import ScrollRegion from "./ScrollRegion";
 

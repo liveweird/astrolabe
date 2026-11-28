@@ -38,8 +38,8 @@
 2. They press it. In the dialog "Link to a Flow team" they pick the shared connection in **Flow connection** (the choices come from the team's panel: the registry itself is ADMIN-only), then "E2E Flow Team" in **Flow team**, and press **Link**.
    - *Expected*: the link answers 201 and the dialog closes; the "Link to Flow" facts name "E2E Flow Team" and the connection.
 3. They press **Import capacity…**; the dialog "Import capacity from Flow" opens with the preview.
-   - *Expected*: six rows "E2E Flow Sprint 1".."6", each with its dates (the first `2047-01-07 – 2047-01-18`, the stub's `start` and `end`), 10 working days, the sprint total in Flow (40 / 36 / 44 / 40 / 38 / 42) and the **Man-days per week** 20.00 / 18.00 / 22.00 / 20.00 / 19.00 /
-     21.00, the action "Create" and the row ticked; the summary reads "Selected: 6 · to create: 6 · to update: 0 · to remove: 0". An axe scan scoped to the dialog reports zero violations.
+   - *Expected*: six rows "E2E Flow Sprint 1".."6", each with its dates (the first `2047-01-07 – 2047-01-18`, the stub's `start` and `end`), 10 working days, the sprint total in Flow (40 / 36 / 44 / 40 / 38 / 42) and the **Man-days per week** 20 / 18 / 22 / 20 / 19 /
+     21 (trimmed, as everywhere but the capacity comparison), the action "Create" and the row ticked; the summary reads "Selected: 6 · to create: 6 · to update: 0 · to remove: 0". An axe scan scoped to the dialog reports zero violations.
 4. They press **Import**.
    - *Expected*: the import answers 200 and the outcome note reads "6 created"; the plan is read again and every row now says "Unchanged" with nothing left selected ("Selected: 0").
 5. They close the dialog with Escape and read the capacity table ("Capacity periods of the team").

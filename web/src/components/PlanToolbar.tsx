@@ -3,6 +3,7 @@ import { IconArrowsMaximize, IconArrowsMinimize } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { usePlanFilters } from "../hooks/usePlanFilters";
 import { MAX_QUERY } from "../utils/planTreeParams";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 import ClearableTextInput from "./ClearableTextInput";
 import FilterPanel from "./FilterPanel";
 
@@ -49,10 +50,10 @@ export default function PlanToolbar({
       </FilterPanel>
       {canFold && (
         <Group gap="xs">
-          <Button variant="default" size="xs" leftSection={<IconArrowsMaximize size={14} />} onClick={onExpandAll}>
+          <Button variant="default" size={TOOLBAR_CONTROL_SIZE} leftSection={<IconArrowsMaximize size={14} />} onClick={onExpandAll}>
             {t("plan.tree.expandAll")}
           </Button>
-          <Button variant="default" size="xs" leftSection={<IconArrowsMinimize size={14} />} onClick={onCollapseAll}>
+          <Button variant="default" size={TOOLBAR_CONTROL_SIZE} leftSection={<IconArrowsMinimize size={14} />} onClick={onCollapseAll}>
             {t("plan.tree.collapseAll")}
           </Button>
         </Group>

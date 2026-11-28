@@ -405,8 +405,8 @@ test("a link added and a capacity period cut after a baseline show in the compar
   const range = teamGroup.getByRole("row").filter({ hasText: "2043-02-02" }).getByRole("cell");
   await expect(range.nth(0)).toHaveText("2043-02-02");
   await expect(range.nth(1)).toHaveText("no end");
-  await expect(range.nth(2)).toHaveText("10 MD/week · no WIP limit");
-  await expect(range.nth(3)).toHaveText("5 MD/week · no WIP limit");
+  await expect(range.nth(2)).toHaveText("10 man-days per week · no WIP limit");
+  await expect(range.nth(3)).toHaveText("5 man-days per week · no WIP limit");
 
   // The project page, under the picked baseline, marks the link as made since.
   await page.goto(`/projects/${world.projectId}`);

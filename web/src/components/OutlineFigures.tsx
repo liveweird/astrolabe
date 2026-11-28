@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Text } from "@mantine/core";
 import type { OutlineFigures as Figures } from "../api/outline";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd } from "../utils/formatNumber";
 
 /** "M 10 · S 4 · C 2" (and "no priority 0.75" when some leaves have none): the parts are abbreviations that name themselves. */
 export default function OutlineFigures({ figures }: { figures: Figures }) {

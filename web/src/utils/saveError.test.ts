@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
 import i18n from "../i18n";
-import { ApiError, DATABASE_TIMEOUT_PROBLEM, MalformedAnswerError } from "../api/http";
+import { ApiError, MalformedAnswerError } from "../api/http";
 import { loadErrorMessage, saveErrorMessage } from "./saveError";
+import { PROBLEM_TYPE } from "../api/problemTypes";
 
 const t = i18n.t;
 
@@ -15,7 +16,7 @@ const KEYS = {
 } as const;
 
 const timeout = new DOMException("timed out", "TimeoutError");
-const databaseTimeout = new ApiError(500, { type: DATABASE_TIMEOUT_PROBLEM, status: 500, detail: "The database did not answer in time. Try again shortly." });
+const databaseTimeout = new ApiError(500, { type: PROBLEM_TYPE.databaseTimeout, status: 500, detail: "The database did not answer in time. Try again shortly." });
 
 describe("saveErrorMessage", () => {
   test("maps each status to its key and falls back per class", () => {

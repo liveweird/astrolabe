@@ -1,5 +1,6 @@
 // Display formatting for the telemetry panel: units, deterministic and language-neutral (symbols, no locale APIs), so a
 // figure reads the same in a test, in CI and on a Polish browser.
+import { trimDecimals } from "./formatNumber";
 
 const DASH = "—";
 
@@ -11,35 +12,30 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** `value` rounded to `digits` decimals with trailing zeros dropped ("512", "66.7"). */
-function trim(value: number, digits: number): string {
-  return String(Number(value.toFixed(digits)));
-}
-
 /** Whole bytes as B / KB / MB / GB (binary multiples, the way a container limit is written: 768 MB is 768 MiB). */
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null) return DASH;
   const abs = Math.abs(bytes);
-  if (abs >= GB) return `${trim(bytes / GB, 2)} GB`;
-  if (abs >= MB) return `${trim(bytes / MB, 1)} MB`;
-  if (abs >= KB) return `${trim(bytes / KB, 1)} KB`;
-  return `${trim(bytes, 0)} B`;
+  if (abs >= GB) return `${trimDecimals(bytes / GB, 2)} GB`;
+  if (abs >= MB) return `${trimDecimals(bytes / MB, 1)} MB`;
+  if (abs >= KB) return `${trimDecimals(bytes / KB, 1)} KB`;
+  return `${trimDecimals(bytes, 0)} B`;
 }
 
 /** Milliseconds as ms / s / min / h / d, one step up at each unit boundary. Also an age. */
 export function formatDuration(ms: number | null | undefined): string {
   if (ms == null) return DASH;
   const abs = Math.abs(ms);
-  if (abs < SECOND) return `${trim(ms, abs < 10 ? 1 : 0)} ms`;
-  if (abs < MINUTE) return `${trim(ms / SECOND, 1)} s`;
-  if (abs < HOUR) return `${trim(ms / MINUTE, 1)} min`;
-  if (abs < 2 * DAY) return `${trim(ms / HOUR, 1)} h`;
-  return `${trim(ms / DAY, 1)} d`;
+  if (abs < SECOND) return `${trimDecimals(ms, abs < 10 ? 1 : 0)} ms`;
+  if (abs < MINUTE) return `${trimDecimals(ms / SECOND, 1)} s`;
+  if (abs < HOUR) return `${trimDecimals(ms / MINUTE, 1)} min`;
+  if (abs < 2 * DAY) return `${trimDecimals(ms / HOUR, 1)} h`;
+  return `${trimDecimals(ms / DAY, 1)} d`;
 }
 
 /** A percentage that is already in percent (the server's `percentOfLimit`), one decimal. */
 export function formatPercent(percent: number | null | undefined): string {
-  return percent == null ? DASH : `${trim(percent, 1)}%`;
+  return percent == null ? DASH : `${trimDecimals(percent, 1)}%`;
 }
 
 /** A 0..1 ratio as a percentage. */

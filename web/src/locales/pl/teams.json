@@ -178,7 +178,7 @@
     "statusColumn": "Status",
     "status": {
       "ok": "OK",
-      "overloaded": "Przeciążenie · +{{md}} osobodnia",
+      "overloaded": "Przeciążenie · +{{md}}",
       "noCapacity": "Brak przepustowości",
       "poolOverloaded": "Pula ponad swoim udziałem",
       "wipExceeded": "Ponad limitem WIP",
@@ -223,7 +223,7 @@
       "change": "Zmień podział…",
       "changeAria": "Zmień podział… (okres od {{date}})",
       "changeTitle": "Zmień podział między pule",
-      "changeIntro": "Okres od {{date}}: {{md}} osobodni na tydzień.",
+      "changeIntro": "Okres od {{date}}: {{md}} na tydzień.",
       "applyToLater_one": "Zastosuj też do {{count}} późniejszego okresu",
       "applyToLater_few": "Zastosuj też do {{count}} późniejszych okresów",
       "applyToLater_many": "Zastosuj też do {{count}} późniejszych okresów",

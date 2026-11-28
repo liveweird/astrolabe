@@ -5,6 +5,7 @@
 import { ApiError, buildQuery, jsonRequest, voidRequest } from "./http";
 import { revalidatedRequest } from "./revalidate";
 import type { components, paths } from "./schema";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 export type TeamPage = paths["/api/v1/teams"]["get"]["responses"]["200"]["content"]["application/json"];
 export type TeamListItem = TeamPage["items"][number];
@@ -132,12 +133,10 @@ export async function proposeTeamSchedule(teamId: number, asOf: string): Promise
   return jsonRequest<ScheduleProposal>(`/api/v1/teams/${teamId}/schedule-proposal`, { method: "POST", body: JSON.stringify({ asOf }) });
 }
 
-/** The problem `type` of the 409 a batch accept answers when the team's plan changed since its proposal (`scopeHash`). */
-const STALE_SCOPE_TYPE = "urn:astrolabe:problem:stale-scope";
 
 /** A 409 with the stale-scope problem type: nothing was written, and the proposal it carried is out of date. */
 export function isStaleScope(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === STALE_SCOPE_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.staleScope;
 }
 
 /**

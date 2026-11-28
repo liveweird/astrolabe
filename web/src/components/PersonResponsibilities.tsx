@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Group, List, Stack, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { getPlanView, planViewKey } from "../api/plan";
-import { listEveryTeam } from "../api/teams";
+import { useTeamOptions } from "../hooks/useTeamOptions";
 import { ownedBy, type StreamRef } from "../utils/personResponsibilities";
 import EntityLink from "./EntityLink";
 import ErrorAlert from "./ErrorAlert";
@@ -66,18 +66,18 @@ function Row({ entity, parents }: { entity: ReactNode; parents: ReactNode[] }) {
 export default function PersonResponsibilities({ personId }: { personId: number }) {
   const { t } = useTranslation();
   const plan = useQuery({ queryKey: planViewKey, queryFn: getPlanView });
-  const teams = useQuery({ queryKey: ["teams", "options"], queryFn: listEveryTeam });
+  const { teams, settled, failed, error: teamsError } = useTeamOptions();
 
   const streamName = (stream: StreamRef) => (stream.closed ? t("plan.move.closedName", { name: stream.name }) : stream.name);
   const streamLink = (stream: StreamRef) => <EntityLink entity={{ kind: "workStream", id: stream.id }} name={streamName(stream)} underline="always" />;
 
-  const managed = teams.data?.filter((team) => team.managerPersonId === personId);
+  const managed = settled ? teams.filter((team) => team.managerPersonId === personId) : undefined;
   const owned = plan.data === undefined ? undefined : ownedBy(plan.data, personId);
 
   return (
     <Stack gap="lg">
-      {teams.isError && managed === undefined ? (
-        <ErrorAlert error={teams.error} title={t("people.responsibilities.teamsFailed")} />
+      {failed ? (
+        <ErrorAlert error={teamsError} title={t("people.responsibilities.teamsFailed")} />
       ) : managed === undefined ? (
         <LoadingBlock />
       ) : (

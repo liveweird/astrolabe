@@ -8,7 +8,7 @@ import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { usePools } from "../hooks/usePools";
 import { refreshFlowCapacity } from "../utils/flowRefresh";
-import { mdText } from "../utils/weekLoadText";
+import { formatMd } from "../utils/formatNumber";
 import { saveErrorMessage } from "../utils/saveError";
 import CapacityPeriodModal from "./CapacityPeriodModal";
 import CapacitySplitModal from "./CapacitySplitModal";
@@ -19,7 +19,7 @@ import PoolName from "./PoolName";
 import RowActionsMenu from "./RowActionsMenu";
 import ScrollRegion from "./ScrollRegion";
 import TeamBaselineCapacity from "./TeamBaselineCapacity";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 type Editor = { kind: "create" } | { kind: "edit"; period: CapacityPeriod } | { kind: "split"; period: CapacityPeriod };
 
@@ -99,7 +99,7 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
                         )}
                       </Group>
                     </Table.Td>
-                    <Table.Td>{period.mdPerWeek}</Table.Td>
+                    <Table.Td>{formatMd(period.mdPerWeek)}</Table.Td>
                     <Table.Td>{period.wipLimit ?? "—"}</Table.Td>
                     {showSplit && (
                       <Table.Td>
@@ -109,7 +109,7 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
                             <Text span inherit style={{ whiteSpace: "nowrap" }}>
                               <Trans
                                 i18nKey="teams.view.split.item"
-                                values={{ percent: share.percent, md: mdText(share.mdPerWeek) }}
+                                values={{ percent: share.percent, md: formatMd(share.mdPerWeek) }}
                                 components={{ pool: <PoolName poolId={share.poolId} /> }}
                               />
                             </Text>

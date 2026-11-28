@@ -15,7 +15,7 @@ import {
   type MilestoneFormValues,
 } from "../utils/milestoneForm";
 import { showSuccessToast } from "../utils/toast";
-import { usePools } from "../hooks/usePools";
+import { poolNameOf, usePools } from "../hooks/usePools";
 import PoolSelect from "./PoolSelect";
 import RegistryEditorActions from "./RegistryEditorActions";
 import RegistryMetadataFields from "./RegistryMetadataFields";
@@ -44,7 +44,7 @@ export default function MilestoneEditorModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pools = usePools();
-  const projectPool = pools.byId.get(project.poolId)?.name ?? t("pools.unknown", { id: project.poolId });
+  const projectPool = poolNameOf(pools.byId, project.poolId, t);
 
   const form = useForm<MilestoneFormValues>({
     initialValues: target ? toMilestoneFormValues(target) : EMPTY_MILESTONE_FORM,

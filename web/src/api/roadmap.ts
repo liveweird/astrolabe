@@ -5,6 +5,7 @@
 import { ApiError, buildQuery, jsonRequest } from "./http";
 import { revalidatedRequest } from "./revalidate";
 import type { components } from "./schema";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 type Schemas = components["schemas"];
 
@@ -22,8 +23,6 @@ export type JiraLink = Schemas["JiraLink"];
 export type JiraSite = Schemas["JiraSite"];
 export type RankingBody = Schemas["RankingUpdateRequest"];
 
-/** The problem `type` of the 409 a ranking PUT answers when its `expectedRevision` is behind the plan's. */
-const STALE_REVISION_TYPE = "urn:astrolabe:problem:stale-revision";
 
 /**
  * `baseline` (v0.9) is the id of the baseline to compare with: the document then gains its `baseline` blocks. `criticalPath` (1.7) is the id of the
@@ -47,5 +46,5 @@ export async function putRanking(body: RankingBody): Promise<Schemas["RankingRes
 
 /** A 409 with the stale-revision problem type — the list changed under the caller (any other 409 is not this). */
 export function isStaleRevision(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === STALE_REVISION_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.staleRevision;
 }

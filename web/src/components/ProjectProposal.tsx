@@ -12,7 +12,7 @@ import FormErrorAlert from "./FormErrorAlert";
 import ProposalNotes from "./TeamProposalNotes";
 import RunTeamsPicker from "./RunTeamsPicker";
 import { MAX_RUN_TEAMS } from "../hooks/useRunTeams";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 const END_KEYS = {
   earlier: ["project.proposal.endEarlier", "project.proposal.endEarlierTicked"],

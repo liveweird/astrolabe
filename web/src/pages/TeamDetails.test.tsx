@@ -342,9 +342,9 @@ describe("Team view page", () => {
     const table = await screen.findByRole("table", { name: "Weekly load of the team" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((r) => within(r).getAllByRole("cell").map((c) => c.textContent))).toEqual([
-      ["W05 · 2027-02-01", "8.50", "4.80", "2", "Overloaded · +3.70 MDOver WIP limit"],
-      ["W06 · 2027-02-08", "1.20", "8.00", "1", "OK"],
-      ["W04 · 2027-01-25", "0.00", "—", "0", "No capacity"],
+      ["W05 · 2027-02-01", "8.5", "4.8", "2", "Overloaded · +3.7 man-daysOver WIP limit"],
+      ["W06 · 2027-02-08", "1.2", "8", "1", "OK"],
+      ["W04 · 2027-01-25", "0", "—", "0", "No capacity"],
     ]);
     await user.click(screen.getByRole("button", { name: "Hide the weekly figures" }));
     expect(screen.queryByRole("table", { name: "Weekly load of the team" })).toBeNull();

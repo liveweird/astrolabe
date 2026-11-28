@@ -1,6 +1,6 @@
 import { Button } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /**
  * The "Jira dates" toggle of the timelines' `toolbar` slot (1.3): a button (`aria-pressed`, filled while on) like the Critical-path toggle, switching

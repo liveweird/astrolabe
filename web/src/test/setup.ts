@@ -12,6 +12,9 @@ vi.resetModules();
 const { default: i18n } = await import("../i18n");
 // Imported here (after the reset) so this is the instance the test files get: the `routeFetch` registry of unrouted calls is module state.
 const { assertNoUnroutedCalls } = await import("./http");
+// The two dependency-free module-level stores a test can leave set (`sourceConventions.test.ts` lists every module-level `let` and where it is reset).
+const { takeMenuTrigger } = await import("../utils/menuOpener");
+const { setPrinting } = await import("../utils/printing");
 
 // With the module registry cleared per file, whichever test of a (shuffled) file touches a lazy chunk first
 // pays the cold transform + import of it — over a second when CPU is contended (a parallel run, CI), which is
@@ -102,6 +105,8 @@ afterEach(() => {
   localStorage.clear();
   // `useDocumentTitle` never restores on unmount and `isolate: false` shares one document across files.
   document.title = "";
+  takeMenuTrigger();
+  setPrinting(false);
   assertNoUnroutedCalls();
 });
 

@@ -3,6 +3,7 @@
 
 import { ApiError, buildQuery, jsonRequest, voidRequest } from "./http";
 import type { components } from "./schema";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 type Schemas = components["schemas"];
 
@@ -40,12 +41,10 @@ export async function getDeviations(filter: DeviationFilter = {}): Promise<Devia
   return jsonRequest<DeviationView>(`/api/v1/views/deviations${params === "" ? "" : `?${params}`}`);
 }
 
-/** The RFC 7807 `type` of the 409 an acknowledge answers when the deviations are not the ones the client read (or there are none). */
-const STALE_DEVIATIONS_TYPE = "urn:astrolabe:problem:stale-deviations";
 
 /** A 409 with the stale-deviations type: the plan or Jira moved since the page was read - a normal state, answered with a re-read, not a failure. */
 export function isStaleDeviations(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === STALE_DEVIATIONS_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.staleDeviations;
 }
 
 /**

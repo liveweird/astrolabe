@@ -119,7 +119,7 @@ describe("CrossTeamProposalSection", () => {
     expect(within(table).getByRole("columnheader", { name: "Pools" })).toBeInTheDocument();
     expect(within(table).getByText("Pool over its share")).toBeInTheDocument();
     // the pools are named once the registry has answered
-    expect(await within(table).findByText("Product 3.00 / 7.00")).toBeInTheDocument();
-    expect(within(table).getByText("Maintenance 5.00 / 4.00, over its share by 1.00")).toBeInTheDocument();
+    expect(await within(table).findByText("Product 3 / 7")).toBeInTheDocument();
+    expect(within(table).getByText("Maintenance 5 / 4, over its share by 1")).toBeInTheDocument();
   });
 });

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { WeekLoad } from "../api/teams";
 import { effectiveSeries, poolsInPlay, seriesWeek, type LoadSeries } from "../utils/poolLoad";
 import type { LoadWeek } from "../utils/timelineLoad";
-import { usePools } from "./usePools";
+import { poolNameOf, usePools } from "./usePools";
 import { useStoredState } from "./useStoredState";
 
 /** What {@link useLoadSeries} answers. */
@@ -38,7 +38,7 @@ const NO_WEEKS: readonly WeekLoad[] = [];
 export function useLoadSeries(weeks: readonly WeekLoad[], alongside: readonly WeekLoad[] = NO_WEEKS): LoadSeriesState {
   const [stored, setSeries] = useStoredState<LoadSeries>("team.loadSeries", "total", isLoadSeries);
   const { t } = useTranslation();
-  const { pools, settled, failed } = usePools();
+  const { pools, byId, settled, failed } = usePools();
   const ready = settled || failed;
   const ids = useMemo(() => poolsInPlay([...weeks, ...alongside]), [weeks, alongside]);
   const choices = useMemo(() => {
@@ -48,7 +48,7 @@ export function useLoadSeries(weeks: readonly WeekLoad[], alongside: readonly We
     return [...registered, ...ids.filter((id) => !registered.includes(id))];
   }, [ids, pools, ready]);
   const series = effectiveSeries(stored, choices);
-  const nameOf = (poolId: number) => pools.find((pool) => pool.id === poolId)?.name ?? t("pools.unknown", { id: poolId });
+  const nameOf = (poolId: number) => poolNameOf(byId, poolId, t);
   const drawn = useMemo(() => weeks.map((week) => (ready ? seriesWeek(week, series) : { ...seriesWeek(week, series), overPools: [] })), [weeks, series, ready]);
   return { choices, series, setSeries, weeks: drawn, nameOf, label: series === "total" ? t("pools.load.total") : nameOf(series) };
 }

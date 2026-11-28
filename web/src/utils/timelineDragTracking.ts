@@ -1,4 +1,4 @@
-import { pointerWithin, type Active, type CollisionDetection, type DragMoveEvent } from "@dnd-kit/core";
+import { pointerWithin, type Active, type Announcements, type CollisionDetection, type DragMoveEvent } from "@dnd-kit/core";
 import {
   dragDataOf,
   TIMELINE_DROP_ID,
@@ -45,6 +45,18 @@ export const TRAY_AUTO_SCROLL = { threshold: { x: 0.05, y: 0.15 } };
  * divides by the threshold).
  */
 export const ROW_AUTO_SCROLL = { threshold: { x: 0.02, y: 0.15 } };
+
+/** The pointer sensor's activation of every row drag (the Plan table, the outline tree): a press moves 5 px before it is a drag. */
+export const ROW_POINTER_SENSOR = { activationConstraint: { distance: 5 } };
+
+/** dnd-kit's own live region says nothing: the page's one status region is the single announcer (pick-up, each new place, drop, cancel). */
+export const SILENT_ANNOUNCEMENTS: Announcements = {
+  onDragStart: () => undefined,
+  onDragMove: () => undefined,
+  onDragOver: () => undefined,
+  onDragEnd: () => undefined,
+  onDragCancel: () => undefined,
+};
 
 /** The dragged item's data: the active draggable's own, else what was held when the drag began (see `held` below). */
 export const resolveDrag = (active: Pick<Active, "data"> | null, held: { current: DragData | null }): DragData | null => dragDataOf(active) ?? held.current;

@@ -5,7 +5,7 @@
 
 import { ApiError, buildQuery, jsonRequest, voidRequest } from "./http";
 import type { components } from "./schema";
-import { ALREADY_BOUND_TYPE } from "./sync";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 type Schemas = components["schemas"];
 
@@ -32,7 +32,7 @@ export type CapacityApplyResponse = Schemas["CapacityApplyResponse"];
 
 /** A 409 telling the team, or the Flow team, is already linked to something else. */
 export function isFlowAlreadyBound(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === ALREADY_BOUND_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.alreadyBound;
 }
 
 type FlowConnectionListQuery = { page: number; pageSize: number; sort?: string };

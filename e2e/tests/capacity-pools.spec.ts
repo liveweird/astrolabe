@@ -455,7 +455,7 @@ test("the Load picker switches the team page to one pool, and a week over in one
   await expect(weekly.getByRole("columnheader", { name: "Pools", exact: true })).toBeVisible();
   const figures = weekly.getByRole("row").filter({ hasText: "2051-01-02" });
   await expect(figures).toContainText("Pool over its share");
-  await expect(figures).toContainText("over its share by 1.00");
+  await expect(figures).toContainText("over its share by 1");
   await expect(figures).not.toContainText("Overloaded");
 });
 

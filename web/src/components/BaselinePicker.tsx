@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Group, Select, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useBaselines } from "../hooks/useBaselines";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /** The "no baseline" option's value (a baseline's value is its id in digits, which this can never be). */
 const NONE = "none";

@@ -4,7 +4,6 @@ import {
   ApiError,
   authedFetch,
   buildQuery,
-  DATABASE_TIMEOUT_PROBLEM,
   isDatabaseTimeout,
   isTimeoutError,
   jsonRequest,
@@ -27,6 +26,7 @@ import {
 } from "./session";
 import { getDisabledFeatures } from "./session";
 import i18n from "../i18n";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 const SESSION = {
   token: "access-1",
@@ -123,13 +123,13 @@ describe("ApiError and helpers", () => {
   });
 
   test("shouldRetryQuery never retries the database time-out 500, and still retries every other transient failure", () => {
-    const typed = new ApiError(500, { type: DATABASE_TIMEOUT_PROBLEM, status: 500 });
+    const typed = new ApiError(500, { type: PROBLEM_TYPE.databaseTimeout, status: 500 });
     expect(isDatabaseTimeout(typed)).toBe(true);
     expect(shouldRetryQuery(0, typed)).toBe(false);
     expect(shouldRetryQuery(0, new ApiError(500, { status: 500 }))).toBe(true);
     expect(shouldRetryQuery(0, new ApiError(500, { type: "urn:astrolabe:problem:other", status: 500 }))).toBe(true);
-    expect(shouldRetryQuery(0, new ApiError(502, { type: DATABASE_TIMEOUT_PROBLEM }))).toBe(true);
-    expect(isDatabaseTimeout(new ApiError(502, { type: DATABASE_TIMEOUT_PROBLEM }))).toBe(false);
+    expect(shouldRetryQuery(0, new ApiError(502, { type: PROBLEM_TYPE.databaseTimeout }))).toBe(true);
+    expect(isDatabaseTimeout(new ApiError(502, { type: PROBLEM_TYPE.databaseTimeout }))).toBe(false);
     expect(isDatabaseTimeout(new Error("x"))).toBe(false);
     expect(shouldRetryQuery(0, new DOMException("t", "TimeoutError"))).toBe(true);
     expect(shouldRetryQuery(1, new DOMException("t", "TimeoutError"))).toBe(true);

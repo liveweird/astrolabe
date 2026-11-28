@@ -431,7 +431,6 @@
       "dates": "{{start}} do {{end}}",
       "targetWindow": "Okno docelowe {{start}} do {{end}}",
       "noDates": "Bez dat",
-      "estimate": "{{n}} osobodni",
       "teamAria": "Zespół dla {{key}}",
       "ownerAria": "Właściciel/ka dla {{key}}",
       "ownerReset": "Użyj właściciela/ki z pierwszego kroku",

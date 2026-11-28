@@ -104,12 +104,12 @@ describe("deviationSentence - every other kind, in both languages", () => {
     [
       { kind: "ESTIMATE_DIFFERS", severity: "INFO", detail: detail({ jira: "7.5", plan: "5" }) },
       "Estimate is 5 man-days in the plan and 7.5 man-days in Jira",
-      "Estymata to 5 osobodni w planie i 7.5 osobodni w Jirze",
+      "Estymata to 5 osobodni w planie i 7.5 osobodnia w Jirze",
     ],
     [
       { kind: "ESTIMATE_NOT_COMPARABLE", severity: "INFO", detail: detail({ jira: "8", plan: "5" }) },
       "Jira's estimate of 8 points cannot be compared with the plan's 5 man-days",
-      "Estymaty Jiry (8, punkty) nie da się porównać z 5 osobodniami w planie",
+      "Estymaty Jiry (8, punkty) nie da się porównać z wartością w planie: 5 osobodni",
     ],
     [{ kind: "PROGRESS_MISMATCH", severity: "INFO", detail: detail({ jira: "DONE", plan: "2044-04-01" }) }, "Done in Jira, but the plan ends on 2044-04-01", "W Jirze zrobione, a plan kończy się 2044-04-01"],
     [{ kind: "PROGRESS_MISMATCH", severity: "INFO", detail: detail({ jira: "TODO", plan: "2044-01-03" }) }, "Not started in Jira, but the plan started on 2044-01-03", "W Jirze niezaczęte, a plan zaczął się 2044-01-03"],
@@ -118,6 +118,14 @@ describe("deviationSentence - every other kind, in both languages", () => {
   test.each(cases)("%#", (deviation, english, polish) => {
     expect(deviationSentence(deviation, POINTS, en)).toBe(english);
     expect(deviationSentence(deviation, POINTS, pl)).toBe(polish);
+  });
+
+  test("the server's man-day figures are trimmed like every other one; a text that is no number is shown as sent", () => {
+    const differs: Deviation = { kind: "ESTIMATE_DIFFERS", severity: "INFO", detail: detail({ jira: "2.50", plan: "3.00" }) };
+    expect(deviationSentence(differs, POINTS, en)).toBe("Estimate is 3 man-days in the plan and 2.5 man-days in Jira");
+    expect(deviationSentence(differs, POINTS, pl)).toBe("Estymata to 3 osobodni w planie i 2.5 osobodnia w Jirze");
+    const notComparable: Deviation = { kind: "ESTIMATE_NOT_COMPARABLE", severity: "INFO", detail: detail({ jira: "8.00", plan: "4.00" }) };
+    expect(deviationSentence(notComparable, POINTS, en)).toBe("Jira's estimate of 8.00 points cannot be compared with the plan's 4 man-days");
   });
 
   test("an estimate with no unit on the item reads without one", () => {

@@ -6,7 +6,8 @@ import ScrollRegion from "./ScrollRegion";
 import TableDisclosure from "./TableDisclosure";
 import classes from "../theme.module.css";
 import { involvesPools, poolsInPlay } from "../utils/poolLoad";
-import { mdText, weekLabel } from "../utils/weekLoadText";
+import { formatMd } from "../utils/formatNumber";
+import { weekLabel } from "../utils/weekLoadText";
 import { WeekPools, WeekStatus } from "./WeekLoadCells";
 
 const NO_WRAP = { whiteSpace: "nowrap" } as const;
@@ -76,8 +77,8 @@ export default function TeamWeeklyLoad({
                       aria-current={week.weekStart === arrival?.marked ? "true" : undefined}
                     >
                       <Table.Td style={NO_WRAP}>{weekLabel(week.weekStart)}</Table.Td>
-                      <Table.Td>{mdText(week.load)}</Table.Td>
-                      <Table.Td>{week.capacity === null ? "—" : mdText(week.capacity)}</Table.Td>
+                      <Table.Td>{formatMd(week.load)}</Table.Td>
+                      <Table.Td>{week.capacity === null ? "—" : formatMd(week.capacity)}</Table.Td>
                       {pools && (
                         <Table.Td>
                           <WeekPools week={week} />

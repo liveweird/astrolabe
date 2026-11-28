@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Alert, Anchor, Button, Group, Loader, Modal, Stack, Text } from "@mantine/core";
+import { Alert, Anchor, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import type { useOutlineApply } from "../hooks/useOutlineApply";
 import { outlineVersionPath } from "../utils/outlineLinks";
 import FormErrorAlert from "./FormErrorAlert";
 import OutlineApplyPreview from "./OutlineApplyPreview";
+import { InlineLoading } from "./LoadingBlock";
 
 /**
  * The apply dialog (`outlines-web.md` "Web"), the WAI-ARIA modal dialog: Mantine's own `role="dialog"`, `aria-modal`, title label, focus trap and Escape; the focus
@@ -49,10 +50,7 @@ export default function OutlineApplyModal({ projectId, apply }: { projectId: num
     >
       <Stack gap="md">
         {(phase === "preparing" || busy) && (
-          <Group gap="sm" role="status">
-            <Loader size="sm" />
-            <Text size="sm">{t(busy ? "outline.apply.applying" : "outline.apply.preparing")}</Text>
-          </Group>
+          <InlineLoading label={t(busy ? "outline.apply.applying" : "outline.apply.preparing")} size="sm" />
         )}
         {phase === "preview" && notice !== null && (
           <Alert color="orange" variant="light" role="alert">

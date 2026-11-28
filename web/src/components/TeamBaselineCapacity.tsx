@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { TeamView } from "../api/teams";
 import { hasRealSplit, splitLine } from "../utils/baselineSplit";
 import ScrollRegion from "./ScrollRegion";
+import { formatMd } from "../utils/formatNumber";
 
 const NO_WRAP = { whiteSpace: "nowrap" } as const;
 
@@ -51,7 +52,7 @@ export default function TeamBaselineCapacity({ baseline }: { baseline: NonNullab
                 <Table.Tr key={period.from}>
                   <Table.Td style={NO_WRAP}>{period.from}</Table.Td>
                   <Table.Td style={NO_WRAP}>{period.to ?? t("teams.view.baselineCapacity.openEnd")}</Table.Td>
-                  <Table.Td>{period.mdPerWeek}</Table.Td>
+                  <Table.Td>{formatMd(period.mdPerWeek)}</Table.Td>
                   <Table.Td>{period.wipLimit ?? "—"}</Table.Td>
                   {showSplit && <Table.Td>{splitLine(period.pools, t) ?? "—"}</Table.Td>}
                 </Table.Tr>

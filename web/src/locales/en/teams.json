@@ -162,7 +162,7 @@
     "statusColumn": "Status",
     "status": {
       "ok": "OK",
-      "overloaded": "Overloaded · +{{md}} MD",
+      "overloaded": "Overloaded · +{{md}}",
       "poolOverloaded": "Pool over its share",
       "noCapacity": "No capacity",
       "wipExceeded": "Over WIP limit",
@@ -207,7 +207,7 @@
       "change": "Change split…",
       "changeAria": "Change split… (period from {{date}})",
       "changeTitle": "Change the split between pools",
-      "changeIntro": "The period from {{date}}: {{md}} man-days per week.",
+      "changeIntro": "The period from {{date}}: {{md}} per week.",
       "applyToLater_one": "Also apply to the {{count}} later period",
       "applyToLater_other": "Also apply to the {{count}} later periods",
       "flowNote": "This period stays Flow's: changing the split does not make it a hand-entered period, and later imports keep updating its dates and man-days.",

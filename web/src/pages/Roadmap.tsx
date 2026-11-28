@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Badge, Group, Loader, Stack, Text, Title, VisuallyHidden } from "@mantine/core";
+import { Alert, Badge, Group, Stack, Text, Title, VisuallyHidden } from "@mantine/core";
 import { IconFilterOff, IconListNumbers } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { roadmapViewKey, type RoadmapProject, type RoadmapView } from "../api/roadmap";
@@ -12,7 +12,7 @@ import FilterPanel from "../components/FilterPanel";
 import FormErrorAlert from "../components/FormErrorAlert";
 import JiraBarsToggle from "../components/JiraBarsToggle";
 import { JiraStaleNote } from "../components/JiraChips";
-import LoadingBlock from "../components/LoadingBlock";
+import LoadingBlock, { InlineLoading } from "../components/LoadingBlock";
 import OverviewProposalSection from "../components/OverviewProposalSection";
 import PageHeader from "../components/PageHeader";
 import PlanDependenciesPanel from "../components/PlanDependenciesPanel";
@@ -300,12 +300,7 @@ function RoadmapBody({
                 {t("roadmap.timelineTitle")}
               </Title>
               {ranking.pending && (
-                <Group gap={6} role="status">
-                  <Loader size="xs" />
-                  <Text size="sm" c="dimmed">
-                    {t("project.saving")}
-                  </Text>
-                </Group>
+                <InlineLoading label={t("project.saving")} dimmed />
               )}
             </Group>
             <RoadmapTimeline

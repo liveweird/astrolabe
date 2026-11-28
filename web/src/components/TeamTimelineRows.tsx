@@ -14,6 +14,7 @@ import JiraRowMenu from "./JiraRowMenu";
 import SlackCell from "./SlackCell";
 import { OpenMilestoneMenu, OpenProjectItem, OpenProjectMenu } from "./TeamTimelineMenu";
 import EntityLink from "./EntityLink";
+import { manDaysText } from "../utils/formatNumber";
 
 /*
  * The appended rows of the team timeline that carry a dashed Jira bar or a baseline shadow: the pure builders `TeamTimeline` composes (the baseline's
@@ -22,7 +23,7 @@ import EntityLink from "./EntityLink";
  */
 
 /** The estimate with its unit ("12.25 man-days"). */
-export const estimateText = (t: TFunction, milestone: TeamMilestone) => t("project.estimateUnit", { count: milestone.estimateMd });
+export const estimateText = (t: TFunction, milestone: TeamMilestone) => manDaysText(t, milestone.estimateMd);
 
 /** What the appended rows need from the timeline: the translator, the view, the optional cells, the tray's Jira bars and the dashed row's item. */
 export type AppendedContext = {
@@ -73,7 +74,7 @@ export function baselineAppendedRows(appended: readonly BaselineRow[], ctx: Appe
             </Text>
           ),
           <Text key="estimate" component="span" size="sm" c="dimmed">
-            {t("project.estimateUnit", { count: row.estimateMd })}
+            {manDaysText(t, row.estimateMd)}
           </Text>,
           jiraBarRow ? jiraBarMenu(row, view.unscheduled.find((m) => m.id === row.milestoneId), ctx) : (stop: RovingTarget) => <OpenProjectMenu row={row} trigger={stop} />,
         ],

@@ -7,6 +7,7 @@ import { applyRequest, defaultTicks, importFailure, infoSentence, isClosed, isIm
 import FormErrorAlert from "./FormErrorAlert";
 import LoadingBlock from "./LoadingBlock";
 import ScrollRegion from "./ScrollRegion";
+import { formatMd } from "../utils/formatNumber";
 
 /** A refused preview or apply: the fixed lead for the status and, for a 400, the server's own sentence under it. */
 function FailureAlert({ failure, title }: { failure: { message: string; detail?: string }; title?: string }) {
@@ -70,12 +71,12 @@ function ItemRow({ item, from, checked, disabled, onToggle }: { item: CapacityPr
         )}
       </Table.Td>
       <Table.Td ta="right">{item.workingDays ?? "—"}</Table.Td>
-      <Table.Td ta="right">{item.flowMd ?? "—"}</Table.Td>
+      <Table.Td ta="right">{item.flowMd == null ? "—" : formatMd(item.flowMd)}</Table.Td>
       <Table.Td ta="right">
-        {item.mdPerWeek === null ? "—" : item.mdPerWeek.toFixed(2)}
+        {item.mdPerWeek === null ? "—" : formatMd(item.mdPerWeek)}
         {item.action === "UPDATE" && item.existing !== null && (
           <Text size="xs" c="dimmed">
-            {t("flow.import.was", { md: item.existing.mdPerWeek.toFixed(2) })}
+            {t("flow.import.was", { md: formatMd(item.existing.mdPerWeek) })}
           </Text>
         )}
       </Table.Td>
@@ -170,7 +171,7 @@ function PreviewBody({ preview, busy, onImport }: { preview: CapacityPreview; bu
                       />
                     </Table.Td>
                     <Table.Td>{removal.effectiveFrom}</Table.Td>
-                    <Table.Td ta="right">{removal.mdPerWeek.toFixed(2)}</Table.Td>
+                    <Table.Td ta="right">{formatMd(removal.mdPerWeek)}</Table.Td>
                     <Table.Td>{removal.flowSprintName ?? "—"}</Table.Td>
                   </Table.Tr>
                 ))}

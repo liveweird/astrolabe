@@ -3,6 +3,7 @@ import type { Deviation, DeviationConnection, DeviationItem, DeviationKind, Devi
 import type { JiraLink } from "../api/roadmap";
 import { DAY_MS } from "./isoDate";
 import { hasStaleSource as hasStaleConnection, isStaleSource, verifiedAt as verifiedConnectionsAt } from "./staleness";
+import { manDaysOfServerText, trimDecimals } from "./formatNumber";
 
 /** The part of an item the phrasing needs besides the deviation itself (the estimate's unit is on Jira's side of the item). */
 type Phrased = { jira: Pick<DeviationItem["jira"], "estimateUnit"> };
@@ -73,8 +74,8 @@ function estimateNotComparable(detail: Deviation["detail"], item: Phrased, t: TF
   const plan = detail.plan ?? "?";
   const unit = item.jira.estimateUnit;
   return unit == null
-    ? t("deviations.phrase.estimateNotComparableBare", { jira, plan })
-    : t("deviations.phrase.estimateNotComparable", { jira, plan, unit: t(`deviations.phrase.unit.${unit}`) });
+    ? t("deviations.phrase.estimateNotComparableBare", { jira, plan: manDaysOfServerText(t, plan) })
+    : t("deviations.phrase.estimateNotComparable", { jira, plan: manDaysOfServerText(t, plan), unit: t(`deviations.phrase.unit.${unit}`) });
 }
 
 function progress(detail: Deviation["detail"], t: TFunction): string {
@@ -155,7 +156,7 @@ export function deviationSentence(deviation: Pick<Deviation, "kind" | "detail">,
     case "ESTIMATE_DIFFERS":
       return detail.jira === undefined || detail.plan === undefined
         ? t("deviations.kind.ESTIMATE_DIFFERS")
-        : t("deviations.phrase.estimateDiffers", { jira: detail.jira, plan: detail.plan });
+        : t("deviations.phrase.estimateDiffers", { jira: manDaysOfServerText(t, detail.jira), plan: manDaysOfServerText(t, detail.plan) });
     case "ESTIMATE_NOT_COMPARABLE":
       return estimateNotComparable(detail, item, t);
     case "PROGRESS_MISMATCH":
@@ -180,7 +181,7 @@ type Rollup = NonNullable<JiraLink["rollup"]>;
 
 /** Jira's story-point figure as it is, never converted: at most two decimals, trailing zeros dropped ("34", "7.5"). */
 export function formatPoints(points: number): string {
-  return String(Number(points.toFixed(2)));
+  return trimDecimals(points, 2);
 }
 
 /** The compact text of a roll-up: "5/12 · 34 pt" (the points part is omitted when no child carries a value). */

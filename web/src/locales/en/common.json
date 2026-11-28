@@ -119,6 +119,10 @@
   "permissionHint": {
     "ROADMAP_EDITOR": "May rank the projects on the roadmap and set the target window of any project."
   },
+  "unit": {
+    "manDays_one": "{{md}} man-day",
+    "manDays_other": "{{md}} man-days"
+  },
   "loading": "Loading…",
   "polling": {
     "legend": "Polling",

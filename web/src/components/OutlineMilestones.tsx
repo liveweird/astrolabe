@@ -4,7 +4,7 @@ import { Alert, Stack, Table, Text, Title } from "@mantine/core";
 import type { ProjectOutline } from "../api/outline";
 import type { OutlineEntryEditor } from "../hooks/useOutlineEntries";
 import type { OutlineFocusRequest } from "../utils/outlineTree";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd, manDaysText } from "../utils/formatNumber";
 import OutlineAddEntry from "./OutlineAddEntry";
 import OutlineEntryRow from "./OutlineEntryRow";
 import OutlineUnlisted from "./OutlineUnlisted";
@@ -89,7 +89,7 @@ export default function OutlineMilestones({
       )}
       {totals.unassignedCount > 0 && (
         <Alert color="orange" variant="light" role="note">
-          {t("outline.milestones.notAssigned", { count: totals.unassignedCount, md: formatMd(totals.unassignedMd) })}
+          {t("outline.milestones.notAssigned", { count: totals.unassignedCount, md: manDaysText(t, totals.unassignedMd) })}
         </Alert>
       )}
       {entries !== null && <OutlineAddEntry editor={entries} teams={teams} />}

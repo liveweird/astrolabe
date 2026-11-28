@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePools } from "./usePools";
+import { poolNameOf, usePools } from "./usePools";
 
 /**
  * A pool's name by id, from the ONE cached registry read (no view document carries a name), or `null` while it is not known yet: a caller that builds a
@@ -27,6 +27,6 @@ export function usePoolLabel(poolId: number): string | null {
     };
   }, [missing, checked, poolId, refetch]);
   if (pool) return pool.name;
-  if (failed || (checked && verdict?.status === "unknown")) return t("pools.unknown", { id: poolId });
+  if (failed || (checked && verdict?.status === "unknown")) return poolNameOf(byId, poolId, t);
   return checked ? t("pools.deleted") : null;
 }

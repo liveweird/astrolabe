@@ -1,4 +1,5 @@
 import { toEpochDay, type TimelineScale } from "./timelineScale";
+import { formatMd } from "./formatNumber";
 
 /**
  * The Timeline's load strip, pure (`.claude/docs/timeline.md` "The load strip"): one cell per ISO week, positioned by the scale.
@@ -62,11 +63,6 @@ export interface StripCell {
 
 /** One shared empty list: a week with no pool over keeps the same value. */
 const NO_POOLS: readonly number[] = [];
-
-/** A man-day figure for a cell: at most two decimals, no trailing zeros ("14", "8.5", "0.8"). */
-export function formatMd(value: number): string {
-  return String(Number(value.toFixed(2)));
-}
 
 /** The column's height: load over capacity of {@link STRIP_FULL_HEIGHT}, capped at 125 %; a load against a zero capacity is the cap. */
 function fillHeightOf(load: number, capacity: number | null): number {

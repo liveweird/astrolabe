@@ -3,7 +3,7 @@ import { Badge, List, Stack, Table, Text, Title } from "@mantine/core";
 import type { OutlineVersion } from "../api/outline";
 import { formatDate } from "../utils/formatDate";
 import { isoDateToEpochMillis } from "../utils/isoDate";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd, manDaysText } from "../utils/formatNumber";
 import OutlineFigures from "./OutlineFigures";
 import ScrollRegion from "./ScrollRegion";
 
@@ -78,8 +78,8 @@ export default function OutlineVersionMilestones({ version }: { version: Outline
             {unlisted.map((milestone) => (
               <List.Item key={milestone.milestoneId}>
                 {milestone.startDate === null
-                  ? t("outline.version.unlistedUnscheduled", { name: milestone.name, team: milestone.teamName, md: formatMd(milestone.estimateMd) })
-                  : t("outline.version.unlistedScheduled", { name: milestone.name, team: milestone.teamName, md: formatMd(milestone.estimateMd), start: formatDate(isoDateToEpochMillis(milestone.startDate)) })}
+                  ? t("outline.version.unlistedUnscheduled", { name: milestone.name, team: milestone.teamName, md: manDaysText(t, milestone.estimateMd) })
+                  : t("outline.version.unlistedScheduled", { name: milestone.name, team: milestone.teamName, md: manDaysText(t, milestone.estimateMd), start: formatDate(isoDateToEpochMillis(milestone.startDate)) })}
               </List.Item>
             ))}
           </List>

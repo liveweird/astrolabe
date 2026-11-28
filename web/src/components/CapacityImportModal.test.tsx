@@ -68,9 +68,9 @@ describe("CapacityImportModal", () => {
     renderModal();
     const grid = await table();
     const row = (name: string) => within(grid).getByRole("row", { name: new RegExp(name) });
-    expect(row("Sprint 101")).toHaveTextContent("2026-11-09 – 2026-11-20104020.00Create");
+    expect(row("Sprint 101")).toHaveTextContent("2026-11-09 – 2026-11-20104020Create");
     expect(row("Sprint 102")).toHaveTextContent("Update");
-    expect(row("Sprint 102")).toHaveTextContent("was 16.00");
+    expect(row("Sprint 102")).toHaveTextContent("was 16");
     expect(row("Sprint 102")).toHaveTextContent("A hand-entered period starts on 2026-11-30, inside the sprint: the sprint's figure will not hold from then.");
     expect(row("Sprint 103")).toHaveTextContent("Flow's figure is 0 man-days: not selected by default.");
     expect(row("Sprint 104")).toHaveTextContent("Kept");
@@ -144,7 +144,7 @@ describe("CapacityImportModal", () => {
     renderModal();
     await table();
     const removals = screen.getByRole("table", { name: "Flow periods that would be removed" });
-    expect(within(removals).getByRole("row", { name: /2026-10-12/ })).toHaveTextContent("15.00Sprint 90");
+    expect(within(removals).getByRole("row", { name: /2026-10-12/ })).toHaveTextContent("15Sprint 90");
     const box = within(removals).getByRole("checkbox", { name: "Remove the period from 2026-10-12" });
     expect(box).not.toBeChecked();
     // Import with the defaults: no removal travels.

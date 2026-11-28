@@ -89,7 +89,7 @@
       "start": "Start",
       "end": "End",
       "workingDays": "(working days)",
-      "estimate": "Estimate (MD)",
+      "estimate": "Estimate (man-days)",
       "status": "Status",
       "then": "Then: {{then}}",
       "now": "Now: {{now}}"
@@ -152,8 +152,8 @@
         "to": "To (inclusive)"
       },
       "openEnd": "no end",
-      "figure": "{{md}} MD/week · WIP {{wip}}",
-      "figureNoWip": "{{md}} MD/week · no WIP limit",
+      "figure": "{{md}} per week · WIP {{wip}}",
+      "figureNoWip": "{{md}} per week · no WIP limit",
       "noCapacity": "No capacity",
       "splitOnly": "Only the split between pools changed",
       "truncated": "More capacity changes than fit here: the first {{count}} are listed (the last team may be cut), and the totals count every team."

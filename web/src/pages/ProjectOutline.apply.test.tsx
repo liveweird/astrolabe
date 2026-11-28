@@ -56,7 +56,7 @@ describe("applying an outline", () => {
     expect(await view.findByText("Milestones to create: 1. To update: 1. To leave as they are: 1.")).toBeTruthy();
     expect(textOf(within(view.getByRole("table", { name: "Milestones the apply would create" })).getByText("Build").closest("tr") as HTMLElement)).toBe("BuildDelivery2.25 man-days");
     expect(textOf(view.getByRole("table", { name: "Milestones the apply would change" }))).toBe("Design5 → 4.5 man-days");
-    expect(textOf(view.getByRole("table", { name: "Milestones the apply would leave as they are" }))).toBe("ReviewNothing is assigned: the estimate stays1 man-days");
+    expect(textOf(view.getByRole("table", { name: "Milestones the apply would leave as they are" }))).toBe("ReviewNothing is assigned: the estimate stays1 man-day");
     expect(view.getByText("Not in the outline (1)")).toBeTruthy();
     expect(view.getByText("Legacy")).toBeTruthy();
     expect(view.getByText(/Dates never change; new milestones are created unscheduled\. Nothing is deleted\. A milestone linked to Jira/)).toBeTruthy();

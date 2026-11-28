@@ -2,7 +2,7 @@ import { Badge, Group, Stack, Text } from "@mantine/core";
 import { Trans, useTranslation } from "react-i18next";
 import type { WeekLoad } from "../api/teams";
 import { weekPools, type PoolFigures } from "../utils/poolLoad";
-import { mdText } from "../utils/weekLoadText";
+import { formatMd, manDaysText } from "../utils/formatNumber";
 import PoolName from "./PoolName";
 import { warnsOverload } from "../utils/weekOverload";
 
@@ -21,7 +21,7 @@ export function WeekStatus({ week }: { week: WeekLoad }) {
       {week.overloaded && (
         // miw max-content: a badge shrinks (and clips its sentence with an ellipsis) when the table is tight; the column grows instead.
         <Badge color="orange" tt="none" miw="max-content">
-          {t("teams.view.status.overloaded", { md: mdText(week.overloadMd ?? week.load - (week.capacity ?? 0)) })}
+          {t("teams.view.status.overloaded", { md: manDaysText(t, week.overloadMd ?? week.load - (week.capacity ?? 0)) })}
         </Badge>
       )}
       {!week.overloaded && week.poolOverloaded === true && (
@@ -57,7 +57,7 @@ const lineKey = (pool: PoolFigures) => {
 
 /**
  * The weekly table's Pools cell (2.0, drawn only while the table's weeks name two or more pools): one line per pool in play that week, "Product 8.00 / 7.50" (load
- * over the pool's share; the load alone when the team has no capacity), a pool over its share saying so in words, "over its share by 0.50" (the Status cell's orange
+ * over the pool's share; the load alone when the team has no capacity), a pool over its share saying so in words, "over its share by 0.5" (the Status cell's orange
  * "Pool over its share" is the same verdict), a week with no pool in play "—".
  */
 export function WeekPools({ week }: { week: WeekLoad }) {
@@ -69,7 +69,7 @@ export function WeekPools({ week }: { week: WeekLoad }) {
         <Text key={pool.poolId} size="sm" inherit fw={pool.overloaded ? 600 : undefined} style={{ whiteSpace: "nowrap" }}>
           <Trans
             i18nKey={lineKey(pool)}
-            values={{ load: mdText(pool.load), capacity: mdText(pool.capacity ?? 0), md: mdText(pool.overloadMd ?? pool.load - (pool.capacity ?? 0)) }}
+            values={{ load: formatMd(pool.load), capacity: formatMd(pool.capacity ?? 0), md: formatMd(pool.overloadMd ?? pool.load - (pool.capacity ?? 0)) }}
             components={{ pool: <PoolName poolId={pool.poolId} fallback="—" /> }}
           />
         </Text>

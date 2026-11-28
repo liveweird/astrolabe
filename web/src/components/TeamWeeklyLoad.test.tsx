@@ -31,7 +31,7 @@ describe("TeamWeeklyLoad: the Flow capacity verdict (1.9)", () => {
       week({ weekStart: "2027-02-15" }),
     ]);
     const statuses = rows.map((r) => within(r).getAllByRole("cell")[4].textContent);
-    expect(statuses).toEqual(["OKDiffers from Flow", "Overloaded · +10.00 MDDiffers from Flow", "OK"]);
+    expect(statuses).toEqual(["OKDiffers from Flow", "Overloaded · +10 man-daysDiffers from Flow", "OK"]);
     expect(within(rows[0]).getByText("Differs from Flow").closest("[data-flow-badge]")).toHaveAttribute("data-flow-badge", "WARNING");
     expect(within(rows[1]).getByText("Differs from Flow").closest("[data-flow-badge]")).toHaveAttribute("data-flow-badge", "INFO");
     expect(within(rows[2]).queryByText("Differs from Flow")).toBeNull();

@@ -4,7 +4,7 @@ import type { OutlineNode } from "../api/outline";
 import type { EditingCell, OutlineEditor } from "../hooks/useOutlineEditor";
 import { parseOutlineEstimate } from "../utils/outlineEstimate";
 import { OUTLINE_COLUMNS } from "../utils/outlineTree";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd } from "../utils/formatNumber";
 import { SelectCellEditor, TextCellEditor } from "./OutlineCellEditors";
 
 /** A place a leaf can go: a list entry (`key` and its label). */

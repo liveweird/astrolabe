@@ -3,6 +3,7 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { FeatureFlagBulk } from "../hooks/useFeatureFlagBulk";
 import ConfirmActionModal from "./ConfirmActionModal";
+import FormErrorAlert from "./FormErrorAlert";
 
 /** The two header buttons of the /feature-flags bulk run; `onStart` clears the page's stale notices first. */
 export function FeatureFlagBulkButtons({
@@ -59,11 +60,7 @@ export function FeatureFlagBulkFeedback({
         </Alert>
       )}
       {bulk.failed && (
-        <Alert
-          color="red"
-          variant="light"
-          title={t("users.featureFlags.bulkFailed", { count: bulk.failed.rows.length })}
-        >
+        <FormErrorAlert title={t("users.featureFlags.bulkFailed", { count: bulk.failed.rows.length })}>
           <Stack gap="xs" align="flex-start">
             <Text size="sm">{bulk.failed.rows.map((row) => row.name).join(", ")}</Text>
             <Button
@@ -76,7 +73,7 @@ export function FeatureFlagBulkFeedback({
               {t("users.featureFlags.retryFailed")}
             </Button>
           </Stack>
-        </Alert>
+        </FormErrorAlert>
       )}
       <ConfirmActionModal
         opened={bulk.pending != null}

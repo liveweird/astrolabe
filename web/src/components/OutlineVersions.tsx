@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Anchor, Stack, Table, Text, Title } from "@mantine/core";
+import { Anchor, Stack, Table, Title } from "@mantine/core";
+import { IconHistory } from "@tabler/icons-react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { listOutlineVersions, outlineVersionsKey } from "../api/outline";
 import { PAGE_SIZE_OPTIONS, useClampPage } from "../hooks/usePagedSort";
 import { refOf } from "../utils/entityLinks";
 import { formatDateTime } from "../utils/formatDate";
 import { outlineVersionPath } from "../utils/outlineLinks";
-import { formatMd } from "../utils/timelineLoad";
+import { formatMd } from "../utils/formatNumber";
+import EmptyState from "./EmptyState";
 import EntityLink from "./EntityLink";
 import ErrorAlert from "./ErrorAlert";
 import LoadingBlock from "./LoadingBlock";
@@ -38,9 +40,7 @@ export default function OutlineVersions({ projectId }: { projectId: number }) {
       {query.isError && versions === undefined && <ErrorAlert error={query.error} />}
       {query.isLoading && <LoadingBlock />}
       {versions !== undefined && versions.total === 0 && (
-        <Text size="sm" c="dimmed">
-          {t("outline.versions.empty")}
-        </Text>
+        <EmptyState icon={IconHistory} label={t("outline.versions.empty")} />
       )}
       {versions !== undefined && versions.total > 0 && (
         <>

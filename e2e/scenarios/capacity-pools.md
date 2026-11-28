@@ -75,7 +75,7 @@
 3. They choose pool A.
    - *Expected*: the cell is not overloaded and has no mark.
 4. They choose **Total** again, press **Show the weekly figures** and read the week's row.
-   - *Expected*: the diamond is back; the table has a "Pools" column; the week's row says "Pool over its share" and "over its share by 1.00" and does not say "Overloaded".
+   - *Expected*: the diamond is back; the table has a "Pools" column; the week's row says "Pool over its share" and "over its share by 1" and does not say "Overloaded".
 
 ## Scenario: a schedule proposal places each milestone against its own pool's capacity
 

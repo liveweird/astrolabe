@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Box, Stack, Table, Text } from "@mantine/core";
 import type { CapacityDeviation } from "../api/capacityDeviations";
-import { capacityAckKey, capacityDeviationSentence, capacityEntries, capacityKindLabel, entryRows, formatMd, isOpen, type CapacityEntry } from "../utils/capacityDeviations";
+import { capacityAckKey, capacityDeviationSentence, capacityEntries, capacityKindLabel, entryRows, isOpen, type CapacityEntry } from "../utils/capacityDeviations";
 import CapacityAckCell, { CapacityAckAll, type CapacityAckContext } from "./CapacityAckCell";
 import ScrollRegion from "./ScrollRegion";
 import SeverityBadge from "./SeverityBadge";
 import TableDisclosure from "./TableDisclosure";
+import { formatMdExact } from "../utils/formatNumber";
 
 /** How many lines of one team's list show before the rest goes behind a disclosure. */
 const VISIBLE_ENTRIES = 5;
@@ -33,7 +34,7 @@ function MissingTable({ rows, ack, neighbours }: { rows: readonly CapacityDeviat
             <Table.Tr key={row.detail.sprintId ?? row.detail.start ?? "row"}>
               <Table.Td>{row.detail.sprintName ?? row.detail.sprintId ?? "—"}</Table.Td>
               <Table.Td>{row.detail.start === null || row.detail.end === null ? "—" : `${row.detail.start} – ${row.detail.end}`}</Table.Td>
-              <Table.Td ta="right">{row.detail.flowMd === null ? "—" : formatMd(row.detail.flowMd)}</Table.Td>
+              <Table.Td ta="right">{row.detail.flowMd === null ? "—" : formatMdExact(row.detail.flowMd)}</Table.Td>
               {ack !== undefined && (
                 <Table.Td>
                   <CapacityAckCell row={row} ack={ack} neighbours={neighbours(row)} />

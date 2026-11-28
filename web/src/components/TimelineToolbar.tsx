@@ -3,7 +3,7 @@ import { Button, Group, SegmentedControl } from "@mantine/core";
 import { IconTarget } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { Zoom } from "../utils/timelineScale";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /** The Timeline's controls: the zoom (the page's `zooms`), "Scroll to today" (scrolls today into the middle of the track) and the page's own `children` after them. */
 export default function TimelineToolbar({

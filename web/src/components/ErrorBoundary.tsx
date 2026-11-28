@@ -1,8 +1,9 @@
 import { Component, type ReactNode } from "react";
-import { Alert, Button, Center, Stack, Text } from "@mantine/core";
+import { Button, Center, Stack, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import FormErrorAlert from "./FormErrorAlert";
 
 /**
  * The render-crash safety net (v2.22.0) — before it, any render-time throw unmounted the
@@ -35,20 +36,14 @@ function CrashFallback() {
   const { t } = useTranslation();
   return (
     <Center mih={200} p="xl">
-      <Alert
-        color="red"
-        variant="light"
-        icon={<IconAlertTriangle />}
-        title={t("common.errorBoundary.title")}
-        maw={480}
-      >
+      <FormErrorAlert icon={<IconAlertTriangle />} title={t("common.errorBoundary.title")} maw={480}>
         <Stack gap="sm" align="flex-start">
           <Text size="sm">{t("common.errorBoundary.message")}</Text>
           <Button color="red" variant="light" onClick={() => window.location.reload()}>
             {t("common.action.reload")}
           </Button>
         </Stack>
-      </Alert>
+      </FormErrorAlert>
     </Center>
   );
 }

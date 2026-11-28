@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { TFunction } from "i18next";
 import { useQuery } from "@tanstack/react-query";
 import { listCapacityPools, type CapacityPool } from "../api/capacityPools";
 
@@ -25,6 +26,9 @@ export type Pools = {
   /** Reads the registry again; a read already in flight is kept, never restarted. */
   refetch: () => Promise<{ isError: boolean }>;
 };
+
+/** A pool's name by id from {@link Pools.byId}; an id the registry lacks (not read yet, or deleted) reads "Pool 12" - the ONE wording of an unnamed pool. */
+export const poolNameOf = (byId: ReadonlyMap<number, CapacityPool>, poolId: number, t: TFunction): string => byId.get(poolId)?.name ?? t("pools.unknown", { id: poolId });
 
 /**
  * The capacity pools as ONE cached query (no `staleTime`, like `useTeamOptions`: a pool another session just created must show) under `["capacity-pools","list"]` (the `useTeamColours` shape): the Capacity pools page, the pool

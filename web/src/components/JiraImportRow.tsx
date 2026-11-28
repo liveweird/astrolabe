@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, Checkbox, Group, NativeSelect, Table, Text } from "@mantine/core";
 import type { TFunction } from "i18next";
 import type { JiraImportItem } from "../api/jira";
+import { manDaysText } from "../utils/formatNumber";
 import { infoText, reasonText } from "../utils/jiraImportText";
 import { hasOwnerChoice, isMatchRow, type MatchChange } from "../utils/jiraImport";
 import JiraKeyLink from "./JiraKeyLink";
@@ -37,7 +38,7 @@ function figuresText(item: JiraImportItem, t: TFunction, copyDates: boolean): st
     parts.push(t(item.level === "PROJECT" ? "jira.import.row.targetWindow" : "jira.import.row.dates", { start: item.startDate, end: item.endDate }));
   }
   else if (item.level === "MILESTONE" && item.action === "CREATE") parts.push(t(copyDates ? "jira.import.row.noDates" : "jira.import.row.datesOff"));
-  if (item.action === "CREATE" && item.level === "MILESTONE" && item.estimateMd != null) parts.push(t("jira.import.row.estimate", { n: item.estimateMd }));
+  if (item.action === "CREATE" && item.level === "MILESTONE" && item.estimateMd != null) parts.push(manDaysText(t, item.estimateMd));
   return parts.length > 0 ? parts.join(" · ") : "—";
 }
 

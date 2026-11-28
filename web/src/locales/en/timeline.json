@@ -88,7 +88,7 @@
         "current": "Current",
         "start": "Start",
         "end": "End",
-        "estimate": "Estimate (MD)",
+        "estimate": "Estimate (man-days)",
         "status": "Status"
       }
     },
@@ -116,8 +116,8 @@
   },
   "strip": {
     "proposedLabel": "Proposed load",
-    "cell": "Week of {{week}}: {{load}} of {{capacity}} man-days",
-    "cellNoCapacity": "Week of {{week}}: {{load}} man-days, no capacity set",
+    "cell": "Week of {{week}}: {{load}} of {{capacity}}",
+    "cellNoCapacity": "Week of {{week}}: {{load}}, no capacity set",
     "wip_one": "; up to {{count}} milestone in progress",
     "wip_other": "; up to {{count}} milestones in progress",
     "wipExceeded": ", over the WIP limit",

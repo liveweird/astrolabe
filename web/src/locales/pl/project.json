@@ -61,10 +61,6 @@
     "estimate": "Szacunek",
     "slack": "Luz"
   },
-  "estimateUnit_one": "{{count}} osobodzień",
-  "estimateUnit_few": "{{count}} osobodni",
-  "estimateUnit_many": "{{count}} osobodni",
-  "estimateUnit_other": "{{count}} osobodnia",
   "barAria": "{{name}}, {{team}}, od {{start}} do {{end}}, {{estimate}}",
   "windowBand": "Okno docelowe {{start}} – {{end}}",
   "driftBand_one": "{{count}} dzień po docelowym końcu",

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Box, Button, Popover, Stack, Text } from "@mantine/core";
 import { IconKeyboard } from "@tabler/icons-react";
 import { OUTLINE_KEY_HELP } from "../utils/outlineKeys";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /** The keys of the outline's tree as a popover (`outlines-web.md` "The keys"): one line each, the keys and what they do. */
 export default function OutlineKeyHelp() {
@@ -9,7 +10,7 @@ export default function OutlineKeyHelp() {
   return (
     <Popover position="bottom-end" width={440} shadow="md" withArrow>
       <Popover.Target>
-        <Button variant="default" size="compact-sm" leftSection={<IconKeyboard size={14} />}>
+        <Button variant="default" size={TOOLBAR_CONTROL_SIZE} leftSection={<IconKeyboard size={14} />}>
           {t("outline.keys.button")}
         </Button>
       </Popover.Target>

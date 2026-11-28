@@ -18,7 +18,7 @@ import { formatDateTime } from "../utils/formatDate";
 import { outlinePath } from "../utils/outlineLinks";
 import { outlineRows } from "../utils/outlineTree";
 import { loadErrorMessage } from "../utils/saveError";
-import { formatMd } from "../utils/timelineLoad";
+import { manDaysText } from "../utils/formatNumber";
 
 /** The tree's list entries as a frozen version knows them: one per entry the apply handled, named as it left it, linked to nothing live. */
 const frozenEntries = (version: OutlineVersionDocument): OutlineEntry[] =>
@@ -48,7 +48,7 @@ function VersionBody({ projectId, version: loaded }: { projectId: number; versio
                 slots={{ by: <EntityLink entity={refOf("person", createdBy.personId)} name={createdBy.name} underline="always" /> }}
               />
             )}
-            {` · ${t("outline.version.counts", { created: version.createdCount, updated: version.updatedCount, total: formatMd(version.totalMd), wontDo: formatMd(version.wontDoMd) })}`}
+            {` · ${t("outline.version.counts", { created: version.createdCount, updated: version.updatedCount, total: manDaysText(t, version.totalMd), wontDo: manDaysText(t, version.wontDoMd) })}`}
           </>
         }
       />

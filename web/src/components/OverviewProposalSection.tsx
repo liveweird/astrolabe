@@ -19,7 +19,7 @@ import SavedRunHeader from "./SavedRunHeader";
 import SaveProposalModal from "./SaveProposalModal";
 import ProposalNotes from "./TeamProposalNotes";
 import RunTeamsPicker from "./RunTeamsPicker";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 /** Whose page the section sits on: the overview (its tree, saved proposals) or Prioritization (1.39: its ranking is locked too; no Save, no saved list). */
 type Host = "overview" | "prioritization";

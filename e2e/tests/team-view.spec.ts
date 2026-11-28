@@ -136,7 +136,7 @@ test("the team's manager sets a capacity period with a WIP limit, schedules from
   await expect(periods.getByRole("row").nth(1).getByRole("cell").nth(1)).toHaveText("8");
   await expect(periods.getByRole("row").nth(1).getByRole("cell").nth(2)).toHaveText("1");
 
-  // The first milestone is scheduled from the tray's row menu: 2027-02-01 to 2027-02-05 carries 10 MD against the prorated 4.80.
+  // The first milestone is scheduled from the tray's row menu: 2027-02-01 to 2027-02-05 carries 10 MD against the prorated 4.8.
   expect(
     await change(page, async () => {
       await rowOperation(page, first, `Edit schedule of ${first}`);
@@ -151,9 +151,9 @@ test("the team's manager sets a capacity period with a WIP limit, schedules from
   await page.getByRole("button", { name: "Show the weekly figures" }).click();
   const weekly = page.getByRole("table", { name: "Weekly load of the team" });
   const week = weekly.getByRole("row").filter({ hasText: "2027-02-01" });
-  await expect(week.getByRole("cell").nth(2)).toHaveText("4.80");
+  await expect(week.getByRole("cell").nth(2)).toHaveText("4.8");
   await expect(week.getByRole("cell").nth(3)).toHaveText("1");
-  await expect(week).toContainText("Overloaded · +5.20 MD");
+  await expect(week).toContainText("Overloaded · +5.2 man-days");
   await expect(week).not.toContainText("Over WIP limit");
 
   // The second one: the tray's Schedule places it for a week from today and it leaves the tray ...

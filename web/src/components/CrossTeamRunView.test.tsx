@@ -71,11 +71,11 @@ describe("CrossTeamRunView for the viewer who manages one team", () => {
     // Payments shows the check's lighter week through its disclosure
     await user.click(screen.getByRole("button", { name: "Show the weekly figures of Payments" }));
     const payments = within(screen.getByRole("table", { name: "Proposed weekly load of Payments" }));
-    expect(payments.getByText("2.00")).toBeInTheDocument();
-    expect(payments.queryByText("8.00")).toBeNull();
+    expect(payments.getByText("2")).toBeInTheDocument();
+    expect(payments.queryByText("8")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Show the weekly figures of Platform" }));
     const platform = within(screen.getByRole("table", { name: "Proposed weekly load of Platform" }));
-    expect(platform.getByText("6.00")).toBeInTheDocument();
+    expect(platform.getByText("6")).toBeInTheDocument();
     expect(platform.queryByText("1.00")).toBeNull();
   });
 

@@ -3,6 +3,7 @@
 
 import { ApiError, buildQuery, jsonRequest } from "./http";
 import type { components } from "./schema";
+import { PROBLEM_TYPE } from "./problemTypes";
 
 type Schemas = components["schemas"];
 
@@ -14,15 +15,11 @@ export type SyncOutcome = NonNullable<SyncRun["outcome"]>;
 export type SyncStatus = Schemas["SyncStatus"];
 export type SyncState = SyncStatus["state"];
 
-/** The RFC 7807 `type` of the 409 a claim answers while a run of the same connection and kind is unfinished. */
-const RUN_IN_PROGRESS_TYPE = "urn:astrolabe:problem:run-in-progress";
 
-/** The RFC 7807 `type` of the 409 when a bind finds its target taken (1:1 both ways, a Jira binding or a Flow team link): its `detail` names the other side. */
-export const ALREADY_BOUND_TYPE = "urn:astrolabe:problem:already-bound";
 
 /** A 409 with the run-in-progress type: a normal state ("a run is already going"), not a failure. */
 export function isRunInProgress(err: unknown): boolean {
-  return err instanceof ApiError && err.status === 409 && err.type === RUN_IN_PROGRESS_TYPE;
+  return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.runInProgress;
 }
 
 /** The newest runs first, at most 50 (the registry's retention): a bounded `{items}` list, not paged. Without a `connectionId`: the 50 newest over every connection. */

@@ -3,7 +3,7 @@ import { Group, Select, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { LoadSeriesState } from "../hooks/useLoadSeries";
 import { involvesPools } from "../utils/poolLoad";
-import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
+import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 
 const TOTAL = "total" as const;
 

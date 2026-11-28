@@ -3,9 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   applyProjectOutline,
-  getProjectOutline,
+  fetchFreshOutline,
   outlineApplyConflict,
-  outlineKey,
   type OutlineApplyConflict,
   type OutlineApplyResponse,
   type ProjectOutline,
@@ -54,7 +53,7 @@ export function useOutlineApply(projectId: number, draft: Pick<OutlineDraft, "fl
       setFailure(null);
       try {
         const clean = await flush();
-        const fresh = clean ? await queryClient.fetchQuery({ queryKey: outlineKey(projectId), queryFn: () => getProjectOutline(projectId), staleTime: 0 }) : null;
+        const fresh = clean ? await fetchFreshOutline(queryClient, projectId) : null;
         if (mine !== run.current) return;
         if (fresh === null) setPhase("unsaved");
         else {

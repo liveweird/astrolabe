@@ -444,8 +444,8 @@ test("an owner links a milestone to a Jira epic and the Deviations page shows it
   await expect(row).toContainText("Plan 2044-01-04 → 2044-01-13");
   await expect(row).toContainText("Jira 2044-01-04 → 2044-01-08");
   await expect(row).toContainText("Ends 3 working days later than Jira");
-  // The connection declares 0.5 man-days per point and `E2E-4` carries 5 points: Jira's estimate reads 2.50 man-days against the plan's 3.00.
-  await expect(row).toContainText("Estimate is 3.00 man-days in the plan and 2.50 man-days in Jira");
+  // The connection declares 0.5 man-days per point and `E2E-4` carries 5 points: Jira's estimate reads 2.5 man-days against the plan's 3.
+  await expect(row).toContainText("Estimate is 3 man-days in the plan and 2.5 man-days in Jira");
 });
 
 test("unlinking the milestone removes its deviation, a deleted Jira item reads as gone and one moved out of the connection's projects reads as moved out of scope", async ({ page, browser }) => {

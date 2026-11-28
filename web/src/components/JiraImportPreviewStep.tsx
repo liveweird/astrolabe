@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Checkbox, Group, Loader, Stack, Table, Text, Title } from "@mantine/core";
+import { Button, Checkbox, Group, Stack, Table, Text, Title } from "@mantine/core";
 import type { JiraImportMatch } from "../api/jira";
 import type { PreviewState } from "../hooks/useJiraImport";
 import { useImportMatches } from "../hooks/useImportMatches";
@@ -28,6 +28,7 @@ import JiraImportPreviewNotes from "./JiraImportPreviewNotes";
 import JiraImportRow, { IMPORT_ROW_HEIGHT, type TeamOption } from "./JiraImportRow";
 import JiraImportVirtualTable from "./JiraImportVirtualTable";
 import type { PickedOption } from "./SearchPicker";
+import { InlineLoading } from "./LoadingBlock";
 
 /** A row's owner pick put into (or, for a cleared picker, taken out of) the map: no pick means the dialog's owner. */
 function withPick(previous: ReadonlyMap<string, PickedOption>, id: string, pick: PickedOption | null): ReadonlyMap<string, PickedOption> {
@@ -232,10 +233,7 @@ export default function JiraImportPreviewStep({
       )}
       {failure && <JiraImportFailureAlert failure={failure} onPreviewAgain={previewAgain} disabled={locked} />}
       {applying && (
-        <Group gap="xs" role="status">
-          <Loader size="xs" />
-          <Text size="sm">{t("jira.import.preview.applying")}</Text>
-        </Group>
+        <InlineLoading label={t("jira.import.preview.applying")} />
       )}
       <Group justify="space-between" mt="xs">
         <Group gap="sm">
