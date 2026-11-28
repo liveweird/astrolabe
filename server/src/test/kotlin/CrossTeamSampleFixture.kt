@@ -10,11 +10,15 @@ internal class CrossTeamSample(val teamIds: List<UInt>, val milestones: Int, val
 
 /**
  * A SYNTHETIC plan of the sample plan's density, seeded over raw JDBC in ONE transaction (multi-row INSERTs; nothing is created through
- * the services, so no plan lock is taken and no revision moves) for `CrossTeamProposalSizeTest`, the 600,000-byte gate of the 1.8 run:
+ * the services, so no plan lock is taken and no revision moves) for `CrossTeamProposalSizeTest`, the byte gate of the 1.8 run:
  * 5 work streams, 20 programs, 100 projects of ten milestones, 15 teams of the sample's sizes (301/101/60/.../20 = 1,000 milestones),
  * 90 % of the milestones scheduled over 2027-2029 (Monday starts, 1-10 working days, 1-20 MD, one in fifty of them pinned), about 300
  * Finish-to-Start links between milestones of which about 30 % cross two teams, and per team a capacity period from 2026-01-05 (10-60
  * MD a week by size, a lower second period from 2028 on every third team) with a WIP limit on half the teams.
+ *
+ * Since 2.0 the plan holds TWO capacity pools, the worst case of the per-pool wire: every period splits 75/25 between the default pool
+ * and a second one (`$prefix-pool`), and every fourth project (about 25 % of the load) belongs to the second, so every week of every
+ * team lists two pools. The pool is hard-deleted by [remove] after the projects and periods that name it.
  *
  * Every link points from a lower milestone number to a higher one and a project holds ten consecutive numbers, so the plan is acyclic by
  * construction (the run checks it). The numbers come from a fixed seed: the same plan every run. Every row's name starts with the
@@ -60,15 +64,17 @@ internal object CrossTeamSampleFixture {
         }
         c.insert("programs", "name, work_stream_id, owner_person_id, created_at, updated_at", programs)
         val programIds = c.idsByName("programs", "$prefix-pg")
+        val (defaultPool, secondPool) = insertSecondPool(c, prefix, now)
         val projects = (1..PROJECTS).map {
-            "('$prefix-pj$it', ${programIds.getValue("$prefix-pg${(it - 1) % PROGRAMS + 1}")}, $owner, $stamps)"
+            val pool = if (it % 4 == 0) secondPool else defaultPool
+            "('$prefix-pj$it', ${programIds.getValue("$prefix-pg${(it - 1) % PROGRAMS + 1}")}, $owner, $pool, $stamps)"
         }
-        c.insert("projects", "name, program_id, owner_person_id, created_at, updated_at", projects)
+        c.insert("projects", "name, program_id, owner_person_id, pool_id, created_at, updated_at", projects)
         val projectIds = c.idsByName("projects", "$prefix-pj")
 
         c.insert("teams", "name, created_at, updated_at", TEAM_SIZES.indices.map { "('$prefix-t${it + 1}', $stamps)" })
         val teamIds = c.idsByName("teams", "$prefix-t")
-        insertCapacity(c, prefix, teamIds, now)
+        insertCapacity(c, prefix, teamIds, now, """{"$defaultPool": 75, "$secondPool": 25}""")
 
         val teamOfNumber = TEAM_SIZES.flatMapIndexed { team, size -> List(size) { team } }.shuffled(random)
         var scheduled = 0
@@ -119,17 +125,32 @@ internal object CrossTeamSampleFixture {
         return pairs.toList()
     }
 
-    private fun insertCapacity(c: Connection, prefix: String, teamIds: Map<String, Int>, now: Long) {
+    /** The second pool of the world; answers (the default pool's id, the second's). */
+    private fun insertSecondPool(c: Connection, prefix: String, now: Long): Pair<Int, Int> = c.createStatement().use { st ->
+        val second = st.executeQuery(
+            "INSERT INTO capacity_pools (\"name\", created_at, updated_at) VALUES ('$prefix-pool', $now, $now) RETURNING id",
+        ).use { rs ->
+            rs.next()
+            rs.getInt(1)
+        }
+        val default = st.executeQuery("SELECT id FROM capacity_pools WHERE is_default AND NOT marked_as_deleted").use { rs ->
+            rs.next()
+            rs.getInt(1)
+        }
+        default to second
+    }
+
+    private fun insertCapacity(c: Connection, prefix: String, teamIds: Map<String, Int>, now: Long, split: String) {
         val rows = TEAM_SIZES.flatMapIndexed { index, size ->
             val team = teamIds.getValue("$prefix-t${index + 1}")
             val md = (size / 5).coerceIn(10, 60)
             val wip = if (index % 2 == 0) (4 + index % 4).toString() else "NULL"
             buildList {
-                add("($team, '2026-01-05', $md, $wip, $now, $now)")
-                if (index % 3 == 0) add("($team, '2028-01-03', ${(md * 3 / 5).coerceAtLeast(6)}, $wip, $now, $now)")
+                add("($team, '2026-01-05', $md, $wip, '$split'::jsonb, $now, $now)")
+                if (index % 3 == 0) add("($team, '2028-01-03', ${(md * 3 / 5).coerceAtLeast(6)}, $wip, '$split'::jsonb, $now, $now)")
             }
         }
-        c.insert("team_capacity_periods", "team_id, effective_from, md_per_week, wip_limit, created_at, updated_at", rows)
+        c.insert("team_capacity_periods", "team_id, effective_from, md_per_week, wip_limit, pool_split, created_at, updated_at", rows)
     }
 
     /** Hard-deletes everything [seed] created under [prefix] (children first), safe to call after a failed or partial seed. */
@@ -145,6 +166,7 @@ internal object CrossTeamSampleFixture {
                 st.executeUpdate("DELETE FROM projects WHERE name LIKE '$prefix-pj%'")
                 st.executeUpdate("DELETE FROM programs WHERE name LIKE '$prefix-pg%'")
                 st.executeUpdate("DELETE FROM work_streams WHERE name LIKE '$prefix-ws%'")
+                st.executeUpdate("DELETE FROM capacity_pools WHERE name = '$prefix-pool'")
                 st.executeUpdate("DELETE FROM people WHERE name = '$prefix-owner'")
             }
         }
@@ -161,6 +183,7 @@ internal object CrossTeamSampleFixture {
                 "(SELECT count(*) FROM team_capacity_periods WHERE team_id IN ($teams))",
                 "(SELECT count(*) FROM dependencies WHERE pred_milestone_id IN ($milestones) OR succ_milestone_id IN ($milestones))",
                 "(SELECT count(*) FROM people WHERE name = '$prefix-owner')",
+                "(SELECT count(*) FROM capacity_pools WHERE name = '$prefix-pool')",
             )
             st.executeQuery("SELECT ${(named + others).joinToString(" + ")}").use { rs ->
                 rs.next()

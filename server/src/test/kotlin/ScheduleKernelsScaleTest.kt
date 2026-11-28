@@ -44,8 +44,8 @@ class ScheduleKernelsScaleTest {
     private val cliff = anchor.plusWeeks(CLIFF_WEEK)
 
     private val periods = listOf(
-        CapacityPeriod(anchor, BigDecimal("10.00"), null),
-        CapacityPeriod(cliff, BigDecimal("0.00"), null),
+        CapacityPeriod(anchor, BigDecimal("10.00"), null, SOLE_SPLIT),
+        CapacityPeriod(cliff, BigDecimal("0.00"), null, SOLE_SPLIT),
     )
 
     private val team = List(ITEMS) { i ->
@@ -54,6 +54,7 @@ class ScheduleKernelsScaleTest {
         TeamScheduleItem(
             id = (i + 1).toUInt(),
             projectId = projectId,
+            poolId = SOLE_POOL,
             span = DaySpan(start, start.plusDays(4)),
             estimateMd = BigDecimal("5.00"),
             key = OrderKey(i + 1, null, "P$projectId", projectId, start, start.plusDays(4), "m%03d".format(i), (i + 1).toUInt()),
@@ -123,8 +124,8 @@ class ScheduleKernelsScaleTest {
             val teamId = (t + 1).toUInt()
             // Every third team stops at the cliff, half of them run a WIP limit; the rest never run out of capacity (the sample's shape).
             val capacity = buildList {
-                add(CapacityPeriod(anchor, BigDecimal("10.00"), if (t % 2 == 0) WIP_LIMIT else null))
-                if (t % 3 == 0) add(CapacityPeriod(cliff, BigDecimal("0.00"), null))
+                add(CapacityPeriod(anchor, BigDecimal("10.00"), if (t % 2 == 0) WIP_LIMIT else null, SOLE_SPLIT))
+                if (t % 3 == 0) add(CapacityPeriod(cliff, BigDecimal("0.00"), null, SOLE_SPLIT))
             }
             val items = List(size) { i ->
                 val id = next++
@@ -135,6 +136,7 @@ class ScheduleKernelsScaleTest {
                 TeamScheduleItem(
                     id = id.toUInt(),
                     projectId = projectId,
+                    poolId = SOLE_POOL,
                     span = if (dated) DaySpan(start, start.plusDays(1 + (id % 3).toLong())) else null,
                     estimateMd = BigDecimal(1 + id % 20),
                     key = OrderKey(i + 1, null, "P$projectId", projectId, start, start, "m%04d".format(id), id.toUInt()),

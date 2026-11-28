@@ -6698,6 +6698,44 @@ components:
             Present only on `GET /views/team/{id}` and only when an open Flow capacity row's held days (`effectiveFrom` to the
             sprint's end) meet the week: the worst severity among the rows that meet it (a `TEAM_GONE` row marks no week, nor does a
             team whose Flow comparison is pending). Absent otherwise, and always absent on a proposal's or a check's weeks.
+        poolId:
+          type: integer
+          format: int32
+          minimum: 0
+          description: >-
+            Present when exactly ONE capacity pool is in play in the week (a positive share on a working day in force, or load): the
+            week's own figures are that pool's, so nothing more is listed. Absent with none and with two or more (`pools`).
+        pools:
+          type: array
+          minItems: 2
+          description: >-
+            Present when TWO OR MORE pools are in play: each one's week, by pool id. Overload is per pool with no borrowing, so a pool can
+            be over its share while the total is not (and, at a rounding edge, the total over by 0.01 while no pool is): the total's and
+            each pool's verdicts come from their own capacities.
+          items: { $ref: '#/components/schemas/PoolWeekLoad' }
+        poolOverloaded:
+          type: boolean
+          description: Present (true) only when `pools` is and some pool is over its share, whether or not the total `overloaded` is.
+    PoolWeekLoad:
+      type: object
+      required: [poolId, load, capacity, overloaded]
+      description: >-
+        One capacity pool's share of an ISO week: the load of the milestones that count against the pool, against the sum over the
+        week's working days of the capacity in force that day times the pool's percent, over 100 and over 5 (each rounded once, two
+        decimals; never derived from the rounded per-pool `mdPerWeek` of a capacity period).
+      properties:
+        poolId: { type: integer, format: int32, minimum: 0 }
+        load: { type: number, format: double, minimum: 0, description: "The pool's man-days in the week, two decimals." }
+        capacity:
+          type: number
+          format: double
+          minimum: 0
+          nullable: true
+          description: >-
+            The pool's capacity, two decimals; null exactly when the week's total `capacity` is. A pool with load and no share in force
+            reads 0.00 and is over.
+        overloaded: { type: boolean, description: 'True when `capacity` is set and `load` exceeds it (compared as rounded).' }
+        overloadMd: { type: number, format: double, minimum: 0, description: '`load` minus `capacity`; present only when `overloaded`.' }
     TeamMilestone:
       type: object
       required: [id, projectId, name, description, teamId, teamName, estimateMd, startDate, endDate, poolId, effectivePoolId, createdAt, updatedAt, projectName, programId, programName, workStreamId, workStreamName, rankPosition, slackDays, critical, pinned, jira, flags]
@@ -7881,12 +7919,13 @@ components:
           items: { $ref: '#/components/schemas/ScheduleProposalLink' }
     ScheduleProposalMove:
       type: object
-      required: [milestoneId, name, projectId, projectName, estimateMd, from, to, workingDays, shiftDays]
+      required: [milestoneId, name, projectId, projectName, poolId, estimateMd, from, to, workingDays, shiftDays]
       properties:
         milestoneId: { type: integer, format: int32, minimum: 0 }
         name: { type: string }
         projectId: { type: integer, format: int32, minimum: 0 }
         projectName: { type: string }
+        poolId: { type: integer, format: int32, minimum: 0, description: "The milestone's effective capacity pool (its own, else its project's)." }
         estimateMd: { type: number, format: double, minimum: 0 }
         from:
           allOf:
@@ -7928,12 +7967,13 @@ components:
           description: Working days from the current end to the proposed end - positive later, negative earlier; null when `before` is.
     ScheduleProposalUnplaced:
       type: object
-      required: [milestoneId, name, projectId, projectName, reason]
+      required: [milestoneId, name, projectId, projectName, poolId, reason]
       properties:
         milestoneId: { type: integer, format: int32, minimum: 0 }
         name: { type: string }
         projectId: { type: integer, format: int32, minimum: 0 }
         projectName: { type: string }
+        poolId: { type: integer, format: int32, minimum: 0, description: "The milestone's effective capacity pool (its own, else its project's)." }
         reason:
           type: string
           enum: [NO_CAPACITY, NO_ROOM]

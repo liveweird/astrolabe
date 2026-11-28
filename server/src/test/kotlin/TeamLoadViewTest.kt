@@ -141,7 +141,7 @@ class TeamLoadViewTest {
             assertEquals(s.manager, row.managerPersonId, "the id of the person the name is")
             assertEquals(page.team.managerName, row.managerName)
             assertEquals(page.team.description, row.description, "the stored description, as the team page's header has it")
-            assertEquals(page.weeks.count { it.overloaded }, row.overloadedWeeks)
+            assertEquals(page.weeks.count { it.overloaded || it.poolOverloaded == true }, row.overloadedWeeks)
             assertEquals(page.weeks.count { it.wipExceeded }, row.wipExceededWeeks)
             assertEquals(page.weeks.count { it.capacity == null }, row.weeksWithoutCapacity)
             assertEquals(page.scheduled.size + page.unscheduled.size, row.milestones)

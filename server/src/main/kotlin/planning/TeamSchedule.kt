@@ -160,6 +160,8 @@ data class ScheduleProposalMove(
     val name: String,
     val projectId: UInt,
     val projectName: String,
+    /** The milestone's effective capacity pool (V36). */
+    val poolId: UInt,
     val estimateMd: Double,
     val from: DateSpan?,
     val to: DateSpan,
@@ -174,6 +176,8 @@ data class ScheduleProposalUnplaced(
     val name: String,
     val projectId: UInt,
     val projectName: String,
+    /** The milestone's effective capacity pool (V36): the one the reason is about once placement is per pool. */
+    val poolId: UInt,
     val reason: UnplacedReason,
 )
 

@@ -34,6 +34,7 @@ class StoredProposalFormatTest {
         2 to "2fc5e33419abd2bcba1f8eeb9c1718d25621aec570f97c286bf3579e39f4e438",
         3 to "6833c65b95e00983a331ff3d41f422cdb1a6cf8fc2ac7fcf5dec29fc0777ecef",
         4 to "6d6a6f3ef5dd4b00c89bb03b361819a575ba691440787274bda54ab6abe79d98",
+        5 to "149b2f71d091040c7e3d2b537e86c9a1447f8ced24d683c5a728cb31c253870a",
     )
 
     @Test

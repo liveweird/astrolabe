@@ -3,6 +3,7 @@ package ch.nokillswit
 import ch.nokillswit.infra.json.sha256Hex
 import ch.nokillswit.planning.DependencyType
 import ch.nokillswit.planning.MilestoneUpdateRequest
+import ch.nokillswit.planning.ProjectUpdateRequest
 import ch.nokillswit.planning.RankingUpdateRequest
 import ch.nokillswit.planning.STALE_SCOPE_PROBLEM
 import ch.nokillswit.planning.ScheduleProposal
@@ -164,6 +165,47 @@ class TeamScheduleScopeTest {
         val fresh = manager.proposal(s.t.teamId)
         assertEquals(HttpStatusCode.OK, manager.accept(s.t.teamId, fresh).status)
     }
+
+    @Test
+    fun `a pool or a split changed after the proposal refuses the batch - the digest holds the effective pool and the split`() =
+        testApplication {
+            val s = scopeWorld("tss9")
+            val manager = s.t.manager.client
+            val admin = s.w.admin.client
+            withPools(2) { (a, b) ->
+                val default = TestPools.defaultId()
+                val periodId = TestPlan.scalar(
+                    "SELECT id FROM team_capacity_periods WHERE team_id = ${s.t.teamId} AND effective_from = '2027-01-04'",
+                ) { it.getInt(1) }.toUInt()
+                val projectName = TestPlan.scalar("SELECT name FROM projects WHERE id = ${s.w.projectId}") { it.getString(1) }
+                val owner = checkNotNull(s.w.projectOwner.personId)
+                val changes: List<Pair<String, suspend () -> Unit>> = listOf(
+                    "a milestone's own pool is set" to {
+                        val own = MilestoneUpdateRequest("scope-b", null, s.t.teamId, 2.0, a)
+                        assertEquals(HttpStatusCode.NoContent, admin.putJson("/api/v1/milestones/${s.x2}", own).status)
+                    },
+                    "the project's pool moves" to {
+                        val move = ProjectUpdateRequest(projectName, null, owner, b)
+                        assertEquals(HttpStatusCode.NoContent, admin.putJson("/api/v1/projects/${s.w.projectId}", move).status)
+                    },
+                    "a capacity period's split changes" to {
+                        assertEquals(HttpStatusCode.NoContent, manager.putSplit(periodId, shares(default to 60, a to 40)).status)
+                    },
+                )
+                for ((label, change) in changes) {
+                    val proposal = manager.proposal(s.t.teamId)
+                    assertTrue(proposal.moves.isNotEmpty(), "$label: there is something to accept")
+                    change()
+                    val moved = proposal.moves.map { datesOf(it.milestoneId) }
+                    manager.accept(s.t.teamId, proposal).assertStaleScope()
+                    assertEquals(moved, proposal.moves.map { datesOf(it.milestoneId) }, "$label: nothing was written")
+                }
+                // A split written as it already is changes nothing, so the proposal stays acceptable.
+                val kept = manager.proposal(s.t.teamId)
+                assertEquals(HttpStatusCode.NoContent, manager.putSplit(periodId, shares(default to 60, a to 40)).status)
+                assertEquals(HttpStatusCode.OK, manager.accept(s.t.teamId, kept).status)
+            }
+        }
 
     @Test
     fun `a pin flipped after the proposal refuses the batch, and a proposal read with the pin in force is accepted`() = testApplication {

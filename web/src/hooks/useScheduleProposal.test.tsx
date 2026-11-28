@@ -19,6 +19,7 @@ const move = (milestoneId: number, start: string, end: string, over: Record<stri
   name: `m${milestoneId}`,
   projectId: 7,
   projectName: "Invoices",
+  poolId: 1,
   estimateMd: 4,
   from: null,
   to: { start, end },
@@ -144,7 +145,7 @@ describe("propose", () => {
   });
 
   test("nothing placed for lack of capacity: the no-capacity note counts from the day after asOf; dismiss clears it", async () => {
-    proposalAnswer = jsonResponse(200, { ...PROPOSAL, moves: [], unchanged: [], unplaced: [{ milestoneId: 1, name: "m1", projectId: 7, projectName: "Invoices", reason: "NO_CAPACITY" }] });
+    proposalAnswer = jsonResponse(200, { ...PROPOSAL, moves: [], unchanged: [], unplaced: [{ milestoneId: 1, name: "m1", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_CAPACITY" }] });
     const { result } = renderHook(() => useScheduleProposal(1, announce, false, null), { wrapper });
     act(() => void result.current.propose());
     await waitFor(() => expect(result.current.note).toBe("noCapacity"));

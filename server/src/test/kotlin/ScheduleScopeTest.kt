@@ -49,8 +49,9 @@ class ScheduleScopeTest {
         position: Int? = null,
         rank: Int? = null,
         name: String = "m$id",
+        pool: UInt = SOLE_POOL,
     ) = TeamScheduleItem(
-        id, projectId, span, BigDecimal(estimate),
+        id, projectId, pool, span, BigDecimal(estimate),
         OrderKey(position, rank, "p$projectId", projectId, span?.start, span?.end, name, id),
     )
 
@@ -63,7 +64,8 @@ class ScheduleScopeTest {
     private fun link(id: UInt, from: EndpointRef, to: EndpointRef, type: DependencyType = DependencyType.FS, lag: Int = 0) =
         PlanLinkFact(id, from, to, type, lag)
 
-    private fun period(from: String = "2027-01-04", md: String = "10", wip: Int? = null) = CapacityPeriod(day(from), BigDecimal(md), wip)
+    private fun period(from: String = "2027-01-04", md: String = "10", wip: Int? = null, split: Map<UInt, Int> = SOLE_SPLIT) =
+        CapacityPeriod(day(from), BigDecimal(md), wip, split)
 
     /** One scope's inputs; the tests copy the world and change one part. */
     private data class World(
@@ -128,6 +130,10 @@ class ScheduleScopeTest {
             "a capacity figure" to base.copy(periods = listOf(period(), period("2027-06-07", "5", 2))),
             "a WIP limit" to base.copy(periods = listOf(period(), period("2027-06-07", "4", 3))),
             "a period's start" to base.copy(periods = listOf(period(), period("2027-06-14", "4", 2))),
+            "a milestone's effective pool" to base.withItem(12u, item(12u, 101u, estimate = "3.50", pool = 2u)),
+            "a period's split" to base.copy(periods = listOf(period(split = mapOf(1u to 60, 2u to 40)), period("2027-06-07", "4", 2))),
+            "a period's split between other pools" to
+                base.copy(periods = listOf(period(split = mapOf(2u to 100)), period("2027-06-07", "4", 2))),
             "a period added" to base.copy(periods = base.periods + period("2027-09-06", "6")),
             "the stored order" to base.withItem(12u, item(12u, 101u, estimate = "3.50", position = 1)),
             "a link's lag" to base.withLink(1u, link(1u, first.predecessor, first.successor, lag = 3)),

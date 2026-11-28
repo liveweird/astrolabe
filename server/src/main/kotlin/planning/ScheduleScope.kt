@@ -21,11 +21,12 @@ import java.time.temporal.ChronoUnit
  * kernel runs once on the current rows and the batch must hold exactly the dates it gives) instead of refusing.
  *
  * What is in and what is out, input by input:
- *  - IN: the team's milestone set with each one's project, estimate and PIN (V25: the kernel treats a pinned milestone as fixed, so a pin
- *    flipped after the proposal is a `stale-scope`, never an accept against a premise the preview did not see); the team's effective
+ *  - IN: the team's milestone set with each one's project, EFFECTIVE POOL (2.0), estimate and PIN (V25: the kernel treats a pinned
+ *    milestone as fixed, so a pin flipped after the proposal is a `stale-scope`, never an accept against a premise the preview did not
+ *    see; a pool or a split change moves no `schedule_revision` either, so it must flip the digest too); the team's effective
  *    ORDER with the milestones' own dates taken out of its tiebreak (the stored positions, the projects' global rank and the names
- *    still count); the team's capacity periods; every link that touches the team (an end is one of its milestones, or a project
- *    holding one) with, per end, the span of what is NOT the team's.
+ *    still count); the team's capacity periods with their pool splits; every link that touches the team (an end is one of its
+ *    milestones, or a project holding one) with, per end, the span of what is NOT the team's.
  *  - OUT of the structure, in the holidays digest: the Monday-Friday holidays (a weekend holiday changes no working-day count).
  *  - OUT, covered elsewhere: the team's OWN milestones' spans - `schedule_revision` (a batch item is skipped STALE, any other team
  *    milestone is the batch's sweep). Hashing them would make a colleague's drag of a batch item refuse the whole batch instead of
@@ -35,10 +36,10 @@ import java.time.temporal.ChronoUnit
  */
 
 @Serializable
-data class ScopeMilestone(val id: UInt, val projectId: UInt, val estimateMd: String, val pinned: Boolean)
+data class ScopeMilestone(val id: UInt, val projectId: UInt, val poolId: UInt, val estimateMd: String, val pinned: Boolean)
 
 @Serializable
-data class ScopePeriod(val effectiveFrom: String, val mdPerWeek: String, val wipLimit: Int?)
+data class ScopePeriod(val effectiveFrom: String, val mdPerWeek: String, val wipLimit: Int?, val split: Map<UInt, Int>)
 
 /**
  * One end of a link: [foreignStart]/[foreignEnd] are the span of what on that end is NOT the team's (a foreign milestone's own span;
@@ -94,10 +95,10 @@ fun scheduleScope(
 
     return ScheduleScope(
         teamId = teamId,
-        milestones = team.sortedBy { it.id }.map { ScopeMilestone(it.id, it.projectId, it.estimateMd.plain(), it.pinned) },
+        milestones = team.sortedBy { it.id }.map { ScopeMilestone(it.id, it.projectId, it.poolId, it.estimateMd.plain(), it.pinned) },
         order = effectiveOrder(team) { it.key.copy(start = null, end = null) }.map { it.id },
         periods = periods.sortedWith(compareBy({ it.effectiveFrom }, { it.mdPerWeek }, { it.wipLimit ?: Int.MAX_VALUE }))
-            .map { ScopePeriod(it.effectiveFrom.toString(), it.mdPerWeek.plain(), it.wipLimit) },
+            .map { ScopePeriod(it.effectiveFrom.toString(), it.mdPerWeek.plain(), it.wipLimit, it.split.toSortedMap()) },
         links = links.sortedBy { it.id }.filter { touchesTeam(it.predecessor) || touchesTeam(it.successor) }
             .map { ScopeLink(it.id, end(it.predecessor), end(it.successor), it.type, it.lagDays) },
     )

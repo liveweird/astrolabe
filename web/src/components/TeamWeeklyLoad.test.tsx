@@ -37,6 +37,12 @@ describe("TeamWeeklyLoad: the Flow capacity verdict (1.9)", () => {
     expect(within(rows[2]).queryByText("Differs from Flow")).toBeNull();
   });
 
+  test("a week over only in a pool says so, never a gray OK", async () => {
+    const rows = await rowsOf([week({ poolOverloaded: true }), week({ weekStart: "2027-02-08" })]);
+    const statuses = rows.map((r) => within(r).getAllByRole("cell")[4].textContent);
+    expect(statuses).toEqual(["Pool over its share", "OK"]);
+  });
+
   test("the intro tells the corner mark", () => {
     renderWithProviders(<TeamWeeklyLoad weeks={[]} truncated={false} />);
     expect(screen.getByText(/a corner mark .* capacity differs from Flow/)).toBeInTheDocument();

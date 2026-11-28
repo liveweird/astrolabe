@@ -163,6 +163,7 @@
     "status": {
       "ok": "OK",
       "overloaded": "Overloaded · +{{md}} MD",
+      "poolOverloaded": "Pool over its share",
       "noCapacity": "No capacity",
       "wipExceeded": "Over WIP limit",
       "flowCapacity": "Differs from Flow"

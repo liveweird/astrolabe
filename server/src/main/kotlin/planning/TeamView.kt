@@ -85,6 +85,10 @@ data class TeamViewCapacity(val periods: List<CapacityPeriodResponse>)
  * [WeekLoad] on the wire: man-day figures as numbers with two decimals, the week as its Monday's ISO date. [flowCapacity] (1.9) is
  * the worst severity of the OPEN Flow capacity deviations whose held days meet the week; present only on the team view and only when
  * set (absent on the proposal's and the check's weeks, so their bytes are unchanged).
+ *
+ * The pool detail (V36, `capacity-pools.md` "Load") costs almost nothing while one pool is in play: [poolId] names it (the week's own
+ * figures ARE that pool's); with two or more, [pools] lists each ([PoolWeekLoadView]) and [poolOverloaded] is true when some pool is
+ * over its share, whether or not the total is. All three are absent otherwise (never null on the wire).
  */
 @Serializable
 data class WeekLoadView(
@@ -97,6 +101,23 @@ data class WeekLoadView(
     val wipExceeded: Boolean,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val flowCapacity: FlagSeverity? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val poolId: UInt? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val pools: List<PoolWeekLoadView>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val poolOverloaded: Boolean? = null,
+)
+
+/** One pool's week on the wire: [capacity] is null exactly when the week's is; [overloadMd] is present only when [overloaded]. */
+@Serializable
+data class PoolWeekLoadView(
+    val poolId: UInt,
+    val load: Double,
+    val capacity: Double?,
+    val overloaded: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val overloadMd: Double? = null,
 )
 
 /**
@@ -147,4 +168,9 @@ internal fun WeekLoad.toView() = WeekLoadView(
     overloadMd = overloadMd?.toDouble(),
     maxWip = maxWip,
     wipExceeded = wipExceeded,
+    poolId = pools.singleOrNull()?.poolId,
+    pools = pools.takeIf { it.size > 1 }?.map { it.toView() },
+    poolOverloaded = true.takeIf { pools.size > 1 && pools.any { p -> p.overloaded } },
 )
+
+private fun PoolWeekLoad.toView() = PoolWeekLoadView(poolId, load.toDouble(), capacity?.toDouble(), overloaded, overloadMd?.toDouble())

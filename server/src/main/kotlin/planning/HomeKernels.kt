@@ -134,7 +134,7 @@ object HomeKernels {
         val jira = own.flatMap { facts.milestoneFlags[it.id].orEmpty() }.filter { it.kind == FlagKind.JIRA_DEVIATION }
         return HomeTeam(
             team.id, team.name, own.size, own.count { it.span == null }, conflicts[team.id] ?: 0,
-            weeks.count { it.overloaded }, weeks.count { it.wipExceeded }, RoadmapKernels.flagCounts(jira), team.flags,
+            weeks.count { it.warnsOverload }, weeks.count { it.wipExceeded }, RoadmapKernels.flagCounts(jira), team.flags,
         )
     }
 

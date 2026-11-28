@@ -113,14 +113,14 @@ class CrossTeamWorklistTest {
     private fun periodsOf(random: Random): List<CapacityPeriod> {
         if (random.nextInt(100) < NO_CAPACITY_PERCENT) return emptyList()
         val mdPerWeek = BigDecimal(MIN_MD_PER_WEEK + random.nextInt(MD_PER_WEEK_RANGE))
-        val first = CapacityPeriod(anchor, mdPerWeek, listOf(null, null, 1, 2, 3).random(random))
+        val first = CapacityPeriod(anchor, mdPerWeek, listOf(null, null, 1, 2, 3).random(random), SOLE_SPLIT)
         return buildList {
             add(first)
             if (random.nextInt(100) < CLIFF_PERCENT) {
-                add(CapacityPeriod(anchor.plusWeeks(2L + random.nextInt(6)), BigDecimal.ZERO, null))
+                add(CapacityPeriod(anchor.plusWeeks(2L + random.nextInt(6)), BigDecimal.ZERO, null, SOLE_SPLIT))
             }
             if (random.nextInt(100) < LOWERED_PERCENT) {
-                add(CapacityPeriod(anchor.plusWeeks(1L + random.nextInt(4)), BigDecimal(2), 1))
+                add(CapacityPeriod(anchor.plusWeeks(1L + random.nextInt(4)), BigDecimal(2), 1, SOLE_SPLIT))
             }
         }.distinctBy { it.effectiveFrom }
     }
@@ -133,6 +133,7 @@ class CrossTeamWorklistTest {
         return TeamScheduleItem(
             id = id,
             projectId = projectId,
+            poolId = SOLE_POOL,
             span = span,
             estimateMd = BigDecimal(random.nextInt(MAX_HALF_MD)).divide(BigDecimal(2)),
             key = OrderKey(position, null, "P$projectId", projectId, span?.start, span?.end, "m%03d".format(id.toInt()), id),

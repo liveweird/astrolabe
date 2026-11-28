@@ -48,6 +48,7 @@ internal fun proposalLists(
             name = milestone.name,
             projectId = milestone.projectId,
             projectName = milestone.projectName,
+            poolId = milestone.effectivePoolId,
             estimateMd = milestone.estimateMd,
             from = placement.from?.toDateSpan(),
             to = placement.to.toDateSpan(),
@@ -57,7 +58,9 @@ internal fun proposalLists(
     }
     val unplaced = result.unplaced.map { verdict ->
         val milestone = byId.getValue(verdict.milestoneId).view
-        ScheduleProposalUnplaced(milestone.id, milestone.name, milestone.projectId, milestone.projectName, verdict.reason)
+        ScheduleProposalUnplaced(
+            milestone.id, milestone.name, milestone.projectId, milestone.projectName, milestone.effectivePoolId, verdict.reason,
+        )
     }
     val pinned = effectiveOrder(rows) { it.key }.filter { it.view.pinned && it.span != null && it.span.start > asOf }.map { it.view.id }
     return ProposalLists(moves, unchanged, unplaced, pinned)

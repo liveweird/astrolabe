@@ -141,6 +141,7 @@ class JiraFlagsScaleTest {
         val teams = List(TEAMS) { TestTeams.seed(planName("jfscale-team")) }
         val platform = teams.first()
         var baseline = 0u
+        var secondPool = 0u
         try {
             // The first 301 milestones are the largest team's (the sample plan's Platform); the rest spread over the other 14.
             val applied = applyScaleImport(f, tag, PROGRAMS, PROJECTS, MILESTONES) { n ->
@@ -149,6 +150,12 @@ class JiraFlagsScaleTest {
             assertEquals(PROGRAMS + PROJECTS + MILESTONES, applied.created.result.created.size)
             // 1.4: five mirrored children under each bound epic (2 done, 15 points), the roll-up every milestone link now carries.
             seedScaleChildren(f.connectionId, MILESTONES)
+            // 2.0: the largest team splits its capacity 75/25 between the default pool and a second one, and every fourth of its rows
+            // counts against the second: every week of its view lists two pools (the worst case of the per-pool wire).
+            secondPool = TestPools.seed(planName("jfscale-pool"))
+            val period = TestPlan.capacityPeriod(platform, "2026-01-05", PLATFORM_MD_PER_WEEK)
+            seedSplit(period, mapOf(TestPools.defaultId() to 75, secondPool to 25))
+            jbSql("UPDATE milestones SET pool_id = ? WHERE team_id = ? AND id % 4 = 0", secondPool.toInt(), platform.toInt())
             // The baseline freezes the imported plan, so the shift below is movement on every row (the overlay's worst case, as v0.9's).
             baseline = TestPlan.baseline(planName("jfscale"))
             // Every milestone deviates from Jira's dates by a week (a week shift keeps the start and the end on working days).
@@ -207,6 +214,10 @@ class JiraFlagsScaleTest {
             withContext(NonCancellable) {
                 removeScaleRows(f.connectionId, tag)
                 if (baseline != 0u) TestPlan.deleteBaseline(baseline)
+                if (secondPool != 0u) {
+                    jbSql("UPDATE team_capacity_periods SET marked_as_deleted = TRUE WHERE team_id = ?", platform.toInt())
+                    TestPools.remove(secondPool)
+                }
             }
         }
     }
@@ -217,6 +228,7 @@ class JiraFlagsScaleTest {
         private const val MILESTONES = 1_000
         private const val TEAMS = 15
         private const val PLATFORM_ROWS = 301
+        private const val PLATFORM_MD_PER_WEEK = 40.0
         private const val FLAGS_PER_MILESTONE = 3
         private const val POINTS_PER_CHILD = 3.0
         private const val RUNS = 5

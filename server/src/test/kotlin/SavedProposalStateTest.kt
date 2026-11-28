@@ -118,8 +118,8 @@ class SavedProposalStateTest {
     }
 
     @Test
-    fun `a previous format reads UNREADABLE - a row saved before the check listed its projects is never decoded`() = testApplication {
-        assertEquals(4, STORED_PROPOSAL_FORMAT.toInt(), "the check document gained `projects` in format 4: raise this with the next bump")
+    fun `a previous format reads UNREADABLE - a row saved before the weeks listed their pools is never decoded`() = testApplication {
+        assertEquals(5, STORED_PROPOSAL_FORMAT.toInt(), "the weeks and moves gained pools in format 5: raise at the next bump")
         savedWorld("ssp").assertUnreadableAt(STORED_PROPOSAL_FORMAT - 1)
     }
 

@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 class BaselineCapacityKernelsTest {
     private fun date(value: String) = LocalDate.parse(value)
 
-    private fun period(from: String, md: String, wip: Int? = null) = CapacityPeriod(date(from), BigDecimal(md), wip)
+    private fun period(from: String, md: String, wip: Int? = null) = CapacityPeriod(date(from), BigDecimal(md), wip, SOLE_SPLIT)
 
     private fun figure(md: String, wip: Int? = null) = CapacityFigure(BigDecimal(md), wip)
 

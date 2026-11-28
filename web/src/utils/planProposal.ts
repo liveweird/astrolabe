@@ -1,6 +1,7 @@
 import type { CrossTeamProposal, CrossTeamProposalTeam } from "../api/scheduleProposals";
 import type { ScheduleProposalMove, WeekLoad } from "../api/teams";
 import type { ScheduleCheckState } from "./scheduleProposal";
+import { warnsOverload } from "./weekOverload";
 
 /**
  * Pure derivations of a cross-team run on the pages that host it beside the plan (1.33): which of its moves the viewer may tick, which teams an
@@ -50,9 +51,9 @@ export function projectSlice(run: RunTeams, projectId?: number, milestoneIds?: R
   });
 }
 
-/** The weeks that carry a warning (overloaded or over the WIP limit): the figure of a section's orange badge. */
-export const warningWeekCount = (weeks: readonly Pick<WeekLoad, "overloaded" | "wipExceeded">[] | undefined): number =>
-  (weeks ?? []).filter((week) => week.overloaded || week.wipExceeded).length;
+/** The weeks that carry a warning (overloaded in total or in a pool, or over the WIP limit): the figure of a section's orange badge. */
+export const warningWeekCount = (weeks: readonly Pick<WeekLoad, "overloaded" | "poolOverloaded" | "wipExceeded">[] | undefined): number =>
+  (weeks ?? []).filter((week) => warnsOverload(week) || week.wipExceeded).length;
 
 /**
  * The projects whose span the TICKED moves change (1.38), the server's own answer: nothing acceptable (a preview) or every move ticked = the run's `projects[]`; some ticked = the check's

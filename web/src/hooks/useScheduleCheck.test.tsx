@@ -13,6 +13,7 @@ const move = (milestoneId: number, start: string, end: string): ScheduleProposal
   name: `m${milestoneId}`,
   projectId: 7,
   projectName: "Invoices",
+  poolId: 1,
   estimateMd: 4,
   from: null,
   to: { start, end },

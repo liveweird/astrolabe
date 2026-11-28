@@ -27,13 +27,13 @@ class LoadKernelsScaleTest {
     private val items = List(ITEMS) { i ->
         val start = anchor.plusDays(i * START_STEP_DAYS)
         val end = minOf(start.plusDays(4L + (i % LENGTH_STEPS) * LENGTH_STEP_DAYS), window.end)
-        LoadItem(DaySpan(start, end), BigDecimal("${1 + i % MAX_MD}.50"))
+        LoadItem(DaySpan(start, end), BigDecimal("${1 + i % MAX_MD}.50"), SOLE_POOL)
     }
 
     private val periods = listOf(
-        CapacityPeriod(anchor.minusWeeks(1), BigDecimal("40.00"), 8),
-        CapacityPeriod(anchor.plusWeeks(150), BigDecimal("55.00"), null),
-        CapacityPeriod(anchor.plusWeeks(300), BigDecimal("30.00"), 5),
+        CapacityPeriod(anchor.minusWeeks(1), BigDecimal("40.00"), 8, SOLE_SPLIT),
+        CapacityPeriod(anchor.plusWeeks(150), BigDecimal("55.00"), null, SOLE_SPLIT),
+        CapacityPeriod(anchor.plusWeeks(300), BigDecimal("30.00"), 5, SOLE_SPLIT),
     )
 
     private val polish = WorkingCalendar(

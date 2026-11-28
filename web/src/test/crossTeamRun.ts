@@ -17,6 +17,7 @@ export const move = (milestoneId: number, name: string, start: string, end: stri
   name,
   projectId: 7,
   projectName: "Invoices",
+  poolId: 1,
   estimateMd: 4,
   from: null,
   to: { start, end },

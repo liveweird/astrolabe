@@ -100,6 +100,7 @@ const move = (milestoneId: number, name: string, over: Partial<ScheduleProposalM
   name,
   projectId: 7,
   projectName: "Invoices",
+  poolId: 1,
   estimateMd: 4,
   from: null,
   to: { start: "2027-06-07", end: "2027-06-10" },
@@ -299,7 +300,7 @@ describe("the preview", () => {
   test("a proposal that leaves milestones unplaced still opens, and says how many in the line", async () => {
     proposalAnswer = jsonResponse(
       200,
-      proposalOf({ moves: [], unchanged: [], unplaced: [{ milestoneId: 3, name: "tp-tray", projectId: 7, projectName: "Invoices", reason: "NO_ROOM" }] }),
+      proposalOf({ moves: [], unchanged: [], unplaced: [{ milestoneId: 3, name: "tp-tray", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_ROOM" }] }),
     );
     const user = userEvent.setup();
     await openPreview(user);
@@ -334,7 +335,7 @@ describe("a proposal that opens nothing", () => {
         asOf: "2027-01-31",
         moves: [],
         unchanged: [],
-        unplaced: [{ milestoneId: 3, name: "tp-tray", projectId: 7, projectName: "Invoices", reason: "NO_CAPACITY" }],
+        unplaced: [{ milestoneId: 3, name: "tp-tray", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_CAPACITY" }],
         weeks: [],
       }),
     );
@@ -370,7 +371,7 @@ describe("a weekend asOf", () => {
         asOf: "2027-01-30",
         moves: [],
         unchanged: [],
-        unplaced: [{ milestoneId: 3, name: "tp-tray", projectId: 7, projectName: "Invoices", reason: "NO_CAPACITY" }],
+        unplaced: [{ milestoneId: 3, name: "tp-tray", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_CAPACITY" }],
         weeks: [],
       }),
     );

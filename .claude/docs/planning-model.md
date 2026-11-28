@@ -741,7 +741,7 @@ Nothing is stored; every figure is the team page's own, so the list never disagr
 | Figure | Derived by | The page that says the same |
 |---|---|---|
 | `milestones`, `unscheduledMilestones` | the team's ACTIVE milestones (`teamMilestoneCounts()`: ONE select of `team_id` and `start_date`, grouped in Kotlin; the pair of dates is both-or-neither) and those without dates | the team page's two trays summed, and its Unscheduled tray |
-| `overloadedWeeks`, `wipExceededWeeks` | `WeekLoad.overloaded` / `.wipExceeded` counted over the team's `teamWeeks` entry | the team page's two orange badges |
+| `overloadedWeeks`, `wipExceededWeeks` | `WeekLoad.warnsOverload` (the total or a pool over, since 2.0.0) / `.wipExceeded` counted over the team's `teamWeeks` entry | the team page's two orange badges |
 | `weeksWithoutCapacity` | the weeks of the team's load whose `capacity` is null (no period in force on any working day) | the team page's weeks with no capacity figure; such a week is never flagged, so without this figure a team with work and no capacity period would look fine |
 | `managerName`, `managerPersonId` | the team's manager when that person is ACTIVE, else both null | the team page's header |
 | `description` | the `teams` row as stored, null when unset | the team page's header |
@@ -751,7 +751,7 @@ Nothing is stored; every figure is the team page's own, so the list never disagr
 
 ### One rule in one place
 
-- **The loader.** `teamWeeks(calendar)` (`internal` in `TeamLoadRows.kt`) is the loader both this service and Home call: ONE select of every active scheduled milestone's team, span and estimate, ONE of those teams' ACTIVE capacity periods, one `weeklyLoad` run per team with work; a team with none has no entry and reads zeros.
+- **The loader.** `teamWeeks(calendar)` (`internal` in `TeamLoadRows.kt`) is the loader both this service and Home call: ONE select of every active scheduled milestone's team, span, estimate and effective pool (joined to its project's pool), ONE of those teams' ACTIVE capacity periods, one `weeklyLoad` run per team with work; a team with none has no entry and reads zeros.
   **The map must hold EVERY active team with scheduled work, for every caller.** The two team counts are `TeamLoadKernels.totals`, called by `HomeKernels.plan` and by `TeamLoadKernels.view`.
 - **Rows.** Every ACTIVE team, by lowercase name then id, at most `MAX_TEAM_LOAD_ROWS` = 200 (`truncated` says the list was cut; `totals` always count every team). A team with nothing scheduled has zeros. A soft-deleted team is in no row or total; a deleted manager reads `managerName: null` (the team stays listed).
 
@@ -830,16 +830,17 @@ Bound: one team's milestones (about 100), their links and at most 520 weeks.
 
 - **Weeks and working days.** A week is an ISO week keyed by its Monday (`weekStart`); its working days are the calendar's (Monday-Friday minus the holidays). The capacity divisor stays **5** in a holiday week: the holiday is an uncovered day, so a 10 MD/week team has 8.00 in the week of 2027-01-04 (Epiphany, Wednesday 01-06) and a 10 MD milestone dated 01-04..01-08, spread over the four remaining days, loads 10.00: overloaded by +2.00.
 - **The window.** `weeks[]` runs from the Monday of the earliest scheduled start to the Sunday of the latest scheduled end (`loadWindow`; empty while nothing is scheduled), capped at **520 weeks** counted from the start (`MAX_LOAD_WEEKS`; `weeksTruncated` then true).
-  A week row is `{weekStart, load, capacity|null, overloaded, overloadMd|null, maxWip, wipExceeded}` (+ `flowCapacity`).
+  A week row is `{weekStart, load, capacity|null, overloaded, overloadMd|null, maxWip, wipExceeded}` (+ `flowCapacity`, and since 2.0.0 the optional `poolId` / `pools` / `poolOverloaded`: `capacity-pools.md` "Load").
 - **The spread (load).** A scheduled milestone's estimate `E` is spread evenly over its `n = calendar.workingDaysBetween(start, end)` working days (`W(prevWorkingDayOnOrBefore(end)) - W(nextWorkingDayOnOrAfter(start)) + 1`): a milestone's share of a week is the EXACT fraction `E x (its working days inside the week) / n` (never divided first, so no digit is lost).
   A week's `load` = the shares of every milestone summed exactly (as a fraction over a common denominator) and rounded ONCE to two decimals `HALF_UP`.
 - **Examples.** 7.25 MD over six working days loads 3.63 into each of two weeks, 3 days apiece; two 0.01 MD milestones Friday → Monday load 0.01 into the first week, not 0.02. A weekend inside a span costs nothing. 10 MD Wednesday → next Tuesday (5 working days) loads 6.00 and 4.00; 10 MD over Friday + Monday + Tuesday loads 3.33 and 6.67.
 - **Prorated capacity.** `capacityOn(day)` = the `mdPerWeek` of the ACTIVE period with the greatest `effectiveFrom <= day` (null before the first). `weekCapacity(monday)` = null when no period is in force on ANY working day of the week ("no capacity", never zero, never flagged); otherwise the sum over Monday-Friday of `(capacityOn(day) ?: 0) / 5` (each share at scale 6, exact for a two-decimal figure), rounded to two decimals `HALF_UP`.
   A weekend `effectiveFrom` needs no special case (only the calendar's working days are summed).
 - **Overload.** `overloaded = capacity != null && load > capacity` on the ROUNDED figures (what is shown is what is flagged); `overloadMd = load - capacity`, only when overloaded. 0.80 against 0.80 is not overloaded, 0.81 is, by 0.01; a capacity of 0.00 (on hold) flags every loaded week; a null capacity never flags.
+  Since 2.0.0 each pool in play is judged the same way against its own share (`WeekLoad.pools`; no borrowing), and a week counts as over in the Teams table, Home and the team page when the total OR a pool is (`WeekLoad.warnsOverload`, the one expression). The total's verdict never reads the pools'.
 - **WIP.** A scheduled milestone is IN PROGRESS on the working days of its EFFECTIVE span `[nextWorkingDayOnOrAfter(start), previousWorkingDayOnOrBefore(end)]` (a weekend-only edge counts nothing). `wipLimitOn(day)` = the WIP limit of the period in force THAT day (null = no limit: before the first period, or a period without one).
 - **Per week.** `maxWip` = the peak over the week's working days (0 when nothing runs); `wipExceeded` = some working day has a limit and exceeds it, **evaluated per day**, so a limit that changes mid-week judges each day by its own limit. There is no per-week limit on the wire; the periods table is where limits are read.
-- **Kernels** (`LoadKernels.kt`, pure; Flow's `CapacityKernels.kt` idiom, ported; the file itself is not in this repo): `LoadItem`, `CapacityPeriod`, `WeekLoad`, `periodOn`/`capacityOn`/`weekCapacity`/`wipLimitOn`, `loadWindow`, `weeklyLoad` (working days counted by `WorkingCalendar.workingDaysBetween`); the wire form is `WeekLoadView`. Cost: at most 520 weeks x 5 days x (100 milestones + a handful of periods), milliseconds.
+- **Kernels** (`LoadKernels.kt`, pure; Flow's `CapacityKernels.kt` idiom, ported; the file itself is not in this repo): `LoadItem` (+ `poolId`), `CapacityPeriod` (+ `split`), `WeekLoad` (+ `pools`; `PoolLoadKernels.kt`), `periodOn`/`capacityOn`/`weekCapacity`/`wipLimitOn`, `loadWindow`, `weeklyLoad` (working days counted by `WorkingCalendar.workingDaysBetween`); the wire form is `WeekLoadView`. Cost: at most 520 weeks x 5 days x (100 milestones + a handful of periods), milliseconds.
 
 ### Hand-counted vectors
 
@@ -863,7 +864,9 @@ WIP, with milestones A 02-01..02-05, B 02-03..02-10, C 02-04..02-04 (daily WIP, 
 | limit 1 from Sat 02-06 as the FIRST period | no limit on any day: not exceeded, maxWip 3 | Mon 1 <= 1: not |
 | + E dated Sat 02-06 → Sun 02-14 (effective Mon 02-08 → Fri 02-12), limit 1 | unchanged: E counts on no day of this week | Mon 2 (B, E) > 1: **exceeded** |
 
-Pinned by: `LoadKernelsTest`, `TeamViewTest`, `TeamViewFlowFlagTest`, `PlanPermissionsTest`.
+Per-pool vectors (A 75 / B 25, a split changing on Thursday, a pool without a share, 7.25 at 33/33/34, the rounding edges): `PoolLoadKernelsTest`, `capacity-pools.md` "Load".
+
+Pinned by: `LoadKernelsTest`, `PoolLoadKernelsTest`, `TeamViewTest`, `PoolLoadViewTest`, `TeamViewFlowFlagTest`, `PlanPermissionsTest`.
 
 ## View validators
 
@@ -890,6 +893,7 @@ Ten view reads answer `ETag` and `304` (`security.md` "Caching" owns the mechani
 
 - **Left out, each with its reason** (`ViewValidatorsTest.LEFT_OUT`): `GET /views/deviations` and `GET /views/capacity-deviations` list their connections with `status.nextPollAt`, which is the read's own instant while a poll is due, so two reads are never equal and the test database always holds such connections; they stay full answers until that member is stable. `GET /integrations/flow/teams` is not a view document.
 - **The rule for a new view:** answer through `respondRevalidated` and declare the `IfNoneMatch` parameter, the `ETag`/`Cache-Control` headers and `'304'` in the spec, or join `LEFT_OUT` with its reason; the sweep over every `/api/v1/views/` GET of the spec fails otherwise.
+- **A pool rename moves no tag** (2.0.0): the view documents carry pool ids, never names (the SPA joins them from `GET /capacity-pools`), so a rename changes no answer. A pool or split edit changes the documents that show it (the team view's periods and weeks, the proposals), and `ViewValidatorInputsTest` pins that a split change moves the team view's tag; no plan revision moves.
 - **A pre-check** ("nothing this view reads has changed, skip it") would save the view's work too, but it needs this ledger kept complete for ever; it is not built (a `BACKLOG.md` line, to be justified by a measurement). While anyone writes the plan, every plan page's next read is a `200`, rightly: the plan's revision is in every plan document.
 
 Pinned by: `ViewValidatorsTest`, `ViewValidatorInputsTest`, `ViewNotModifiedWireTest`.

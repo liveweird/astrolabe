@@ -25,19 +25,26 @@ import java.time.temporal.TemporalAdjusters
 const val MAX_LOAD_WEEKS = 520
 
 private const val DAYS_PER_WEEK = 7L
-private const val SHARE_SCALE = 6
+internal const val SHARE_SCALE = 6
 
-/** A scheduled milestone as the load sees it: its inclusive [span] and its man-day [estimateMd]. */
-data class LoadItem(val span: DaySpan, val estimateMd: BigDecimal)
+/** A scheduled milestone as the load sees it: its inclusive [span], its man-day [estimateMd] and the [poolId] it counts against. */
+data class LoadItem(val span: DaySpan, val estimateMd: BigDecimal, val poolId: UInt)
 
-/** A capacity period: in force from [effectiveFrom] (any date) until the next period; [wipLimit] null = no limit. */
-data class CapacityPeriod(val effectiveFrom: LocalDate, val mdPerWeek: BigDecimal, val wipLimit: Int?)
+/**
+ * A capacity period: in force from [effectiveFrom] (any date) until the next period; [wipLimit] null = no limit. [split] is its pool
+ * split (pool id to whole percent, only positive shares, totalling 100: `capacity-pools.md` "The split"); the total [mdPerWeek] stays the
+ * team's one figure. [weeklyLoad]'s pool capacity is the share of it. **A split read by [weeklyLoad] is never empty** (the stored one
+ * totals 100, V36's CHECK): an empty one would read every pool as having no share and flag it, so [weeklyLoad] refuses it. Only a caller
+ * that reads the total alone (a frozen baseline period, Flow's deviation kernel) may carry `emptyMap()`.
+ */
+data class CapacityPeriod(val effectiveFrom: LocalDate, val mdPerWeek: BigDecimal, val wipLimit: Int?, val split: Map<UInt, Int>)
 
 /**
  * One ISO week. [load] and [capacity] are rounded `HALF_UP` to two decimals and [overloaded] compares the two ROUNDED figures, so what
  * is shown is what is flagged; [capacity] is null when no period is in force on any working day of the week (never flagged). [overloadMd]
  * is `load - capacity`, only when overloaded. [maxWip] is the week's peak WIP and [wipExceeded] whether some working day exceeds the
- * limit in force THAT day.
+ * limit in force THAT day. [pools] is the same week per pool in play ([PoolWeekLoad], by pool id); [warnsOverload] is the ONE "this week is
+ * over" expression of the counts (`capacity-pools.md` "Load").
  */
 data class WeekLoad(
     val weekStart: LocalDate,
@@ -47,7 +54,11 @@ data class WeekLoad(
     val overloadMd: BigDecimal?,
     val maxWip: Int,
     val wipExceeded: Boolean,
-)
+    val pools: List<PoolWeekLoad>,
+) {
+    /** The total is over OR some pool is: what the team-load counts, the Teams table and Home count as an overloaded week. */
+    val warnsOverload: Boolean get() = overloaded || pools.any { it.overloaded }
+}
 
 /** The weeks the view reports: [span] runs from a Monday to a Sunday; [truncated] when the range was cut at [MAX_LOAD_WEEKS]. */
 data class LoadWindow(val span: DaySpan, val truncated: Boolean)
@@ -81,11 +92,17 @@ fun capacityOn(day: LocalDate, periods: List<CapacityPeriod>): BigDecimal? = per
  * working days and a weekend `effectiveFrom` needs no special case. Working days before the first period contribute 0; null when NO
  * working day of the week is covered ("no capacity", never zero).
  */
-fun weekCapacity(monday: LocalDate, periods: List<CapacityPeriod>, calendar: WorkingCalendar): BigDecimal? {
-    val shares = workingDaysOf(monday, calendar).mapNotNull { capacityOn(it, periods) }
-    if (shares.isEmpty()) return null
+fun weekCapacity(monday: LocalDate, periods: List<CapacityPeriod>, calendar: WorkingCalendar): BigDecimal? =
+    totalCapacity(periodsInForce(monday, periods, calendar))
+
+/** The period in force on each working day of the week [monday] that has one (a day before the first period has none). */
+internal fun periodsInForce(monday: LocalDate, periods: List<CapacityPeriod>, calendar: WorkingCalendar): List<CapacityPeriod> =
+    workingDaysOf(monday, calendar).mapNotNull { periodOn(it, periods) }
+
+private fun totalCapacity(inForce: List<CapacityPeriod>): BigDecimal? {
+    if (inForce.isEmpty()) return null
     val divisor = BigDecimal(WORKING_DAYS_PER_WEEK)
-    return shares.fold(BigDecimal.ZERO) { sum, md -> sum + md.divide(divisor, SHARE_SCALE, RoundingMode.HALF_UP) }
+    return inForce.fold(BigDecimal.ZERO) { sum, period -> sum + period.mdPerWeek.divide(divisor, SHARE_SCALE, RoundingMode.HALF_UP) }
         .setScale(MAN_DAY_SCALE, RoundingMode.HALF_UP)
 }
 
@@ -153,6 +170,7 @@ private fun shareIn(item: LoadItem, monday: LocalDate, sunday: LocalDate, calend
  * `overloaded` the comparison of the two rounded figures, and the WIP the per-working-day count against the limit in force that day.
  */
 fun weeklyLoad(items: List<LoadItem>, periods: List<CapacityPeriod>, window: DaySpan?, calendar: WorkingCalendar): List<WeekLoad> {
+    require(periods.none { it.split.isEmpty() }) { "a capacity period read by weeklyLoad carries its pool split" }
     if (window == null) return emptyList()
     val effective = items.map { effectiveSpanOf(it.span, calendar) }
     val weeks = generateSequence(mondayOf(window.start)) { it.plusWeeks(1) }.takeWhile { !it.isAfter(window.end) }
@@ -167,9 +185,14 @@ private fun weekRow(
     calendar: WorkingCalendar,
 ): WeekLoad {
     val sunday = monday.plusDays(DAYS_PER_WEEK - 1)
-    val exact = items.fold(Fraction.ZERO) { sum, item -> sum + shareIn(item, monday, sunday, calendar) }
-    val load = BigDecimal(exact.num).divide(BigDecimal(exact.den), MAN_DAY_SCALE, RoundingMode.HALF_UP)
-    val capacity = weekCapacity(monday, periods, calendar)
+    val exactByPool = HashMap<UInt, Fraction>()
+    for (item in items) {
+        val share = shareIn(item, monday, sunday, calendar)
+        if (share.num.signum() != 0) exactByPool.merge(item.poolId, share, Fraction::plus)
+    }
+    val load = rounded(exactByPool.values.fold(Fraction.ZERO) { sum, share -> sum + share })
+    val inForce = periodsInForce(monday, periods, calendar)
+    val capacity = totalCapacity(inForce)
     val overloaded = capacity != null && load > capacity
     val days = workingDaysOf(monday, calendar)
     val counts = days.map { it to wipAt(it, effective, calendar) }
@@ -181,5 +204,8 @@ private fun weekRow(
         overloadMd = capacity?.takeIf { overloaded }?.let { load - it },
         maxWip = counts.maxOfOrNull { it.second } ?: 0,
         wipExceeded = counts.any { (day, count) -> wipLimitOn(day, periods)?.let { count > it } ?: false },
+        pools = poolWeeks(exactByPool.mapValues { rounded(it.value) }, inForce),
     )
 }
+
+private fun rounded(exact: Fraction): BigDecimal = BigDecimal(exact.num).divide(BigDecimal(exact.den), MAN_DAY_SCALE, RoundingMode.HALF_UP)

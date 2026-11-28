@@ -28,7 +28,7 @@ internal suspend fun liveCapacityCaptures(): List<CapacityCapture> =
         CapacityCapture(
             periodId = row[CapacityPeriods.id].value,
             teamId = row[CapacityPeriods.teamId].value,
-            period = CapacityPeriod(row[CapacityPeriods.effectiveFrom], row[CapacityPeriods.mdPerWeek], row[CapacityPeriods.wipLimit]),
+            period = row.toKernelPeriod(),
         )
     }
 
@@ -91,7 +91,8 @@ private fun ResultRow.toFrozenPeriod(): CapacityCapture {
     return CapacityCapture(
         periodId = this[rows.periodId],
         teamId = this[rows.teamId],
-        period = CapacityPeriod(this[rows.effectiveFrom], this[rows.mdPerWeek], this[rows.wipLimit]),
+        // The frozen split (V37 `pool_split`) is read by the baselines slice; until then a frozen period carries none.
+        period = CapacityPeriod(this[rows.effectiveFrom], this[rows.mdPerWeek], this[rows.wipLimit], emptyMap()),
     )
 }
 

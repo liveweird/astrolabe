@@ -1,6 +1,7 @@
 import type { WeekLoad } from "../api/teams";
 import { addDays } from "./isoDate";
 import { toEpochDay, weekdayOf } from "./timelineScale";
+import { warnsOverload } from "./weekOverload";
 
 /**
  * The address's word for a team's weekly load table (`/teams/:id?load=<kind>`, 1.36; `teamWeeklyLoadPath`, `useWeeklyLoadArrival`): the kind of week the
@@ -20,7 +21,7 @@ export function parseWeeklyLoadAddress(value: string | null): WeeklyLoadAddress 
 function weekIs(week: WeekLoad, kind: WeeklyLoadKind): boolean {
   switch (kind) {
     case "overloaded":
-      return week.overloaded;
+      return warnsOverload(week);
     case "wip":
       return week.wipExceeded;
     case "nocapacity":

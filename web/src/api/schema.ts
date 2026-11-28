@@ -4411,6 +4411,37 @@ export interface components {
             wipExceeded: boolean;
             /** @description Present only on `GET /views/team/{id}` and only when an open Flow capacity row's held days (`effectiveFrom` to the sprint's end) meet the week: the worst severity among the rows that meet it (a `TEAM_GONE` row marks no week, nor does a team whose Flow comparison is pending). Absent otherwise, and always absent on a proposal's or a check's weeks. */
             flowCapacity?: components["schemas"]["Severity"];
+            /**
+             * Format: int32
+             * @description Present when exactly ONE capacity pool is in play in the week (a positive share on a working day in force, or load): the week's own figures are that pool's, so nothing more is listed. Absent with none and with two or more (`pools`).
+             */
+            poolId?: number;
+            /** @description Present when TWO OR MORE pools are in play: each one's week, by pool id. Overload is per pool with no borrowing, so a pool can be over its share while the total is not (and, at a rounding edge, the total over by 0.01 while no pool is): the total's and each pool's verdicts come from their own capacities. */
+            pools?: components["schemas"]["PoolWeekLoad"][];
+            /** @description Present (true) only when `pools` is and some pool is over its share, whether or not the total `overloaded` is. */
+            poolOverloaded?: boolean;
+        };
+        /** @description One capacity pool's share of an ISO week: the load of the milestones that count against the pool, against the sum over the week's working days of the capacity in force that day times the pool's percent, over 100 and over 5 (each rounded once, two decimals; never derived from the rounded per-pool `mdPerWeek` of a capacity period). */
+        PoolWeekLoad: {
+            /** Format: int32 */
+            poolId: number;
+            /**
+             * Format: double
+             * @description The pool's man-days in the week, two decimals.
+             */
+            load: number;
+            /**
+             * Format: double
+             * @description The pool's capacity, two decimals; null exactly when the week's total `capacity` is. A pool with load and no share in force reads 0.00 and is over.
+             */
+            capacity: number | null;
+            /** @description True when `capacity` is set and `load` exceeds it (compared as rounded). */
+            overloaded: boolean;
+            /**
+             * Format: double
+             * @description `load` minus `capacity`; present only when `overloaded`.
+             */
+            overloadMd?: number;
         };
         /** @description A milestone as the team view shows it - the `MilestoneResponse` fields plus the names of its project chain and its project's rank. Both dates are null in `unscheduled`. */
         TeamMilestone: {
@@ -5578,6 +5609,11 @@ export interface components {
             /** Format: int32 */
             projectId: number;
             projectName: string;
+            /**
+             * Format: int32
+             * @description The milestone's effective capacity pool (its own, else its project's).
+             */
+            poolId: number;
             /** Format: double */
             estimateMd: number;
             /** @description The stored dates; null = unscheduled. */
@@ -5617,6 +5653,11 @@ export interface components {
             /** Format: int32 */
             projectId: number;
             projectName: string;
+            /**
+             * Format: int32
+             * @description The milestone's effective capacity pool (its own, else its project's).
+             */
+            poolId: number;
             /**
              * @description NO_CAPACITY: no working day with capacity at or after the milestone's earliest start (add a capacity period). NO_ROOM: usable days exist but no span fits within 520 weeks of the team's first usable day.
              * @enum {string}

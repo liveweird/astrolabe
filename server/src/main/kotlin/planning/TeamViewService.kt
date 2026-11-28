@@ -66,7 +66,7 @@ class TeamViewService(
         val listed = rows.filter { it.key.customPosition != null }.sortedBy { it.key.customPosition }.map { it.view.id }
         val (periodRows, periods) = teamCapacityRows(teamId)
         val (scheduled, unscheduled) = effectiveOrder(rows) { it.key }.partition { it.span != null }
-        val items = scheduled.map { LoadItem(checkNotNull(it.span), it.estimate) }
+        val items = scheduled.map { LoadItem(checkNotNull(it.span), it.estimate, it.view.effectivePoolId) }
         val window = loadWindow(items.map { it.span })
 
         TeamView(

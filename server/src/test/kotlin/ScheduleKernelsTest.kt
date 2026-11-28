@@ -45,7 +45,7 @@ class ScheduleKernelsTest {
     private fun span(start: String, end: String = start) = DaySpan(d(start), d(end))
 
     private fun periods(wip: Int? = null, from: String = "2027-01-04", mdPerWeek: String = "10") =
-        listOf(CapacityPeriod(d(from), BigDecimal(mdPerWeek), wip))
+        listOf(CapacityPeriod(d(from), BigDecimal(mdPerWeek), wip, SOLE_SPLIT))
 
     private fun item(
         id: UInt,
@@ -58,6 +58,7 @@ class ScheduleKernelsTest {
     ) = TeamScheduleItem(
         id,
         project,
+        SOLE_POOL,
         start?.let { span(it, checkNotNull(end)) },
         BigDecimal(md),
         OrderKey(pos, null, "P$project", project, start?.let(::d), end?.let(::d), "m%03d".format(id.toInt()), id),
@@ -215,7 +216,10 @@ class ScheduleKernelsTest {
         // 10 MD/week then 5 from Thursday 02-04: shares 2,2,2 then 1,1,... X 7 MD needs 7 days at rate 1 (the min share rules).
         val inputs = inputs(
             listOf(item(1u, "7")),
-            listOf(CapacityPeriod(d("2027-01-04"), BigDecimal(10), null), CapacityPeriod(d("2027-02-04"), BigDecimal(5), null)),
+            listOf(
+                CapacityPeriod(d("2027-01-04"), BigDecimal(10), null, SOLE_SPLIT),
+                CapacityPeriod(d("2027-02-04"), BigDecimal(5), null, SOLE_SPLIT),
+            ),
         )
         val result = ScheduleKernels.propose(inputs)
         assertEquals(mapOf(1u to "02-01..02-09"), result.spans())
@@ -246,14 +250,17 @@ class ScheduleKernelsTest {
         // Capacity 10 until Friday 02-05, on hold 02-08..02-12, 10 again from 02-15. X 3 MD takes d1..d2; Y 10 MD (5 days at 2) cannot fit
         // in the 3 days left of the first stretch, so it jumps over the hold to 02-15..02-19.
         val capacity = listOf(
-            CapacityPeriod(d("2027-01-04"), BigDecimal(10), null),
-            CapacityPeriod(d("2027-02-08"), BigDecimal(0), null),
-            CapacityPeriod(d("2027-02-15"), BigDecimal(10), null),
+            CapacityPeriod(d("2027-01-04"), BigDecimal(10), null, SOLE_SPLIT),
+            CapacityPeriod(d("2027-02-08"), BigDecimal(0), null, SOLE_SPLIT),
+            CapacityPeriod(d("2027-02-15"), BigDecimal(10), null, SOLE_SPLIT),
         )
         val items = listOf(item(1u, "3", pos = 1), item(2u, "10", pos = 2))
         assertEquals(mapOf(1u to "02-01..02-02", 2u to "02-15..02-19"), run(items, capacity).spans())
         // Capacity ends at 02-08 for good: usable days exist (d3..d5) but no span of Y fits - NO_ROOM, not NO_CAPACITY.
-        val ending = listOf(CapacityPeriod(d("2027-01-04"), BigDecimal(10), null), CapacityPeriod(d("2027-02-08"), BigDecimal(0), null))
+        val ending = listOf(
+            CapacityPeriod(d("2027-01-04"), BigDecimal(10), null, SOLE_SPLIT),
+            CapacityPeriod(d("2027-02-08"), BigDecimal(0), null, SOLE_SPLIT),
+        )
         val result = run(items, ending)
         assertEquals(mapOf(1u to "02-01..02-02"), result.spans())
         assertEquals(listOf(2u to UnplacedReason.NO_ROOM), result.unplaced.map { it.milestoneId to it.reason })
@@ -425,7 +432,10 @@ class ScheduleKernelsTest {
         // 10 MD/week, on hold from 02-15. A (18 MD, 9 days at 2) is first in the order; U (4 MD) is stored 02-08..02-09. Alone, A would
         // take 02-01..02-11 and U would find no room; but U keeps its dates when the proposal is accepted, so U is pinned at 2/day on
         // 02-08..02-09 and A no longer finds nine free days either. Nothing is added to the week U loads.
-        val capacity = listOf(CapacityPeriod(d("2027-01-04"), BigDecimal(10), null), CapacityPeriod(d("2027-02-15"), BigDecimal(0), null))
+        val capacity = listOf(
+            CapacityPeriod(d("2027-01-04"), BigDecimal(10), null, SOLE_SPLIT),
+            CapacityPeriod(d("2027-02-15"), BigDecimal(0), null, SOLE_SPLIT),
+        )
         val inputs = inputs(listOf(item(1u, "18", pos = 1), item(2u, "4", "2027-02-08", "2027-02-09", pos = 2)), capacity)
         val result = ScheduleKernels.propose(inputs)
         assertTrue(result.placements.isEmpty())
@@ -537,7 +547,10 @@ class ScheduleKernelsTest {
         // (the team view's own kernel) must show no overloaded and no over-WIP week, and every milestone must have been placed.
         val random = Random(2027)
         val items = (1..200).map { item(it.toUInt(), random.nextInt(1, 13).toString(), pos = it) }
-        val capacity = listOf(CapacityPeriod(d("2027-01-04"), BigDecimal(10), 3), CapacityPeriod(d("2027-06-07"), BigDecimal(14), 3))
+        val capacity = listOf(
+            CapacityPeriod(d("2027-01-04"), BigDecimal(10), 3, SOLE_SPLIT),
+            CapacityPeriod(d("2027-06-07"), BigDecimal(14), 3, SOLE_SPLIT),
+        )
         val inputs = inputs(items, capacity)
         val result = ScheduleKernels.propose(inputs)
         assertEquals(200, result.placements.size)

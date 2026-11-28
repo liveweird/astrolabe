@@ -18,27 +18,28 @@ import org.jetbrains.exposed.v1.r2dbc.*
 
 /**
  * The weeks of EVERY active team with scheduled work, the team page's rule, for every caller: ONE select of the scheduled milestones'
- * spans and estimates grouped by team (reads `milestones`), ONE select of those teams' ACTIVE capacity periods (reads
- * `team_capacity_periods`: the team view's ordering, [teamCapacityRows]'s values), then one [weeklyLoad] run per team with work against
- * [calendar]. A team without scheduled work has no entry; with none at all the second select is skipped.
+ * spans, estimates and effective pools grouped by team (reads `milestones` joined to its project's pool), ONE select of those teams' ACTIVE
+ * capacity periods (reads `team_capacity_periods`: the team view's ordering, [teamCapacityRows]'s values), then one [weeklyLoad] run per
+ * team with work against [calendar]. A team without scheduled work has no entry; with none at all the second select is skipped.
  */
 internal suspend fun teamWeeks(calendar: WorkingCalendar): Map<UInt, List<WeekLoad>> {
     val milestones = MilestoneService.Milestones
-    val scheduled = milestones.select(milestones.teamId, milestones.startDate, milestones.endDate, milestones.estimateMd)
+    val projects = ProjectService.Projects
+    val scheduled = milestones.innerJoin(projects, { milestones.projectId }, { projects.id })
+        .select(milestones.teamId, milestones.startDate, milestones.endDate, milestones.estimateMd, milestones.poolId, projects.poolId)
         .where { milestones.active() and milestones.startDate.isNotNull() and milestones.endDate.isNotNull() }
         .toList()
         .groupBy({ it[milestones.teamId].value }) { row ->
             val start = checkNotNull(row[milestones.startDate])
             val end = checkNotNull(row[milestones.endDate])
-            LoadItem(DaySpan(start, end), row[milestones.estimateMd])
+            val pool = effectivePool(row[milestones.poolId]?.value, row[projects.poolId].value)
+            LoadItem(DaySpan(start, end), row[milestones.estimateMd], pool)
         }
     if (scheduled.isEmpty()) return emptyMap()
     val periods = TeamCapacityService.CapacityPeriods
     val byTeam = activeCapacityPeriods(scheduled.keys)
         .toList()
-        .groupBy({ it[periods.teamId].value }) {
-            CapacityPeriod(it[periods.effectiveFrom], it[periods.mdPerWeek], it[periods.wipLimit])
-        }
+        .groupBy({ it[periods.teamId].value }) { it.toKernelPeriod() }
     return scheduled.mapValues { (teamId, items) ->
         weeklyLoad(items, byTeam[teamId].orEmpty(), loadWindow(items.map { it.span })?.span, calendar)
     }

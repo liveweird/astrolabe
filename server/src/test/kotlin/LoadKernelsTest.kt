@@ -30,16 +30,34 @@ class LoadKernelsTest {
 
     private fun md(value: String) = BigDecimal(value)
 
-    private fun item(start: String, end: String, estimate: String) = LoadItem(DaySpan(d(start), d(end)), md(estimate))
+    private fun item(start: String, end: String, estimate: String, pool: UInt = SOLE_POOL) =
+        LoadItem(DaySpan(d(start), d(end)), md(estimate), pool)
 
-    private fun period(from: String, mdPerWeek: String, wip: Int? = null) = CapacityPeriod(d(from), md(mdPerWeek), wip)
+    private fun period(from: String, mdPerWeek: String, wip: Int? = null, split: Map<UInt, Int> = SOLE_SPLIT) =
+        CapacityPeriod(d(from), md(mdPerWeek), wip, split)
 
     private val calendar = WorkingCalendar.MON_FRI
 
     private val firstTwoWeeks = DaySpan(d("2027-02-01"), d("2027-02-14"))
 
     private fun weeks(items: List<LoadItem>, periods: List<CapacityPeriod> = emptyList(), window: DaySpan = firstTwoWeeks): List<WeekLoad> =
-        weeklyLoad(items, periods, window, calendar)
+        load(items, periods, window, calendar)
+
+    /**
+     * [weeklyLoad] plus the 2.0.0 blanket: in a one-pool world every week names at most that pool, and when it does the pool's figures ARE
+     * the week's own (load, capacity, verdict, overload), which is why a single pool is a bare `poolId` on the wire.
+     */
+    private fun load(items: List<LoadItem>, periods: List<CapacityPeriod>, window: DaySpan?, calendar: WorkingCalendar): List<WeekLoad> =
+        weeklyLoad(items, periods, window, calendar).onEach { week ->
+            assertTrue(week.pools.size <= 1, "one pool at most: ${week.weekStart}")
+            week.pools.singleOrNull()?.let { pool ->
+                assertEquals(
+                    listOf(SOLE_POOL, week.load, week.capacity, week.overloaded, week.overloadMd),
+                    listOf(pool.poolId, pool.load, pool.capacity, pool.overloaded, pool.overloadMd),
+                    "the pool's figures are the week's: ${week.weekStart}",
+                )
+            }
+        }
 
     // --- working days -------------------------------------------------------------------------------------------------------
 
@@ -306,7 +324,7 @@ class LoadKernelsTest {
     @Test
     fun `a holiday week keeps the divisor of 5 - 8 capacity, a milestone spread over the other four days is overloaded by 2`() {
         val periods = listOf(period("2027-01-04", "10"))
-        val rows = weeklyLoad(listOf(item("2027-01-04", "2027-01-08", "10")), periods, epiphanyWeek, epiphany)
+        val rows = load(listOf(item("2027-01-04", "2027-01-08", "10")), periods, epiphanyWeek, epiphany)
         assertEquals(md("8.00"), rows.single().capacity, "4 covered working days x 10 / 5")
         assertEquals(md("10.00"), rows.single().load, "the whole estimate lands on the four working days")
         assertTrue(rows.single().overloaded)
@@ -319,7 +337,7 @@ class LoadKernelsTest {
         // Fri 01-01 and Wed 01-06 are holidays: 01-04, 01-05, 01-07, 01-08 are the 4 working days of 8 MD.
         val item = item("2027-01-01", "2027-01-08", "8")
         val window = DaySpan(d("2026-12-28"), d("2027-01-10"))
-        val rows = weeklyLoad(listOf(item), listOf(period("2026-12-28", "10", wip = 1)), window, epiphany)
+        val rows = load(listOf(item), listOf(period("2026-12-28", "10", wip = 1)), window, epiphany)
         assertEquals(listOf(md("0.00"), md("8.00")), rows.map { it.load }, "the Friday holiday carries no share")
         assertEquals(listOf(0 to false, 1 to false), wip(rows))
         val capacity = weekCapacity(d("2026-12-28"), listOf(period("2026-12-28", "10")), epiphany)
@@ -329,7 +347,7 @@ class LoadKernelsTest {
     @Test
     fun `a milestone wholly on a holiday loads nothing and counts no WIP`() {
         val periods = listOf(period("2027-01-04", "10", wip = 1))
-        val rows = weeklyLoad(listOf(item("2027-01-06", "2027-01-06", "5")), periods, epiphanyWeek, epiphany)
+        val rows = load(listOf(item("2027-01-06", "2027-01-06", "5")), periods, epiphanyWeek, epiphany)
         assertEquals(md("0.00"), rows.single().load)
         assertEquals(0, rows.single().maxWip)
         assertEquals(0, epiphany.workingDaysBetween(d("2027-01-06"), d("2027-01-06")))

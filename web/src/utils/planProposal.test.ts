@@ -7,7 +7,7 @@ const RICH = {
   teams: [
     block(1, "Platform", [move(11, "x1", "2042-01-06", "2042-01-08"), move(12, "x2", "2042-01-09", "2042-01-09", { projectId: 9, projectName: "Other" })], { unchanged: [13], pinned: [14] }),
     block(2, "Payments", [move(21, "y1", "2042-01-12", "2042-01-14"), move(23, "y3", "2042-01-15", "2042-01-16", { projectId: 9, projectName: "Other" })], {
-      unplaced: [{ milestoneId: 24, name: "y4", projectId: 9, projectName: "Other", reason: "NO_CAPACITY" }],
+      unplaced: [{ milestoneId: 24, name: "y4", projectId: 9, projectName: "Other", poolId: 1, reason: "NO_CAPACITY" }],
     }),
     block(3, "Billing", [move(31, "z1", "2042-01-19", "2042-01-20", { projectId: 9, projectName: "Other" })]),
   ],
@@ -82,6 +82,10 @@ describe("warningWeekCount", () => {
   test("counts a week once whether it is overloaded, over the WIP limit or both", () => {
     const weeks = [week("2042-01-05", 6), { ...week("2042-01-12", 12), overloaded: true }, { ...week("2042-01-19", 6), wipExceeded: true }, { ...week("2042-01-26", 12), overloaded: true, wipExceeded: true }];
     expect(warningWeekCount(weeks)).toBe(3);
+  });
+
+  test("a week over only in a pool is a warning week (the proposal's orange badge)", () => {
+    expect(warningWeekCount([{ ...week("2042-01-05", 6), poolOverloaded: true }, { ...week("2042-01-12", 6), poolOverloaded: false }])).toBe(1);
   });
 
   test("none, empty or absent weeks: zero", () => {

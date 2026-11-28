@@ -54,7 +54,7 @@ internal suspend fun loadScheduleSnapshot(teamId: UInt, teamName: String): Sched
 }
 
 private fun List<TeamMilestoneRow>.toScheduleItems() =
-    map { TeamScheduleItem(it.view.id, it.view.projectId, it.span, it.estimate, it.key, it.view.pinned) }
+    map { TeamScheduleItem(it.view.id, it.view.projectId, it.view.effectivePoolId, it.span, it.estimate, it.key, it.view.pinned) }
 
 /** One team of a [CrossTeamSnapshot]: its [name] (the wire's, and the team order's tiebreak), milestone [rows] and capacity [periods]. */
 internal class TeamSnapshot(val teamId: UInt, val name: String, val rows: List<TeamMilestoneRow>, val periods: List<CapacityPeriod>) {

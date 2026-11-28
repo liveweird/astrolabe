@@ -80,6 +80,7 @@ const move = (milestoneId: number, name: string, over: Partial<ScheduleProposalM
   name,
   projectId: 7,
   projectName: "Invoices",
+  poolId: 1,
   estimateMd: 4,
   from: null,
   to: { start: "2042-01-07", end: "2042-01-10" },

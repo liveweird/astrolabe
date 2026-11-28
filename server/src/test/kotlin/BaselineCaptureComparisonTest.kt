@@ -34,7 +34,7 @@ class BaselineCaptureComparisonTest {
     )
 
     private fun capture(id: UInt, team: UInt, from: String, md: String) =
-        CapacityCapture(id, team, CapacityPeriod(LocalDate.parse(from), BigDecimal(md), null))
+        CapacityCapture(id, team, CapacityPeriod(LocalDate.parse(from), BigDecimal(md), null, SOLE_SPLIT))
 
     @Test
     fun `a side that captured nothing answers not captured, empty, whatever the other side holds`() {

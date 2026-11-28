@@ -5,6 +5,7 @@ import ch.nokillswit.infra.time.WorkingCalendar
 import ch.nokillswit.teams.CapacityPeriodResponse
 import ch.nokillswit.teams.TeamCapacityService
 import ch.nokillswit.teams.activeCapacityPeriods
+import ch.nokillswit.teams.decodePoolSplit
 import ch.nokillswit.teams.toCapacityPeriodResponse
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.*
@@ -109,8 +110,13 @@ internal suspend fun teamMilestoneRows(
 
 /** The team's ACTIVE capacity periods by `effectiveFrom`: the wire form and the kernel's input, from the same rows. */
 internal suspend fun teamCapacityRows(teamId: UInt): Pair<List<CapacityPeriodResponse>, List<CapacityPeriod>> {
-    val periods = TeamCapacityService.CapacityPeriods
     val rows = activeCapacityPeriods(teamId).toList()
-    val kernel = rows.map { CapacityPeriod(it[periods.effectiveFrom], it[periods.mdPerWeek], it[periods.wipLimit]) }
-    return rows.map { it.toCapacityPeriodResponse() } to kernel
+    return rows.map { it.toCapacityPeriodResponse() } to rows.map { it.toKernelPeriod() }
+}
+
+/** The kernel's [CapacityPeriod] of one `team_capacity_periods` row (selected with all its columns), its split decoded. */
+internal fun ResultRow.toKernelPeriod(): CapacityPeriod {
+    val periods = TeamCapacityService.CapacityPeriods
+    val split = decodePoolSplit(this[periods.poolSplit])
+    return CapacityPeriod(this[periods.effectiveFrom], this[periods.mdPerWeek], this[periods.wipLimit], split)
 }

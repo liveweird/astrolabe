@@ -17,11 +17,13 @@ import java.time.LocalDate
 
 /**
  * One of the team's milestones as the scheduler sees it: [span] null = unscheduled; [key] is its place in the team's effective order;
- * [pinned] (V25) makes a dated milestone FIXED whatever its start (the manager's "keep this one").
+ * [pinned] (V25) makes a dated milestone FIXED whatever its start (the manager's "keep this one"); [poolId] is its EFFECTIVE capacity
+ * pool (`effectivePool`), which the weekly load counts it against (the placement still reads the team's total until S4b).
  */
 data class TeamScheduleItem(
     val id: UInt,
     val projectId: UInt,
+    val poolId: UInt,
     val span: DaySpan?,
     val estimateMd: BigDecimal,
     val key: OrderKey,
@@ -116,7 +118,7 @@ object ScheduleKernels {
         spansAfter: Map<UInt, DaySpan>,
         calendar: WorkingCalendar,
     ): Pair<List<WeekLoad>, Boolean> {
-        val items = team.mapNotNull { item -> spansAfter[item.id]?.let { LoadItem(it, item.estimateMd) } }
+        val items = team.mapNotNull { item -> spansAfter[item.id]?.let { LoadItem(it, item.estimateMd, item.poolId) } }
         val window = loadWindow(items.map { it.span })
         return weeklyLoad(items, periods.sortedBy { it.effectiveFrom }, window?.span, calendar) to (window?.truncated ?: false)
     }

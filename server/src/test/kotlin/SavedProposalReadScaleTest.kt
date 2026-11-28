@@ -28,8 +28,9 @@ import kotlin.test.assertTrue
  * re-computation of the run plus the insert, through the shape-checked client) and what the row stores: `pg_column_size` of the
  * `document` (what the database keeps, compressed past its TOAST threshold) and the octets of its text.
  *
- * Gates: the fully ticked record is at most [MAX_RECORD_BYTES] bytes uncompressed (the run's own 472,470 B plus the ticked ids and
- * the summary); every save and every read median under [TRIPWIRE_MS] (a loose tripwire, never the machine's speed). The half-ticked
+ * Gates: the fully ticked record is at most [MAX_RECORD_BYTES] bytes uncompressed (the run's own 698,662 B with two pools in every
+ * week (2.0.0; 472,470 B before) plus the ticked ids and the summary); every save and every read median under [TRIPWIRE_MS] (a loose
+ * tripwire, never the machine's speed). The half-ticked
  * record's size is printed only. The table is GLOBAL (the newest [ch.nokillswit.planning.MAX_SAVED_PROPOSALS] are kept and any save evicts
  * the oldest) and only `SavedProposal*Test` classes and one `PlanStateTest` case write it (one class at a time in a fork), so this class
  * is named like them, empties the table before it saves and again in its `finally`, together with the sample. Figures: a run of this
@@ -123,12 +124,16 @@ class SavedProposalReadScaleTest {
     }
 
     private companion object {
-        /** The size test's day (a Monday before the sample's first dated milestone), so the run is the 472,470 B one of `timeline.md`. */
+        /** The size test's day (a Monday before the sample's first dated milestone), so the run is the 698,662 B one of `timeline.md`. */
         const val AS_OF = "2026-11-02"
         const val NANOS_PER_MILLI = 1_000_000.0
 
-        /** The fully ticked record: the run's 472,470 B plus the summary and the ticked ids. Over 620,000 B measured: stop and report. */
-        const val MAX_RECORD_BYTES = 650_000
+        /**
+         * The fully ticked record: the run's 698,662 B (two pools in every week, 2.0.0) plus the summary and the ticked ids, 712,972 B
+         * measured. Revised from 650,000 B with the run's own gate (800,000 B): the same 50,000 B above it. Over 820,000 B: stop and
+         * report.
+         */
+        const val MAX_RECORD_BYTES = 850_000
 
         /** A LOOSE tripwire on every save and every read median (the stop line, 500 ms for the read, is in `timeline.md`, not asserted). */
         const val TRIPWIRE_MS = 10_000.0

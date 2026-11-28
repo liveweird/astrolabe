@@ -31,6 +31,12 @@ describe("firstWeekOf", () => {
     expect(firstWeekOf(weeks, "nocapacity", "2027-01-01")).toBe("2027-01-18");
   });
 
+  test("a week over only in a pool is an overloaded week: the badge's deep link lands on it", () => {
+    const pools = [week("2027-01-04"), week("2027-01-11", { poolOverloaded: true }), week("2027-01-18", { poolOverloaded: false })];
+    expect(firstWeekOf(pools, "overloaded", "2027-01-04")).toBe("2027-01-11");
+    expect(firstWeekOf(pools, "wip", "2027-01-04")).toBeUndefined();
+  });
+
   test("else the LATEST of that kind before it", () => {
     expect(firstWeekOf(weeks, "overloaded", "2027-03-01")).toBe("2027-01-25");
     expect(firstWeekOf(weeks, "nocapacity", "2027-03-01")).toBe("2027-01-18");

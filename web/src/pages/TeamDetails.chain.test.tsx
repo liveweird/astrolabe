@@ -133,7 +133,7 @@ const PROPOSAL: ScheduleProposal = {
   scopeHash: "a".repeat(64),
   asOf: "2027-01-04",
   teamId: 1,
-  moves: [{ milestoneId: 3, name: "tv-tray", projectId: 7, projectName: "Invoices", estimateMd: 4, from: null, to: { start: "2027-03-01", end: "2027-03-04" }, workingDays: 4, shiftDays: null }],
+  moves: [{ milestoneId: 3, name: "tv-tray", projectId: 7, projectName: "Invoices", poolId: 1, estimateMd: 4, from: null, to: { start: "2027-03-01", end: "2027-03-04" }, workingDays: 4, shiftDays: null }],
   unchanged: [1, 2],
   unplaced: [],
   pinned: [],

@@ -198,7 +198,7 @@ describe("accept", () => {
   });
 
   test("no capacity is worded for the chosen teams", async () => {
-    runAnswer = jsonResponse(200, { ...RUN, teams: [block(1, "Platform", [], { unplaced: [{ milestoneId: 11, name: "x1", projectId: 7, projectName: "Invoices", reason: "NO_CAPACITY" }] })] });
+    runAnswer = jsonResponse(200, { ...RUN, teams: [block(1, "Platform", [], { unplaced: [{ milestoneId: 11, name: "x1", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_CAPACITY" }] })] });
     const { result } = renderHook(() => useCrossTeamProposal(announce), { wrapper });
     act(() => void result.current.propose([1]));
     await waitFor(() => expect(result.current.note).toBe("noCapacity"));

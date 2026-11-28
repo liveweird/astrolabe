@@ -3,6 +3,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TeamView } from "../api/teams";
 import { conflictCountOf } from "../utils/dependencyArrows";
+import { warnsOverload } from "../utils/weekOverload";
 import { dependenciesFilteredPath, violatedDependenciesPath } from "../utils/dependencyListLinks";
 import BadgeLink from "./BadgeLink";
 
@@ -15,7 +16,7 @@ import BadgeLink from "./BadgeLink";
  */
 export default function TeamFacts({ view }: { view: TeamView }) {
   const { t } = useTranslation();
-  const overloaded = view.weeks.filter((week) => week.overloaded).length;
+  const overloaded = view.weeks.filter(warnsOverload).length;
   const wip = view.weeks.filter((week) => week.wipExceeded).length;
   const conflicts = conflictCountOf(view.dependencies);
   const links = view.dependencies.length;

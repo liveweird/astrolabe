@@ -47,7 +47,8 @@ object CapacityDeviationKernels {
         gone: Boolean,
     ): List<CapacityDeviation> {
         if (gone) return listOf(rowOf(CapacityDeviationKind.TEAM_GONE, DeviationSeverity.WARNING, NO_DETAIL))
-        val inForce = periods.map { CapacityPeriod(it.effectiveFrom, it.mdPerWeek, it.wipLimit) }
+        // Flow compares the team TOTAL only: no pool figure is read here, so the split is not carried.
+        val inForce = periods.map { CapacityPeriod(it.effectiveFrom, it.mdPerWeek, it.wipLimit, emptyMap()) }
         return plan.items.mapNotNull { deviationOf(it, inForce, calendar) }
             .sortedWith(compareBy<CapacityDeviation>({ it.detail.effectiveFrom }, { it.detail.sprintId }))
     }

@@ -210,6 +210,28 @@ class ViewValidatorInputsTest {
     }
 
     @Test
+    fun `a capacity period's pool split change moves the team view's tag and not the plan revision`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("visp", teams = true)
+        val t = w.requireTeams()
+        val period = TestPlan.capacityPeriod(t.teamId, "2027-01-04", 10.0)
+        val milestone = TestPlan.milestone(w.projectId, t.teamId, planName("split"), 2.0)
+        TestPlan.schedule(milestone, "2027-02-01", "2027-02-05")
+        withPools(1) { (pool) ->
+            val default = TestPools.defaultId()
+            // A week's pool entry ("poolId", then "load") is this slice's; a period's ("poolId", then "percent") is the split's.
+            val view = mapOf("/api/v1/views/team/${t.teamId}" to "\"poolId\":$default,\"load\"")
+            // The split reaches the document twice: the period's `pools` and the weeks' pool detail (two pools are in play now).
+            w.stranger.client.followsWrite(view) {
+                t.manager.client.putSplit(period, shares(default to 60, pool to 40)).ok("split the period")
+            }
+            w.stranger.client.followsWrite(mapOf("/api/v1/views/team/${t.teamId}" to "\"percent\":70")) {
+                t.manager.client.putSplit(period, shares(default to 70, pool to 30)).ok("move the split")
+            }
+        }
+    }
+
+    @Test
     fun `a rename of a chain member's team moves the team view's tag with the chain parameter and not without it`() = testApplication {
         usePostgresTestcontainer()
         val w = planWorld("vich", teams = true)

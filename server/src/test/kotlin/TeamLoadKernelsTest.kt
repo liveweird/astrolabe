@@ -1,5 +1,6 @@
 package ch.nokillswit
 
+import ch.nokillswit.planning.PoolWeekLoad
 import ch.nokillswit.planning.TeamLoadKernels
 import ch.nokillswit.planning.TeamLoadRow
 import ch.nokillswit.planning.TeamLoadTeam
@@ -21,7 +22,7 @@ import kotlin.test.assertTrue
  */
 class TeamLoadKernelsTest {
     private fun week(overloaded: Boolean = false, wipExceeded: Boolean = false, capacity: BigDecimal? = BigDecimal.TEN) =
-        WeekLoad(LocalDate.parse("2027-03-08"), BigDecimal.ZERO, capacity, overloaded, null, 0, wipExceeded)
+        WeekLoad(LocalDate.parse("2027-03-08"), BigDecimal.ZERO, capacity, overloaded, null, 0, wipExceeded, emptyList())
 
     private val weeks = mapOf(
         1u to listOf(week(overloaded = true, wipExceeded = true), week(overloaded = true), week()),
@@ -66,6 +67,26 @@ class TeamLoadKernelsTest {
         assertNull(rows.getValue(2u).managerPersonId)
         assertNull(rows.getValue(2u).managerName)
         assertEquals(7L, view.revision)
+    }
+
+    @Test
+    fun `a week over in one pool counts as overloaded though the total is not - the row, the totals and one expression`() {
+        val poolOver = WeekLoad(
+            LocalDate.parse("2027-03-08"), BigDecimal("10.00"), BigDecimal("10.00"), false, null, 0, false,
+            listOf(
+                PoolWeekLoad(1u, BigDecimal("8.00"), BigDecimal("7.50"), true, BigDecimal("0.50")),
+                PoolWeekLoad(2u, BigDecimal("2.00"), BigDecimal("2.50"), false, null),
+            ),
+        )
+        val fine = week()
+        assertTrue(poolOver.warnsOverload && !poolOver.overloaded)
+        assertTrue(!fine.warnsOverload)
+        val onlyPools = mapOf(3u to listOf(poolOver, fine, poolOver), 5u to listOf(fine))
+        assertEquals(TeamWarningCounts(overloadedTeams = 1, wipExceededTeams = 0), TeamLoadKernels.totals(onlyPools))
+        val view = TeamLoadKernels.view(1, teams, counts, onlyPools, 200)
+        assertEquals(2, view.teams.single { it.id == 3u }.overloadedWeeks)
+        assertEquals(0, view.teams.single { it.id == 5u }.overloadedWeeks)
+        assertEquals(1, view.totals.overloadedTeams)
     }
 
     @Test

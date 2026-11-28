@@ -46,7 +46,7 @@ class CrossTeamKernelsTest {
 
     private fun span(start: String, end: String = start) = DaySpan(d(start), d(end))
 
-    private fun periods(mdPerWeek: String = "10") = listOf(CapacityPeriod(d("2027-01-04"), BigDecimal(mdPerWeek), null))
+    private fun periods(mdPerWeek: String = "10") = listOf(CapacityPeriod(d("2027-01-04"), BigDecimal(mdPerWeek), null, SOLE_SPLIT))
 
     private fun item(
         id: UInt,
@@ -59,6 +59,7 @@ class CrossTeamKernelsTest {
     ) = TeamScheduleItem(
         id,
         project,
+        SOLE_POOL,
         start?.let { span(it, checkNotNull(end)) },
         BigDecimal(md),
         OrderKey(pos, null, "P$project", project, start?.let(::d), end?.let(::d), "m%03d".format(id.toInt()), id),

@@ -180,6 +180,7 @@
       "ok": "OK",
       "overloaded": "Przeciążenie · +{{md}} osobodnia",
       "noCapacity": "Brak przepustowości",
+      "poolOverloaded": "Pula ponad swoim udziałem",
       "wipExceeded": "Ponad limitem WIP",
       "flowCapacity": "Różni się od Flow"
     },

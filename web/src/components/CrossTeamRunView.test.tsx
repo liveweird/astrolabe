@@ -150,7 +150,7 @@ describe("CrossTeamRunView preview sentence follows what can be ticked", () => {
   test("an acceptable team that holds only an UNPLACED milestone of the project: nothing to tick, so the one sentence", () => {
     const run: CrossTeamProposal = {
       ...RUN,
-      teams: [block(1, "Platform", [move(11, "x1", "2042-01-06", "2042-01-08", { projectId: 9 })], { unplaced: [{ milestoneId: 15, name: "x5", projectId: 7, projectName: "Invoices", reason: "NO_CAPACITY" }] })],
+      teams: [block(1, "Platform", [move(11, "x1", "2042-01-06", "2042-01-08", { projectId: 9 })], { unplaced: [{ milestoneId: 15, name: "x5", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_CAPACITY" }] })],
     };
     renderRun({ run, acceptable: new Set([1]), projectId: 7, selected: new Set() });
     expect(screen.getAllByText(/This is a preview/)).toHaveLength(1);

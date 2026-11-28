@@ -18,6 +18,7 @@ import ch.nokillswit.planning.HomeTeamFact
 import ch.nokillswit.planning.PlanFlag
 import ch.nokillswit.planning.PlanLinkFact
 import ch.nokillswit.planning.PlanMilestoneFact
+import ch.nokillswit.planning.PoolWeekLoad
 import ch.nokillswit.planning.RoadmapKernels
 import ch.nokillswit.planning.RoadmapProject
 import ch.nokillswit.planning.RoadmapProjectCan
@@ -71,7 +72,7 @@ class HomeKernelsTest {
     private fun ms(id: UInt) = EndpointRef(EndpointKind.MILESTONE, id)
 
     private fun week(overloaded: Boolean = false, wipExceeded: Boolean = false) =
-        WeekLoad(day("2027-03-08"), BigDecimal.ZERO, null, overloaded, null, 0, wipExceeded)
+        WeekLoad(day("2027-03-08"), BigDecimal.ZERO, null, overloaded, null, 0, wipExceeded, emptyList())
 
     private val streams = listOf(HomeStreamFact(1u, "Beta", me, null), HomeStreamFact(2u, "alpha-closed", me, day("2026-06-30")))
     private val programs = listOf(
@@ -285,6 +286,17 @@ class HomeKernelsTest {
         val rows = mine(teams = listOf(HomeTeamFact(5u, "Delta", emptyList()), HomeTeamFact(6u, "Echo", emptyList()))).teams
         assertEquals(FlagCounts(2, 1), rows.single { it.id == 5u }.jira, "101 (W+I) and 104 (W); 102 holds an empty list")
         assertEquals(FlagCounts(0, 0), rows.single { it.id == 6u }.jira, "103's only flag is NO_WORKING_DAY")
+    }
+
+    @Test
+    fun `a week over in one pool only is an overloaded week on Home too - the team row and the plan count`() {
+        val poolOver = WeekLoad(
+            day("2027-03-08"), BigDecimal("10.00"), BigDecimal("10.00"), false, null, 0, false,
+            listOf(PoolWeekLoad(1u, BigDecimal("8.00"), BigDecimal("7.50"), true, BigDecimal("0.50"))),
+        )
+        val pools = facts.copy(teamWeeks = mapOf(5u to listOf(poolOver, week()), 6u to listOf(week())))
+        assertEquals(1, mine(teams = listOf(HomeTeamFact(5u, "Delta", emptyList())), of = pools).teams.single().overloadedWeeks)
+        assertEquals(1, HomeKernels.plan(streams, programs, pools).overloadedTeams)
     }
 
     @Test

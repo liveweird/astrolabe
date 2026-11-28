@@ -113,8 +113,8 @@ class CapacityImportKernelsTest {
 
         // The round trip through the load kernel: the figure in force over the two weeks, closed by a zero period after the sprint.
         val periods = listOf(
-            CapacityPeriod(LocalDate.of(2026, 11, 2), BigDecimal("22.22"), null),
-            CapacityPeriod(LocalDate.of(2026, 11, 14), BigDecimal.ZERO, null),
+            CapacityPeriod(LocalDate.of(2026, 11, 2), BigDecimal("22.22"), null, SOLE_SPLIT),
+            CapacityPeriod(LocalDate.of(2026, 11, 14), BigDecimal.ZERO, null, SOLE_SPLIT),
         )
         val mondays = listOf(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 9))
         val weeks = mondays.map { checkNotNull(weekCapacity(it, periods, HOLIDAY_NOV_11)) }
@@ -235,8 +235,10 @@ class CapacityImportKernelsTest {
         assertTrue(result.items.all { it.action == CapacityAction.CREATE && it.ticked && it.reason == null })
 
         // The weekly capacity over the series adds up to Flow's 44 + 40 + 50 = 134.
-        val periods = result.items.map { CapacityPeriod(LocalDate.parse(it.effectiveFrom), BigDecimal(it.mdPerWeek.toString()), null) } +
-            CapacityPeriod(LocalDate.of(2026, 12, 15), BigDecimal.ZERO, null)
+        val periods = result.items.map {
+            CapacityPeriod(LocalDate.parse(it.effectiveFrom), BigDecimal(it.mdPerWeek.toString()), null, SOLE_SPLIT)
+        } +
+            CapacityPeriod(LocalDate.of(2026, 12, 15), BigDecimal.ZERO, null, SOLE_SPLIT)
         val mondays = generateSequence(LocalDate.of(2026, 11, 2)) { it.plusWeeks(1) }.take(7).toList()
         val total = mondays.sumOf { checkNotNull(weekCapacity(it, periods, WorkingCalendar.MON_FRI)) }
         assertTrue((total - BigDecimal("134.00")).abs() <= BigDecimal("0.05"), "the weeks add up to $total")

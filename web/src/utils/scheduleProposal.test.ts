@@ -28,6 +28,7 @@ const move = (milestoneId: number, over: Partial<ScheduleProposalMove> = {}): Sc
   name: `m${milestoneId}`,
   projectId: 7,
   projectName: "Invoices",
+  poolId: 1,
   estimateMd: 4,
   from: null,
   to: { start: "2042-01-07", end: "2042-01-10" },
@@ -108,7 +109,7 @@ describe("changeSentence", () => {
 describe("noteOf", () => {
   test("a move opens the preview whatever else it says", () => {
     expect(noteOf(proposal({ moves: [move(1)] }))).toBeNull();
-    expect(noteOf(proposal({ moves: [move(1)], unplaced: [{ milestoneId: 2, name: "x", projectId: 1, projectName: "p", reason: "NO_CAPACITY" }] }))).toBeNull();
+    expect(noteOf(proposal({ moves: [move(1)], unplaced: [{ milestoneId: 2, name: "x", projectId: 1, projectName: "p", poolId: 1, reason: "NO_CAPACITY" }] }))).toBeNull();
   });
 
   test("nothing moves and nothing is unplaced: nothing to propose", () => {
@@ -117,7 +118,7 @@ describe("noteOf", () => {
   });
 
   test("nothing moves, nothing stays and every movable milestone lacks capacity: the no-capacity note; anything else opens the preview", () => {
-    const unplaced = (reason: "NO_CAPACITY" | "NO_ROOM") => ({ milestoneId: 2, name: "x", projectId: 1, projectName: "p", reason });
+    const unplaced = (reason: "NO_CAPACITY" | "NO_ROOM") => ({ milestoneId: 2, name: "x", projectId: 1, projectName: "p", poolId: 1, reason });
     expect(noteOf(proposal({ unplaced: [unplaced("NO_CAPACITY"), unplaced("NO_CAPACITY")] }))).toBe("noCapacity");
     expect(noteOf(proposal({ unplaced: [unplaced("NO_CAPACITY"), unplaced("NO_ROOM")] }))).toBeNull();
     expect(noteOf(proposal({ unplaced: [unplaced("NO_CAPACITY")], unchanged: [9] }))).toBeNull();

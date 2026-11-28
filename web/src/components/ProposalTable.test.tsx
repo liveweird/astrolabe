@@ -11,6 +11,7 @@ const move = (milestoneId: number, name: string, over: Partial<ScheduleProposalM
   name,
   projectId: 7,
   projectName: "Invoices",
+  poolId: 1,
   estimateMd: 4,
   from: null,
   to: { start: "2042-01-07", end: "2042-01-10" },
@@ -144,7 +145,7 @@ describe("ProposalTable", () => {
   });
 
   test("a move's and an unplaced milestone's name is a link to it on its project's page, the project's name the link beside it", () => {
-    const unplaced = [{ milestoneId: 20, name: "tp-x", projectId: 7, projectName: "Invoices", reason: "NO_CAPACITY" as const }];
+    const unplaced = [{ milestoneId: 20, name: "tp-x", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_CAPACITY" as const }];
     renderWithProviders(<Harness proposal={proposalOf({ unplaced })} />);
     const a = within(rowOf("tp-a"));
     expect(a.getByRole("link", { name: "Open milestone tp-a" })).toHaveAttribute("href", "/projects/7?milestone=1");
@@ -230,8 +231,8 @@ describe("ProposalTable", () => {
 
   test("milestones that could not be placed get a row group with the reason in words and no checkbox", () => {
     const unplaced = [
-      { milestoneId: 20, name: "tp-x", projectId: 7, projectName: "Invoices", reason: "NO_CAPACITY" as const },
-      { milestoneId: 21, name: "tp-y", projectId: 7, projectName: "Invoices", reason: "NO_ROOM" as const },
+      { milestoneId: 20, name: "tp-x", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_CAPACITY" as const },
+      { milestoneId: 21, name: "tp-y", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_ROOM" as const },
     ];
     renderWithProviders(<Harness proposal={proposalOf({ unplaced })} />);
     const table = screen.getByRole("table", { name: "Proposed schedule moves" });
@@ -246,7 +247,7 @@ describe("ProposalTable", () => {
   });
 
   test("with only unplaced milestones there is nothing to accept: Accept all is disabled", () => {
-    const unplaced = [{ milestoneId: 21, name: "tp-y", projectId: 7, projectName: "Invoices", reason: "NO_ROOM" as const }];
+    const unplaced = [{ milestoneId: 21, name: "tp-y", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_ROOM" as const }];
     renderWithProviders(<Harness proposal={proposalOf({ moves: [], unchanged: [], unplaced })} />);
     expect(screen.getByRole("checkbox", { name: "Accept all" })).toBeDisabled();
   });

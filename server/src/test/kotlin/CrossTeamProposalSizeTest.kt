@@ -12,6 +12,8 @@ import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,6 +32,13 @@ import kotlin.test.assertTrue
 class CrossTeamProposalSizeTest {
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** The size of [text] gzipped: what the wire carries (`Accept-Encoding: gzip`). */
+    private fun gzipSize(text: String): Int {
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).use { it.write(text.toByteArray()) }
+        return out.size()
+    }
+
     private suspend fun HttpClient.proposeAll(teamIds: List<UInt>): Triple<String, Double, HttpStatusCode> {
         val started = System.nanoTime()
         val response = postJson("/api/v1/schedule-proposals", CrossTeamProposalRequest(ASOF, teamIds))
@@ -38,7 +47,7 @@ class CrossTeamProposalSizeTest {
     }
 
     @Test
-    fun `a 15-team run over the sample's density stays under 600000 bytes and answers within the tripwire`() = testApplication {
+    fun `a 15-team run over the sample's density stays under 800000 bytes and answers within the tripwire`() = testApplication {
         usePostgresTestcontainer()
         val admin = planCaller(planName("size-ad"), UserRole.ADMIN, withPerson = false)
         val prefix = planName("size")
@@ -63,6 +72,7 @@ class CrossTeamProposalSizeTest {
                 "${sample.links} links (${sample.crossTeamLinks} cross-team)"
             println("scale-figure\tcross-team run, $world\t$moves moves, $weeks week rows, $violated reported links")
             ScaleFigures.printBytes("cross-team run, 15 teams, response", bytes)
+            ScaleFigures.printBytes("cross-team run, 15 teams, response gzip", gzipSize(text))
             println("scale-figure\tcross-team run, 15 teams, passes\t${run.passes} (settled = ${run.settled})")
             ScaleFigures.print("cross-team run, 15 teams, first request", firstMs)
             ScaleFigures.print("cross-team run, 15 teams, second request", secondMs)
@@ -124,9 +134,21 @@ class CrossTeamProposalSizeTest {
 
     private companion object {
         const val ASOF = "2026-11-02"
-        const val MAX_BYTES = 600_000
 
-        /** The v0.8.0 budget of one team's proposal (recorded then, first asserted in 1.27.0). Over 130,000 B measured: stop and report. */
+        /**
+         * The 15-team run. Revised from 600,000 B in 2.0.0 with its measurement: [CrossTeamSampleFixture] now splits every period 75/25
+         * between two pools, so each of the run's 1,360 week rows lists both pools (520,464 B with ONE pool, a bare `poolId` per week;
+         * 472,470 B at 1.26 before pools); measured 698,662 B with two (701,895 B in a full run: the pool ids widen as the shared
+         * database grows), the worst case of the per-pool wire. The gate is the measurement plus about 14 % (the team view's 8.8 % and
+         * this gate's own 21 % at 1.8, between), rounded to 50,000 B.
+         */
+        const val MAX_BYTES = 800_000
+
+        /**
+         * The v0.8.0 budget of one team's proposal (recorded then, first asserted in 1.27.0). The stop line was 130,000 B.
+         * 2.0.0 reported it: 140,800 B with two pools in every week (119,056 B before; 164 week rows of about 130 B of pool detail), the
+         * gate stays and the stop line moves to 145,000 B: over 145,000 B measured, stop and report. (The 15-team run gzips to 54,570 B.)
+         */
         const val SINGLE_TEAM_MAX_BYTES = 150_000
         const val TRIPWIRE_MS = 10_000.0
         const val NANOS_PER_MILLI = 1_000_000.0
