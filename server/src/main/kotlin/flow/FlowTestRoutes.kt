@@ -4,6 +4,7 @@ import ch.nokillswit.audit.audit
 import ch.nokillswit.authz.caller
 import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.authz.requireAdmin
+import ch.nokillswit.infra.db.nowMillis
 import ch.nokillswit.infra.fetch.FetchCodes
 import ch.nokillswit.infra.outbound.FlowOrigins
 import ch.nokillswit.plugins.RateLimits
@@ -52,7 +53,7 @@ internal fun Route.flowTestRoutes(connections: FlowConnectionService, connector:
             val target = FlowTestTarget(stored.baseUrl, stored.timeZone, stored.apiToken, stored.expectedUpdatedAt)
             val result = connector.testConnection(target)
             // The verdict is the real one; a result that judged an older row (an edit raced the test) is dropped (`recorded` false).
-            val recorded = connections.recordTest(id, stored.expectedUpdatedAt, result.passed, System.currentTimeMillis())
+            val recorded = connections.recordTest(id, stored.expectedUpdatedAt, result.passed, nowMillis())
             val answered = result.copy(recorded = recorded)
             auditTest(caller.userId, id, stored.baseUrl, answered)
             call.respond(HttpStatusCode.OK, answered)

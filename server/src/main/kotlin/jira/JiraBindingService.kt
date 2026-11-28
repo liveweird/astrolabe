@@ -2,6 +2,7 @@ package ch.nokillswit.jira
 
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.authz.OwnerChain
 import ch.nokillswit.infra.db.SoftDeletable
 import ch.nokillswit.infra.db.active
@@ -120,7 +121,7 @@ class JiraBindingService(private val database: R2dbcDatabase) {
         // The scope was checked before the Jira read; a `projectKeys` PUT that landed meanwhile must not commit an out-of-scope binding.
         requireInScope(command.observation.issueKey, parseStringArray(locked[connections.projectKeys]))
         if (!lockNodeShared(command.level, command.nodeId)) throw NotFoundException("${command.level.title()} not found")
-        guard(activeChain(command.level, command.nodeId) ?: throw NotFoundException("${command.level.title()} not found"))
+        guard(activeChain(command.level, command.nodeId).orNotFound(command.level.title()))
 
         val inserted = insertBoundLocked(command, JiraConnectionService.siteConnectionIds(site))
         val binding = checkNotNull(readOne(Bindings.id eq inserted.bindingId)) { "the binding just inserted is readable" }
@@ -203,8 +204,8 @@ class JiraBindingService(private val database: R2dbcDatabase) {
      * filter: a binding whose node was deleted is unbound by whoever passes the guard on the chain it had).
      */
     suspend fun unbind(id: UInt, guard: suspend (OwnerChain) -> Unit): JiraUnbindOutcome = suspendTransaction(database) {
-        val binding = lockedActive(Bindings.id eq id).singleOrNull() ?: throw NotFoundException("Jira binding not found")
-        guard(lastKnownChain(binding.level, binding.nodeId) ?: throw NotFoundException("Jira binding not found"))
+        val binding = lockedActive(Bindings.id eq id).singleOrNull().orNotFound("Jira binding")
+        guard(lastKnownChain(binding.level, binding.nodeId).orNotFound("Jira binding"))
         Bindings.update({ (Bindings.id eq id) and Bindings.active() }) {
             it[markedAsDeleted] = true
             it[updatedAt] = nowMillis()

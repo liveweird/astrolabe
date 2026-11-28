@@ -123,7 +123,7 @@ class PackageBoundaryTest {
         FeatureEdge(
             "teams", "planning",
             "hasActiveMilestones (a team with milestones cannot be deleted), capacityPoolPlanUsage (a pool in use cannot be deleted) and " +
-                "validateManDays (capacity bounds)",
+                "validateManDays and isValidManDays (capacity bounds)",
         ),
         FeatureEdge("teams", "users", "UserService.Users: the manager's login behind the team manager guard and the managed-teams lookup"),
         FeatureEdge("telemetry", "authz", "requireAdmin, caller on the ADMIN read API"),
@@ -231,7 +231,8 @@ class PackageBoundaryTest {
         val used = own.flatMap { file ->
             file.readLines().filterNot(::isComment).flatMap { line -> planning.findAll(line).map { it.groupValues[1] }.toList() }
         }.toSet()
-        // The first two are the import's inputs (the holiday dictionary, the man-day bounds). The capacity deviation (1.6.0) adds exactly
+        // The first three are the import's inputs (the holiday dictionary, the man-day bounds:
+        // `validateManDays` and its boolean `isValidManDays`). The capacity deviation (1.6.0) adds exactly
         // three pure symbols: `CapacityPeriod` and `capacityOn` (the team view's capacity-in-force rule - the deviation must compare what
         // the team view shows, never a second copy that could drift) and `DeviationSeverity` (the WARNING/INFO scale the web already
         // types). No plan node, no `readPlanRevision`, nothing of `jira`: a capacity deviation is a team x sprint row, not a plan binding.
@@ -242,7 +243,7 @@ class PackageBoundaryTest {
         // (`ExternalFlagSource`, `ExternalFlagRequest`, `ExternalFlags`, `TeamExternal`, `FlaggedRange`) and the flag vocabulary
         // (`PlanFlag`, `FlagKind`, `FlagSeverity`). Still no plan node, no `readPlanRevision`.
         val allowed = setOf(
-            "loadWorkingCalendar", "validateManDays", "CapacityPeriod", "capacityOn", "DeviationSeverity", "creatorsOf",
+            "loadWorkingCalendar", "validateManDays", "isValidManDays", "CapacityPeriod", "capacityOn", "DeviationSeverity", "creatorsOf",
             "ExternalFlagSource", "ExternalFlagRequest", "ExternalFlags", "TeamExternal", "FlaggedRange",
             "PlanFlag", "FlagKind", "FlagSeverity",
         )

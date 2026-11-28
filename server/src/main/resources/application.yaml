@@ -252,7 +252,7 @@ jira:
   maxConcurrentRequests: "$JIRA_MAX_CONCURRENT_REQUESTS:2"
   # Retries of a 429/5xx/IOException per call (exponential backoff with jitter), 0..8.
   maxRetries: "$JIRA_MAX_RETRIES:4"
-  # Issues per search page (100 is what Flow verified on a real tenant), 1..500.
+  # Issues per search page (100 is the page size Jira Cloud honours), 1..500.
   pageSize: "$JIRA_PAGE_SIZE:100"
   # Minutes added to the time since the last successful run in an incremental `updated >= "-Nm"` bound, 0..1440.
   incrementalOverlapMinutes: "$JIRA_INCREMENTAL_OVERLAP_MINUTES:10"

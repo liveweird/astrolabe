@@ -3,6 +3,8 @@ package ch.nokillswit.auth
 import ch.nokillswit.users.UserService.Users
 import ch.nokillswit.users.updatePasswordInTransaction
 import ch.nokillswit.infra.db.active
+import ch.nokillswit.infra.time.MILLIS_PER_HOUR
+import ch.nokillswit.infra.time.MILLIS_PER_MINUTE
 import io.ktor.util.AttributeKey
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -16,8 +18,8 @@ import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 val PasswordResetServiceKey = AttributeKey<PasswordResetService>("PasswordResetService")
 
 private const val RESET_TOKEN_BYTES = 32
-private const val DEFAULT_RESET_TTL_MILLIS = 900_000L
-private const val MAX_RESET_TTL_MILLIS = 3_600_000L
+private const val DEFAULT_RESET_TTL_MILLIS = 15 * MILLIS_PER_MINUTE
+private const val MAX_RESET_TTL_MILLIS = MILLIS_PER_HOUR
 private const val MAX_LIVE_GRANTS_PER_USER = 5
 private val resetRandom = SecureRandom()
 

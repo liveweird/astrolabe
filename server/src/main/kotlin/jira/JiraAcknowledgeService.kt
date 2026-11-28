@@ -2,6 +2,7 @@ package ch.nokillswit.jira
 
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.authz.OwnerChain
 import ch.nokillswit.infra.db.active
 import ch.nokillswit.infra.db.insertRows
@@ -142,7 +143,7 @@ class JiraAcknowledgeService(private val database: R2dbcDatabase, private val de
     ): AcknowledgeOutcome = suspendTransaction(database) {
         validateAcknowledge(AcknowledgeRequest(fingerprint, kind))
         val binding = lockedBinding(bindingId, guard)
-        val computed = deviations.computeBindingInTransaction(bindingId, binding.connectionId) ?: throw NotFoundException(NOT_FOUND)
+        val computed = deviations.computeBindingInTransaction(bindingId, binding.connectionId).orNotFound(BINDING)
         if (computed.lines.isEmpty()) throw ConflictException("The binding has no deviation to acknowledge", STALE_DEVIATIONS_PROBLEM)
         if (computed.item.fingerprint != fingerprint) {
             throw ConflictException("The deviations changed since they were read", STALE_DEVIATIONS_PROBLEM)
@@ -197,9 +198,9 @@ class JiraAcknowledgeService(private val database: R2dbcDatabase, private val de
 
     /** Locks binding [bindingId] (`404` once gone), re-reads its node's ACTIVE audience (`404` when dead) and runs [guard] against it. */
     private suspend fun lockedBinding(bindingId: UInt, guard: suspend (AckAudience) -> Unit): LockedBinding {
-        if (!bindings.lockActiveForWrite(bindingId)) throw NotFoundException(NOT_FOUND)
-        val binding = readBinding(bindingId) ?: throw NotFoundException(NOT_FOUND)
-        guard(activeAudience(binding.level, binding.nodeId) ?: throw NotFoundException(NOT_FOUND))
+        if (!bindings.lockActiveForWrite(bindingId)) throw NotFoundException("$BINDING not found")
+        val binding = readBinding(bindingId).orNotFound(BINDING)
+        guard(activeAudience(binding.level, binding.nodeId).orNotFound(BINDING))
         return binding
     }
 
@@ -214,7 +215,7 @@ class JiraAcknowledgeService(private val database: R2dbcDatabase, private val de
         }
 
     private companion object {
-        const val NOT_FOUND = "Jira binding not found"
+        const val BINDING = "Jira binding"
         const val KIND_WIDTH = 32
     }
 }

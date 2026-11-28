@@ -204,7 +204,6 @@ class JiraObserver internal constructor(
      * Observes every BOUND issue [jql] returns, each at the level of its BINDING (a mismatch with the issue's own type stays a deviation
      * to show) and writes them in chunks. Answers the issue ids written. EVERY entry, bound or not, also goes to the [census].
      */
-    @Suppress("LongParameterList") // the read's inputs, assembled once in execute()
     private suspend fun read(
         client: JiraClient,
         jql: () -> String,

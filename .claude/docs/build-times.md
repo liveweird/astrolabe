@@ -9,7 +9,7 @@ test harness (fixtures, forks, Kover) or anything that makes a gate slower.
 > would mislead here. The method and the budget mechanics below are kept. **The budgets in `scripts/timings/budgets.json` were measured at the 1.0.0 re-baseline** ("Astrolabe WHY 1" below) and **re-baselined on 2026-11-24** ("Astrolabe WHY 3"); each row's `why` holds its figure. Flow's `~/Sources/flow/.claude/docs/build-times.md` is the donor for any technique (statement-timeout cache, batched inserts,
 > fork balancing, the ESLint cache, AppCDS): read its WHY before re-inventing one, port it when the same symptom shows up.
 >
-> **"WHY n" in a code or workflow comment** (e.g. `build-times.md WHY 27`, 13, 24, 51) is the donor's numbering: it points at that WHY entry in Flow's file, not at this one. Astrolabe's own entries start a fresh series below and are cited as `Astrolabe WHY n`.
+> **"WHY n" in a code or workflow comment** means this file's own series, cited as `Astrolabe WHY n` (the series below: 1 to 3). Flow's numbering (its WHY 27, 48, 51 ...) is never cited from code here: a comment gives the one-line reason, and the donor entry is read in Flow's file when a technique is ported.
 
 ## Rules
 

@@ -2,6 +2,7 @@ package ch.nokillswit.flow
 
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.infra.db.SoftDeletable
 import ch.nokillswit.infra.db.active
 import ch.nokillswit.infra.db.nowMillis
@@ -41,8 +42,6 @@ data class FlowTeamBindingWithTeam(val binding: FlowTeamBindingRow, val teamName
  */
 internal const val FLOW_BIND_LOCK_KEY = 0x417374726F464254L
 
-private const val TEAM_NOT_FOUND = "Team not found"
-private const val BINDING_NOT_FOUND = "Flow team binding not found"
 private const val CONNECTION_NOT_FOUND = "Flow connection not found"
 
 /** An ACTIVE binding with its Astrolabe team's name; [teamName] is null when that team was soft-deleted (a dead holder). */
@@ -164,7 +163,7 @@ class FlowTeamBindingService(private val database: R2dbcDatabase) {
         val teams = TeamService.Teams
         val teamName = teams.select(teams.name).where { (teams.id eq command.teamId) and teams.active() }
             .forUpdate(ForUpdateOption.PostgreSQL.ForShare).toList().singleOrNull()?.get(teams.name)
-            ?: throw NotFoundException(TEAM_NOT_FOUND)
+            .orNotFound("Team")
         guard(command.teamId)
         own.firstOrNull()?.let { other ->
             throw ConflictException("Team $teamName is already linked to Flow team ${other.flowTeamName}", ALREADY_BOUND_PROBLEM)
@@ -187,7 +186,7 @@ class FlowTeamBindingService(private val database: R2dbcDatabase) {
      */
     suspend fun unbind(id: UInt, guard: TeamGuard): FlowUnboundBinding = suspendTransaction(database) {
         val binding = lockedHolders(Bindings.id eq id).singleOrNull()?.takeIf { it.teamName != null }
-            ?: throw NotFoundException(BINDING_NOT_FOUND)
+            .orNotFound("Flow team binding")
         guard(binding.teamId)
         release(binding, reason = "UNLINKED")
     }

@@ -24,7 +24,7 @@ async function gotoSignInForm(page: Page): Promise<void> {
   } else {
     // A fresh page (about:blank) is a fresh browser context: there is no session to clear, so ONE
     // load of the SPA is enough — the clear-and-reload branch above cost a second one in every
-    // login (~125 per run, ~95 of them on the axe sweeps; build-times.md WHY 7).
+    // login (~125 per run, ~95 of them on the axe sweeps).
     await page.goto("/login");
   }
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
@@ -81,7 +81,7 @@ function sessionEntries(body: LoginBody): [string, string][] {
  * Sign in WITHOUT the form: the real `POST /api/v1/login` through the page's request context (so the tokens, the revocation
  * blocklist and any credential-revision check are the server's own), then the session written to `localStorage` exactly as the SPA
  * would persist it, then ONE load of `/`. The form costs a full SPA boot on `/login`, two fills, a click and a client-side redirect
- * per sign-in, and the suite signs in ~190 times (build-times.md WHY 37). The session is minted per call: `signOut` revokes the pair
+ * per sign-in, and the suite signs in ~190 times. The session is minted per call: `signOut` revokes the pair
  * server-side, so one reused across tests would be a revoked one. A refused login (wrong password, an MFA challenge, a rate limit) or a
  * session the shell does not accept falls back to the real form, which then reports what is wrong. Pass credentials as a regular
  * user to read as one; the specs whose subject is a credential call `loginViaForm`.

@@ -14,7 +14,7 @@ private val log = LoggerFactory.getLogger("ch.nokillswit.infra.db.DetachingConne
 
 /**
  * Cuts the reference by which a pooled connection pins the caller that happened to CREATE it (`.claude/docs/persistence.md`
- * "Connection pool", `build-times.md` WHY 51). reactor-netty keeps the subscriber chain of the `create()` that opened a channel on
+ * "Connection pool"). reactor-netty keeps the subscriber chain of the `create()` that opened a channel on
  * that channel's attributes (`ChannelOperations.listener`, a `NewConnectionProvider$NewConnectionObserver` whose `sink` leads to
  * its `actual` subscriber) for the channel's whole life - until the pool closes the connection after `maxIdleTimeSeconds` of
  * idleness, and never while it is reused. That chain ended at r2dbc-pool's allocator and, through the pool's borrower and Exposed's

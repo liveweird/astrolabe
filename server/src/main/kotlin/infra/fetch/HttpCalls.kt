@@ -1,6 +1,5 @@
 package ch.nokillswit.infra.fetch
 
-import io.ktor.http.Headers
 import io.ktor.http.HttpMethod
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -22,10 +21,10 @@ internal class PendingCall(
     /** The sync job's [CallTally] when the call runs inside one, else null. */
     val tally: CallTally?,
     /**
-     * Applied to the parsed tree (and the response headers) while the big-parse lock is still held (`SourceHttp.requestAs`);
+     * Applied to the parsed tree while the big-parse lock is still held (`SourceHttp.requestAs`);
      * identity for a plain request.
      */
-    val transform: (JsonElement, Headers) -> Any?,
+    val transform: (JsonElement) -> Any?,
 )
 
 /** One attempt's verdict: the parsed body, or "try again" with what the backoff decision needs. */

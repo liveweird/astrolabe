@@ -1,7 +1,7 @@
 package ch.nokillswit.jira
 
 import ch.nokillswit.authz.ConflictException
-import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.authz.OwnerChain
 import ch.nokillswit.infra.db.active
 import ch.nokillswit.people.PersonService
@@ -32,7 +32,7 @@ private val bindings = JiraBindingService.Bindings
 
 /** The owner chain of the rooted import's node, inside the caller's transaction: a missing or deleted one is the named-target `404`. */
 internal suspend fun rootChain(root: JiraImportRoot): OwnerChain =
-    activeChain(root.jiraLevel(), root.nodeId) ?: throw NotFoundException("${root.jiraLevel().title()} not found")
+    activeChain(root.jiraLevel(), root.nodeId).orNotFound(root.jiraLevel().title())
 
 val JiraImportServiceKey = AttributeKey<JiraImportService>("JiraImportService")
 
@@ -86,10 +86,10 @@ class JiraImportService(
      * its owner chain (or ADMIN) may start the import.
      */
     suspend fun namedChains(scope: JiraImportScope): List<OwnerChain> = suspendTransaction(database) {
-        workStreamChain(scope.workStreamId) ?: throw NotFoundException("Work stream not found")
+        workStreamChain(scope.workStreamId).orNotFound("Work stream")
         listOfNotNull(
-            scope.defaults?.programId?.let { programChain(it) ?: throw NotFoundException("Program not found") },
-            scope.defaults?.projectId?.let { projectChain(it) ?: throw NotFoundException("Project not found") },
+            scope.defaults?.programId?.let { programChain(it).orNotFound("Program") },
+            scope.defaults?.projectId?.let { projectChain(it).orNotFound("Project") },
             scope.root?.let { rootChain(it) },
         )
     }

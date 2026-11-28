@@ -2,6 +2,7 @@ package ch.nokillswit.flow
 
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.infra.db.insertRows
 import ch.nokillswit.infra.db.lockActiveForWrite
 import ch.nokillswit.infra.db.nowMillis
@@ -241,7 +242,7 @@ class CapacityAcknowledgeService(
         suspendTransaction(database) {
             val binding = lockedBinding(bindingId, guard)
             val cleared = Acknowledgements.select(Acknowledgements.fingerprint).where { keyOf(bindingId, sprintId) }.toList().singleOrNull()
-                ?.get(Acknowledgements.fingerprint) ?: throw NotFoundException("Acknowledgement not found")
+                ?.get(Acknowledgements.fingerprint).orNotFound("Acknowledgement")
             Acknowledgements.deleteWhere { keyOf(bindingId, sprintId) }
             CapacityUnacknowledgeOutcome(binding.connectionId, binding.teamId, binding.flowTeamId, cleared)
         }
@@ -259,9 +260,9 @@ class CapacityAcknowledgeService(
 
     /** Locks binding [bindingId] (`404` once gone), re-reads it with its ACTIVE team (`404` when dead) and runs [guard] on that team. */
     private suspend fun lockedBinding(bindingId: UInt, guard: TeamGuard): FlowTeamBindingRow {
-        if (!FlowTeamBindingService.Bindings.lockActiveForWrite(bindingId)) throw NotFoundException(NOT_FOUND)
+        if (!FlowTeamBindingService.Bindings.lockActiveForWrite(bindingId)) throw NotFoundException("$BINDING not found")
         // `bindingOf` nests into this transaction: the read runs under the row lock just taken.
-        val binding = bindings.bindingOf(bindingId) ?: throw NotFoundException(NOT_FOUND)
+        val binding = bindings.bindingOf(bindingId).orNotFound(BINDING)
         guard(binding.teamId)
         return binding
     }
@@ -273,6 +274,6 @@ class CapacityAcknowledgeService(
     }
 
     private companion object {
-        const val NOT_FOUND = "Flow team binding not found"
+        const val BINDING = "Flow team binding"
     }
 }

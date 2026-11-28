@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       workers:
-        description: "Playwright workers (E2E_WORKERS); the nightly always uses 4 — set another value to A/B the worker count (build-times.md WHY 7)"
+        description: "Playwright workers (E2E_WORKERS); the nightly always uses 4 — set another value to A/B the worker count"
         required: false
         default: "4"
         type: string
@@ -90,9 +90,8 @@ jobs:
           fi
 
       # A plain build, the same as ci.yml's `images` job: the BuildKit layer cache this step used to restore cost more than
-      # it saved (build-times.md WHY 22 — every nightly since 10-06 rebuilt the Gradle installDist layer, where dependency
-      # download and compile share one layer, so a key hit saved ~20 s and the ~1 GB restore/export and the repo cache quota
-      # cost more; WHY 9 found the same for `images`).
+      # it saved (every nightly rebuilt the Gradle installDist layer, where dependency download and compile share one
+      # layer, so a key hit saved ~20 s and the ~1 GB restore/export and the repo cache quota cost more; the same held for `images`).
       - name: Build images
         run: docker compose build
 

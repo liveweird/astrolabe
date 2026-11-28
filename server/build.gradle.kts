@@ -77,7 +77,7 @@ application {
     //   Not set on purpose: -Xss. The default 1 MiB stack stays (CanonicalJsonTest pins the margin canonicalJson/toString
     //                          can store for a deeply nested payload).
     //   AppCDS is NOT a flag here: the Docker image dumps a class-data-sharing archive and enables it through `ENV SERVER_OPTS`
-    //                          (Dockerfile, build-times.md WHY 27). A missing archive file would switch CDS off altogether, which would
+    //                          (Dockerfile, ci.md). A missing archive file would switch CDS off altogether, which would
     //                          slow every `:server:run`, so the flag lives only where the file is guaranteed to exist. Adding
     //                          `-XX:-UseCompressedOops` / `-XX:ObjectAlignmentInBytes` (or any flag that changes pointer layout) HERE silently
     //                          disables the archive - the app still starts, just slower; CI's scripts/check-cds-archive.sh catches it.
@@ -116,10 +116,11 @@ kover {
         }
         verify {
             rule {
-                // Line-coverage floor (measured 2026-11-24, 1.26.0: 99.198, 129 missed of 16,089; a margin of about 31 lines).
+                // Line-coverage floor (measured 2026-11-28, 2.2.0: 99.239, 134 missed of 17,612; a margin of about 42 lines;
+                // the next integer, 100, is out of reach).
                 // Re-measure with `:server:koverXmlReport` and RAISE, never lower.
                 minBound(99)
-                // Branch-coverage floor (measured 2026-11-24, 1.26.0: 89.59, 981 missed of 9,424). NOTE: `check` runs only koverVerify -
+                // Branch-coverage floor (measured 2026-11-28, 2.2.0: 89.94, 1,040 missed of 10,338; 90 would fail by 7 branches). NOTE: `check` runs only koverVerify -
                 // run `:server:koverXmlReport` for fresh actuals.
                 minBound(89, coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.BRANCH)
             }

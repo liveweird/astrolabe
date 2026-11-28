@@ -8,7 +8,7 @@ Owns: the `teams/` feature template and the recorded exceptions to it. Not here:
 
 - `<feature>/<Entity>.kt`: the request/response DTOs and `toResponse`, with the `validateX` free function enforced by the route AND the service (in the DTO file, or a sibling `<Entity>Validation.kt` once the rules outgrow it).
 - `<Entity>Routes.kt`: `@Resource` typed routes under `/api/v1/...` and `configureXRoutes()`, which reads the services from `attributes`; `audit(...)` on every mutation; authorization BEFORE body decoding, so 403 wins over 400.
-- Routes stay declarative and flat. Past ~100 lines a routes file delegates to private `Route.xxx(deps)` functions grouped by concern rather than splitting into more files; `config/detekt/detekt.yml`'s `LongMethod` (threshold 100) and `CyclomaticComplexMethod` (excludes `*Routes.kt`) overrides protect exactly that.
+- Routes stay declarative and flat. Past ~100 lines a routes file delegates to private `Route.xxx(deps)` functions grouped by concern rather than splitting into more files; `config/detekt/detekt.yml`'s `LongMethod` (threshold 100) override (excluding tests) protects exactly that; `*Routes.kt` is measured by every other rule too.
 - `<Entity>Service.kt`: the Exposed `object` table nested inside the service, `suspendTransaction`, soft delete via `marked_as_deleted` plus partial unique indexes, a list as count + rows on one predicate.
 - A `V<n>__description.sql` migration and its checksum pin in `MigrationChecksumTest`.
 - Spec paths in `openapi/documentation.yaml`, and `cd web && npm run gen:api` in the same commit.

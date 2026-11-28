@@ -1,6 +1,5 @@
 package ch.nokillswit
 
-import ch.nokillswit.infra.paging.PageResponse
 import ch.nokillswit.planning.OutlineApplyResponse
 import ch.nokillswit.planning.OutlineChanges
 import ch.nokillswit.planning.OutlineEntryChangeKind
@@ -8,7 +7,7 @@ import ch.nokillswit.planning.OutlineEntryDoc
 import ch.nokillswit.planning.OutlineNodeChangeKind
 import ch.nokillswit.planning.OutlinePriority
 import ch.nokillswit.planning.OutlineVersion
-import ch.nokillswit.planning.OutlineVersionSummary
+import ch.nokillswit.planning.OutlineVersionPageResponse
 import ch.nokillswit.planning.ProjectOutline
 import io.ktor.client.call.body
 import io.ktor.client.statement.bodyAsText
@@ -45,11 +44,11 @@ class OutlineVersionTest {
         val all = reader.getOutlineVersions(w.projectId)
         assertEquals(ok, all.status)
         assertFalse(all.bodyAsText().contains("\"nodes\""), "a header only: the document is never selected")
-        val page = all.body<PageResponse<OutlineVersionSummary>>()
+        val page = all.body<OutlineVersionPageResponse>()
         assertEquals(3L, page.total)
         assertEquals(listOf(1, 2, 3), page.items.map { it.number }, "the default is id ascending")
         assertEquals(versionIds, page.items.map { it.id })
-        suspend fun pageOf(query: String) = reader.getOutlineVersions(w.projectId, query).body<PageResponse<OutlineVersionSummary>>()
+        suspend fun pageOf(query: String) = reader.getOutlineVersions(w.projectId, query).body<OutlineVersionPageResponse>()
         assertEquals(listOf(3, 2, 1), pageOf("?sort=-number").items.map { it.number })
         val second = pageOf("?sort=-createdAt&page=2&pageSize=2")
         assertEquals(1, second.items.size)
@@ -62,7 +61,7 @@ class OutlineVersionTest {
         assertEquals(HttpStatusCode.BadRequest, reader.getOutlineVersions(w.projectId, "?pageSize=101").status)
         assertEquals(HttpStatusCode.NotFound, reader.getOutlineVersions(999_999u).status)
         val empty = planWorld("ovn")
-        assertEquals(0L, empty.stranger.client.getOutlineVersions(empty.projectId).body<PageResponse<OutlineVersionSummary>>().total)
+        assertEquals(0L, empty.stranger.client.getOutlineVersions(empty.projectId).body<OutlineVersionPageResponse>().total)
     }
 
     @Test

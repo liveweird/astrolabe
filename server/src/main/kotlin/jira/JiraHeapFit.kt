@@ -15,7 +15,7 @@ private const val MIB = 1024L * 1024
 
 /**
  * Heap bytes ONE parsed JSON tree retains per node (a structural token, [RESPONSE_BYTES_PER_NODE] wire bytes) in the worst shape found:
- * Flow measured 108 B a node on the hostile `[{"a":0},...]` document (its build-times WHY 48), 112 B being that plus ~4 %. Not re-measured
+ * Flow measured 108 B a node on the hostile `[{"a":0},...]` document (a synthetic worst shape), 112 B being that plus ~4 %. Not re-measured
  * on Astrolabe's own JVM.
  */
 internal const val TREE_BYTES_PER_NODE = 112L

@@ -10,14 +10,12 @@ build:
 complexity:
   # Route registration is declarative by architecture — a configureXxxRoutes lists its endpoints, or
   # (past ~100 lines) delegates to private `Route.xxx(deps)` functions grouped by concern, so
-  # *Routes.kt files are measured like everything else; only the complexity rule keeps its
-  # exemption (a handler is a straight-line ladder of guards). Tests are exempt from LongMethod:
+  # *Routes.kt files are measured like everything else, the complexity rule included. Tests are exempt from LongMethod:
   # scenario tests are named sentences and read top-to-bottom.
   LongMethod:
     excludes: ['**/src/test/**']
     threshold: 100
   CyclomaticComplexMethod:
-    excludes: ['**/*Routes.kt']
     threshold: 25
   # Data-only wire DTOs (LoginResponse, UserResponse) and test fixture builders carry
   # naturally wide signatures; nothing behavioral hides in them.

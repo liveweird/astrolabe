@@ -162,12 +162,13 @@ private const val MAX_MAN_DAYS = 1_000_000.0
  * on hold). A 400 names [field].
  */
 fun validateManDays(value: Double, field: String): BigDecimal {
-    val message = "$field must be a non-negative man-day figure with at most two decimals"
-    if (!value.isFinite() || value < 0.0 || value >= MAX_MAN_DAYS) throw BadRequestException(message)
-    val exact = BigDecimal(value.toString()).stripTrailingZeros()
-    if (exact.scale() > MAN_DAY_SCALE) throw BadRequestException(message)
-    return exact.setScale(MAN_DAY_SCALE)
+    if (!isValidManDays(value)) throw BadRequestException("$field must be a non-negative man-day figure with at most two decimals")
+    return BigDecimal(value.toString()).stripTrailingZeros().setScale(MAN_DAY_SCALE)
 }
+
+/** Whether [value] passes [validateManDays]'s rule, for a caller that decides on a figure (a kernel, a check) rather than refuses one. */
+fun isValidManDays(value: Double): Boolean =
+    value.isFinite() && value >= 0.0 && value < MAX_MAN_DAYS && BigDecimal(value.toString()).stripTrailingZeros().scale() <= MAN_DAY_SCALE
 
 /** The schedule request rules: a non-negative `expectedRevision` (400, as the spec's `minimum: 0` promises), then [validateSchedule]. */
 fun validateScheduleRequest(request: MilestoneScheduleRequest): DaySpan? {

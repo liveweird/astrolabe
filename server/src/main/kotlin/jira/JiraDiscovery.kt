@@ -144,7 +144,7 @@ private fun String.folded() = trim().lowercase()
  * The marker rules. A named DATE marker matches the trimmed display name case-insensitively AND `schema.type == "date"` (a text field
  * called "Start date" listed first must not win; A5); Plans' "Target start"/"Target end" fall back to their `schema.custom`
  * (`jpo-custom-field-baseline-start`/`-end`) when no field carries the name, so a renamed or localised site is still found (A1). The first
- * match in the site's order wins. "Story points" has no unique `schema.custom` on a real tenant (Flow), so it matches a `number` field
+ * match in the site's order wins. "Story points" has no unique `schema.custom` on Jira Cloud, so it matches a `number` field
  * by NAME fragment.
  */
 internal fun resolveMarkers(all: List<DiscoveredField>): DiscoveryMarkers {

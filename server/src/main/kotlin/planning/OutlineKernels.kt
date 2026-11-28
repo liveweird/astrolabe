@@ -53,6 +53,18 @@ internal object OutlineKernels {
     fun isLeaf(nodes: List<StoredOutlineNode>, index: Int): Boolean =
         index + 1 >= nodes.size || nodes[index + 1].level <= nodes[index].level
 
+    /** Per node (document order): the index of its parent (the nearest node before it on a shallower level), -1 for a top-level one. */
+    fun outlineParents(nodes: List<StoredOutlineNode>): IntArray {
+        val parents = IntArray(nodes.size) { -1 }
+        val open = ArrayDeque<Int>()
+        nodes.forEachIndexed { index, node ->
+            while (open.isNotEmpty() && nodes[open.last()].level >= node.level) open.removeLast()
+            parents[index] = open.lastOrNull() ?: -1
+            open.addLast(index)
+        }
+        return parents
+    }
+
     /** The one case-fold both name blockers compare by (the database's unique index is over `LOWER(name)`). */
     private fun String.folded() = lowercase()
 
@@ -62,13 +74,7 @@ internal object OutlineKernels {
      */
     fun rollUps(nodes: List<StoredOutlineNode>): List<Long> {
         val sums = LongArray(nodes.size)
-        val parents = IntArray(nodes.size) { -1 }
-        val open = ArrayDeque<Int>()
-        nodes.forEachIndexed { index, node ->
-            while (open.isNotEmpty() && nodes[open.last()].level >= node.level) open.removeLast()
-            parents[index] = open.lastOrNull() ?: -1
-            open.addLast(index)
-        }
+        val parents = outlineParents(nodes)
         for (index in nodes.indices.reversed()) {
             if (isLeaf(nodes, index) && nodes[index].wontDo != true) sums[index] = nodes[index].estimateCenti ?: 0L
             if (parents[index] >= 0) sums[parents[index]] += sums[index]

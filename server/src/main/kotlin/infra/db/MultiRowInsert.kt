@@ -21,17 +21,16 @@ private const val MAX_BIND_PARAMETERS = 32_000
 
 /**
  * The most characters of `String` parameter values (the raw tables' `jsonb` payloads, any text) one statement carries: 1 MiB.
- * The bind cap alone bounds the PARAMETER COUNT, not the bytes: dense issues' worklogs (540 of ~15 KB per issue) were flushed
- * in statements capped only at the bind cap's ~3,555 rows, ~55 MB of jsonb each, and two such statements at once got a Postgres backend
- * OOM-killed (`build-times.md` WHY 48, case g).
+ * The bind cap alone bounds the PARAMETER COUNT, not the bytes: a table of large jsonb values (a worklog-sized payload per row) flushed
+ * in statements capped only at the bind cap's several thousand rows carries tens of MB of jsonb in ONE statement, and two such
+ * statements at once can get a Postgres backend OOM-killed.
  * A statement costs the backend several times its payload (the Bind message, the parsed value, the jsonb conversion, the tuple),
- * so the budget keeps that to a few MiB; it is far above every real per-issue batch (the largest real per-issue worklog total is
- * ~0.5 MB) and far below the point where one more round trip per ~1 MiB shows in a sync. The call is per FLUSH, not per issue (up to
- * 100 issues, or `BACKFILL_FLUSH_WORKLOGS` = 5,000 worklogs, `JiraWorklogStream.kt`), so a real multi-MB flush splits too: behaviourally
- * fine, the rows keep their order and their one transaction. Counted in `String.length` (UTF-16 units), which UNDER-counts the UTF-8
- * bytes of non-ASCII text by up to 3x, so such a statement can carry up to ~3 MiB; harmless at this budget (a memory guard, not a
- * quota). Only `String` values count. Every writer is bounded the same way, but the metrics rows
- * (short keys) and one issue's `norm` rows are far below it, so their statements are the ones the bind cap alone made.
+ * so the budget keeps that to a few MiB; it is far above an ordinary per-record batch and far below the point where one more round trip
+ * per ~1 MiB shows in a sync. The call is per FLUSH (a writer's group of records, not one record), so a multi-MB flush splits too:
+ * behaviourally fine, the rows keep their order and their one transaction. Counted in `String.length` (UTF-16 units), which
+ * UNDER-counts the UTF-8 bytes of non-ASCII text by up to 3x, so such a statement can carry up to ~3 MiB; harmless at this budget
+ * (a memory guard, not a quota). Only `String` values count. Every writer is bounded the same way, but the metrics rows
+ * (short keys) and a record's small child rows are far below it, so their statements are the ones the bind cap alone made.
  * A single row over the budget is written alone, never refused here (a writer that must refuse an oversized item does so
  * upstream, with its own stored-size ceiling). The rows are built lazily against this same budget (see [insertRows]).
  */
@@ -76,13 +75,11 @@ class InsertRow {
  * `batchInsert`'s call shape — `table.insertRows(rows) { this[Col] = it.value }` — executed as ONE
  * multi-row `INSERT … VALUES (…), (…)` per chunk instead of one statement execution per row.
  *
- * Why it exists (`.claude/docs/build-times.md` WHY 3): `exposed-r2dbc`'s `batchInsert` runs every
- * row as its own bound execution of the prepared statement — ~0.16-0.19 ms per row however small
- * the row — so a DERIVE of the 1,200-issue stub (~15,000 bridge/fact rows) spent ~2.3 s of its ~3.3 s
- * in it. The same rows as multi-row `VALUES` statements take ~10 x less (3,600 `item_stage` rows:
- * 620 ms `batchInsert`, 54 ms here; the database's own cost with its indexes and foreign-key check
- * is ~40 ms). Nothing else differs: the rows, their order and their column values are the ones
- * `batchInsert` writes (every value still goes through its column's own type, every value is
+ * Why it exists: `exposed-r2dbc`'s `batchInsert` runs every row as its own bound execution of the prepared statement, a
+ * fixed round-trip cost per row however small the row, so a bulk write of thousands of rows spends nearly all its time in
+ * round trips. The same rows as multi-row `VALUES` statements pay that cost once per chunk, an order of magnitude less,
+ * leaving the database's own cost (its indexes and foreign-key checks). Nothing else differs: the rows, their order and their column
+ * values are the ones `batchInsert` writes (every value still goes through its column's own type, every value is
  * still a bound parameter, never string-built) and it runs inside the caller's current transaction.
  *
  * Contract (checked, not assumed): every row sets the SAME columns. The statement lists the table's
@@ -108,20 +105,20 @@ class InsertRow {
  * while the statement that carries it is assembled ([lazyStatements]): rows are built until the next statement is decided (the row cap
  * reached, or the payload budget overflowed by one row, the payload of a row being known once it is built) and the rest wait for the
  * next one, so the rows in flight are one statement's cap ([maxRowsPerStatement]), not the call's: the `InsertRow` maps, the boxed
- * numbers and the payload texts `body` renders for the rest of a large call do not exist yet (WORKLOGS batches of up to ~30,000 rows,
- * `build-times.md` WHY 51). The statements are EXACTLY [payloadChunkSizes]' over the full list, power-of-two rounding included. `body`
+ * numbers and the payload texts `body` renders for the rest of a large call do not exist yet (a bulk writer's batches run to tens of
+ * thousands of rows). The statements are EXACTLY [payloadChunkSizes]' over the full list, power-of-two rounding included. `body`
  * therefore runs lazily, exactly once per row, and must be pure (the first row, built to read the columns, is handed to the first
  * statement, not built again, and is not kept for the call). A row that sets other columns than the first fails the call when its statement
  * is assembled, after the earlier statements ran: the caller's transaction rolls them back. [upsertRows] still builds every row first,
  * because its collapse of repeated keys needs them all, then plans with [payloadChunkSizes]. A writer may bound its own groups tighter
- * (the worklog writer hands in groups of at most 1,024 rows / 512 Ki characters, `JiraWorklogCeilings.kt`, to cap what it holds beside
- * the batch); a group is under [MAX_PAYLOAD_CHARS], so it normally becomes one statement (a group of a non-power-of-two row count
+ * (a bulk writer may hand in groups of at most 1,024 rows / 512 Ki characters, to cap what it holds beside the batch); a group is
+ * under [MAX_PAYLOAD_CHARS], so it normally becomes one statement (a group of a non-power-of-two row count
  * becomes its binary decomposition, as any batch does) and the two bounds never contradict.
  *
- * **Memory (`build-times.md` WHY 14, `MultiRowInsertRetentionTest`):** every chunk's executed statement is released
+ * **Memory (`MultiRowInsertRetentionTest`):** every chunk's executed statement is released
  * as soon as it ran (`clearExecutedStatements`), so a transaction's heap does not grow with the rows it writes.
- * `clearExecutedStatements()` empties the transaction's WHOLE list — the caller's earlier statements too (DERIVE's
- * per-batch `inList` SELECTs, ~80 MB at scale 20 if kept) — and resets `openResultRowsCount`. DERIVE's per-batch reads
+ * `clearExecutedStatements()` empties the transaction's WHOLE list — the caller's earlier statements too (a loop's
+ * per-batch `inList` SELECTs) — and resets `openResultRowsCount`. A loop's per-batch reads
  * are therefore bounded only because every batch ends in an `insertRows`: a step that reads per batch but writes via
  * `batchInsert`/`exec` would bring the linear retention back.
  */
@@ -146,8 +143,7 @@ suspend fun <T : Table, E> T.insertRowsIgnoringConflicts(rows: Iterable<E>, body
  * `batchUpsert(rows, *keys)` with ONE multi-row
  * `INSERT … VALUES (…), (…) ON CONFLICT (<keys>) DO UPDATE SET c = EXCLUDED.c, …` per chunk (the same chunking, the same
  * quantized statement texts, the same bind-parameter cap, the same contract as [insertRows]; the `ON CONFLICT` suffix
- * is constant, so it adds no statement texts). Why: `batchUpsert` is one bound execution per row, ~0.2 ms each
- * (`.claude/docs/build-times.md`, the `norm.work_items` follow-up).
+ * is constant, so it adds no statement texts). Why: `batchUpsert` is one bound execution per row, a fixed round trip each.
  *
  * `keys` are the conflict target (a unique index/PK of the table, every one set by every row). The `DO UPDATE SET`
  * list is every OTHER column of the statement — each column a row sets plus each unset client-side `default(…)`
@@ -225,8 +221,8 @@ private suspend fun <T : Table, E> T.writeRows(
         tx.exec(sql.toString(), arguments)
         // Exposed keeps every executed statement until the transaction ends (commit or rollback; `closeStatementsAndConnection`
         // only clears the list, closing nothing, and `executeIn` itself clears it when `!supportsMultipleResultSets`, so this
-        // is a sanctioned operation): a 32,000-parameter statement is ~8 MB of parsed tokens + encoded parameters, and DERIVE
-        // is ONE transaction.
+        // is a sanctioned operation): a 32,000-parameter statement is ~8 MB of parsed tokens + encoded parameters, and a bulk
+        // write is ONE transaction.
         tx.clearExecutedStatements()
     }
 }

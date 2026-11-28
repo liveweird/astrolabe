@@ -9,7 +9,6 @@ import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
-import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
@@ -111,24 +110,6 @@ class SourceHttp(
     )
 
     /**
-     * [requestAs] whose [transform] also sees the response headers (an upstream that pages by a response header). The transform must COPY
-     * what it needs: the response is released when the call's `execute` returns, so no `Headers` object may escape it.
-     */
-    suspend fun <T> requestAsWithHeaders(
-        method: HttpMethod,
-        url: String,
-        query: Map<String, String> = emptyMap(),
-        jsonBody: JsonElement? = null,
-        authHeader: String? = null,
-        statusCodeOverrides: Map<Int, String> = emptyMap(),
-        repeatedQuery: List<Pair<String, String>> = emptyList(),
-        pauseKey: String? = null,
-        transform: (JsonElement, Headers) -> T,
-    ): T = execute(
-        method, url, query, jsonBody, authHeader, statusCodeOverrides, repeatedQuery, pauseKey, transform,
-    )
-
-    /**
      * [request] that hands the parsed tree to [transform] and returns only ITS result. For a body over [BIG_BODY_BYTES] the
      * transform runs while the big-parse permit is still held, so the tree is garbage before the next big body is decoded:
      * across every stream and slot, at most ONE big tree exists at a time, even when the caller keeps the small result (trimmed
@@ -145,8 +126,8 @@ class SourceHttp(
         pauseKey: String? = null,
         transform: (JsonElement) -> T,
     ): T = execute(
-        method, url, query, jsonBody, authHeader, statusCodeOverrides, repeatedQuery, pauseKey,
-    ) { json, _ -> transform(json) }
+        method, url, query, jsonBody, authHeader, statusCodeOverrides, repeatedQuery, pauseKey, transform,
+    )
 
     @Suppress("UNCHECKED_CAST") // `Done.value` holds exactly what `transform` returned for this call; the cast restores its type.
     private suspend fun <T> execute(
@@ -158,7 +139,7 @@ class SourceHttp(
         statusCodeOverrides: Map<Int, String>,
         repeatedQuery: List<Pair<String, String>>,
         pauseKey: String?,
-        transform: (JsonElement, Headers) -> T,
+        transform: (JsonElement) -> T,
     ): T {
         val tally = currentCoroutineContext()[CallTally]
         val call = PendingCall(
@@ -310,9 +291,9 @@ class SourceHttp(
         // a hostile host cannot make the process build several dense trees at once. A small body takes no lock.
         // A caller's transform runs inside the same lock, so the tree it was built from is unreachable once the lock is released.
         val value = if (bytes.size > BIG_BODY_BYTES) {
-            bigParses.withLock { call.transform(parseJsonBody(bytes, source, status, url), response.headers) }
+            bigParses.withLock { call.transform(parseJsonBody(bytes, source, status, url)) }
         } else {
-            call.transform(parseJsonBody(bytes, source, status, url), response.headers)
+            call.transform(parseJsonBody(bytes, source, status, url))
         }
         return Done(value)
     }

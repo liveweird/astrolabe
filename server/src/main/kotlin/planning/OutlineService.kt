@@ -156,9 +156,10 @@ class OutlineService(private val database: R2dbcDatabase) {
         val creator = header[versions.createdByUserId]?.value?.let { creatorsOf(listOf(it))[it] }
         return OutlineLastApplied(header[versions.id].value, header[versions.number], header[versions.createdAt], creator)
     }
-
-    private fun staleOutline(expectedRevision: Long) = ConflictException(
-        "The outline changed since revision $expectedRevision; reload it",
-        problemType = STALE_REVISION_PROBLEM,
-    )
 }
+
+/** The `409 stale-revision` of an outline write (the save and the apply) whose `expectedRevision` is not the stored one. */
+internal fun staleOutline(expectedRevision: Long) = ConflictException(
+    "The outline changed since revision $expectedRevision; reload it",
+    problemType = STALE_REVISION_PROBLEM,
+)

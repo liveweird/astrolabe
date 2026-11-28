@@ -4,7 +4,6 @@ import ch.nokillswit.sync.ConnectorConnection
 import ch.nokillswit.sync.Decision
 import ch.nokillswit.sync.MAX_BACKOFF_MILLIS
 import ch.nokillswit.sync.MAX_JITTER_MILLIS
-import ch.nokillswit.sync.NO_JITTER
 import ch.nokillswit.sync.RunFact
 import ch.nokillswit.sync.SyncOutcome
 import ch.nokillswit.sync.SyncTrigger

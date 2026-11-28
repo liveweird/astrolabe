@@ -232,7 +232,7 @@ internal suspend fun resetTokenHashes(userId: UInt): List<String> = suspendTrans
 fun sharedDatabaseForTests(): R2dbcDatabase = sharedTestDatabase
 
 /**
- * POOLED like production (`connectPooledDatabase`, `.claude/docs/build-times.md` WHY 10): an unpooled
+ * POOLED like production (`connectPooledDatabase`): an unpooled
  * connect opened a fresh PostgreSQL backend per `suspendTransaction`. Small — the suite's test-side
  * calls are sequential, and a test holding a transaction open while another test-side call runs
  * needs a second connection; 8 leaves headroom and the acquire timeout turns a real deadlock into
@@ -329,10 +329,9 @@ internal const val PARKED_LEASE_UNTIL = 9_999_999_999_999L
 private const val PARKED_LEASE_OWNER = "test-parked"
 
 /**
- * Fences `IngestWorker.tick()`: a tick enqueues due jobs for EVERY enabled connection in the shared
+ * Fences a sync scheduler tick: a tick enqueues due jobs for EVERY enabled connection in the shared
  * database and claims from the ENTIRE shared queue, so an unfenced tick runs whatever other classes
- * left behind (measured: ~14 pending DERIVEs, one of the 1,200-issue shared stub at ~4 s, plus a SYNC
- * and its chained DERIVE per enabled foreign connection — `.claude/docs/build-times.md` WHY 11).
+ * left behind (a pending sync run per enabled foreign connection).
  *
  * Runs [block] with, for every connection NOT in [ownConnectionIds]: `enabled` switched off (no
  * `config_revision` bump, so nothing is enqueued), and every job the claim scan could pick up — a

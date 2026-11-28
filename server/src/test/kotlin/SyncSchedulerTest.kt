@@ -14,7 +14,6 @@ import ch.nokillswit.sync.ClaimedRun
 import ch.nokillswit.sync.Connector
 import ch.nokillswit.sync.ConnectorConnection
 import ch.nokillswit.sync.JitterFraction
-import ch.nokillswit.sync.NO_JITTER
 import ch.nokillswit.sync.SyncConnectors
 import ch.nokillswit.sync.SyncCounts
 import ch.nokillswit.sync.SyncKind

@@ -66,7 +66,8 @@ interface JiraClient {
     suspend fun issue(idOrKey: String, fields: String? = null): JsonObject
 
     /**
-     * `GET /field`, trimmed INSIDE the transport's transform (`SourceHttp.requestAs`): the parsed tree (a real tenant has ~1,300 fields)
+     * `GET /field`, trimmed INSIDE the transport's transform (`SourceHttp.requestAs`): the parsed tree (a site can define a great many
+     * fields)
      * is garbage before the next big body is decoded, and only the rows the mapping can use are returned.
      */
     suspend fun fields(): DiscoveredFields
@@ -75,7 +76,7 @@ interface JiraClient {
     suspend fun issueTypes(): List<DiscoveredIssueType>
 
     /**
-     * `GET /project/search?keys=A&keys=B`: only the named projects, so a site with ~1,000 projects (~22 pages, Flow's real tenant) is
+     * `GET /project/search?keys=A&keys=B`: only the named projects, so a site with a great many projects is
      * never paged through. Assumption A8: `project/search` accepts up to [MAX_PROJECT_KEYS_PER_SEARCH] repeated `keys` (the connection's
      * own limit); a real site settles it on the `projects` probe, and a refusal there is a 400 row, not a silent miss.
      */
@@ -86,8 +87,7 @@ interface JiraClient {
 const val MAX_PROJECT_KEYS_PER_SEARCH = MAX_PROJECT_KEYS
 
 /**
- * Flow's verified page size (100 issues a page honoured on a real tenant, `jira-integration.md`); the raise is a measured follow-up
- * (A4).
+ * The issue-search page size Jira Cloud honours (100 issues a page); a larger page is a measured follow-up (A4).
  */
 const val DEFAULT_SEARCH_PAGE_SIZE = 100
 

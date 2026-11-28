@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The shared transport's headers-aware transform, the configurable auth header and the shared permit pool (`fetch/`), over a
+ * The shared transport's transform, the configurable auth header and the shared permit pool (`fetch/`), over a
  * `MockEngine`.
  */
 class SourceHttpHeadersTest {
@@ -44,19 +44,6 @@ class SourceHttpHeadersTest {
         sleeper = {},
         permits = permits,
     )
-
-    @Test
-    fun `the transform sees the response headers and the parsed tree`() = runBlocking {
-        val engine = MockEngine {
-            respond("[1,2]", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType to listOf("application/json"),
-                "X-Next-Page" to listOf("2")))
-        }
-        val (size, next) = http(engine).requestAsWithHeaders(HttpMethod.Get, "https://example.test/list") { json, headers ->
-            json.jsonArray.size to headers["X-Next-Page"]
-        }
-        assertEquals(2, size)
-        assertEquals("2", next)
-    }
 
     @Test
     fun `requestAs and request still return the tree`() = runBlocking {

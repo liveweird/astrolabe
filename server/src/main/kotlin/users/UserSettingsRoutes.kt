@@ -131,7 +131,7 @@ internal fun Route.userPermissions(userService: UserService) {
         val req = call.receive<UserPermissionsUpdateRequest>()
         val requested = req.permissions.toSet()
         val previous = userService.replacePermissions(route.parent.id, requested)
-            ?: throw NotFoundException("User not found")
+            .orNotFound("User")
         if (requested != previous) {
             audit(
                 "user.permissions_changed",

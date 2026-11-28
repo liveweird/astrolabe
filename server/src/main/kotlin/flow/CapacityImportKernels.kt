@@ -3,10 +3,9 @@ package ch.nokillswit.flow
 import ch.nokillswit.infra.time.MAN_DAY_SCALE
 import ch.nokillswit.infra.time.WORKING_DAYS_PER_WEEK
 import ch.nokillswit.infra.time.WorkingCalendar
-import ch.nokillswit.planning.validateManDays
+import ch.nokillswit.planning.isValidManDays
 import ch.nokillswit.teams.CapacityPeriodRow
 import ch.nokillswit.teams.CapacitySource
-import io.ktor.server.plugins.BadRequestException
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -107,7 +106,6 @@ private class Figure(val mdPerWeek: BigDecimal, val inRange: Boolean)
  * period is never offered.
  */
 object CapacityImportKernels {
-    @Suppress("LongParameterList") // the seven inputs of the plan's signature, named at the one call site
     fun plan(
         sprints: List<FlowMirrorSprint>,
         zone: ZoneId,
@@ -146,13 +144,7 @@ object CapacityImportKernels {
         val total = checkNotNull(sprint.capacityMd)
         val perWeek = BigDecimal(WORKING_DAYS_PER_WEEK).multiply(total).divide(BigDecimal(workingDays), MAN_DAY_SCALE, RoundingMode.HALF_UP)
         // The bounds are the capacity period's own: the same rule that would refuse the figure on a manual write.
-        val inRange = try {
-            validateManDays(perWeek.toDouble(), "mdPerWeek")
-            true
-        } catch (_: BadRequestException) {
-            false
-        }
-        return Figure(perWeek, inRange)
+        return Figure(perWeek, isValidManDays(perWeek.toDouble()))
     }
 
     private fun itemOf(row: Dated, claim: Claim, period: CapacityPeriodRow?, manual: List<CapacityPeriodRow>): CapacityImportItem {
@@ -183,7 +175,6 @@ object CapacityImportKernels {
         return build(row, claim, figure, action, null, zero + inside + long + fixed, existing)
     }
 
-    @Suppress("LongParameterList") // one wire row's fields, assembled in one place
     private fun build(
         row: Dated,
         claim: Claim,

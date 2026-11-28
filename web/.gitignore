@@ -24,7 +24,7 @@ coverage
 *.sln
 *.sw?
 
-# ESLint result cache (npm run lint --cache; CI persists it between runs, build-times.md WHY 20)
+# ESLint result cache (npm run lint --cache; CI persists it between runs)
 .eslintcache
 
 # Vitest JSON report (ci.yml writes it for scripts/timings/vitest-times.mjs)

@@ -49,7 +49,6 @@ class ProbeRun(
     /** Records a row for a probe that was not run because an earlier probe failed, not a failure of its endpoint ([FetchCodes.SKIPPED]). */
     fun skip(name: String, path: String, required: Boolean) = fail(name, path, required, FetchCodes.SKIPPED)
 
-    @Suppress("LongParameterList") // the row's own fields: one call shape for every probe
     suspend fun probe(name: String, path: String, required: Boolean, scopeHint: String? = null, block: suspend () -> Unit) {
         // The remaining TOTAL budget, not just [probeTimeoutMs]: a budget checked only once per probe never shrinks the probe's OWN
         // timeout, so a run of near-the-cap probes could together run well past the documented 30 s. The smaller of the two wins.

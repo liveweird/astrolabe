@@ -17,9 +17,6 @@ private const val JITTER_DIVISOR = 2
 /** A fraction in `[0, 1)` for one (connection id, newest run id); see [failureJitterFraction], the production one. */
 typealias JitterFraction = (connectionId: UInt, runId: UInt) -> Double
 
-/** No jitter: every retry exactly at the back-off. For tests that pin the back-off table itself. */
-val NO_JITTER: JitterFraction = { _, _ -> 0.0 }
-
 /**
  * How long after a finished run the next poll waits: [intervalMillis] after a success ([trailingFailures] = 0) or the first failure, then
  * doubled per further consecutive failure (`interval x 2^(n-1)`), capped at [MAX_BACKOFF_MILLIS]. Flow's `ingest/SchedulePolicy.kt`

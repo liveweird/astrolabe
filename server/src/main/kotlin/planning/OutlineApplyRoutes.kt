@@ -21,7 +21,7 @@ private val PREVIEW_HASH_SHAPE = Regex("[0-9a-f]{$FINGERPRINT_WIDTH}")
 
 /** The apply's body rules, pure: a revision that is no negative number and a hash of the preview's shape (`400` otherwise). */
 internal fun validateOutlineApply(request: OutlineApplyRequest) {
-    if (request.expectedRevision < 0) throw BadRequestException("expectedRevision must not be negative")
+    requireNonNegativeRevision(request.expectedRevision)
     if (!PREVIEW_HASH_SHAPE.matches(request.previewHash)) throw BadRequestException("previewHash must be the hash of the preview")
 }
 

@@ -1,6 +1,6 @@
 package ch.nokillswit.flow
 
-import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.infra.db.active
 import ch.nokillswit.infra.db.nowMillis
 import ch.nokillswit.planning.loadWorkingCalendar
@@ -84,10 +84,10 @@ class CapacityImportService(
         trail: CapacityWriteTrail = CapacityWriteTrail(),
         guard: TeamGuard,
     ): CapacityImportOutcome {
-        val binding = bindings.bindingOf(bindingId) ?: throw NotFoundException(BINDING_NOT_FOUND)
+        val binding = bindings.bindingOf(bindingId).orNotFound("Flow team binding")
         val applied = capacity.applyImport(binding.teamId, guard, trail) { periods ->
-            bindings.bindingOf(bindingId)?.takeIf { it.teamId == binding.teamId } ?: throw NotFoundException(BINDING_NOT_FOUND)
-            val zone = zoneOrUtc(zoneIdOf(binding.connectionId) ?: throw NotFoundException(BINDING_NOT_FOUND))
+            bindings.bindingOf(bindingId)?.takeIf { it.teamId == binding.teamId }.orNotFound("Flow team binding")
+            val zone = zoneOrUtc(zoneIdOf(binding.connectionId).orNotFound("Flow team binding"))
             val calendar = loadWorkingCalendar()
             val team = mirror.teamSprintsOf(binding.connectionId, binding.flowTeamId)
             val plan = if (team?.sprintsComplete != true) {
@@ -109,8 +109,6 @@ class CapacityImportService(
             .toList().singleOrNull()?.get(registry.timeZone)
     }
 }
-
-private const val BINDING_NOT_FOUND = "Flow team binding not found"
 
 /** What an apply did, for the route's response and its audit (after the commit). */
 class CapacityImportOutcome(

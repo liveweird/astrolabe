@@ -3,6 +3,7 @@ package ch.nokillswit.jira
 import ch.nokillswit.authz.CallerPrincipal
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.authz.isAdmin
 import ch.nokillswit.authz.requireOwnerOrAdmin
 import ch.nokillswit.infra.db.active
@@ -127,7 +128,7 @@ internal class LockedApply(
         namedTeamIds().forEach { requireActiveTeam(it) }
         val read = imports.loadPlanSide(
             request.workStreamId, connection.siteUrl, issueIdsOf(ctx.browse), canSchedule(), revision,
-        ) ?: throw NotFoundException("Work stream not found")
+        ).orNotFound("Work stream")
         val rootNode = ctx.root?.node
         // The same confirmations (1.15) and root in BOTH kernel runs: the withheld ids and the ticked rows must see the same input.
         val matches = request.matches.byJiraId()
@@ -188,7 +189,7 @@ internal class LockedApply(
         )
             .where { (connections.id eq ctx.connectionId) and connections.active() }
             .forUpdate(ForUpdateOption.PostgreSQL.ForShare).toList().singleOrNull()
-            ?: throw NotFoundException("Jira connection not found")
+            .orNotFound("Jira connection")
         if (!row[connections.enabled]) throw BadRequestException(CONNECTION_DISABLED)
         val keys = parseStringArray(row[connections.projectKeys])
         // The scope and the mapping the browse used must still be the connection's: a PUT that landed meanwhile changed what the rows mean.
@@ -207,8 +208,8 @@ internal class LockedApply(
     /** Re-reads and guards the chains of the named defaults and the root (a gone one is `404`); the number guarded. */
     private suspend fun guardNamedDefaults(person: UInt?): Int {
         val chains = listOfNotNull(
-            defaults.programId?.let { programChain(it) ?: throw NotFoundException("Program not found") },
-            defaults.projectId?.let { projectChain(it) ?: throw NotFoundException("Project not found") },
+            defaults.programId?.let { programChain(it).orNotFound("Program") },
+            defaults.projectId?.let { projectChain(it).orNotFound("Project") },
             request.root?.let { rootChain(it) },
         )
         chains.forEach { requireOwnerOrAdmin(caller, person, it) }

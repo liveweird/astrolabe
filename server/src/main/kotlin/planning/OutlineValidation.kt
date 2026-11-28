@@ -6,6 +6,11 @@ import io.ktor.server.plugins.BadRequestException
 /** A client-made key: the canonical lower-case text of a UUID, so two writers never disagree on what names a node. */
 private val KEY_SHAPE = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
+/** The one `400` of an outline body (the save and the apply) whose `expectedRevision` is negative. */
+internal fun requireNonNegativeRevision(expectedRevision: Long) {
+    if (expectedRevision < 0) throw BadRequestException("expectedRevision must not be negative")
+}
+
 /**
  * The whole-document rules of `PUT /projects/{id}/outline`, pure: the route validates, the service adds the reference checks that
  * need the database (a milestone of another project, an unknown team). It refuses only a MALFORMED document (a client bug, `400`)
@@ -14,7 +19,7 @@ private val KEY_SHAPE = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
  * apply and never a refusal of the save ([OutlineKernels.plan]).
  */
 fun validateOutlineSave(request: OutlineSaveRequest): StoredOutline {
-    if (request.expectedRevision < 0) throw BadRequestException("expectedRevision must not be negative")
+    requireNonNegativeRevision(request.expectedRevision)
     if (request.entries.size > MAX_OUTLINE_ENTRIES) throw BadRequestException("An outline lists at most $MAX_OUTLINE_ENTRIES milestones")
     if (request.nodes.size > MAX_OUTLINE_NODES) throw BadRequestException("An outline has at most $MAX_OUTLINE_NODES items")
     val entries = request.entries.mapIndexed { index, entry -> validateEntry(entry, index + 1) }

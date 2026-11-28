@@ -57,7 +57,7 @@ internal suspend fun applyOutlineWrite(
         .toList().singleOrNull()
     val stored = row?.get(outlines.revision) ?: 0L
     if (stored != request.expectedRevision) {
-        throw applyConflict("The outline changed since revision ${request.expectedRevision}; reload it", STALE_REVISION_PROBLEM)
+        throw staleOutline(request.expectedRevision)
     }
     val live = outlineLiveMilestones(projectId)
     val draft = row?.let { decodeStoredOutline(it[outlines.format], it[outlines.document]) }

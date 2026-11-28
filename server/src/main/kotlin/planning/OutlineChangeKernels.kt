@@ -97,13 +97,11 @@ internal object OutlineChangeKernels {
     /** The place of every node in [common]: the parent is read off the levels, the sibling before it among the [common] children. */
     private fun places(nodes: List<StoredOutlineNode>, common: Set<String>): Map<String, Place> {
         val places = HashMap<String, Place>()
-        val ancestors = ArrayList<String>()
+        val parents = OutlineKernels.outlineParents(nodes)
         val lastCommonChild = HashMap<String?, String>()
-        for (node in nodes) {
-            while (ancestors.size >= node.level) ancestors.removeAt(ancestors.lastIndex)
-            val parent = ancestors.lastOrNull()
+        nodes.forEachIndexed { index, node ->
+            val parent = parents[index].takeIf { it >= 0 }?.let { nodes[it].key }
             if (node.key in common) places[node.key] = Place(parent, lastCommonChild.put(parent, node.key))
-            ancestors.add(node.key)
         }
         return places
     }

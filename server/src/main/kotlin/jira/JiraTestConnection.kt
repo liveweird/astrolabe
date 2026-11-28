@@ -100,7 +100,6 @@ class JiraConnector(
         var visibleProjectKeys: Set<String>? = null
     }
 
-    @Suppress("LongMethod") // one probe per endpoint, in the order the rows are shown; each is two lines
     private suspend fun probe(client: JiraClient, target: JiraTestTarget, run: ProbeRun, stub: Boolean): JiraTestOutcome {
         val projectKeys = target.projectKeys
         val seen = Probed()

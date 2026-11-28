@@ -238,7 +238,7 @@ content where they create any — so they don't depend on a clean database or ab
 password. A click on Show password alone is not evidence that the mask has been replaced.
 Every journey that creates a user through this shared helper inherits that synchronization.
 
-`helpers.login()` signs in **without the form** (`build-times.md` WHY 37): the real `POST /api/v1/login` through the page's request context, the
+`helpers.login()` signs in **without the form**: the real `POST /api/v1/login` through the page's request context, the
 session written to `localStorage` under the `astrolabe.auth.*` keys the SPA itself persists (`storeSession` in `web/src/api/session.ts`), then one
 load of `/` — the tokens, the revocation blocklist and any per-request credential check are the server's own, nothing is forged or reused
 across tests (`signOut` revokes the pair, so a session is minted per call). It takes the seed admin by default or any account's credentials

@@ -5,9 +5,8 @@ import ch.nokillswit.infra.db.active
 import ch.nokillswit.infra.db.insertRows
 import ch.nokillswit.infra.db.lockActiveForWrite
 import ch.nokillswit.infra.db.nowMillis
-import ch.nokillswit.planning.validateManDays
+import ch.nokillswit.planning.isValidManDays
 import ch.nokillswit.teams.TeamCapacityService.CapacityPeriods
-import io.ktor.server.plugins.BadRequestException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -194,10 +193,5 @@ private fun requireOnlyFlowPeriodsChanged(locked: List<CapacityPeriodRow>, write
     check(figures.all { manDaysValid(it) }) { "capacity import: a figure is outside the man-day bounds" }
 }
 
-/** Whether [figure] passes the capacity period's man-day rule ([validateManDays]), as a boolean for an invariant check. */
-private fun manDaysValid(figure: BigDecimal): Boolean = try {
-    validateManDays(figure.toDouble(), "mdPerWeek")
-    true
-} catch (_: BadRequestException) {
-    false
-}
+/** Whether [figure] passes the capacity period's man-day rule ([isValidManDays]), as a boolean for an invariant check. */
+private fun manDaysValid(figure: BigDecimal): Boolean = isValidManDays(figure.toDouble())

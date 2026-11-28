@@ -2,7 +2,6 @@ package ch.nokillswit.jira
 
 import ch.nokillswit.audit.audit
 import ch.nokillswit.authz.ConflictException
-import ch.nokillswit.authz.NotFoundException
 import ch.nokillswit.authz.caller
 import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.authz.requireAdmin
@@ -85,7 +84,7 @@ internal fun Route.jiraMappingRoutes(connections: JiraConnectionService, mapping
             // peek through a mapping the bind and the run would refuse.
             val mapping = effectiveMapping(context.state, discovery)
             val response = try {
-                val issue = connector.peek(target, token, key, mapping) ?: throw NotFoundException("Jira issue not found")
+                val issue = connector.peek(target, token, key, mapping).orNotFound("Jira issue")
                 peekResponse(issue, mapping, discovery)
             } catch (failure: FetchException) {
                 call.respondJiraUpstream(failure)

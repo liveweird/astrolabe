@@ -47,8 +47,8 @@ fun canonicalJson(raw: String): String = canonicalJson(Json.parseToJsonElement(r
 /**
  * The same for an already-parsed [element] — for a caller that holds the tree (the Jira raw writers canonicalize the very tree the
  * stream parsed, never its text re-parsed). It is written straight to text: only each object's key list is sorted, values are
- * appended in that order, so NO sorted copy of the tree is built (a dense Jira response keeps one tree alive, not two;
- * `.claude/docs/build-times.md` WHY 48). Byte-identical to rendering a recursively sorted copy through `JsonElement.toString()`
+ * appended in that order, so NO sorted copy of the tree is built (a dense Jira response keeps one tree alive, not two). Byte-identical
+ * to rendering a recursively sorted copy through `JsonElement.toString()`
  * (`CanonicalJsonWriterEqualityTest` pins that against the old implementation): every leaf is rendered by kotlinx.serialization's
  * own `JsonPrimitive.toString()`, so number content and string escaping are the library's, not a re-implementation.
  */

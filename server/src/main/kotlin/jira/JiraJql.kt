@@ -47,7 +47,7 @@ object JiraJql {
 
     /**
      * The import's filtered browse (1.13.2): the [full] read narrowed by [excludeDone] (a constant clause) and [updatedWithinDays] (a
-     * window in MINUTES, the one relative form a real tenant has verified; no other client value is ever spliced). The day count is an
+     * window in MINUTES, the one relative form Jira Cloud accepts here; no other client value is ever spliced). The day count is an
      * `Int` this builder bounds itself ([MIN_IMPORT_UPDATED_DAYS]..[MAX_IMPORT_UPDATED_DAYS], a second line of defence behind the request's
      * `400`); with neither narrowing it is no filtered read at all and is refused: the caller sends [full].
      */

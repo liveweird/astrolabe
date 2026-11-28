@@ -5,6 +5,7 @@ import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.caller
 import ch.nokillswit.authz.orNotFound
 import ch.nokillswit.authz.requireAdmin
+import ch.nokillswit.infra.db.nowMillis
 import ch.nokillswit.infra.fetch.FetchCodes
 import ch.nokillswit.plugins.RateLimits
 import io.ktor.http.ContentType
@@ -62,7 +63,7 @@ internal fun Route.jiraTestRoutes(connections: JiraConnectionService, recorder: 
             val passed = outcome.result.passed
             // The snapshot is kept whenever `field` and `issuetype` both answered, whatever else failed; the verdict is the real one.
             val recording = recorder.recordTest(
-                id, checkNotNull(target.expectedUpdatedAt), outcome.result.cloudId, passed, outcome.discovery, System.currentTimeMillis(),
+                id, checkNotNull(target.expectedUpdatedAt), outcome.result.cloudId, passed, outcome.discovery, nowMillis(),
             )
             val answered = outcome.result.copy(discoveredAt = recording.discoveredAt, recorded = recording.recorded)
             auditTest(caller.userId, id, target.siteUrl, answered)
