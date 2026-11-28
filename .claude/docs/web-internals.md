@@ -1849,7 +1849,8 @@ period takes effect on ANY date (no weekday rule: a weekend date applies from th
 
 - **Capacity dialog.** The `NumberInput`s use `clampBehavior="none"`: Mantine's default clamps `0` to the `min` of 1 on blur, silently making an invalid WIP limit valid.
 - **The weekly load table** (`TeamWeeklyLoad.tsx`, behind a `TableDisclosure`) is the accessible surface of the decorative strip: load, capacity ("—" when none), peak WIP and the verdict in words
-  (orange "Overloaded · +X MD", orange "Over WIP limit", gray "OK" / "No capacity", plus the "Differs from Flow" badge).
+  (orange "Overloaded · +X MD", orange "Pool over its share", orange "Over WIP limit", gray "OK" / "No capacity", plus the "Differs from Flow" badge).
+  - **Pools (2.0).** While the weeks name two or more pools the table gains a "Pools" column (one line per pool in play) and the strip a "Load" picker in the toolbar: `capacity-pools.md` "Web". When the total and a pool are both over, the status cell reads "Overloaded" and the Pools column carries the pool detail; "Pool over its share" shows when only a pool is over.
   - **Its address.** `/teams/:id?load=overloaded|wip|nocapacity|weeks` (`teamWeeklyLoadPath(id, kind)`, `utils/weeklyLoadAddress.ts`; the Teams table's week badges, each with its own kind; `weeks` = open, no particular week) is
     `hooks/useWeeklyLoadArrival.ts`, mirroring `useMilestoneArrival`. It acts once the page has SETTLED: the view's query is `isSuccess && !isFetching` AND the Flow section above the table has its final height (`TeamFlowSection`'s
     `onSettled`: its panel read, and for a linked team its capacity comparison, answered or failed - the section grows when they land, which would push the table off-screen; waiting is the simplest dependable option, a background re-read does not unsettle it). A read still running or failed does nothing and keeps the address.

@@ -50,5 +50,15 @@
     "gone": "Ta pula przepustowości już nie istnieje",
     "failedStatus": "Nie udało się usunąć puli przepustowości ({{status}})",
     "failedNetwork": "Nie udało się usunąć puli przepustowości. Sprawdź połączenie i spróbuj ponownie."
+  },
+  "load": {
+    "pickerLabel": "Obciążenie",
+    "total": "Razem",
+    "caption": "{{label}} · {{series}}",
+    "column": "Pule",
+    "line": "<pool/> {{load}} / {{capacity}}",
+    "lineOver": "<pool/> {{load}} / {{capacity}}, przekracza swój udział o {{md}}",
+    "lineNoCapacity": "<pool/> {{load}}",
+    "legend": "Gdy w grze są co najmniej dwie pule przepustowości, wybór „Obciążenie” nad osią czasu przełącza pasek między sumą a obciążeniem jednej puli względem jej własnego udziału, a romb w komórce „Razem” oznacza tydzień, w którym pula przekracza swój udział. Kolumna Pule pokazuje obciążenie każdej puli względem jej udziału."
   }
 }

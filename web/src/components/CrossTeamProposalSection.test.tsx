@@ -1,10 +1,12 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { screen, within } from "@testing-library/react";
 import CrossTeamProposalSection from "./CrossTeamProposalSection";
 import { block, move, week } from "../test/crossTeamRun";
 import { headingOutline } from "../test/headings";
+import { routeFetch } from "../test/http";
 import { renderWithProviders } from "../test/render";
+import { TWO_POOLS } from "../test/capacityPools";
 
 const TEAM = block(2, "Payments", [move(21, "y1", "2042-01-12", "2042-01-14"), move(22, "y2", "2042-01-15", "2042-01-16")], { weeks: [week("2042-01-12", 8)] });
 const IDLE = { pending: false, failed: false };
@@ -16,6 +18,8 @@ function renderSection(over: Partial<Parameters<typeof CrossTeamProposalSection>
   );
   return handlers;
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("CrossTeamProposalSection", () => {
   test("the team is an h3 with its place in the placement order; its table is named for the team; the load is an h4 under it", () => {
@@ -94,5 +98,28 @@ describe("CrossTeamProposalSection", () => {
   test("the check's state is worded under the summary", () => {
     renderSection({ check: { pending: true, failed: false } });
     expect(screen.getByText("Checking the ticked moves…")).toBeInTheDocument();
+  });
+
+  test("the weekly load names the pools while the weeks list two or more: a Pools column, and the orange badge counts a pool over its share", async () => {
+    const user = userEvent.setup();
+    const pooled = {
+      ...week("2042-01-12", 8),
+      capacity: 14,
+      poolOverloaded: true,
+      pools: [
+        { poolId: 1, load: 3, capacity: 7, overloaded: false },
+        { poolId: 2, load: 5, capacity: 4, overloaded: true, overloadMd: 1 },
+      ],
+    };
+    vi.stubGlobal("fetch", routeFetch({ "GET /api/v1/capacity-pools": TWO_POOLS }));
+    renderSection({ team: { ...TEAM, weeks: [pooled] }, acceptable: true });
+    expect(screen.getByText("1 week with a warning")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show the weekly figures of Payments" }));
+    const table = screen.getByRole("table", { name: "Proposed weekly load of Payments" });
+    expect(within(table).getByRole("columnheader", { name: "Pools" })).toBeInTheDocument();
+    expect(within(table).getByText("Pool over its share")).toBeInTheDocument();
+    // the pools are named once the registry has answered
+    expect(await within(table).findByText("Product 3.00 / 7.00")).toBeInTheDocument();
+    expect(within(table).getByText("Maintenance 5.00 / 4.00, over its share by 1.00")).toBeInTheDocument();
   });
 });

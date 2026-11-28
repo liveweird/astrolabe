@@ -29,6 +29,9 @@ import Timeline, { type TimelineHandle } from "./Timeline";
 import TimelineArrows from "./TimelineArrows";
 import TimelineColumnsControl from "./TimelineColumnsControl";
 import TimelineLoadStrip from "./TimelineLoadStrip";
+import TeamLoadSeries from "./TeamLoadSeries";
+import { useLoadSeries } from "../hooks/useLoadSeries";
+import { involvesPools } from "../utils/poolLoad";
 import TimelineRowHandle from "./TimelineRowHandle";
 import TimelineUnscheduledTray, { type TrayItem } from "./TimelineUnscheduledTray";
 import EntityLink from "./EntityLink";
@@ -170,6 +173,9 @@ export default function TeamTimeline({
   // The page's own team is the view's (always read, always coloured); the chain's other teams come from the cached teams read (1.29).
   const ownTint = teamColourVar(view.team.colour);
   const previewing = proposal !== undefined;
+  // The strip's series (2.0): the Total or one pool, over the weeks it draws (a previewed proposal's, else the view's; the pools on offer are those of both); the picker is in the toolbar, the strip is decoration.
+  const load = useLoadSeries(proposal?.weeks ?? view.weeks, view.weeks);
+  const stripLabel = previewing ? t("timeline.strip.proposedLabel") : t("teams.view.stripLabel");
   // The optional columns (`teamColumnPlan`): Flags while some scheduled milestone is linked or flagged, Pool while the scheduled rows name two or more pools.
   const plan = teamColumnPlan(view);
   const { flagsColumn, poolColumn } = plan;
@@ -301,10 +307,12 @@ export default function TeamTimeline({
       holidays={holidays}
       holidaysFailed={holidaysFailed}
       busy={busy}
-      toolbar={<><TimelineColumnsControl view={columnView} />{toolbar}</>}
+      toolbar={<><TimelineColumnsControl view={columnView} /><TeamLoadSeries state={load} />{toolbar}</>}
       strip={{
-        label: previewing ? t("timeline.strip.proposedLabel") : t("teams.view.stripLabel"),
-        render: (stripScale) => <TimelineLoadStrip weeks={proposal?.weeks ?? view.weeks} scale={stripScale} />,
+        label: involvesPools(load.choices) ? t("pools.load.caption", { label: stripLabel, series: load.label }) : stripLabel,
+        render: (stripScale) => (
+          <TimelineLoadStrip weeks={load.weeks} scale={stripScale} pools={{ series: load.series === "total" ? null : load.label, nameOf: load.nameOf }} />
+        ),
       }}
       overlay={arrows.length === 0 ? undefined : (geometry) => <TimelineArrows arrows={arrows} geometry={geometry} />}
     />

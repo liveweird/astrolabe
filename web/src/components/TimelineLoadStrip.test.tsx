@@ -129,4 +129,22 @@ describe("TimelineLoadStrip", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(document.querySelectorAll("[tabindex]")).toHaveLength(0);
   });
+
+  test("a total cell with a pool over its share carries a shape of its own and names the pools in its title; a pool series says whose share it is", () => {
+    const weeks: LoadWeek[] = [
+      { weekStart: "2027-02-01", load: 14, capacity: 14, overloaded: false, overloadMd: null, maxWip: 1, wipExceeded: false, overPools: [3] },
+      { weekStart: "2027-02-08", load: 5, capacity: 14, overloaded: false, overloadMd: null, maxWip: 1, wipExceeded: false },
+    ];
+    const names = new Map([[3, "Maintenance"]]);
+    const { unmount } = renderWithProviders(<TimelineLoadStrip weeks={weeks} scale={scaleOf("week")} pools={{ series: null, nameOf: (id) => names.get(id) ?? `#${id}` }} />);
+    expect(cell("2027-02-01")).toHaveAttribute("data-pool-overloaded", "true");
+    expect(part("2027-02-01", "pool-over")).not.toBeNull();
+    expect(cell("2027-02-01")).toHaveAttribute("title", expect.stringContaining("over its share: Maintenance"));
+    expect(cell("2027-02-01")).toHaveAttribute("data-overloaded", "false");
+    expect(cell("2027-02-08")).not.toHaveAttribute("data-pool-overloaded");
+    expect(part("2027-02-08", "pool-over")).toBeNull();
+    unmount();
+    renderWithProviders(<TimelineLoadStrip weeks={weeks} scale={scaleOf("week")} pools={{ series: "Maintenance", nameOf: (id) => `#${id}` }} />);
+    expect(cell("2027-02-08")).toHaveAttribute("title", expect.stringContaining("the Maintenance pool's share"));
+  });
 });

@@ -111,4 +111,11 @@ It matches the PROJECT's own pool: a milestone override into the chosen pool doe
 It narrows like the other filters: the badge, Prioritization's proposal over the shown projects' teams and its "Clear the filters" (`clear()`).
 The page reads the registry (`knownPoolIds`), so a deleted pool, a single-pool registry or a failed read filters nothing. The overview Roadmap has no filter panel and no pool filter.
 
-The rest is filled by the later web slices (the load strip and the proposals, the baseline section).
+**Per-pool load** (`timeline.md` "The load strip", `web-internals.md` "Teams and the team page"). Pool detail shows only while THE PAGE's weeks, or a proposal block's rows, name two or more pools (`involvesPools` over `poolsInPlay`, `utils/poolLoad.ts`); with one pool every screen is as before.
+- **`utils/poolLoad.ts`** (pure): `weekPools` reads the wire's `poolId` / `pools[]` as one list; `seriesWeek(week, series)` is the total plus its `overPools`, or one pool's own figures against its own share (the peak WIP and the Flow note stay the team's; a pool not in play reads 0 against a zero share).
+- **The strip's picker** (`TeamLoadSeries.tsx`, `useLoadSeries.ts`): a labelled "Load" select in the Timeline's toolbar (the strip row is `aria-hidden`), over the weeks the strip draws (the view's or a previewed proposal's), offering the pools of both, so unticking moves never hides it. One remembered choice (`team.loadSeries`, written by a pick only); a pool not on offer reads Total. Nothing pool-specific is drawn, and no line says "Pool:" or an empty name, until the registry has answered.
+- **The weekly table** (and the cross-team "Proposed load" tables): a "Pools" column, one line per pool in play ("Product 8.00 / 7.50, over its share by 1.00"), beside the status cell's orange "Pool over its share" (one wording). `TeamFacts` and `weeklyLoadAddress` count `warnsOverload`; no per-pool line.
+- **Proposals:** `ProposalTable` adds "Pool: X" to a move and names the pool in an unplaced reason (`…_POOL` keys). A preview's weeks use the same picker and column, no second chart.
+- **Pinned by:** `poolLoad.test.ts`, `TimelineLoadStrip.test.tsx`, `TeamDetails.poolLoad.test.tsx`, `TeamDetails.proposal.test.tsx`, `ProposalTable.test.tsx`, `CrossTeamProposalSection.test.tsx`.
+
+The rest is filled by the later web slice (the baseline section).

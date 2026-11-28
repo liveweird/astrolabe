@@ -165,7 +165,9 @@ One cell per ISO week at `scale.xOf(weekStart)`, seven days wide, clipped to the
 - **No capacity** (`capacity: null`: the weeks before the team's first period): no column and no line, only the load figure in the dimmed ink, never flagged — distinct from a capacity of 0.
 - **The figure:** week zoom "8.5 / 14", month zoom "8.5", quarter zoom none (a 21 px cell); a prorated capacity is simply the week's number.
 - **The WIP mark** (distinct from the overload by SHAPE, the same warning hue): while `wipExceeded`, a small chip with a DASHED orange outline in the cell's top-right corner carrying the peak `maxWip` (week and month zoom), a 6 px dot at quarter zoom. The chip's ink is the text colour (orange text on white is under 4.5:1).
-- Tests read the data attributes and the `data-part` of each mark (`capacity-line`, `fill`, `figure`, `wip`), never colour. Pure geometry: `utils/timelineLoad.test.ts`.
+- **The pool-over mark (2.0):** on the TOTAL series a week where some pool is over its share (`LoadWeek.overPools`) carries a small solid orange DIAMOND in the bottom-right corner (`data-part="pool-over"`, `data-pool-overloaded` on the cell), a shape unlike the fill, the WIP chip and the Flow corner; the `title` names the pools.
+  A pool series (the page's "Load" picker, `capacity-pools.md` "Web") feeds the same `stripCells` with that pool's load and share, no diamond, a `title` that carries "the Maintenance pool's share". The picker sits in the toolbar, not in the strip (`aria-hidden`); strip height and `headerHeight` are untouched.
+- Tests read the data attributes and the `data-part` of each mark (`capacity-line`, `fill`, `figure`, `wip`, `pool-over`), never colour. Pure geometry: `utils/timelineLoad.test.ts`.
 
 ## Drag, resize and keyboard
 

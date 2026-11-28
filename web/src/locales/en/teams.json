@@ -303,7 +303,9 @@
     "unplaced": {
       "title": "Could not be placed",
       "NO_CAPACITY": "no capacity after {{date}}",
-      "NO_ROOM": "no room within the {{weeks}}-week horizon"
+      "NO_ROOM": "no room within the {{weeks}}-week horizon",
+      "NO_CAPACITY_POOL": "no capacity in the <pool/> pool after {{date}}",
+      "NO_ROOM_POOL": "no room in the <pool/> pool within the {{weeks}}-week horizon"
     }
   },
   "run": {

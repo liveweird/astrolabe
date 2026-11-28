@@ -50,5 +50,15 @@
     "gone": "This capacity pool no longer exists",
     "failedStatus": "Could not delete the capacity pool ({{status}})",
     "failedNetwork": "Could not delete the capacity pool. Check your connection and try again."
+  },
+  "load": {
+    "pickerLabel": "Load",
+    "total": "Total",
+    "caption": "{{label}} · {{series}}",
+    "column": "Pools",
+    "line": "<pool/> {{load}} / {{capacity}}",
+    "lineOver": "<pool/> {{load}} / {{capacity}}, over its share by {{md}}",
+    "lineNoCapacity": "<pool/> {{load}}",
+    "legend": "While two or more capacity pools are in play, the Load picker above the timeline switches the strip between the total and one pool's load against its own share, and a diamond in a Total cell marks a week where a pool is over its share. The Pools column lists each pool's load over its share."
   }
 }

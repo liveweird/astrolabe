@@ -31,6 +31,8 @@ export interface LoadWeek {
   wipExceeded: boolean;
   /** 1.9: the worst severity of the open Flow capacity deviations whose held days meet the week; absent (or null) when none does. */
   flowCapacity?: "WARNING" | "INFO" | null;
+  /** 2.0: the pools over their share in the week (the TOTAL series' mark; absent or empty = none). */
+  overPools?: readonly number[];
 }
 
 /** What `TimelineLoadStrip` draws for one week. */
@@ -54,7 +56,12 @@ export interface StripCell {
   wipText: string;
   /** The Flow capacity mark's severity, or `null` = unmarked (1.9). */
   flowCapacity: "WARNING" | "INFO" | null;
+  /** The pools over their share (2.0): the pool-over mark's ids; empty = unmarked. */
+  overPools: readonly number[];
 }
+
+/** One shared empty list: a week with no pool over keeps the same value. */
+const NO_POOLS: readonly number[] = [];
 
 /** A man-day figure for a cell: at most two decimals, no trailing zeros ("14", "8.5", "0.8"). */
 export function formatMd(value: number): string {
@@ -101,6 +108,7 @@ export function stripCells(weeks: readonly LoadWeek[], scale: TimelineScale): St
       wipExceeded: week.wipExceeded,
       wipText: scale.zoom === "quarter" || scale.zoom === "year" ? "" : String(week.maxWip),
       flowCapacity: week.flowCapacity ?? null,
+      overPools: week.overPools ?? NO_POOLS,
     });
   }
   return cells;

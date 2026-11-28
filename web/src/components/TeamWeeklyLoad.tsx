@@ -5,8 +5,9 @@ import type { WeeklyLoadArrival } from "../hooks/useWeeklyLoadArrival";
 import ScrollRegion from "./ScrollRegion";
 import TableDisclosure from "./TableDisclosure";
 import classes from "../theme.module.css";
+import { involvesPools, poolsInPlay } from "../utils/poolLoad";
 import { mdText, weekLabel } from "../utils/weekLoadText";
-import { WeekStatus } from "./WeekLoadCells";
+import { WeekPools, WeekStatus } from "./WeekLoadCells";
 
 const NO_WRAP = { whiteSpace: "nowrap" } as const;
 const TABLE_MAX_HEIGHT = 420;
@@ -16,7 +17,7 @@ export type WeeklyLoadLabels = { title: string; intro: string; aria: string; hea
 
 /**
  * The Weekly load section: the ACCESSIBLE surface of the Timeline's decorative strip. One row per ISO week the view lists — the load, the
- * capacity ("—" before the team has one), the peak of milestones in progress and the verdict — behind a disclosure (a long plan runs to
+ * capacity ("—" before the team has one), the Pools (2.0, only while two or more are in play), the peak of milestones in progress and the verdict — behind a disclosure (a long plan runs to
  * hundreds of weeks). The intro is the strip's legend. `arrival` (the team page's, 1.36: `useWeeklyLoadArrival`) hands the disclosure's state to the
  * page, so an address can open it, focus the table (or the heading while there is none) and mark the week it names (`marked`: `aria-current`, `.rowCurrent`); without it the disclosure is the section's own, closed at first.
  */
@@ -33,6 +34,8 @@ export default function TeamWeeklyLoad({
 }) {
   const { t } = useTranslation();
   const aria = labels?.aria ?? t("teams.view.weeklyAria");
+  // 2.0: while the weeks name two or more pools the table gains a Pools column (one line per pool in play); with one pool it is as it was.
+  const pools = involvesPools(poolsInPlay(weeks));
   return (
     <Stack gap="xs">
       <Title order={labels?.headingOrder ?? 3} size="h4" ref={arrival?.headingRef} tabIndex={arrival === undefined ? undefined : -1}>
@@ -40,6 +43,7 @@ export default function TeamWeeklyLoad({
       </Title>
       <Text size="sm" c="dimmed">
         {labels?.intro ?? t("teams.view.weeklyIntro")}
+        {pools && labels === undefined && ` ${t("pools.load.legend")}`}
       </Text>
       {weeks.length === 0 ? (
         <Text c="dimmed">{t("teams.view.weeklyEmpty")}</Text>
@@ -51,13 +55,14 @@ export default function TeamWeeklyLoad({
                 {t("teams.view.weeklyTruncated", { count: weeks.length })}
               </Text>
             )}
-            <ScrollRegion label={aria} minWidth={560} maxHeight={TABLE_MAX_HEIGHT} scrollRef={arrival?.regionRef}>
+            <ScrollRegion label={aria} minWidth={pools ? 800 : 560} maxHeight={TABLE_MAX_HEIGHT} scrollRef={arrival?.regionRef}>
               <Table aria-label={aria} stickyHeader>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>{t("teams.view.week")}</Table.Th>
                     <Table.Th>{t("teams.view.load")}</Table.Th>
                     <Table.Th>{t("teams.view.capacity")}</Table.Th>
+                    {pools && <Table.Th>{t("pools.load.column")}</Table.Th>}
                     <Table.Th>{t("teams.view.wip")}</Table.Th>
                     <Table.Th>{t("teams.view.statusColumn")}</Table.Th>
                   </Table.Tr>
@@ -73,6 +78,11 @@ export default function TeamWeeklyLoad({
                       <Table.Td style={NO_WRAP}>{weekLabel(week.weekStart)}</Table.Td>
                       <Table.Td>{mdText(week.load)}</Table.Td>
                       <Table.Td>{week.capacity === null ? "—" : mdText(week.capacity)}</Table.Td>
+                      {pools && (
+                        <Table.Td>
+                          <WeekPools week={week} />
+                        </Table.Td>
+                      )}
                       <Table.Td>{week.maxWip}</Table.Td>
                       <Table.Td style={NO_WRAP}>
                         <WeekStatus week={week} />

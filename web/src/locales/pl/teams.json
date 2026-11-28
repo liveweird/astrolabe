@@ -353,7 +353,9 @@
     "unplaced": {
       "title": "Nie udało się umieścić",
       "NO_CAPACITY": "brak przepustowości po {{date}}",
-      "NO_ROOM": "brak miejsca w horyzoncie {{weeks}} tygodni"
+      "NO_ROOM": "brak miejsca w horyzoncie {{weeks}} tygodni",
+      "NO_CAPACITY_POOL": "brak przepustowości w puli <pool/> po {{date}}",
+      "NO_ROOM_POOL": "brak miejsca w puli <pool/> w horyzoncie {{weeks}} tygodni"
     }
   },
   "run": {

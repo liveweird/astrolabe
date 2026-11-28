@@ -10,6 +10,7 @@ import { headingOutline } from "../test/headings";
 import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
 import { localIsoDate } from "../utils/isoDate";
+import { ONE_POOL, TWO_POOLS } from "../test/capacityPools";
 
 // The schedule proposal on the team page: the button, the preview mode on the timeline (read-only, second bars, appended rows, the
 // proposed load), the notes, and (C5) the Proposed schedule section - accept selected, the outcome and stale notes, Discard.
@@ -132,6 +133,7 @@ let proposalAnswer: Response | (() => Response | Promise<Response>);
 let batchAnswer: Response | (() => Response | Promise<Response>);
 let checkAnswer: Response | (() => Response | Promise<Response>);
 let mockFetch: FetchMock;
+let poolsAnswer: { items: unknown[] } = ONE_POOL;
 
 function serve() {
   mockFetch.mockImplementation((url: string, init?: RequestInit) => {
@@ -139,6 +141,7 @@ function serve() {
     if (method === "GET" && url === "/api/v1/views/team/1") return Promise.resolve(jsonResponse(200, view));
     if (method === "GET" && url === "/api/v1/teams/1/flow") return Promise.resolve(jsonResponse(200, READ_ONLY_PANEL));
     if (method === "GET" && url === "/api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: [] }));
+    if (method === "GET" && url === "/api/v1/capacity-pools") return Promise.resolve(jsonResponse(200, poolsAnswer));
     if (method === "POST" && url === "/api/v1/teams/1/schedule-proposal") return Promise.resolve(typeof proposalAnswer === "function" ? proposalAnswer() : proposalAnswer.clone());
     if (method === "POST" && url === CHECK_URL) return Promise.resolve(typeof checkAnswer === "function" ? checkAnswer() : checkAnswer.clone());
     if (method === "POST" && url === "/api/v1/teams/1/milestone-schedules") return Promise.resolve(typeof batchAnswer === "function" ? batchAnswer() : batchAnswer.clone());
@@ -189,6 +192,7 @@ async function openPreview(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeEach(() => {
+  poolsAnswer = ONE_POOL;
   view = viewOf();
   proposalAnswer = jsonResponse(200, proposalOf());
   batchAnswer = jsonResponse(200, { revision: 11, accepted: [2, 3], skipped: [] });
@@ -884,5 +888,66 @@ describe("the ticked-subset check (1.8)", () => {
     await waitFor(() => expect(screen.queryByRole("table", { name: "Proposed schedule moves" })).toBeNull());
     await settle();
     expect(checkPosts()).toHaveLength(1);
+  });
+});
+
+describe("pools in a proposal (2.0)", () => {
+  const POOLED_WEEK: WeekLoad = {
+    ...week("2027-06-07", 9),
+    capacity: 14,
+    poolOverloaded: true,
+    pools: [
+      { poolId: 1, load: 4, capacity: 7, overloaded: false },
+      { poolId: 2, load: 5, capacity: 4, overloaded: true, overloadMd: 1 },
+    ],
+  };
+
+  test("a preview whose weeks name two pools offers the strip's Load picker (the page's own weeks name one) and the moves name their pools", async () => {
+    const user = userEvent.setup();
+    poolsAnswer = TWO_POOLS;
+    proposalAnswer = jsonResponse(200, proposalOf({ weeks: [POOLED_WEEK], moves: [move(2, "tp-b", { poolId: 2, to: { start: "2027-06-14", end: "2027-06-16" } }), move(3, "tp-tray")] }));
+    renderPage();
+    await screen.findByRole("grid", { name: "Team milestone timeline" });
+    expect(screen.queryByRole("combobox", { name: "Load" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Propose schedule" }));
+    const picker = await screen.findByRole("combobox", { name: "Load" });
+    expect(screen.getByText("Proposed load · Total")).toBeInTheDocument();
+    expect(document.querySelector('[data-week="2027-06-07"]')?.getAttribute("data-pool-overloaded")).toBe("true");
+    await user.click(picker);
+    await user.click(await screen.findByRole("option", { name: "Maintenance" }));
+    await waitFor(() => expect(screen.getByText("Proposed load · Maintenance")).toBeInTheDocument());
+    expect(document.querySelector('[data-week="2027-06-07"]')?.getAttribute("data-overloaded")).toBe("true");
+    const table = screen.getByRole("table", { name: "Proposed schedule moves" });
+    expect(await within(table).findByText("Pool: Maintenance")).toBeInTheDocument();
+    expect(await within(table).findByText("Pool: Product")).toBeInTheDocument();
+  });
+
+  test("a proposal over one pool keeps the strip and the table as they were", async () => {
+    const user = userEvent.setup();
+    poolsAnswer = TWO_POOLS;
+    await openPreview(user);
+    expect(screen.queryByRole("combobox", { name: "Load" })).toBeNull();
+    expect(screen.getByText("Proposed load")).toBeInTheDocument();
+    expect(screen.queryByText(/^Pool:/)).toBeNull();
+  });
+
+  test("the pools on offer are those of the page's weeks AND the preview's: a preview of one pool keeps the picker and the pick, and closing it changes nothing", async () => {
+    const user = userEvent.setup();
+    poolsAnswer = TWO_POOLS;
+    view = viewOf({ weeks: [POOLED_WEEK] });
+    proposalAnswer = jsonResponse(200, proposalOf({ weeks: [{ ...week("2027-06-07", 9), poolId: 1 }] }));
+    renderPage();
+    await user.click(await screen.findByRole("combobox", { name: "Load" }));
+    await user.click(await screen.findByRole("option", { name: "Maintenance" }));
+    await waitFor(() => expect(screen.getByText("Weekly load · Maintenance")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Propose schedule" }));
+    await screen.findByRole("button", { name: "Discard" });
+    expect(screen.getByRole("combobox", { name: "Load" })).toHaveValue("Maintenance");
+    expect(screen.getByText("Proposed load · Maintenance")).toBeInTheDocument();
+    // the pool is not in play in the proposal's week: no load against a zero share
+    expect(document.querySelector('[data-week="2027-06-07"]')?.getAttribute("data-overloaded")).toBe("false");
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(screen.getByText("Weekly load · Maintenance")).toBeInTheDocument());
+    expect(screen.getByRole("combobox", { name: "Load" })).toHaveValue("Maintenance");
   });
 });

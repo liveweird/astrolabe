@@ -163,3 +163,10 @@ describe("the Flow capacity mark (1.9)", () => {
     });
   });
 });
+
+describe("stripCells: the pools over their share (2.0)", () => {
+  test("the cell carries the pools the week lists as over, none when absent", () => {
+    expect(only(week({ overPools: [3, 5] })).overPools).toEqual([3, 5]);
+    expect(only(week()).overPools).toEqual([]);
+  });
+});

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { cleanup, screen, within } from "@testing-library/react";
 import ProposalTable from "./ProposalTable";
 import type { ScheduleProposal, ScheduleProposalEnd, ScheduleProposalLink, ScheduleProposalMove } from "../api/teams";
+import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
 
 const move = (milestoneId: number, name: string, over: Partial<ScheduleProposalMove> = {}): ScheduleProposalMove => ({
@@ -282,5 +283,32 @@ describe("ProposalTable", () => {
     renderWithProviders(<Harness proposal={proposalOf()} applying />);
     expect(screen.getByRole("checkbox", { name: "Accept all" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Accept tp-a" })).toBeDisabled();
+  });
+
+  test("pools (2.0): a block that names two or more pools labels each move's pool and words the unplaced reasons with it; a one-pool block is as it was", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(jsonResponse(200, { items: [{ id: 1, name: "Product", description: null, isDefault: true, createdAt: 1, updatedAt: 1 }, { id: 2, name: "Maintenance", description: null, isDefault: false, createdAt: 1, updatedAt: 1 }] }))));
+    const unplaced = [
+      { milestoneId: 20, name: "tp-x", projectId: 7, projectName: "Invoices", poolId: 2, reason: "NO_CAPACITY" as const },
+      { milestoneId: 21, name: "tp-y", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_ROOM" as const },
+    ];
+    renderWithProviders(<Harness proposal={proposalOf({ moves: [A, move(2, "tp-b", { poolId: 2 })], unplaced })} />);
+    expect(await within(rowOf("tp-b")).findByText("Pool: Maintenance")).toBeInTheDocument();
+    expect(await within(rowOf("tp-a")).findByText("Pool: Product")).toBeInTheDocument();
+    expect(await within(screen.getByText("tp-x").closest("tr") as HTMLElement).findByText("no capacity in the Maintenance pool after 2042-01-05")).toBeInTheDocument();
+    expect(await within(screen.getByText("tp-y").closest("tr") as HTMLElement).findByText("no room in the Product pool within the 520-week horizon")).toBeInTheDocument();
+    cleanup();
+    renderWithProviders(<Harness proposal={proposalOf({ unplaced: [{ ...unplaced[0], poolId: 1 }] })} />);
+    expect(screen.queryByText(/^Pool:/)).toBeNull();
+    expect(screen.getByText("no capacity after 2042-01-05")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  test("pools (2.0): while the registry has not answered no bare \"Pool:\" label is drawn and the unplaced reason stays unnamed", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
+    const unplaced = [{ milestoneId: 20, name: "tp-x", projectId: 7, projectName: "Invoices", poolId: 2, reason: "NO_CAPACITY" as const }];
+    renderWithProviders(<Harness proposal={proposalOf({ moves: [A, move(2, "tp-b", { poolId: 2 })], unplaced })} />);
+    expect(await screen.findByText("no capacity after 2042-01-05")).toBeInTheDocument();
+    expect(screen.queryByText(/Pool:/)).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

@@ -244,7 +244,7 @@ describe("TeamTimeline team colours (1.29)", () => {
     pageSize: 100,
     total: 1,
   };
-  const NO_HOLIDAYS = { "GET /api/v1/public-holidays": { items: [] } };
+  const NO_HOLIDAYS = { "GET /api/v1/public-holidays": { items: [] }, "GET /api/v1/capacity-pools": { items: [] } };
   const tintOf = (name: string) => rowOf(name).querySelector("[data-tint]")?.getAttribute("data-tint") ?? null;
 
   test("the team's own bars take the page's team colour from the view itself, with no teams read at all, and the chain's ghost rows stay neutral until it answers", () => {

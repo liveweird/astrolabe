@@ -1,5 +1,5 @@
 import { Badge, Checkbox, Group, Stack, Table, Text, VisuallyHidden } from "@mantine/core";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import type { ScheduleProposalMove, ScheduleProposalUnplaced } from "../api/teams";
 import classes from "../theme.module.css";
 import {
@@ -14,6 +14,9 @@ import {
   type ProposalContent,
   type ScheduleCheckState,
 } from "../utils/scheduleProposal";
+import { involvesPools, poolsNamedBy } from "../utils/poolLoad";
+import { usePoolLabel } from "../hooks/usePoolLabel";
+import PoolName from "./PoolName";
 import ScrollRegion from "./ScrollRegion";
 import EntityLink from "./EntityLink";
 
@@ -72,12 +75,27 @@ function Summary({ proposal, check }: { proposal: ProposalContent; check?: Propo
   );
 }
 
-/** The milestone's name (a link to it on its project's page) with its project as the way into the project page (the team timeline's own links, same accessible names). */
-function MilestoneCell({ id, name, projectId, projectName, live }: { id: number; name: string; projectId: number; projectName: string; live: boolean }) {
+/** The "Pool: X" line of a move: drawn only once the pool's name is known (never a bare "Pool:" while the registry is on its way). */
+function PoolLine({ poolId }: { poolId: number }) {
+  const { t } = useTranslation();
+  const label = usePoolLabel(poolId);
+  return label === null ? null : (
+    <Text size="xs" c="dimmed">
+      {t("pools.factLine")} {label}
+    </Text>
+  );
+}
+
+/**
+ * The milestone's name (a link to it on its project's page) with its project as the way into the project page (the team timeline's own links, same accessible names).
+ * `poolId` (2.0, only while the block names two or more pools) adds a small "Pool: X" line: the pool the milestone's load counts against.
+ */
+function MilestoneCell({ id, name, projectId, projectName, live, poolId }: { id: number; name: string; projectId: number; projectName: string; live: boolean; poolId?: number }) {
   return (
     <Stack gap={0}>
       <EntityLink entity={{ kind: "milestone", id, projectId }} name={name} size="sm" fw={500} current={!live} />
       <EntityLink entity={{ kind: "project", id: projectId }} name={projectName} size="xs" current={!live} />
+      {poolId !== undefined && <PoolLine poolId={poolId} />}
     </Stack>
   );
 }
@@ -128,6 +146,7 @@ function MoveRow({
   checked,
   disabled,
   live,
+  withPool,
   onToggle,
 }: {
   proposal: ProposalContent;
@@ -135,6 +154,7 @@ function MoveRow({
   checked: boolean;
   disabled: boolean;
   live: boolean;
+  withPool: boolean;
   onToggle: (milestoneId: number) => void;
 }) {
   const { t } = useTranslation();
@@ -144,7 +164,7 @@ function MoveRow({
         <Checkbox checked={checked} disabled={disabled} onChange={() => onToggle(move.milestoneId)} aria-label={t("teams.proposal.acceptRowAria", { name: move.name })} />
       </Table.Td>
       <Table.Td>
-        <MilestoneCell id={move.milestoneId} name={move.name} projectId={move.projectId} projectName={move.projectName} live={live} />
+        <MilestoneCell id={move.milestoneId} name={move.name} projectId={move.projectId} projectName={move.projectName} live={live} poolId={withPool ? move.poolId : undefined} />
       </Table.Td>
       <Table.Td style={NO_WRAP}>{move.from === null ? t("teams.proposal.unscheduled") : t("teams.proposal.span", { start: move.from.start, end: move.from.end })}</Table.Td>
       <Table.Td style={NO_WRAP}>
@@ -161,8 +181,17 @@ function MoveRow({
   );
 }
 
-/** The milestones the proposal could not place, each with the reason in words; they have no checkbox (there is nothing to accept). */
-function UnplacedRows({ unplaced, asOf, live }: { unplaced: readonly ScheduleProposalUnplaced[]; asOf: string; live: boolean }) {
+/** The milestones the proposal could not place, each with the reason in words (naming the pool while the block names two or more); they have no checkbox (there is nothing to accept). */
+/** The reason of an unplaced row naming its pool: the sentence without the pool until the pool's name is known. Only drawn while the block names two or more pools (it reads the registry). */
+function PooledReason({ entry, asOf }: { entry: ScheduleProposalUnplaced; asOf: string }) {
+  const { t } = useTranslation();
+  const named = usePoolLabel(entry.poolId) !== null;
+  const values = { date: asOf, weeks: PROPOSAL_HORIZON_WEEKS };
+  if (!named) return <>{t(`teams.proposal.unplaced.${entry.reason}`, values)}</>;
+  return <Trans i18nKey={`teams.proposal.unplaced.${entry.reason}_POOL`} values={values} components={{ pool: <PoolName poolId={entry.poolId} /> }} />;
+}
+
+function UnplacedRows({ unplaced, asOf, live, withPool }: { unplaced: readonly ScheduleProposalUnplaced[]; asOf: string; live: boolean; withPool: boolean }) {
   const { t } = useTranslation();
   return (
     <Table.Tbody>
@@ -177,7 +206,9 @@ function UnplacedRows({ unplaced, asOf, live }: { unplaced: readonly SchedulePro
           <Table.Td>
             <MilestoneCell id={entry.milestoneId} name={entry.name} projectId={entry.projectId} projectName={entry.projectName} live={live} />
           </Table.Td>
-          <Table.Td colSpan={COLUMNS - 2}>{t(`teams.proposal.unplaced.${entry.reason}`, { date: asOf, weeks: PROPOSAL_HORIZON_WEEKS })}</Table.Td>
+          <Table.Td colSpan={COLUMNS - 2}>
+            {withPool ? <PooledReason entry={entry} asOf={asOf} /> : t(`teams.proposal.unplaced.${entry.reason}`, { date: asOf, weeks: PROPOSAL_HORIZON_WEEKS })}
+          </Table.Td>
         </Table.Tr>
       ))}
     </Table.Tbody>
@@ -219,6 +250,8 @@ export default function ProposalTable({
   const ticked = proposal.moves.filter((move) => selected.has(move.milestoneId)).length;
   const all = total > 0 && ticked === total;
   const name = label ?? t("teams.proposal.tableAria");
+  // 2.0: the pool is named only while this block's moves and unplaced rows name two or more pools; with one pool the table is as it was.
+  const withPool = involvesPools(poolsNamedBy([...proposal.moves, ...proposal.unplaced]));
   return (
     <>
       <Summary proposal={proposal} check={check} />
@@ -245,10 +278,10 @@ export default function ProposalTable({
           </Table.Thead>
           <Table.Tbody>
             {proposal.moves.map((move) => (
-              <MoveRow key={move.milestoneId} proposal={proposal} move={move} checked={selected.has(move.milestoneId)} disabled={applying} live={live} onToggle={onToggle} />
+              <MoveRow key={move.milestoneId} proposal={proposal} move={move} checked={selected.has(move.milestoneId)} disabled={applying} live={live} withPool={withPool} onToggle={onToggle} />
             ))}
           </Table.Tbody>
-          {proposal.unplaced.length > 0 && <UnplacedRows unplaced={proposal.unplaced} asOf={proposal.asOf} live={live} />}
+          {proposal.unplaced.length > 0 && <UnplacedRows unplaced={proposal.unplaced} asOf={proposal.asOf} live={live} withPool={withPool} />}
         </Table>
       </ScrollRegion>
     </>

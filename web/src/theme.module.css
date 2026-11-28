@@ -814,6 +814,20 @@ table.table {
   border-radius: 50%;
 }
 
+/* A pool over its share on the TOTAL series (2.0): a solid diamond in the bottom-right corner — a SHAPE of its own beside the overload column, the WIP chip
+   and the Flow corner, the same warning hue (>= 3:1 non-text); a body-coloured outline keeps it apart from the column behind it. */
+.timelineStripPoolOver {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  background: var(--timeline-overload);
+  outline: 1px solid var(--mantine-color-body);
+  transform: rotate(45deg);
+}
+
 .timelineTodayTag {
   position: absolute;
   top: 6px;
