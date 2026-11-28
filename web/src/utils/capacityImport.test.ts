@@ -60,7 +60,8 @@ describe("capacity import helpers", () => {
 
   test("the outcome names only what happened, in the plan's wording", () => {
     const skipped = { sprintId: 103, periodId: null, reason: "CHANGED" as const };
-    expect(outcomeSentence({ created: [{ periodId: 1, sprintId: 1 }, { periodId: 2, sprintId: 2 }, { periodId: 3, sprintId: 3 }], updated: APPLIED.updated, deleted: [9], skipped: [skipped] }, t)).toBe(
+    const created = [{ periodId: 1, sprintId: 1 }, { periodId: 2, sprintId: 2 }, { periodId: 3, sprintId: 3 }];
+    expect(outcomeSentence({ created, updated: APPLIED.updated, deleted: [9], skipped: [skipped] }, t)).toBe(
       "3 created · 1 updated · 1 removed · 1 skipped: changed in the meantime",
     );
     expect(outcomeSentence({ created: [], updated: [], deleted: [], skipped: [] }, t)).toBe("Nothing was imported");

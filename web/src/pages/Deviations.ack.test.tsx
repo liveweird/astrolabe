@@ -5,7 +5,6 @@ import { jsonResponse } from "../test/http";
 import { endLater, stamped, view } from "../test/deviations";
 import { programsViewKey } from "../api/programs";
 import { roadmapViewKey } from "../api/roadmap";
-import { projectViewKey } from "../hooks/useMilestoneSchedule";
 import { teamViewKey } from "../hooks/useTeamSchedule";
 import { AT, ackHarness, acknowledged, isPrefix, keyArraysOf, keysOf, row } from "../test/deviationsAckHarness";
 import { textContent } from "../test/textContent";
@@ -110,7 +109,7 @@ describe("Deviations page - acknowledge and unacknowledge", () => {
       await user.click(await screen.findByRole("button", { name: "Acknowledge E2E-3: End" }));
       await waitFor(() => expect(keysOf(invalidate)).toEqual(expect.arrayContaining(['["jira"]', '["plan"]', '["roadmap"]'])));
       const refreshed = keyArraysOf(invalidate);
-      for (const real of [roadmapViewKey(null), programsViewKey(null), projectViewKey(7, null), teamViewKey(3, null), ["jira", "deviations", "view", {}]]) {
+      for (const real of [roadmapViewKey(null), programsViewKey(null), ["plan", "project", 7, { baseline: null }], teamViewKey(3, null), ["jira", "deviations", "view", {}]]) {
         expect(refreshed.some((prefix) => isPrefix(prefix, real)), JSON.stringify(real)).toBe(true);
       }
     });

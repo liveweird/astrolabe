@@ -40,7 +40,9 @@ function ScopeChips({ filter, plan, onChange }: { filter: DeviationFilter; plan:
  * stream and team inside the collapsible panel, the Status select (Open / Acknowledged / All), the "Show everything" switch (`all=true`: items without a deviation and estimates that cannot be
  * compared), and removable chips for a project / program / kind scope. The work stream and team options come from the plan view and the teams list.
  */
-export default function DeviationsFilters({ filter, connections, onChange }: { filter: DeviationFilter; connections: readonly DeviationConnection[]; onChange: (patch: Partial<DeviationFilter>) => void }) {
+type DeviationsFiltersProps = { filter: DeviationFilter; connections: readonly DeviationConnection[]; onChange: (patch: Partial<DeviationFilter>) => void };
+
+export default function DeviationsFilters({ filter, connections, onChange }: DeviationsFiltersProps) {
   const { t } = useTranslation();
   const plan = useQuery({ queryKey: planViewKey, queryFn: getPlanView });
   const teams = useTeamOptions();

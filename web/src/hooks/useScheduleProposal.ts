@@ -41,7 +41,8 @@ type AcceptVariables = { expectedRevision: number; scopeHash: string; items: Ret
  * `false`). It cancels the in-flight `["plan"]` reads first, as every optimistic write does. On success, BEFORE the preview closes, the
  * accepted milestones take their proposed dates in the cached team view and the view adopts the revision the batch answered (a skipped
  * one keeps its old dates), then `["plan"]` is refreshed in the background for the server's derived figures; it leaves the `outcome`
- * (no toast: the page's visible outcome note and the polite sentence carry it, so a toast would be a third reading) (written count, skipped with the server's reasons). A whole-batch stale 409 closes the preview
+ * (no toast: the page's visible outcome note and the polite sentence carry it, so a toast would be a third reading) (written count, skipped with the server's reasons). A whole-batch stale
+ * 409 closes the preview
  * (`stale`) and reloads; any other failure stays inline in `error` (already mapped to words) with the preview open. Every taken step is
  * said in the page's live region (`announce`).
  *

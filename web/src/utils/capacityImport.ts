@@ -41,12 +41,18 @@ export function isClosed(item: CapacityPreviewItem, from: string): boolean {
   return item.end !== null && item.end < from;
 }
 
-/** The calendar days from `start` to `end` (`YYYY-MM-DD`), both counted: 2026-11-02..2026-11-13 is 12. */
+/**
+ * The calendar days from `start` to `end` (`YYYY-MM-DD`), both counted: 2026-11-02..2026-11-13 is 12.
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function calendarDays(start: string, end: string): number {
   return Math.round((Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS) + 1;
 }
 
-/** One info of a row in words. `FIXED_FIGURE` states the working days the server counted in `days`. `LONG_WINDOW` states the row's own calendar days (the server's info carries no number); a row without dates names none. */
+/**
+ * One info of a row in words. `FIXED_FIGURE` states the working days the server counted in `days`. `LONG_WINDOW` states the row's own calendar days (the server's info carries no number); a
+ * row without dates names none.
+ */
 export function infoSentence(info: CapacityPreviewItem["infos"][number], item: CapacityPreviewItem, t: TFunction): string {
   switch (info.code) {
     case "MANUAL_PERIOD_INSIDE":

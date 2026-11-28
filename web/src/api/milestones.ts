@@ -28,7 +28,8 @@ type MilestoneListQuery = {
 };
 
 /**
- * The paged milestone list across every project (each row carries `projectName` and `teamName`) - the milestone pickers' search; `name` is a case- and accent-insensitive substring and `projectId` narrows to one project.
+ * The paged milestone list across every project (each row carries `projectName` and `teamName`) - the milestone pickers' search; `name` is a case- and accent-insensitive substring and
+ * `projectId` narrows to one project.
  * The sort keys are `id`, `name`, `createdAt` and `updatedAt` (the filters and sort keys of 1.27 beyond these were removed in 1.30).
  */
 export async function listMilestones(q: MilestoneListQuery): Promise<MilestonePage> {

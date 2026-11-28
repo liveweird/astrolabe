@@ -15,7 +15,8 @@ const isIdList = (value: unknown): value is number[] => Array.isArray(value) && 
  * |---|---|---|---|
  * | bare address, nothing remembered | every program | stays bare | untouched |
  * | bare address, a pick remembered | the remembered pick | rewritten by `replace` to say so | untouched |
- * | an address naming `programId`, `workStreamId` or `proposal` (even a malformed one; the latter two stay "linked" for the page's life) | exactly the programs it names (none valid = every program) | as written | untouched |
+ * | an address naming `programId`, `workStreamId` or `proposal` (even a malformed one; the latter two stay "linked" for the page's life) | exactly the programs it names (none valid = every
+ * program) | as written | untouched |
  * | the user changes the pick | the new pick | rewritten by `replace` (bare when empty) | written |
  * | Back / forward | what that address names | as navigated | untouched |
  *

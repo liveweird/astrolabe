@@ -277,7 +277,9 @@ function RoadmapBody({
         </Alert>
       )}
       <RoadmapFacts ranked={visible.ranked.length} unranked={visible.unranked.length} flags={flagTotals(visible)} jiraStale={view.jiraSites.some(isStaleSource)} />
-      {view.baseline !== undefined && <BaselineTotals name={view.baseline.name} totals={projectTotals(allProjects(view), view.baseline.removedProjects.length)} ranks={rankTotals(allProjects(view))} />}
+      {view.baseline !== undefined && (
+        <BaselineTotals name={view.baseline.name} totals={projectTotals(allProjects(view), view.baseline.removedProjects.length)} ranks={rankTotals(allProjects(view))} />
+      )}
       <FilterPanel activeFilterCount={activeFilterCount(filters, pick)} storageKey="roadmap" toggleRef={filtersRef}>
         <RoadmapFilterFields view={view} filters={filters} onFilters={setFilters} pick={[...(pick ?? [])]} onPick={setPick} />
       </FilterPanel>

@@ -26,7 +26,8 @@ const COLUMNS = 7;
  * The table of the saved proposals (1.26; the Roadmap overview's "Saved proposals" panel since 1.33 reads the list, `list`, and owns the heading): the newest 20 saved runs,
  * newest first (a bounded set, one unpaged table). Any signed-in user reads; a name opens the run on the overview (`proposal=<id>` set on the CURRENT address, so the pick
  * and the narrowing stay), Delete shows by the row's own `can.delete` (the server's arithmetic, never the session's roles). A delete is a hard delete and touches nothing of
- * the plan; the focus then goes to the panel's heading (`headingRef`). `openId` is the saved proposal whose run is on screen: its row is marked (`aria-current="true"`, `.rowCurrent`, 1.37); it goes when the run closes.
+ * the plan; the focus then goes to the panel's heading (`headingRef`). `openId` is the saved proposal whose run is on screen: its row is marked (`aria-current="true"`, `.rowCurrent`, 1.37);
+ * it goes when the run closes.
  */
 export default function SavedProposalsTable({ list, headingRef, openId = null }: { list: Pick<UseQueryResult<{ items: SavedProposalSummary[] }>, "data" | "isLoading" | "isError" | "error">; headingRef: RefObject<HTMLHeadingElement | null>; openId?: number | null }) {
   const { t } = useTranslation();
@@ -93,7 +94,8 @@ export default function SavedProposalsTable({ list, headingRef, openId = null }:
                       {proposal.name}
                     </Anchor>
                   </Table.Td>
-                  {/* The teams are the run's as named at the save: one may be gone since and the list has no state to say so, so they are text here; the open saved run links them while it is current. */}
+                  {/* The teams are the run's as named at the save: one may be gone since and the list has no state to say so, so they are text here;
+                      the open saved run links them while it is current. */}
                   <Table.Td>{proposal.teams.map((team) => team.name).join(", ")}</Table.Td>
                   <Table.Td style={NO_WRAP}>{proposal.asOf}</Table.Td>
                   <Table.Td ta="right" style={NO_WRAP}>

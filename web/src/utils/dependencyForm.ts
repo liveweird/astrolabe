@@ -50,7 +50,10 @@ export function emptyDependencyForm(successor: EndpointRef | null): DependencyFo
   };
 }
 
-/** The successor Select's value as an endpoint of this project: the project itself, or one of its milestones. */
+/**
+ * The successor Select's value as an endpoint of this project: the project itself, or one of its milestones.
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function successorRef(value: string, projectId: number): EndpointRef {
   return value.startsWith(MILESTONE_SUCCESSOR) ? { kind: "MILESTONE", id: Number(value.slice(MILESTONE_SUCCESSOR.length)) } : { kind: "PROJECT", id: projectId };
 }

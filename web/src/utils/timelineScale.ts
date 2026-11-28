@@ -16,7 +16,10 @@ export const MILESTONE_ZOOMS: readonly Zoom[] = ["week", "month", "quarter"];
 /** The zooms of the plan pages (the roadmap and the programs view): month / quarter / year — a week is noise over a multi-year plan. */
 export const PLAN_ZOOMS: readonly Zoom[] = ["month", "quarter", "year"];
 
-/** Pixels per day at each zoom. */
+/**
+ * Pixels per day at each zoom.
+ * @public the scale tests pin the zoom table (`timelineScale.test.ts`); knip's production run sees no importer
+ */
 export const DAY_WIDTH: Record<Zoom, number> = { week: 28, month: 8, quarter: 3, year: 1 };
 
 const DAYS_PER_WEEK = 7;
@@ -235,6 +238,7 @@ const HATCHED_ZOOMS: readonly Zoom[] = ["week", "month"];
  * The weekend pattern as ONE periodic background per row: a `repeating-linear-gradient(90deg, …)` whose period is a week
  * (`7 × dayWidth`), transparent on Monday–Friday and `ink` on Saturday–Sunday, phased so that its first Monday sits at the
  * right x (a repeating gradient repeats in both directions, so the phase may be negative). `null` where nothing is drawn.
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function weekendBackground(scale: TimelineScale, ink = "var(--timeline-hatch)"): string | null {
   if (!HATCHED_ZOOMS.includes(scale.zoom)) return null;
@@ -291,6 +295,7 @@ export function holidayListing(shown: readonly TimelineHoliday[], today: string)
  * offsets): transparent except `ink` over each run of consecutive holiday WORKING days (a holiday on a weekend is already striped by
  * {@link weekendBackground}, and the translucent ink would compound). The same ink and zooms as the weekend hatch: week and month.
  * `null` where nothing is drawn.
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function holidayBackground(scale: TimelineScale, holidays: ReadonlyMap<number, string>, ink = "var(--timeline-hatch)"): string | null {
   if (!HATCHED_ZOOMS.includes(scale.zoom)) return null;

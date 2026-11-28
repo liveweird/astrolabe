@@ -33,7 +33,8 @@ const COLUMN_WIDTHS = { name: 220, team: 130, estimate: 120, pool: 150, flags: 1
  * page's `TimelineDndContext`. Nothing here decides rights or checks — the flags and the server's `check` do.
  *
  * Jira (1.3, all from the view): while some scheduled milestone is linked or flagged there is a Flags column (the row's Jira key and its flags, the Jira ones and the calendar's
- * `NO_WORKING_DAY`, as the roadmap's icons, the sentences as the accessible label; a cell is empty only for a row that is neither linked nor flagged), and with `jira` (the page's window, the "Jira dates" toggle on) each linked row gets a dashed shadow bar
+ * `NO_WORKING_DAY`, as the roadmap's icons, the sentences as the accessible label; a cell is empty only for a row that is neither linked nor flagged), and with `jira` (the page's window,
+ * the "Jira dates" toggle on) each linked row gets a dashed shadow bar
  * of the dates Jira holds; a TRAY milestone that Jira dates gets a dimmed row of its own for that bar (1.16, after the baseline's appended rows), whose menu
  * schedules it on those dates for whoever may (1.17).
  *
@@ -125,8 +126,13 @@ export default function ProjectTimeline({
   );
 }
 
-/** The Unscheduled tray of the project's milestones without dates: drag onto the timeline (pointer) or Schedule (button), inside the same `TimelineDndContext`; `current` marks the milestone the page was opened at. */
-export function ProjectTray({ view, actions, label, current = null, previewing = false }: { view: ProjectView; actions: MilestoneActions; label: string; current?: number | null; previewing?: boolean }) {
+/**
+ * The Unscheduled tray of the project's milestones without dates: drag onto the timeline (pointer) or Schedule (button), inside the same `TimelineDndContext`; `current` marks the milestone
+ * the page was opened at.
+ */
+type ProjectTrayProps = { view: ProjectView; actions: MilestoneActions; label: string; current?: number | null; previewing?: boolean };
+
+export function ProjectTray({ view, actions, label, current = null, previewing = false }: ProjectTrayProps) {
   const { t } = useTranslation();
   const canLink = view.project.can.createDependency;
   const sites = siteUrls(view.jiraSites);

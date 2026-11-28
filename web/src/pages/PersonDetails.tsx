@@ -17,7 +17,8 @@ import { peoplePath } from "../utils/peopleLinks";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
 
 /**
- * One person (`/people/:id`): their name, email and login, and what they are responsible for (the teams they manage, the work streams, programs and projects they own). Everyone reads it; an ADMIN edits the person.
+ * One person (`/people/:id`): their name, email and login, and what they are responsible for (the teams they manage, the work streams, programs and projects they own). Everyone reads it; an
+ * ADMIN edits the person.
  */
 export default function PersonDetails() {
   const { t } = useTranslation();

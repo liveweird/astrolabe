@@ -33,7 +33,10 @@ export type CrossTeamProposalOptions = {
   projectId?: number;
   /** Which of the tickable moves start ticked on a fresh run (default: all of them); a kept selection after a stale scope wins. */
   initialTicks?: (move: ScheduleProposalMove) => boolean;
-  /** Called with the answer and the accepted items right after a successful accept, BEFORE the refresh: a host that keeps a cached view (the team page) patches it here, as the team page's own accept does. */
+  /**
+   * Called with the answer and the accepted items right after a successful accept, BEFORE the refresh: a host that keeps a cached view (the team page) patches it here, as the team page's
+   * own accept does.
+   */
   onAccepted?: (result: TeamScheduleBatchResponse, items: AcceptVariables["items"]) => void;
 };
 

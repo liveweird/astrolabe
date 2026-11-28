@@ -44,6 +44,7 @@ import {
   uniqueText,
   updateRankingViaApi,
 } from "./helpers";
+import { seedFixtureWorld, seedProposalWorld } from "./accessibilityWorld";
 import { type OutlineWorld, saveDraft, seedAppliedOutline, seedOutlineWorld } from "./outlineWorld";
 
 // No waivers: the theme's text/dimmed/ink tokens are AA-tested in web/src/theme.test.ts, so
@@ -64,50 +65,6 @@ async function pinProgram(page: Page, name: string): Promise<void> {
 async function scan(page: Page, include?: string): Promise<void> {
   // Keep the assert readable on failure: one line per violation with the offending nodes.
   expect(await axeViolations(page, include)).toEqual([]);
-}
-
-/**
- * A chain project of two milestones back to back (c0 2026-01-26..30, c1 2026-02-02..06) and finish-to-start links c0 -> c1 -> the fixture
- * milestone (which starts the next Monday): every link holds with no spare day, so the fixture project's critical path has a driving
- * neighbour (c1, a ghost row) and a member beyond it (c0, the Critical chain list) - the violated link of the fixture stays off the path.
- * Also (1.27) a milestone of ANOTHER team that drives c0 back to back, so the fixture team's critical chain has a member of another team: on the team
- * page with the critical path on it is a dimmed ghost row. Answers that milestone's name; `track` is told each delete path the moment the row exists
- * (a project's milestones and links go with it), so a failure further down still leaves the caller something to clean up.
- */
-async function seedChain(
-  api: APIRequestContext,
-  fixture: { programId: number; personId: number; teamId: number; projectId: number; scheduledId: number },
-  track: (deletePath: string) => void,
-): Promise<string> {
-  async function create(path: string, data: object): Promise<number> {
-    const created = await api.post(path, { data });
-    expect(created.status(), await created.text()).toBe(201);
-    return ((await created.json()) as { id: number }).id;
-  }
-  const chainProjectId = await create(`/api/v1/programs/${fixture.programId}/projects`, { name: uniqueText("e2e-axe-chain"), ownerPersonId: fixture.personId });
-  track(`/api/v1/projects/${chainProjectId}`);
-  const chainStart = await create(`/api/v1/projects/${chainProjectId}/milestones`, { name: uniqueText("e2e-axe-chain-a"), teamId: fixture.teamId, estimateMd: 1 });
-  const chainEnd = await create(`/api/v1/projects/${chainProjectId}/milestones`, { name: uniqueText("e2e-axe-chain-b"), teamId: fixture.teamId, estimateMd: 1 });
-  for (const [id, startDate, endDate] of [[chainStart, "2026-01-26", "2026-01-30"], [chainEnd, "2026-02-02", "2026-02-06"]] as const) {
-    const view = (await (await api.get(`/api/v1/views/project/${chainProjectId}`)).json()) as { revision: number };
-    const placed = await api.put(`/api/v1/milestones/${id}/schedule`, { data: { expectedRevision: view.revision, startDate, endDate } });
-    expect(placed.status(), await placed.text()).toBe(200);
-  }
-  await create(`/api/v1/projects/${chainProjectId}/dependencies`, { predecessor: { kind: "MILESTONE", id: chainStart }, successor: { kind: "MILESTONE", id: chainEnd }, type: "FS", lagDays: 0 });
-  await create(`/api/v1/projects/${fixture.projectId}/dependencies`, { predecessor: { kind: "MILESTONE", id: chainEnd }, successor: { kind: "MILESTONE", id: fixture.scheduledId }, type: "FS", lagDays: 0 });
-  // The other team's milestone g (2026-01-19..23, the Friday before c0's Monday) and its link g -> c0, no spare day: the team and its project are tracked
-  // in creation order, so the delete runs the project first and the team after it.
-  const ghostTeamId = await create("/api/v1/teams", { name: uniqueText("e2e-axe-ghost-team") });
-  track(`/api/v1/teams/${ghostTeamId}`);
-  const ghostProjectId = await create(`/api/v1/programs/${fixture.programId}/projects`, { name: uniqueText("e2e-axe-ghost-project"), ownerPersonId: fixture.personId });
-  track(`/api/v1/projects/${ghostProjectId}`);
-  const ghostName = uniqueText("e2e-axe-ghost");
-  const ghostId = await create(`/api/v1/projects/${ghostProjectId}/milestones`, { name: ghostName, teamId: ghostTeamId, estimateMd: 1 });
-  const ghostView = (await (await api.get(`/api/v1/views/project/${ghostProjectId}`)).json()) as { revision: number };
-  const ghostPlaced = await api.put(`/api/v1/milestones/${ghostId}/schedule`, { data: { expectedRevision: ghostView.revision, startDate: "2026-01-19", endDate: "2026-01-23" } });
-  expect(ghostPlaced.status(), await ghostPlaced.text()).toBe(200);
-  await create(`/api/v1/projects/${chainProjectId}/dependencies`, { predecessor: { kind: "MILESTONE", id: ghostId }, successor: { kind: "MILESTONE", id: chainStart }, type: "FS", lagDays: 0 });
-  return ghostName;
 }
 
 // The team page with the critical path ON (1.27): the fixture team's chain brings the other team's milestone in as a dimmed ghost row (its team link, "0 critical
@@ -324,7 +281,6 @@ test.describe("detail pages and overlays", () => {
   let teamName: string;
   let programName: string;
   let otherProgramName: string;
-  let streamName: string;
   // The fixture's delete paths in CREATION order, each registered the moment its row exists (a failing beforeAll still cleans up what it made);
   // the afterAll deletes them in reverse, children first (a parent with active children answers 409).
   const fixturePaths: string[] = [];
@@ -337,66 +293,11 @@ test.describe("detail pages and overlays", () => {
   let proposalTeamId: number; // the open-proposal world (seedProposalWorld), for the hovered-row scan
   let proposalTeamName: string;
 
-  /** POST a row; `tear` is its collection path when the row needs its own delete (a milestone, capacity period or link goes with its parent). */
-  async function create(path: string, data: object, tear?: string): Promise<number> {
-    const created = await api.post(path, { data });
-    expect(created.status(), await created.text()).toBe(201);
-    const id = (await created.json() as { id: number }).id;
-    if (tear !== undefined) fixturePaths.push(`${tear}/${id}`);
-    return id;
-  }
-
   test.beforeAll(async () => {
     ({ api, userId: adminId } = await apiAsAdmin());
-    teamName = uniqueText("e2e-axe-team");
-    teamId = await create("/api/v1/teams", { name: teamName }, "/api/v1/teams");
-    // A capacity period with a WIP limit of 1 (and a capacity far below the load): the team page's strip then carries both warnings
-    // wherever the fixture milestones overlap (the team's two milestones below sit on the same days in March), and the team's
-    // delete takes the period with it.
-    await create(`/api/v1/teams/${teamId}/capacity`, { effectiveFrom: "2026-02-02", mdPerWeek: 0.5, wipLimit: 1 });
-    // One of each plan level so the Plan page renders a work stream, a program and a project row.
-    streamName = uniqueText("e2e-axe-stream");
-    programName = uniqueText("e2e-axe-program");
-    const personId = await create("/api/v1/people", { name: uniqueText("e2e-axe-owner") }, "/api/v1/people");
-    const streamId = await create("/api/v1/work-streams", { name: streamName, ownerPersonId: personId, startDate: "2026-01-05" }, "/api/v1/work-streams");
-    const programId = await create(`/api/v1/work-streams/${streamId}/programs`, { name: programName, ownerPersonId: personId }, "/api/v1/programs");
-    fixtureProgramId = programId;
-    // A second program, so the "Move to…" dialog has a target to offer.
-    otherProgramName = uniqueText("e2e-axe-program-other");
-    await create(`/api/v1/work-streams/${streamId}/programs`, { name: otherProgramName, ownerPersonId: personId }, "/api/v1/programs");
-    projectName = uniqueText("e2e-axe-project");
-    projectId = await create(`/api/v1/programs/${programId}/projects`, {
-      name: projectName,
-      ownerPersonId: personId,
-      targetStart: "2026-02-02",
-      targetEnd: "2026-03-31",
-    }, "/api/v1/projects");
-    // The project view's richest state: a scheduled bar (editable for the admin) running past the target end (the orange drift) and a tray row.
-    const scheduledId = await create(`/api/v1/projects/${projectId}/milestones`, { name: uniqueText("e2e-axe-milestone"), teamId, estimateMd: 3 });
-    await create(`/api/v1/projects/${projectId}/milestones`, { name: uniqueText("e2e-axe-tray"), teamId, estimateMd: 0.5 });
-    const view = (await (await api.get(`/api/v1/views/project/${projectId}`)).json()) as { revision: number };
-    const scheduled = await api.put(`/api/v1/milestones/${scheduledId}/schedule`, {
-      data: { expectedRevision: view.revision, startDate: "2026-02-09", endDate: "2026-04-10" },
-    });
-    expect(scheduled.status(), await scheduled.text()).toBe(200);
-    // A second project whose milestone ends AFTER the fixture milestone starts, and a finish-to-start link from it: the fixture project
-    // then shows the dependencies in their richest state (a violated row, the red conflicts badge, a ghost row and a red arrow).
-    linkedProjectName = uniqueText("e2e-axe-linked");
-    linkedProjectId = await create(`/api/v1/programs/${programId}/projects`, { name: linkedProjectName, ownerPersonId: personId }, "/api/v1/projects");
-    const linkedId = await create(`/api/v1/projects/${linkedProjectId}/milestones`, { name: uniqueText("e2e-axe-predecessor"), teamId, estimateMd: 1 });
-    const linkedView = (await (await api.get(`/api/v1/views/project/${linkedProjectId}`)).json()) as { revision: number };
-    const linkedScheduled = await api.put(`/api/v1/milestones/${linkedId}/schedule`, {
-      data: { expectedRevision: linkedView.revision, startDate: "2026-03-02", endDate: "2026-03-06" },
-    });
-    expect(linkedScheduled.status(), await linkedScheduled.text()).toBe(200);
-    await create(`/api/v1/projects/${projectId}/dependencies`, {
-      predecessor: { kind: "MILESTONE", id: linkedId },
-      successor: { kind: "MILESTONE", id: scheduledId },
-      type: "FS",
-      lagDays: 0,
-    });
-    ghostName = await seedChain(api, { programId, personId, teamId, projectId, scheduledId }, (path) => fixturePaths.push(path));
-    ({ teamId: proposalTeamId, teamName: proposalTeamName } = await seedProposalWorld(api, (path) => fixturePaths.push(path)));
+    ({
+      teamId, teamName, programName, otherProgramName, projectId, projectName, linkedProjectId, linkedProjectName, fixtureProgramId, ghostName, proposalTeamId, proposalTeamName,
+    } = await seedFixtureWorld(api, (path) => fixturePaths.push(path)));
   });
   test.afterAll(async () => {
     try {
@@ -724,50 +625,6 @@ function registerHoveredRowScan(scheme: Scheme, fixture: () => HoverFixture): vo
     await expect(violating.getByText(/would violate/)).toBeVisible();
     await scan(page);
   });
-}
-
-/** The open-proposal world (below): both teams, the plan and the links; every delete path is handed to `track` the moment its row exists. */
-async function seedProposalWorld(api: APIRequestContext, track: (deletePath: string) => void): Promise<{ teamId: number; teamName: string; programId: number }> {
-  async function create(path: string, data: object, tear?: string): Promise<number> {
-    const created = await api.post(path, { data });
-    expect(created.status(), await created.text()).toBe(201);
-    const id = ((await created.json()) as { id: number }).id;
-    if (tear !== undefined) track(`${tear}/${id}`);
-    return id;
-  }
-
-  async function schedule(milestoneId: number, ofTeamId: number, startDate: string, endDate: string): Promise<void> {
-    const view = (await (await api.get(`/api/v1/views/team/${ofTeamId}`)).json()) as { revision: number };
-    const written = await api.put(`/api/v1/milestones/${milestoneId}/schedule`, { data: { expectedRevision: view.revision, startDate, endDate } });
-    expect(written.status(), await written.text()).toBe(200);
-  }
-
-  const teamName = uniqueText("e2e-axe-prop-team");
-  const teamId = await create("/api/v1/teams", { name: teamName }, "/api/v1/teams");
-  const otherTeamId = await create("/api/v1/teams", { name: uniqueText("e2e-axe-prop-other") }, "/api/v1/teams");
-  await create(`/api/v1/teams/${teamId}/capacity`, { effectiveFrom: "2042-01-06", mdPerWeek: 10, wipLimit: 2 });
-  const personId = await create("/api/v1/people", { name: uniqueText("e2e-axe-prop-owner") }, "/api/v1/people");
-  const streamId = await create("/api/v1/work-streams", { name: uniqueText("e2e-axe-prop-stream"), ownerPersonId: personId, startDate: "2026-01-05" }, "/api/v1/work-streams");
-  const programId = await create(`/api/v1/work-streams/${streamId}/programs`, { name: uniqueText("e2e-axe-prop-program"), ownerPersonId: personId }, "/api/v1/programs");
-  const projectId = await create(`/api/v1/programs/${programId}/projects`, { name: uniqueText("e2e-axe-prop-project"), ownerPersonId: personId }, "/api/v1/projects");
-  const milestone = (label: string, owningTeamId: number, estimateMd: number) =>
-    create(`/api/v1/projects/${projectId}/milestones`, { name: uniqueText(`e2e-axe-prop-${label}`), teamId: owningTeamId, estimateMd });
-  const p1 = await milestone("p1", teamId, 6);
-  const p2 = await milestone("p2", teamId, 2);
-  const w = await milestone("w", otherTeamId, 1);
-  const x = await milestone("x", otherTeamId, 1);
-  await schedule(p2, teamId, "2042-03-03", "2042-03-04");
-  await schedule(w, otherTeamId, "2042-01-12", "2042-01-13");
-  await schedule(x, otherTeamId, "2042-03-10", "2042-03-11");
-  for (const [from, to] of [[p1, w], [x, p2]]) {
-    await create(`/api/v1/projects/${projectId}/dependencies`, {
-      predecessor: { kind: "MILESTONE", id: from },
-      successor: { kind: "MILESTONE", id: to },
-      type: "FS",
-      lagDays: 0,
-    });
-  }
-  return { teamId, teamName, programId };
 }
 
 // The team page with an OPEN schedule proposal (v0.8): the dashed proposal bars, the Proposed schedule section (the summary line, the table with its

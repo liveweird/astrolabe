@@ -13,7 +13,14 @@ import { renderWithProviders } from "../test/render";
 // The tray milestones that Jira dates (1.16) on the project page: an appended timeline row for their dashed Jira bar (`jira-unscheduled:<id>`), read from
 // the project VIEW. The page's other Jira markers are `ProjectView.jira.test.tsx`.
 
-const link = (bindingId: number, key: string, start: string | null = null, end: string | null = null): JiraLink => ({ bindingId, connectionId: DEV_CONNECTION.id, issueKey: key, start, end, rollup: null });
+const link = (bindingId: number, key: string, start: string | null = null, end: string | null = null): JiraLink => ({
+  bindingId,
+  connectionId: DEV_CONNECTION.id,
+  issueKey: key,
+  start,
+  end,
+  rollup: null,
+});
 const unscheduledInPlan: Deviation = { kind: "UNSCHEDULED_IN_PLAN", severity: "INFO", detail: detail({ jira: "2027-03-01" }) };
 const flag = (deviation: Deviation): PlanFlag => ({ kind: "JIRA_DEVIATION", severity: deviation.severity, deviation: evidence(deviation) });
 

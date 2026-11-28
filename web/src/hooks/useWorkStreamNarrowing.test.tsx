@@ -11,7 +11,10 @@ const view = (...ids: number[]) => ({ workStreams: ids.map((id) => ({ id, name: 
 
 function setup(route: string, initial: { view: ProgramsView; settled: boolean }) {
   const wrapper = ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>;
-  return renderHook((props: { view: ProgramsView; settled: boolean }) => ({ narrowing: useWorkStreamNarrowing(props.view, props.settled), location: useLocation() }), { wrapper, initialProps: initial });
+  return renderHook(
+    (props: { view: ProgramsView; settled: boolean }) => ({ narrowing: useWorkStreamNarrowing(props.view, props.settled), location: useLocation() }),
+    { wrapper, initialProps: initial },
+  );
 }
 
 describe("useWorkStreamNarrowing", () => {

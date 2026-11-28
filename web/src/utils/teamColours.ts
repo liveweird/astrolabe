@@ -10,6 +10,7 @@ export type TeamColour = components["schemas"]["TeamColour"];
  * `teamColours.test.ts` recomputes every figure from the theme: each shade clears 3:1 (WCAG 1.4.11) on the table row, the canvas and the
  * table hover of its scheme, and the keys equal the spec's enum, in order. The keys are persisted: never renamed or removed.
  * A mark of a team colour never carries text (`TeamSwatch`), and the team's name always stands beside it.
+ * @public the palette test recomputes every figure from it (`teamColours.test.ts`); knip's production run sees no importer
  */
 export const TEAM_COLOURS: Record<TeamColour, { light: string; dark: string }> = {
   INDIGO: { light: "indigo.5", dark: "indigo.5" },
@@ -31,7 +32,10 @@ export const TEAM_COLOUR_KEYS = Object.keys(TEAM_COLOURS) as TeamColour[];
 
 type Scheme = "light" | "dark";
 
-/** `"indigo.5"` → the hex, out of the theme's colour tuples (Mantine's own plus the app's). */
+/**
+ * `"indigo.5"` → the hex, out of the theme's colour tuples (Mantine's own plus the app's).
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function teamColourHex(shade: string, colors: Readonly<Record<string, MantineColorsTuple>>): string {
   const [hue, index] = shade.split(".");
   const tuple = colors[hue] as MantineColorsTuple | undefined;

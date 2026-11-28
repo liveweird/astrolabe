@@ -42,7 +42,7 @@ export const poolsNamedBy = (rows: readonly { poolId: number }[]): number[] => [
 export const effectiveSeries = (chosen: LoadSeries, choices: readonly number[]): LoadSeries => (chosen !== "total" && involvesPools(choices) && choices.includes(chosen) ? chosen : "total");
 
 /** The ids of the pools over their share in a week; empty unless the week lists two or more (one pool IS the total, its verdict is `overloaded`). */
-export const overPools = (week: Pick<WeekLoad, "pools">): number[] => (week.pools ?? []).filter((pool) => pool.overloaded).map((pool) => pool.poolId);
+const overPools = (week: Pick<WeekLoad, "pools">): number[] => (week.pools ?? []).filter((pool) => pool.overloaded).map((pool) => pool.poolId);
 
 /**
  * A week as the strip draws it for one series. The total is the week itself, plus the pools over their share (`overPools`: the strip's mark). A pool is that

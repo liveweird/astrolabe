@@ -330,7 +330,8 @@ describe("the schedule proposal's side of the tree (1.33)", () => {
 
   test("proposed spans: a project row carries its own, a program and a work stream the union over their shown projects - only where it differs", () => {
     const view = viewOf();
-    // Invoices 03-02..04-10 moves later, Taxes 05-04..06-05 stays, Dashboards 08-03..09-04 moves earlier: Billing 03-02..06-05 -> 03-09..06-05, Reports -> 07-27..08-28, Platform 03-02..09-04 -> 03-09..08-28
+    // Invoices 03-02..04-10 moves later, Taxes 05-04..06-05 stays, Dashboards 08-03..09-04 moves earlier: Billing 03-02..06-05 -> 03-09..06-05, Reports -> 07-27..08-28, Platform
+    // 03-02..09-04 -> 03-09..08-28
     const proposed = new Map([
       [1, { start: "2026-03-09", end: "2026-04-17" }],
       [3, { start: "2026-07-27", end: "2026-08-28" }],

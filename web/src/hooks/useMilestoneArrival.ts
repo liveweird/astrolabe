@@ -30,7 +30,8 @@ function focusTrayRow(id: number): void {
  * loses it). Another milestone's address on the same page marks that one instead.
  *
  * A milestone the project does not have (removed, moved to another project, a malformed id) is no error page: `gone` says so (a dismissible
- * notice) and the page works as ever. That verdict waits for `settled` (the last read SUCCEEDED and none is in flight: a failed refetch leaves a stale copy that says nothing), so a milestone created a moment ago, missing from a
+ * notice) and the page works as ever. That verdict waits for `settled` (the last read SUCCEEDED and none is in flight: a failed refetch leaves a stale copy that says nothing), so a
+ * milestone created a moment ago, missing from a
  * cached copy, is not reported gone before the refetch answers; a milestone the view DOES hold is marked at once.
  */
 export function useMilestoneArrival(

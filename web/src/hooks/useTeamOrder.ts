@@ -40,7 +40,8 @@ const listChanged = (error: unknown) => isStaleRevision(error) || (error instanc
  * `commit` answers `false`, `refused` is set (the page's visible note) and `project.busy` is announced. A taken change is announced
  * through the page's one live region (`announce`). `loading` is the page's "the shown view is the previous baseline pick's copy" (`placeholder` of
  * the schedule path): nothing is written from it, a change is refused like one made during a save; a success stores the order revision into
- * the written entry only (a sibling entry still holds the old order: the refresh removes the inactive ones). `chain` (1.27) is the page's Critical path toggle, the other half of the entry's key: the step and
+ * the written entry only (a sibling entry still holds the old order: the refresh removes the inactive ones). `chain` (1.27) is the page's Critical path toggle, the other half of the entry's
+ * key: the step and
  * the rollback hit the entry the page shows, never the other document's. `move`, `moveTo`, `placed` and `reset` answer whether the change was taken.
  */
 export function useTeamOrder(teamId: number, view: TeamView | undefined, announce: (text: string) => void, baseline: number | null, loading: boolean, chain = false) {

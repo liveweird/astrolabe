@@ -32,9 +32,6 @@ export type PlanLevel = "workStream" | "program" | "project";
 /** A narrowing for a select's options: only the nodes under this work stream and/or program (both given = both must hold). */
 export type PlanScope = { workStreamId?: number; programId?: number };
 
-/** Each program's work stream and each project's program, from the plan view: what the Milestones filters' cascade asks. */
-export type PlanParents = { programStream: ReadonlyMap<number, number>; projectProgram: ReadonlyMap<number, number> };
-
 type Entry = { id: number; name: string; parent: string; workStreamId: number; programId: number | undefined };
 
 // Work stream names and program names are unique among active rows, case-insensitively (V12 `uq_work_streams_name_active`, `uq_programs_name_active`), so only
@@ -75,16 +72,3 @@ export const programOptions = (plan: PlanView | undefined, within?: PlanScope) =
 
 /** Every project of the plan as a select option, or only those under the work stream and/or program in `within`. */
 export const projectOptions = (plan: PlanView | undefined, within?: PlanScope) => planOptions(plan, "project", within);
-
-/** The parents of every program and project of the plan (the cascade of the Milestones filters reads them). */
-export function planParents(plan: PlanView | undefined): PlanParents {
-  const programStream = new Map<number, number>();
-  const projectProgram = new Map<number, number>();
-  for (const stream of plan?.workStreams ?? []) {
-    for (const program of stream.programs) {
-      programStream.set(program.id, stream.id);
-      for (const project of program.projects) projectProgram.set(project.id, program.id);
-    }
-  }
-  return { programStream, projectProgram };
-}

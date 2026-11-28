@@ -12,7 +12,8 @@ const PARAM = "workStreamId";
  * names it. A change is a `replace`, every other parameter kept; the mode switch drops the parameter with the filters.
  *
  * An id the plan does not have (a work stream deleted since the link was made, a malformed value) drops the narrowing - the whole plan shows - and `unknown` says so (a dismissible
- * notice); the parameter leaves the address. The verdict waits for `settled` (the last read succeeded and none is in flight), so a work stream created a moment ago, missing from a cached copy, is not dropped.
+ * notice); the parameter leaves the address. The verdict waits for `settled` (the last read succeeded and none is in flight), so a work stream created a moment ago, missing from a cached
+ * copy, is not dropped.
  */
 export function useWorkStreamNarrowing(
   view: ProgramsView,

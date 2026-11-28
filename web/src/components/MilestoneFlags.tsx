@@ -12,7 +12,8 @@ import { FlagCountsCell } from "./PlanProjectCells";
 // Deviations page has the same link) and the roadmap's icons (an orange triangle for warnings, a gray info circle for infos) whose accessible label is
 // the flags' own sentences - colour and icon are never the only carrier. A linked row with no open flag (clean, acknowledged, or on a disabled
 // connection) still shows its key, with "Linked to Jira: KEY" for assistive technology, so it is told apart from an unlinked one. A milestone linked to
-// an epic with mirrored children adds the roll-up LAST, after the key and the flag icons (1.4: "5/12 · 34 pt", `JiraRollupText`, its accessible name the full sentence): it is the least critical element, so a clipped cell loses it before a warning badge.
+// an epic with mirrored children adds the roll-up LAST, after the key and the flag icons (1.4: "5/12 · 34 pt", `JiraRollupText`, its accessible name the full sentence): it is the least
+// critical element, so a clipped cell loses it before a warning badge.
 
 /**
  * The Flags column's cell and the tray's addition to the name: nothing for a row that is neither linked nor flagged. `sites` is the view's `jiraSites` by connection id

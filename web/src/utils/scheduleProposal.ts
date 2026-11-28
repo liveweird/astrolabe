@@ -186,7 +186,8 @@ const stillViolated = (link: ScheduleProposalLink): ScheduleProposalLink => ({ .
 
 /**
  * What the table and the strip show for one team: every move ticked = the proposal as it is; none ticked = the plan as it is (only the
- * links already violated before, as "stay violated", no new warnings) and the current load (no `weeks`); some ticked = the server's check of exactly those moves once it has answered, the proposal's own verdicts (all moves
+ * links already violated before, as "stay violated", no new warnings) and the current load (no `weeks`); some ticked = the server's check of exactly those moves once it has answered, the
+ * proposal's own verdicts (all moves
  * accepted) while it is on its way or has failed - the table says so. The verdicts are never computed here.
  */
 export function overlayCheck<P extends Pick<ScheduleProposal, "dependencies"> & Partial<Pick<ScheduleProposal, "weeks">>>(

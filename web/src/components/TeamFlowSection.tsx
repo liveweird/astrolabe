@@ -129,7 +129,8 @@ function FlowLinked({
  * ("Link to Flow team…"), or linked - the Flow team, its connection with the sync status, when the mirror last saw it (an orange "No longer in
  * Flow" when it left the document, a note while the connection is disabled), **Import capacity…**, **Unlink** (an in-page confirm) and the
  * observed roster, and its **Capacity vs Flow** row and lines (`TeamFlowCapacity`, from the Deviations document asked for this team), where the team's
- * manager or an ADMIN acknowledges one sprint at a time (the item's `can.acknowledge`; `useCapacityAcknowledge`). What each control offers is the panel's `can`, never the session's roles. `importBlocked` (a schedule proposal is open) keeps
+ * manager or an ADMIN acknowledges one sprint at a time (the item's `can.acknowledge`; `useCapacityAcknowledge`). What each control offers is the panel's `can`, never the session's roles.
+ * `importBlocked` (a schedule proposal is open) keeps
  * the capacity import closed: a capacity change would void the proposal's premise. `onSettled` (1.36) tells the page when the section's height is final - the panel
  * answered (or failed) and, for a linked team, so did the capacity comparison - for the page's scroll to the weekly table below it; it follows the first answers (a background re-read does
  * not unsettle it). Nothing here calls Flow.

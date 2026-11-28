@@ -22,7 +22,14 @@ let puts: { projectIds: number[]; expectedRevision: number }[];
 let holdTarget3: Promise<void> | null;
 
 const roadmap = (): RoadmapView =>
-  ({ revision: server.revision, can: { editRank: true }, teams: [], links: [], ranked: server.order.map((id, index) => ({ position: index + 1, project: project(id) })), unranked: [] }) as unknown as RoadmapView;
+  ({
+    revision: server.revision,
+    can: { editRank: true },
+    teams: [],
+    links: [],
+    ranked: server.order.map((id, index) => ({ position: index + 1, project: project(id) })),
+    unranked: [],
+  }) as unknown as RoadmapView;
 
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 

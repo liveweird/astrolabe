@@ -13,7 +13,10 @@ export const E3 = outlineNodeKey(903);
 
 export const milestone = (id: number, name: string, estimateMd: number) => ({ id, name, teamId: 4, teamName: "Delivery", estimateMd, startDate: null, endDate: null });
 
-/** The plan's first vector in a document: A > A1 3.00 Must, A2 1.50 Should -> e1 "Design" (linked, 5 in the plan); B 2.25 Could -> e2 "Build" (new); C > C1 4.00 won't do, C2 unassigned. The caller edits it. */
+/**
+ * The plan's first vector in a document: A > A1 3.00 Must, A2 1.50 Should -> e1 "Design" (linked, 5 in the plan); B 2.25 Could -> e2 "Build" (new); C > C1 4.00 won't do, C2 unassigned. The
+ * caller edits it.
+ */
 export function vectorOne(over: Partial<ProjectOutlineDocument> = {}): ProjectOutlineDocument {
   return outlineDocument({
     nodes: [
@@ -49,7 +52,10 @@ export interface SavedBody {
   nodes: OutlineNode[];
 }
 
-/** What a server does with the page: answers the draft, takes the PUTs (recording each body, answering the next revision), reads the teams and the (empty) versions; `routes` adds or replaces any route. */
+/**
+ * What a server does with the page: answers the draft, takes the PUTs (recording each body, answering the next revision), reads the teams and the (empty) versions; `routes` adds or replaces
+ * any route.
+ */
 export function renderOutlinePage(outline: ProjectOutlineDocument, options: { put?: (body: SavedBody, call: number) => unknown; id?: number; routes?: Parameters<typeof routeFetch>[0] } = {}) {
   const id = options.id ?? 7;
   const bodies: SavedBody[] = [];

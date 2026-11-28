@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { WeekLoad } from "../api/teams";
-import { effectiveSeries, involvesPools, overPools, poolsInPlay, poolsNamedBy, seriesWeek, weekPools } from "./poolLoad";
+import { effectiveSeries, involvesPools, poolsInPlay, poolsNamedBy, seriesWeek, weekPools } from "./poolLoad";
 
 const week = (over: Partial<WeekLoad> = {}): WeekLoad => ({ weekStart: "2027-02-01", load: 14, capacity: 14, overloaded: false, overloadMd: null, maxWip: 2, wipExceeded: false, ...over });
 
@@ -53,7 +53,6 @@ describe("seriesWeek", () => {
   test("the total is the week itself plus the pools over their share", () => {
     const total = seriesWeek(TWO, "total");
     expect(total).toMatchObject({ load: 14, capacity: 14, overloaded: false, overPools: [3], flowCapacity: "INFO" });
-    expect(overPools(TWO)).toEqual([3]);
   });
 
   test("a week of one pool (poolId) has no pool mark: that pool IS the total", () => {

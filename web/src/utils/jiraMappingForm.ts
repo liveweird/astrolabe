@@ -123,7 +123,8 @@ function fitsKind(field: JiraDiscovery["fields"][number], kind: FieldKind): bool
 
 /**
  * The options of a field Select, filtered by type and sorted by name: "Target start — customfield_10015". The default is NOT part of the
- * label (a closed value must never be cut off by it): the editor marks it in the list and under the select. A stored id the discovery no longer offers for the slot (gone, or another type) is kept as a flagged option, so a mapping
+ * label (a closed value must never be cut off by it): the editor marks it in the list and under the select. A stored id the discovery no longer offers for the slot (gone, or another type)
+ * is kept as a flagged option, so a mapping
  * with problems is still displayed as saved and can be corrected rather than silently replaced.
  */
 export function fieldOptions(discovery: JiraDiscovery, kind: FieldKind, current: string | null, t: TFunction): SelectOption[] {

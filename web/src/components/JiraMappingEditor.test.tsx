@@ -154,7 +154,8 @@ describe("JiraMappingEditor", () => {
   test("a 400 shows the server's sentence next to the form; correcting the level and saving works", async () => {
     mockFetch.mockImplementationOnce(() => Promise.resolve(jsonResponse(400, { title: "Bad Request", status: 400, detail: "No issue type at hierarchy level 5 (the milestone level)" })));
     const user = userEvent.setup();
-    const { onSaved } = renderEditor({ ...MAPPING_DEFAULTS_ONLY, mapping: { ...DEFAULT_MAPPING, levels: { ...DEFAULT_MAPPING.levels, project: null, program: null, milestone: { hierarchyLevel: 5, fields: {} } } } });
+    const levels = { ...DEFAULT_MAPPING.levels, project: null, program: null, milestone: { hierarchyLevel: 5, fields: {} } };
+    const { onSaved } = renderEditor({ ...MAPPING_DEFAULTS_ONLY, mapping: { ...DEFAULT_MAPPING, levels } });
     await user.click(screen.getByRole("button", { name: "Save mapping" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The server rejected the mapping:");

@@ -15,7 +15,8 @@ export default function OutlineKeyHelp() {
           {t("outline.keys.button")}
         </Button>
       </Popover.Target>
-      {/* The dropdown takes the focus on open (`trapFocus`: it has nothing tabbable inside, so the trap lands on it) and gives it back on Escape (`returnFocus`), so the keyboard can scroll the capped list (axe scrollable-region-focusable). Mantine names it by the button ("Keyboard", `aria-labelledby`). */}
+      {/* The dropdown takes the focus on open (`trapFocus`: it has nothing tabbable inside, so the trap lands on it) and gives it back on Escape (`returnFocus`),
+          so the keyboard can scroll the capped list (axe scrollable-region-focusable). Mantine names it by the button ("Keyboard", `aria-labelledby`). */}
       <Popover.Dropdown tabIndex={0} style={{ overflowY: "auto" }}>
         <Stack gap={6} component="dl" m={0}>
           {OUTLINE_KEY_HELP.map((line) => (

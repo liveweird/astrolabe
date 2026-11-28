@@ -27,7 +27,10 @@ function withMode(current: URLSearchParams, mode: RoadmapMode): URLSearchParams 
   return next;
 }
 
-/** A switch leaves the filters, the pick and the open saved proposal (the overview's, 1.33) behind: each mode restores its own filters from the browser's memory (the pick is one shared memory). The dependency panel's parameters and foreign ones stay. */
+/**
+ * A switch leaves the filters, the pick and the open saved proposal (the overview's, 1.33) behind: each mode restores its own filters from the browser's memory (the pick is one shared
+ * memory). The dependency panel's parameters and foreign ones stay.
+ */
 const withoutFilters = (current: URLSearchParams) => withoutProposal(withRoadmapFilterParams(current, {}));
 
 /**
@@ -37,7 +40,8 @@ const withoutFilters = (current: URLSearchParams) => withoutProposal(withRoadmap
  *
  *  - An address naming a valid `mode` is shown as written and changes nothing the browser remembers.
  *  - An address without one (the nav link, Home's card, an old bookmark) renders ONLY a `replace` redirect to the same address (hash and state kept) plus the
- *    remembered mode (`roadmap.mode`, Prioritization on a first visit) - or Prioritization whatever is remembered when the address names a filter only that mode has, or the overview when it names a saved proposal (`proposal`, which only the overview reads). The body mounts on the next render: `useRoadmapFilters` and `useProgramPick` each rewrite the
+ *    remembered mode (`roadmap.mode`, Prioritization on a first visit) - or Prioritization whatever is remembered when the address names a filter only that mode has, or the overview when it
+ *    names a saved proposal (`proposal`, which only the overview reads). The body mounts on the next render: `useRoadmapFilters` and `useProgramPick` each rewrite the
  *    address on mount, and a second writer in the first commit would clobber the first.
  *  - The switch (a labelled radiogroup, in the header's toolbar row, rendered by whichever body is shown) writes the memory and puts the new `mode` in
  *    the address as a history entry, so Back returns to the other mode. The filters and the pick leave the address (each mode restores its own from the

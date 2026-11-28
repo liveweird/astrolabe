@@ -58,7 +58,8 @@ function EmptyAgreement({ view }: { view: CapacityDeviationView }) {
 
 /**
  * The totals under the heading: warnings (orange), infos (gray), the teams gone from Flow (orange: they are among the warnings), the acknowledged rows
- * (gray; the figures before it count OPEN rows whatever Status lists), the teams waiting for a complete Flow refresh (gray, only when there are any), how many teams are listed (of how many matched, when the list was cut) and, when
+ * (gray; the figures before it count OPEN rows whatever Status lists), the teams waiting for a complete Flow refresh (gray, only when there are any), how many teams are listed (of how many
+ * matched, when the list was cut) and, when
  * the server cut the list, the note that says so.
  */
 function Totals({ view, status }: { view: CapacityDeviationView; status: ReturnType<typeof deviationStatus> }) {
@@ -113,7 +114,10 @@ function isStale(view: CapacityDeviationView, item: CapacityDeviationItem): bool
   return connection !== undefined && staleFlowConnection(connection);
 }
 
-/** One team per row: the team (a link), its Flow team (with the connection's name when there are several), the differences (each with its acknowledge cell, by the item's `can`) and when the Flow team was last seen. */
+/**
+ * One team per row: the team (a link), its Flow team (with the connection's name when there are several), the differences (each with its acknowledge cell, by the item's `can`) and when the
+ * Flow team was last seen.
+ */
 function TeamsTable({ view, now, hook }: { view: CapacityDeviationView; now: number; hook: CapacityAcknowledge }) {
   const { t } = useTranslation();
   const label = t("deviations.flowSection.list.tableAria");

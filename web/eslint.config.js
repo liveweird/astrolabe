@@ -38,7 +38,7 @@ export default defineConfig([
       // JSX conditional chains (`cond ? … : cond2 ? … : …`) are idiomatic React rendering.
       'sonarjs/no-nested-conditional': 'off',
       // Page/table components are single functions by React architecture (the SPA sibling
-      // of the backend's *Routes.kt registrars) — backstop above today's max (25, re-measured 2026-09-30).
+      // of the backend's *Routes.kt registrars) — backstop above today's max (31, planPins.ts; re-measured 2026-11-29).
       'sonarjs/cognitive-complexity': ['error', 40],
       // The link builders' `${base}${x ? `?x=${…}` : ''}` shape (utils/*Links.ts) is the
       // documented URL-assembly idiom.
@@ -52,15 +52,27 @@ export default defineConfig([
       // http:// literals are dev/test fixtures only — production is single-origin behind
       // the Ktor server (HSTS + HTTPS redirect there).
       'sonarjs/no-clear-text-protocols': 'off',
-      // Core size/complexity backstops (React components are single functions; complexity sits a few points above today's
-      // max so the next large branchy page splits instead of growing). Re-measured 2026-11-08, after TeamPage/ProjectPage/TeamFlowSection were split into
-      // child components: cc max 32 (Plan.tsx; the next are the ProjectView.test.tsx and TeamDetails.test.tsx fixtures at 29 and 27, then
-      // TeamPage at 26) and 261 lines per function (production: Users.tsx; Timeline.tsx 254; seven test describe blocks sit at 313-355).
+      // Core size/complexity backstops (React components are single functions; the caps sit at or a few points above today's max so the next
+      // large branchy page splits instead of growing). Re-measured 2026-11-29: cyclomatic complexity max 35 (useTeamProposals.ts, at the cap; then
+      // SearchPicker.tsx 34, Programs.tsx 33; the test fixtures peak at 31), max-depth 5 (planPins.ts, at the cap), max-params 7 (planPins.ts).
       complexity: ['error', 35],
-      'max-lines-per-function': ['error', { max: 360, skipBlankLines: true, skipComments: true }],
+      // Lines per function: PRODUCTION just above its measured maximum (245, ProjectView.tsx; then useOutlineEditor.ts 242, Users.tsx 214), TESTS
+      // above the longest describe block (358, HomeMine.test.tsx; seven sit at 338-358): a describe is one function by design, a component is not.
+      'max-lines-per-function': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+      // Line length, code lines only: a line over 200 columns is wrapped. Exempt by the rule's own options: URLs, string literals, template literals
+      // and regex literals (an i18n text, a path or an expected sentence is one token and is never broken to fit). Comments are NOT exempt: prose wraps.
+      'max-len': ['error', { code: 200, ignoreUrls: true, ignoreStrings: true, ignoreTemplateLiterals: true, ignoreRegExpLiterals: true }],
       'max-depth': ['error', 5],
       // The drill-down link builders (userXxxLink + DrillDownOpts tail params) carry 6.
       'max-params': ['error', 8],
+    },
+  },
+  {
+    // Tests and their fixtures: one `describe` is one function holding every case of its subject, so the cap is above the longest block (358 lines
+    // today) rather than at the production cap; production code stays under the lower one above.
+    files: ['**/*.test.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
+    rules: {
+      'max-lines-per-function': ['error', { max: 360, skipBlankLines: true, skipComments: true }],
     },
   },
   {

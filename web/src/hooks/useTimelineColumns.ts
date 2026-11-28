@@ -17,7 +17,8 @@ import { useStoredState } from "./useStoredState";
 
 /**
  * Which of a Gantt's extra left columns are drawn (1.34, `timeline.md` "Hidden columns"). The viewer's choice is ONE browser-remembered value per page
- * type, through `localStorage` and `useStoredState` (best-effort: without storage it lives for the page only); a first visit shows every column (the team page without Estimate and Pool, `defaultColumnPrefs`) and
+ * type, through `localStorage` and `useStoredState` (best-effort: without storage it lives for the page only); a first visit shows every column (the team page without Estimate and Pool,
+ * `defaultColumnPrefs`) and
  * writes nothing; a stored value that is not a choice is ignored. On a narrow scroller (`fitColumns`) the columns the pane has no room for are left out
  * on top of that, for this session only and without touching the choice; the columns the viewer asks for meanwhile (a tick, "Show columns") are kept and
  * the pane gives way. `hidden` and `columns` are the FITTED view, which the control describes, and `scrollRef` goes to the Timeline. The page marks its

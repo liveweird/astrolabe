@@ -1,5 +1,8 @@
-import type { OutlineAppliedEntry, OutlineChanges, OutlineVersion, OutlineVersionSummary } from "../api/outline";
+import type { OutlineChanges, OutlineVersion } from "../api/outline";
 import { outlineNode, outlineNodeKey } from "./outline";
+
+type OutlineVersionSummary = OutlineVersion["version"];
+type OutlineAppliedEntry = OutlineVersion["applied"][number];
 
 const NONE = { must: 0, should: 0, could: 0, none: 0 };
 

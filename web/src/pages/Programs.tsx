@@ -112,7 +112,17 @@ export default function Programs({ modeSwitch }: { modeSwitch?: ReactNode }) {
       {(query.isLoading || dropping) && <LoadingBlock />}
       {empty && <EmptyPlanSavedNotice />}
       {empty && <EmptyState icon={IconListTree} label={t("programs.empty")} hint={t("programs.emptyHint")} />}
-      {view && !empty && <ProgramsBody view={view} pick={pick} onPick={setPick} target={critical.target} onTarget={critical.set} loading={query.isPlaceholderData} settled={query.isSuccess && !query.isFetching} />}
+      {view && !empty && (
+        <ProgramsBody
+          view={view}
+          pick={pick}
+          onPick={setPick}
+          target={critical.target}
+          onTarget={critical.set}
+          loading={query.isPlaceholderData}
+          settled={query.isSuccess && !query.isFetching}
+        />
+      )}
       {/* 1.29: the explicit list of every dependency of the plan (the arrows' text), hidden until asked for. It reads its own endpoint, so it sits
           OUTSIDE the body (an error on this page's view read must not hide it) and at ONE position in every state (loading, error, data: a recovery
           never remounts it, so an open Add dialog survives); `ready` holds its arrival focus back until the page's own read has settled. */}
@@ -138,12 +148,16 @@ function ProgramsBody({
   target: number | null;
   onTarget: (id: number | null) => void;
   loading: boolean;
-  /** The last read of the view succeeded and none is in flight (a failed refetch leaves a stale copy that says nothing): only then is a work stream the address names, and the plan lacks, called unknown (`useWorkStreamNarrowing`). */
+  /**
+   * The last read of the view succeeded and none is in flight (a failed refetch leaves a stale copy that says nothing): only then is a work stream the address names, and the plan lacks,
+   * called unknown (`useWorkStreamNarrowing`).
+   */
   settled: boolean;
 }) {
   const { t } = useTranslation();
   const [addressPick, setPick] = useProgramPick();
-  // 1.31: the work stream the overview is narrowed to (the address's alone; a link's, or the filter panel's field). Only the tree narrows: the range, the links and the critical chain read the whole plan.
+  // 1.31: the work stream the overview is narrowed to (the address's alone; a link's, or the filter panel's field). Only the tree narrows: the range, the links and the critical chain read
+  // the whole plan.
   const narrowing = useWorkStreamNarrowing(view, settled);
   const narrowed = inWorkStream(view, narrowing.workStream?.id ?? null);
   // The expanded set is page state, not persisted. Until the user first changes it the defaults apply (every work stream open), so a stream that

@@ -6,7 +6,8 @@ import FormErrorAlert from "./FormErrorAlert";
 /**
  * What the proposal flow says outside the section, as dismissible notes that last until the next action: a proposal that opened nothing
  * ("nothing to propose" gray, "no capacity: add a capacity period first" orange, or "no share for the pool: change the split" orange), what an accept came to (green; orange when something
- * was skipped, with the server's reasons), the whole-batch stale notice and the re-proposed-after-a-scope-change notice (orange), and the inline failure of a propose or an accept. A page may word the no-capacity, stale and re-proposed notes itself (`words`).
+ * was skipped, with the server's reasons), the whole-batch stale notice and the re-proposed-after-a-scope-change notice (orange), and the inline failure of a propose or an accept. A page
+ * may word the no-capacity, stale and re-proposed notes itself (`words`).
  * Visible only (`role="note"`): the page's status region says each, so an Alert's implicit `role="alert"` would read it twice.
  */
 export default function ProposalNotes({ proposal }: { proposal: ProposalFlow }) {

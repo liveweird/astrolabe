@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { planPath, projectPath, projectUnscheduledPath, roadmapFilteredPath, roadmapModePath, roadmapOverviewPath, roadmapPath } from "./planLinks";
+import { planPath, projectPath, projectUnscheduledPath, roadmapFilteredPath, roadmapOverviewPath, roadmapPath } from "./planLinks";
 
 describe("planLinks", () => {
   test("the plan page lives at /plan", () => {
@@ -11,8 +11,7 @@ describe("planLinks", () => {
   });
 
   test("a link names a mode by its exact word", () => {
-    expect(roadmapModePath("prioritization")).toBe("/roadmap?mode=prioritization");
-    expect(roadmapModePath("overview")).toBe("/roadmap?mode=overview");
+    expect(roadmapFilteredPath({})).toBe("/roadmap?mode=prioritization");
     expect(roadmapOverviewPath).toBe("/roadmap?mode=overview");
   });
 

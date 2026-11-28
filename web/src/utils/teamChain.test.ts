@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { ProjectDependency } from "../api/dependencies";
-import type { TeamChainLink, TeamChainMember, TeamCriticalChain } from "../api/teams";
+import type { TeamChainMember, TeamCriticalChain } from "../api/teams";
 import { ghostRowId } from "./dependencyArrows";
 import { chainArrowSpecs, chainDays, chainProjectNames, criticalArrowRows, orderedMembers } from "./teamChain";
 
@@ -20,6 +20,8 @@ const member = (kind: "MILESTONE" | "PROJECT", id: number, over: Partial<TeamCha
   chainOf: [7],
   ...over,
 });
+
+type TeamChainLink = TeamCriticalChain["links"][number];
 
 const chainLink = (id: number, from: TeamChainMember, to: TeamChainMember, over: Partial<TeamChainLink> = {}): TeamChainLink => ({
   id,

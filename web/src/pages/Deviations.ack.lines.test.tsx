@@ -17,7 +17,11 @@ describe("Deviations page - per-line acknowledge, Acknowledge all (N) and Withdr
   /** Re-stamp (or clear) the kinds of one item in the document the view answers next. */
   const restamp = (id: number, stampedKinds: readonly string[]) => {
     h.doc = view({
-      items: h.doc.items.map((i) => (i.bindingId !== id ? i : { ...i, deviations: i.deviations.map((line) => (stampedKinds.includes(line.kind) ? stamped({ ...line, acknowledgement: null }) : { ...line, acknowledgement: null })) })),
+      items: h.doc.items.map((i) => {
+        if (i.bindingId !== id) return i;
+        const cleared = (line: (typeof i.deviations)[number]) => ({ ...line, acknowledgement: null });
+        return { ...i, deviations: i.deviations.map((line) => (stampedKinds.includes(line.kind) ? stamped(cleared(line)) : cleared(line))) };
+      }),
     });
   };
   const ok = (id: number) => jsonResponse(200, { bindingId: id, kind: null, fingerprint: fingerprint(id), acknowledgedAt: AT, acknowledgedBy: "Ada Lovelace" });

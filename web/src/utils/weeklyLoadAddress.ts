@@ -29,7 +29,10 @@ function weekIs(week: WeekLoad, kind: WeeklyLoadKind): boolean {
   }
 }
 
-/** The Monday of the week `iso` falls in (ISO date text, which sorts). */
+/**
+ * The Monday of the week `iso` falls in (ISO date text, which sorts).
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export const mondayOf = (iso: string) => addDays(iso, -weekdayOf(toEpochDay(iso)));
 
 /**

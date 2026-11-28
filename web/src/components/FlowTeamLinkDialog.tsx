@@ -17,7 +17,9 @@ import FormErrorAlert from "./FormErrorAlert";
  * and only the enabled ones are offered - with exactly one, it is preselected. Every failure is an inline alert (`linkFailure`: a fixed lead and
  * the server's sentence for a 400 / 409); the choice is kept.
  */
-export default function FlowTeamLinkDialog({ team, connections, onClose, onLinked }: { team: { id: number; name: string }; connections: readonly FlowPanelConnection[]; onClose: () => void; onLinked: () => Promise<void> }) {
+type FlowTeamLinkDialogProps = { team: { id: number; name: string }; connections: readonly FlowPanelConnection[]; onClose: () => void; onLinked: () => Promise<void> };
+
+export default function FlowTeamLinkDialog({ team, connections, onClose, onLinked }: FlowTeamLinkDialogProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [chosenConnection, setChosenConnection] = useState<string | null>(null);

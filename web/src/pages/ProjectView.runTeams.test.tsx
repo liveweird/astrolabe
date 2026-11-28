@@ -211,7 +211,12 @@ const dependency = (id: number, predecessor: ProjectDependency["predecessor"], s
   can: { edit: false, delete: false },
 });
 const WAITING: ProjectViewDocument = { ...VIEW, dependencies: [dependency(1, endpoint(8, 80), endpoint(7, 1))] };
-const pair = (predecessorProjectId: number, successorProjectId: number): RoadmapLink => ({ predecessorProjectId, successorProjectId, direct: null, milestoneLinks: { count: 1, violated: 0, unscheduled: 0 } });
+const pair = (predecessorProjectId: number, successorProjectId: number): RoadmapLink => ({
+  predecessorProjectId,
+  successorProjectId,
+  direct: null,
+  milestoneLinks: { count: 1, violated: 0, unscheduled: 0 },
+});
 /** 7 (this one, teams 1 and 2) waits on 8 (team 3), which waits on 9 (team 4). */
 const chain = (over: Partial<RoadmapView> = {}): RoadmapView =>
   roadmapView({
@@ -282,7 +287,11 @@ describe("the dependency closure of the run on the project page", () => {
   test("a chain through a cycle ends; a project with no teams adds nothing", async () => {
     const user = userEvent.setup();
     view = WAITING;
-    roadmap = () => chain({ links: [pair(8, 7), pair(9, 8), pair(7, 9)], ranked: [{ position: 1, project: roadmapProject({ id: 7, teamIds: [1, 2] }) }, { position: 2, project: roadmapProject({ id: 8, teamIds: [] }) }] });
+    roadmap = () =>
+      chain({
+        links: [pair(8, 7), pair(9, 8), pair(7, 9)],
+        ranked: [{ position: 1, project: roadmapProject({ id: 7, teamIds: [1, 2] }) }, { position: 2, project: roadmapProject({ id: 8, teamIds: [] }) }],
+      });
     await opened();
     await user.click(closureButton()!);
     await noted("Added 1 team this project waits on.");

@@ -92,7 +92,10 @@ function progress(detail: Deviation["detail"], t: TFunction): string {
   }
 }
 
-/** The server lists at most this many keys or names of an `UNLINKED_*` deviation (`MAX_LISTED` in `server/.../jira/JiraDeviationKernels.kt`, the spec's "at most 10"; keep the two in step); `detail.count` is the full figure. */
+/**
+ * The server lists at most this many keys or names of an `UNLINKED_*` deviation (`MAX_LISTED` in `server/.../jira/JiraDeviationKernels.kt`, the spec's "at most 10"; keep the two in step);
+ * `detail.count` is the full figure.
+ */
 const MAX_LISTED = 10;
 
 /**
@@ -179,7 +182,10 @@ export function deviationKindLabel(kind: DeviationKind, t: TFunction): string {
 /** A Jira epic's children as the last census holds them (`JiraLink.rollup`, `DeviationJira.rollup`), never null here. */
 type Rollup = NonNullable<JiraLink["rollup"]>;
 
-/** Jira's story-point figure as it is, never converted: at most two decimals, trailing zeros dropped ("34", "7.5"). */
+/**
+ * Jira's story-point figure as it is, never converted: at most two decimals, trailing zeros dropped ("34", "7.5").
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function formatPoints(points: number): string {
   return trimDecimals(points, 2);
 }
@@ -212,6 +218,7 @@ export function ageText(observedAt: number, now: number, t: TFunction): string {
  * Whether what a connection's items show may be out of date: it is disabled, or the one rule (`isStaleSource`) says so, read off the server's
  * derived state: anything but CURRENT (never synced, failed, stale; a first run or a retry in flight is still the old state) or a mapping that
  * does not fit the site (no level or estimate is compared). A routine refresh in flight on a CURRENT connection is not stale.
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function staleConnection(connection: DeviationConnection): boolean {
   return !connection.enabled || isStaleSource({ state: connection.status.state, mappingOk: connection.mappingOk });

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BASELINES_LIST_KEY, useBaselines } from "./useBaselines";
+import { useBaselines } from "./useBaselines";
 import { jsonResponse } from "../test/http";
 
 const ITEM = { id: 3, name: "Q1", description: null, planRevision: 7, createdAt: 1, createdBy: null, milestoneCount: 2, projectCount: 1 };
@@ -44,7 +44,7 @@ describe("useBaselines", () => {
 
   test("a failed refetch keeps the last copy and is not reported as failed (the error is still there)", async () => {
     const client = newClient();
-    client.setQueryData(BASELINES_LIST_KEY, { items: [ITEM], can: { manage: false } });
+    client.setQueryData(["baselines", "list"], { items: [ITEM], can: { manage: false } });
     mockFetch.mockResolvedValue(jsonResponse(500, { title: "x", status: 500 }));
     const { result } = renderHook(() => useBaselines(), { wrapper: wrapper(client) });
     await client.invalidateQueries({ queryKey: ["baselines"] });

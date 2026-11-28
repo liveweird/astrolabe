@@ -54,7 +54,8 @@ type PinVariables<V> = { id: number; pinned: boolean; before: V; key: QueryKey }
  * The cached view's key includes the baseline pick, so an optimistic step hits the entry the page shows and its rollback the entry it was made
  * on; a SUCCESS stores the answered revision into the entry the change was made on ONLY (a sibling pick's entry still holds the old dates, so it must keep
  * the old revision: a write of the same milestone from it is then a stale 409, not an overwrite; and the refresh that follows (`refreshQueriesAfterMutation`)
- * removes the inactive team entries). The steps (`apply`) leave the view's `baseline` block untouched like `idleGaps` (the refetch brings the new movement). A change is REFUSED out loud while the shown copy is only the previous pick's placeholder (`placeholder`): its revision and rows are
+ * removes the inactive team entries). The steps (`apply`) leave the view's `baseline` block untouched like `idleGaps` (the refetch brings the new movement). A change is REFUSED out loud
+ * while the shown copy is only the previous pick's placeholder (`placeholder`): its revision and rows are
  * not this pick's entry.
  * `announcement` is the live-region sentence for the last non-drag change (a drag is announced by dnd-kit itself).
  * `pin(id, pinned)` (1.7) is the page's SECOND write on the same cached view and key: a pin or unpin of a scheduled milestone (`PUT /milestones/{id}/pin`,

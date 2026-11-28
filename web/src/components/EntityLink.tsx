@@ -33,9 +33,11 @@ export type EntityLinkProps = Omit<TextProps, "children"> & GridPlacement & {
 };
 
 /**
- * An entity's NAME as the way into its page (1.31): a real link in the theme's own Anchor look (text colour, underline on hover; in a table or a Gantt's left pane the brand colour, 1.37), its accessible name
+ * An entity's NAME as the way into its page (1.31): a real link in the theme's own Anchor look (text colour, underline on hover; in a table or a Gantt's left pane the brand colour, 1.37),
+ * its accessible name
  * `common.entity.open.<kind>` ("Open project {{name}}"). The ONE component for a work stream, program, project, milestone, team, person or login name:
- * no page hand-assembles an entity's address (`entityLinkGuard.test.ts`). Without a `size` the font is the surroundings' (`inherit`). A null `entity`, or `current`, shows the name as plain text of the same typography;
+ * no page hand-assembles an entity's address (`entityLinkGuard.test.ts`). Without a `size` the font is the surroundings' (`inherit`). A null `entity`, or `current`, shows the name as plain
+ * text of the same typography;
  * a `user` is a link for an ADMIN only (the edit page is theirs). "Where not to link": web-internals "Entity links".
  */
 export default function EntityLink({ entity, name, children, stop, secondary, current, to, "aria-label": ariaLabel, underline, title, onClick, ...typography }: EntityLinkProps) {

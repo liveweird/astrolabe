@@ -58,7 +58,8 @@ const emphasized = (t: TFunction, critical: boolean, describe: string): Pick<Tim
   critical ? { describe: `${describe}, ${t("timeline.bar.critical")}`, emphasis: "critical" } : { describe };
 
 /**
- * The cells of a row with the optional Pool cell (2.0, while the rows name two or more pools), the Flags cell (1.3, while some scheduled milestone is linked to Jira or flagged) and then the Slack cell (while the toggle is on)
+ * The cells of a row with the optional Pool cell (2.0, while the rows name two or more pools), the Flags cell (1.3, while some scheduled milestone is linked to Jira or flagged) and then the
+ * Slack cell (while the toggle is on)
  * before the actions cell (the last one): `null` = that column is not shown, `""` = shown and empty.
  */
 export const withOptional = (cells: TimelineRowData["cells"], flags: ReactNode | null, slack: ReactNode | null, pool: ReactNode | null = null): TimelineRowData["cells"] => [
@@ -191,7 +192,13 @@ type RowOptions = { criticalPath: boolean; flagsColumn: boolean; poolColumn: boo
 export function milestoneRows(
   view: ProjectView,
   t: TFunction,
-  { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current }: RowOptions & { actions: MilestoneActions; jira: JiraWindow | null; conflicts: ReadonlyMap<BarId, number>; colours: ReadonlyMap<number, TeamColour>; current: number | null },
+  { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current }: RowOptions & {
+    actions: MilestoneActions;
+    jira: JiraWindow | null;
+    conflicts: ReadonlyMap<BarId, number>;
+    colours: ReadonlyMap<number, TeamColour>;
+    current: number | null;
+  },
 ): TimelineRowData[] {
   const canLink = view.project.can.createDependency;
   const sites = siteUrls(view.jiraSites);

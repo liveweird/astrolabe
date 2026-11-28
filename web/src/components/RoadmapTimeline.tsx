@@ -43,7 +43,10 @@ export type RoadmapActions = {
 type RoadmapPreview = { proposed: ProposedSpans; locked: boolean };
 const NO_PREVIEW: RoadmapPreview = { proposed: new Map(), locked: false };
 
-/** The sticky left columns: 460 px in all, so the track keeps the width on a laptop (work stream and owner are filters, not columns). The rank column grows to hold "(was 12)" while a baseline is picked. */
+/**
+ * The sticky left columns: 460 px in all, so the track keeps the width on a laptop (work stream and owner are filters, not columns). The rank column grows to hold "(was 12)" while a
+ * baseline is picked.
+ */
 const COLUMN_WIDTHS = { rank: 44, rankWithBaseline: 96, project: 240, flags: 120, actions: 56 } as const;
 
 /**
@@ -132,7 +135,10 @@ function ProjectMenu({
   );
 }
 
-/** The project cell: the pointer-only drag handle (only when the viewer may rank), the name as the link into the project (the stop), the program under it as the pointer's link (D4, two lines since 2.2.0). */
+/**
+ * The project cell: the pointer-only drag handle (only when the viewer may rank), the name as the link into the project (the stop), the program under it as the pointer's link (D4, two lines
+ * since 2.2.0).
+ */
 function ProjectCell({ project, placement, stop }: { project: RoadmapProject; placement: { index: number; count: number } | null; stop: RovingTarget }) {
   return (
     <Group gap={4} wrap="nowrap" style={{ minWidth: 0 }}>
@@ -151,7 +157,8 @@ function ProjectCell({ project, placement, stop }: { project: RoadmapProject; pl
 }
 
 /**
- * The roadmap's timeline: one row per visible project in rank order, a divider row, then the unranked ones, then (with a baseline picked) a dimmed row per project it froze that is deleted now. A project row is the `#`, the project
+ * The roadmap's timeline: one row per visible project in rank order, a divider row, then the unranked ones, then (with a baseline picked) a dimmed row per project it froze that is deleted
+ * now. A project row is the `#`, the project
  * (handle, link, program), its flags and the row menu on the left; on the track the span its milestones cover over the target window's band and,
  * past the window, the drift band. The arrows are the rolled-up links between the projects (direct links by type, one bundle per ordered pair).
  * It must sit inside the page's `TimelineDndContext`; nothing here decides rights or checks — the view's `can` flags and the server's figures do.

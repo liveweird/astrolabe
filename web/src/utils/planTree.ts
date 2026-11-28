@@ -52,7 +52,10 @@ function matcher(filter: PlanFilter): (node: { name: string; ownerPersonId: numb
   return (node) => (needle === "" || foldDiacritics(node.name).includes(needle)) && (filter.ownerPersonId === null || node.ownerPersonId === filter.ownerPersonId);
 }
 
-/** The focus when the plan still holds the node it names; a link to a node that is gone shows the whole plan. */
+/**
+ * The focus when the plan still holds the node it names; a link to a node that is gone shows the whole plan.
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function knownFocus(view: PlanView, focus: PlanFocus | null): PlanFocus | null {
   if (focus === null) return null;
   const held = focus.kind === "workStream" ? view.workStreams.some((stream) => stream.id === focus.id) : view.workStreams.some((stream) => stream.programs.some((program) => program.id === focus.id));

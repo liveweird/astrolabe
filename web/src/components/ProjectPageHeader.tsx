@@ -28,7 +28,8 @@ type ProjectHeaderProps = {
 };
 
 /**
- * The project page's header: the picker above the name (1.29: it replaced the back link), the name, the program · work stream · owner line (visible `facts`; the project's own written description is behind the info button), and the actions the project's own `can:{…}` offers (New
+ * The project page's header: the picker above the name (1.29: it replaced the back link), the name, the program · work stream · owner line (visible `facts`; the project's own written
+ * description is behind the info button), and the actions the project's own `can:{…}` offers (New
  * milestone, Outline, Edit, the Jira link/unlink, Import from Jira) and, in the operations menu, Delete (never a red button beside the primary action, as everywhere else).
  * The info button holds the project's own written description, else the page's generic words.
  */

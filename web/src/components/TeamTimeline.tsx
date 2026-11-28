@@ -108,7 +108,8 @@ const proposalBarOf = (proposed: ReadonlyMap<number, TimelineBarData>, milestone
  * inside the page's `TimelineDndContext`. Nothing here decides rights or checks — the view's `can` flags and the server's `check` do.
  *
  * With a `proposal` the timeline PREVIEWS it, read-only: every moved milestone that has a row gets a second, proposal-toned bar
- * beside its current one (the proposal's `drawn` moves only, 1.38: an unticked move of the viewer's has none, its row stays), a tray milestone the proposal schedules gets a row APPENDED after the scheduled ones (only the proposal bar,
+ * beside its current one (the proposal's `drawn` moves only, 1.38: an unticked move of the viewer's has none, its row stays), a tray milestone the proposal schedules gets a row APPENDED
+ * after the scheduled ones (only the proposal bar,
  * "(new)" after its name), the strip shows the proposed load instead, the current bars lose their handles, the row handles are gone and
  * the idle bands (about the current schedule) are not drawn. Arrows stay on the current bars; none ends on a proposal bar.
  *
@@ -118,11 +119,13 @@ const proposalBarOf = (proposed: ReadonlyMap<number, TimelineBarData>, milestone
  * with a proposal preview: three bars in a row, the tones differ.
  *
  * Jira (1.3, all from the view): while some scheduled milestone is linked or flagged there is a Flags column (the row's Jira key and its flags, the Jira ones and the calendar's
- * `NO_WORKING_DAY`, as the roadmap's icons, the sentences as the accessible label; a cell is empty only for a row that is neither linked nor flagged), and with `jira` (the page's window, the "Jira dates" toggle on) each linked row gets a dashed shadow bar of the
+ * `NO_WORKING_DAY`, as the roadmap's icons, the sentences as the accessible label; a cell is empty only for a row that is neither linked nor flagged), and with `jira` (the page's window,
+ * the "Jira dates" toggle on) each linked row gets a dashed shadow bar of the
  * dates Jira holds, beside the baseline's; a TRAY milestone that Jira dates gets a dimmed row of its own for that bar (1.16, after the baseline's rows, before a preview's),
  * whose menu schedules it on those dates for whoever may schedule the team's milestones (1.17).
  *
- * Pools (2.0): while the scheduled rows name two or more effective pools there is a hideable Pool column after Estimate (the effective pool, "own" on an override of the project's pool); the bars keep the team's tint.
+ * Pools (2.0): while the scheduled rows name two or more effective pools there is a hideable Pool column after Estimate (the effective pool, "own" on an override of the project's pool); the
+ * bars keep the team's tint.
  *
  * With `criticalPath` (1.7, the page's toggle; the server's `slackDays`/`critical` per milestone toward ITS OWN project's end and the links' `critical`) a Slack
  * column appears after Flags (the project page's cell), a critical milestone's bar is emphasised (and its accessible name says so) and the critical links' arrows
@@ -173,7 +176,8 @@ export default function TeamTimeline({
   // The page's own team is the view's (always read, always coloured); the chain's other teams come from the cached teams read (1.29).
   const ownTint = teamColourVar(view.team.colour);
   const previewing = proposal !== undefined;
-  // The strip's series (2.0): the Total or one pool, over the weeks it draws (a previewed proposal's, else the view's; the pools on offer are those of both); the picker is in the toolbar, the strip is decoration.
+  // The strip's series (2.0): the Total or one pool, over the weeks it draws (a previewed proposal's, else the view's; the pools on offer are those of both); the picker is in the toolbar,
+  // the strip is decoration.
   const load = useLoadSeries(proposal?.weeks ?? view.weeks, view.weeks);
   const stripLabel = previewing ? t("timeline.strip.proposedLabel") : t("teams.view.stripLabel");
   // The optional columns (`teamColumnPlan`): Flags while some scheduled milestone is linked or flagged, Pool while the scheduled rows name two or more pools.

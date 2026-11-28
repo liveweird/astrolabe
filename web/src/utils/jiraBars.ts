@@ -35,6 +35,7 @@ export function jiraWindow(planDates: readonly string[], today: string): JiraWin
  * The days a link's Jira dates occupy inside the window: BOTH dates or nothing (a link with one date draws nothing and widens nothing), cut at the
  * window's edges, and `null` when the whole range lies outside it. The row's accessible name keeps the real dates; this is only what is drawn and
  * what the page's range follows.
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function visibleJiraDates(link: Pick<JiraLink, "start" | "end"> | null, window: JiraWindow): { start: string; end: string } | null {
   if (link === null || link.start === null || link.end === null || link.end < window.from || link.start > window.to) return null;

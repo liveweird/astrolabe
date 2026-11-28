@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import TeamTimeline, { type TeamActions } from "./TeamTimeline";
 import TimelineDndContext from "./TimelineDndContext";
 import type { DependencyEndpoint, ProjectDependency } from "../api/dependencies";
-import type { TeamChainLink, TeamChainMember, TeamCriticalChain, TeamMilestone, TeamView } from "../api/teams";
+import type { TeamChainMember, TeamCriticalChain, TeamMilestone, TeamView } from "../api/teams";
 import { withoutGeneratedIds } from "../test/generatedIds";
 import { jsonResponse, routeFetch } from "../test/http";
 import { renderWithProviders } from "../test/render";
@@ -62,6 +62,8 @@ const member = (kind: "MILESTONE" | "PROJECT", id: number, name: string, start: 
 const NEAR = member("MILESTONE", 92, "tg-near", "2042-01-26", "2042-01-30", { projectId: 71, projectName: "Beta", hops: 1, chainOf: [7, 8] });
 const UP = member("MILESTONE", 91, "tg-up", "2042-01-12", "2042-01-16", { hops: 2 });
 const WHOLE = member("PROJECT", 72, "Gamma", "2042-01-05", "2042-01-09", { hops: 3 });
+
+type TeamChainLink = TeamCriticalChain["links"][number];
 
 const chainLink = (id: number, from: TeamChainMember, to: TeamChainMember): TeamChainLink => ({
   id,
@@ -164,7 +166,8 @@ describe("TeamTimeline with the critical chain", () => {
   test("on: the members are rows after the team's own, in chain order (start, end, name), each read-only: no row handle, no estimate, and a menu with nothing but 'Open milestone' (a whole project's: 'Open project')", () => {
     renderTimeline(viewOf(), true);
     expect(bodyRows().map((row) => row.querySelector('[role="rowheader"]')?.textContent)).toEqual(["tp-a", "tp-b", "Project Gamma", "tg-upPlatform", "tg-nearPlatform"]);
-    // only the team's two rows have a handle; a ghost milestone's menu (1.31) is the keyboard's way to the milestone and holds that one item, a whole project's row has one too since 1.34 (its Project cell may be hidden)
+    // only the team's two rows have a handle; a ghost milestone's menu (1.31) is the keyboard's way to the milestone and holds that one item, a whole project's row has one too since 1.34
+    // (its Project cell may be hidden)
     expect(document.querySelectorAll("[data-row-handle]")).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: /^Operations for / }).map((button) => button.getAttribute("aria-label"))).toEqual([
       "Operations for tp-a",

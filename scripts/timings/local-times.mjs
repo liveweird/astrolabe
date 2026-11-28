@@ -50,7 +50,7 @@ const USAGE = `Usage: node scripts/timings/local-times.mjs <command>
       ASTROLABE_TIMINGS_FILE or --file), exit with the command's code. Activities are free-form; the ones
       with budgets: server-build, server-test, web-gates, e2e-static, e2e-playwright (see budgets.json).
       e.g.  record server-build -- ./gradlew cleanTest build
-            record web-gates -- sh -c 'cd web && npm run lint:api && npm run check:api && npm run lint && npm run knip && npm run test:coverage && npm run build'
+            record web-gates -- sh -c 'cd web && npm run lint:api && npm run check:api && npm run lint && npm run knip && npm run knip:production && npm run test:coverage && npm run build'
   report [--activity NAME] [--file PATH] [--tsv]
       Per activity (successful runs only): latest, median of the last 5, the 5 before, min/max,
       trend and budget flags. --tsv prints the raw file.

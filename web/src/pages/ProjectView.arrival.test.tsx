@@ -5,7 +5,6 @@ import { QueryClient } from "@tanstack/react-query";
 import { Route, Routes, useLocation } from "react-router-dom";
 import ProjectView from "./ProjectView";
 import type { ProjectMilestone, ProjectView as ProjectViewDocument } from "../api/milestones";
-import { projectViewKey } from "../hooks/useMilestoneSchedule";
 import { jsonResponse, routeFetch } from "../test/http";
 import { planView } from "../test/planView";
 import { renderWithProviders } from "../test/render";
@@ -14,6 +13,9 @@ import { linksView } from "../test/jiraLinks";
 // A milestone's address on the project page (1.31): `?milestone=M` marks and focuses its timeline row (or its tray row), then leaves
 // the address; a milestone the project does not have is a notice, not an error page. The hook's own cases: hooks/useMilestoneArrival.test.tsx.
 // And the not-scheduled address (`?milestones=unscheduled`): the Unscheduled heading takes the focus once. The hook's own cases: hooks/useUnscheduledArrival.test.tsx.
+
+// The project view's cache key (`hooks/useMilestoneSchedule.ts`), spelled out so a key change fails here.
+const PROJECT_VIEW_KEY = ["plan", "project", 7, { baseline: null }];
 
 const milestone = (id: number, name: string, over: Partial<ProjectMilestone> = {}): ProjectMilestone => ({
   poolId: null, effectivePoolId: 1,
@@ -169,7 +171,7 @@ describe("a milestone's address on the project page", () => {
       }),
     );
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    queryClient.setQueryData(projectViewKey(7, null), project);
+    queryClient.setQueryData(PROJECT_VIEW_KEY, project);
     renderWithProviders(
       <main id="main-content" tabIndex={-1}>
         <Routes>
@@ -180,7 +182,7 @@ describe("a milestone's address on the project page", () => {
       { route: "/projects/7?milestone=99", queryClient },
     );
     await screen.findByRole("grid", { name: "Milestone timeline" });
-    await waitFor(() => expect(queryClient.getQueryState(projectViewKey(7, null))?.status).toBe("error"));
+    await waitFor(() => expect(queryClient.getQueryState(PROJECT_VIEW_KEY)?.status).toBe("error"));
     expect(screen.queryByText(/That milestone is not in this project any more/)).toBeNull();
     expect(where()).toBe("/projects/7?milestone=99");
   });

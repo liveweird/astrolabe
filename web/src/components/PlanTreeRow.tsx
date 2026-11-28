@@ -19,7 +19,8 @@ const WEIGHT = { workStream: 600, program: 500, project: 400 } as const;
 /**
  * One row of the Plan table, whatever its level: a row header (indent, the name as a disclosure button when the node has children, the count of
  * what it holds, a "Closed" badge, one clamped dimmed description line), the owner, the dates, and the actions (a "+" for a new child, the row
- * menu; in the pinned section a root also has an Unpin button, and every accessible name is wrapped, `scopedLabel`). The row decides nothing: what is offered comes from the node's `can` flags through `PlanRowMenu` and the page's `actions`.
+ * menu; in the pinned section a root also has an Unpin button, and every accessible name is wrapped, `scopedLabel`). The row decides nothing: what is offered comes from the node's `can`
+ * flags through `PlanRowMenu` and the page's `actions`.
  */
 export default function PlanTreeRow({
   row,

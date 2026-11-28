@@ -209,7 +209,11 @@ export default function DeviationsTable({ items, connections, now, ack }: { item
                   <DatesCell item={item} />
                 </Table.Td>
                 <Table.Td>
-                  <DeviationsCell item={item} ack={ack} order={[...itemAckKeys(item), ...(items[index + 1] ? itemAckKeys(items[index + 1]) : []), ...(items[index - 1] ? itemAckKeys(items[index - 1]) : [])]} />
+                  <DeviationsCell
+                    item={item}
+                    ack={ack}
+                    order={[...itemAckKeys(item), ...(items[index + 1] ? itemAckKeys(items[index + 1]) : []), ...(items[index - 1] ? itemAckKeys(items[index - 1]) : [])]}
+                  />
                 </Table.Td>
                 <Table.Td>
                   {item.jira.observedAt === null ? (

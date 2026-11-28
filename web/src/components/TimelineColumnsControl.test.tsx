@@ -126,7 +126,8 @@ describe("TimelineColumnsControl", () => {
       const five = ["a", "b", "c", "d", "e"].map((id) => ({ id, header: id.toUpperCase(), width: 50, hideable: true }));
       const counts: [number, string][] = [[1, "1 ukryta"], [2, "2 ukryte"], [5, "5 ukrytych"]];
       for (const [count, text] of counts) {
-        const view: TimelineColumnView = { columns: five, scrollRef: { current: null }, hidden: new Set(five.slice(0, count).map((c) => c.id)), offered: five, allHidden: false, toggleAll: vi.fn(), setShown: vi.fn() };
+        const hidden = new Set(five.slice(0, count).map((c) => c.id));
+        const view: TimelineColumnView = { columns: five, scrollRef: { current: null }, hidden, offered: five, allHidden: false, toggleAll: vi.fn(), setShown: vi.fn() };
         const { unmount } = renderWithProviders(<TimelineColumnsControl view={view} />);
         expect(screen.getByRole("button", { name: `Wybierz kolumny · ${text}` })).toHaveTextContent(text);
         unmount();

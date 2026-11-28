@@ -11,7 +11,7 @@ export const ROADMAP_MODES = ["prioritization", "overview"] as const;
 export type RoadmapMode = (typeof ROADMAP_MODES)[number];
 
 /** The ONE place a Roadmap link naming its mode is spelled out (such a link is shown as written and does not change what the browser remembers). */
-export const roadmapModePath = (mode: RoadmapMode) => `${roadmapPath}?mode=${mode}`;
+const roadmapModePath = (mode: RoadmapMode) => `${roadmapPath}?mode=${mode}`;
 
 /** The Roadmap overview (the tree of projects under programs and work streams): where the former `/programs` leads. */
 export const roadmapOverviewPath = roadmapModePath("overview");

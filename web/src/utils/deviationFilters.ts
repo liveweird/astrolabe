@@ -32,7 +32,10 @@ export function idOf(value: string | null): number | undefined {
   return id <= 2_147_483_647 ? id : undefined;
 }
 
-/** The page's filters as read from the URL: every unknown or malformed value is dropped (a stale link never breaks the page); `all` as the exact word `true` / `false`, `acknowledged` only as `true`. */
+/**
+ * The page's filters as read from the URL: every unknown or malformed value is dropped (a stale link never breaks the page); `all` as the exact word `true` / `false`, `acknowledged` only as
+ * `true`.
+ */
 export function parseDeviationFilter(params: URLSearchParams): DeviationFilter {
   const filter: DeviationFilter = {};
   for (const key of ID_KEYS) {

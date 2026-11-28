@@ -46,7 +46,8 @@ function proposeHint({ flow, rights, unsettled, tooMany, teamIds, chosenTeams }:
 }
 
 /**
- * The Roadmap overview's schedule proposal under the timeline (1.33; `useOverviewProposal` holds the state; `onShowAll` clears the program pick, or `null` when none is set): a row with Propose (never automatic) and what it would
+ * The Roadmap overview's schedule proposal under the timeline (1.33; `useOverviewProposal` holds the state; `onShowAll` clears the program pick, or `null` when none is set): a row with
+ * Propose (never automatic) and what it would
  * cover, then, while a run is requested or open, its section - the teams it covers, the projects whose dates would move, the run's own sections (`CrossTeamRunView`:
  * only the teams the viewer may accept have ticks), and the buttons. A viewer who may accept nothing previews: no Accept, no Save, no check is asked. Save needs the
  * viewer to be allowed to accept EVERY team of the run (the server's save guard is unchanged). Every taken step is said into the page's one polite region (`announce`);

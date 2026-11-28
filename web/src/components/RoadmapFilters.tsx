@@ -11,7 +11,8 @@ const toOptions = (options: readonly NamedId[]) => options.map((option) => ({ va
 
 /**
  * The fields of the roadmap's filter panel: work stream, team (a project matches when it has milestones on the team), owner, the flag severity (a project matches when
- * one of its flags has it), "flagged only", "unranked projects only", the pool (only while the registry holds two or more pools; the PROJECT's pool, a milestone's own pool does not count) and the program pick (a multi-select, empty = every program; the key is shared with the programs page). The page keeps the state and the persistence;
+ * one of its flags has it), "flagged only", "unranked projects only", the pool (only while the registry holds two or more pools; the PROJECT's pool, a milestone's own pool does not count)
+ * and the program pick (a multi-select, empty = every program; the key is shared with the programs page). The page keeps the state and the persistence;
  * the options come from the view, so they only offer what the plan has.
  */
 export default function RoadmapFilterFields({

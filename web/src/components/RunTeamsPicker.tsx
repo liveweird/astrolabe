@@ -8,8 +8,10 @@ import { TOOLBAR_CONTROL_SIZE } from "../utils/toolbarSize";
 /**
  * The teams a schedule proposal is asked over (1.38), any active team (`useTeamOptions`): a searchable multi-select named "Teams in the run" (or by the `label` a page shows), and, only
  * while `value` differs from `defaultIds` as a set, a "Use this page's teams" reset that puts the defaults back. A team the settled list lacks (deleted since) stays in the field as "Team 12";
- * while the read is on its way a held id shows as "…" (nothing is said about a team from data that has not arrived), and as "Team 12" too once it has failed. A disabled picker has no reset. No page knowledge: the page owns `value` (`useRunTeams`).
- * A page may word it itself (`inlineLabel`: a visible label in the toolbar row before the field, which then needs no `ariaLabel`; `ariaLabel`, `placeholder`, `resetLabel`) and leave one team out of the options (`excludeId`: the team page's own team, always in its run).
+ * while the read is on its way a held id shows as "…" (nothing is said about a team from data that has not arrived), and as "Team 12" too once it has failed. A disabled picker has no reset.
+ * No page knowledge: the page owns `value` (`useRunTeams`).
+ * A page may word it itself (`inlineLabel`: a visible label in the toolbar row before the field, which then needs no `ariaLabel`; `ariaLabel`, `placeholder`, `resetLabel`) and leave one
+ * team out of the options (`excludeId`: the team page's own team, always in its run).
  */
 export default function RunTeamsPicker({
   value,

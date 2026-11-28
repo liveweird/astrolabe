@@ -289,7 +289,11 @@ describe("arrowSpecsForLinks", () => {
   });
 
   test("the milestone links of an ordered pair are ONE bundle arrow, end to start, red when any is violated", () => {
-    const specs = arrowSpecsForLinks([link(1, 2, { milestoneLinks: { count: 3, violated: 1, unscheduled: 0 } }), link(2, 1, { milestoneLinks: { count: 2, violated: 0, unscheduled: 1 } })], ALL, LABELS);
+    const specs = arrowSpecsForLinks(
+      [link(1, 2, { milestoneLinks: { count: 3, violated: 1, unscheduled: 0 } }), link(2, 1, { milestoneLinks: { count: 2, violated: 0, unscheduled: 1 } })],
+      ALL,
+      LABELS,
+    );
     expect(specs.map((s) => [s.id, s.from.kind, s.to.kind, s.violated, s.label])).toEqual([
       ["bundle:1-2", "END", "START", true, "bundle 3"],
       ["bundle:2-1", "END", "START", false, "bundle 2"],
@@ -367,7 +371,8 @@ describe("arrowSpecsForLinks: rolled-up arrows (1.16)", () => {
   });
 
   test("the project-pair arrows come first, in the server's order, then the rolled-up ones in the order their pairs first appear", () => {
-    const specs = arrowSpecsForLinks([link(1, 3, { milestoneLinks: bundle(1) }), link(3, 5, { milestoneLinks: bundle(1) }), link(3, 1, { milestoneLinks: bundle(1) })], (id) => (id === 5 ? 5 : rowOf(id)), LABELS);
+    const links = [link(1, 3, { milestoneLinks: bundle(1) }), link(3, 5, { milestoneLinks: bundle(1) }), link(3, 1, { milestoneLinks: bundle(1) })];
+    const specs = arrowSpecsForLinks(links, (id) => (id === 5 ? 5 : rowOf(id)), LABELS);
     expect(specs.map((s) => s.id)).toEqual(["bundle:3-5", "rollup:pg:A-3", "rollup:3-pg:A"]);
   });
 

@@ -19,7 +19,10 @@ const toEntryDoc = (entry: OutlineEntry) => ({
  */
 const kept = new Map<number, OutlineDraftStore>();
 
-/** Lets go of every kept store (a test's end). */
+/**
+ * Lets go of every kept store (a test's end): the module-level `kept` map outlives a test under `isolate: false`.
+ * @public the one reset every outline page test calls; knip's production run sees no importer.
+ */
 export function forgetKeptOutlineDrafts(): void {
   for (const store of kept.values()) store.abandon();
   kept.clear();
@@ -29,7 +32,8 @@ const docOf = (outline: ProjectOutline): OutlineDoc => ({ entries: outline.entri
 
 /**
  * A project's outline draft (`outlines-web.md` "The save loop"): the local document, its undo history and the autosave of `utils/outlineDraftStore.ts`, on top of
- * the page's query. A save that is out or queued when the page goes away is finished by the same store (`kept`). `view` is what the page shows: the server's document while nothing is unsaved, the server's document with the local draft laid over it
+ * the page's query. A save that is out or queued when the page goes away is finished by the same store (`kept`). `view` is what the page shows: the server's document while nothing is
+ * unsaved, the server's document with the local draft laid over it
  * (`utils/outlineLocal.ts`) while edits are queued or saved but not yet read back. A saved draft refetches the server's verdict once it is clean; a
  * newer revision read while clean (another tab saved) is adopted. The draft is flushed when the page unmounts and when the tab is hidden, and a reload
  * asks before it would drop unsaved edits (`beforeunload`).

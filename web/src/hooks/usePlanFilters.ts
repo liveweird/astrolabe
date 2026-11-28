@@ -7,14 +7,16 @@ import { activeFilterCount, MAX_QUERY, parseFoci, parsePlanFilter, planFilterPat
 import { FILTER_DEBOUNCE_MS } from "./usePagedSort";
 
 /**
- * The Plan page's filters (a name search, one owner, hide closed) and its focus ("Show only this": one work stream or program), which live in the ADDRESS and nowhere else (`utils/planTreeParams.ts`): a change
+ * The Plan page's filters (a name search, one owner, hide closed) and its focus ("Show only this": one work stream or program), which live in the ADDRESS and nowhere else
+ * (`utils/planTreeParams.ts`): a change
  * `replace`s the entry, a link shows what its sender saw, a bare visit shows the whole plan, and nothing is remembered. Every other parameter of
  * the address is kept.
  *
  * The search box keeps the text as typed (`typed`, a trailing space included) and writes the trimmed text to the address 300 ms after the last
  * keystroke; an address that changes from outside (Back, a link, Clear filters) replaces the text, during render. A search or owner change is said in
  * the page's polite status ("3 rows match" / "No row matches") while the focus stays where it is. An owner the plan does not hold is ignored (and
- * dropped from the address by the next change), and so is a focus on a node the plan no longer holds. The delayed write goes through the LATEST `setParams`: the updater of one captured at the keystroke
+ * dropped from the address by the next change), and so is a focus on a node the plan no longer holds. The delayed write goes through the LATEST `setParams`: the updater of one captured at
+ * the keystroke
  * would start from that render's address and undo a Hide closed or owner change made within the 300 ms.
  */
 export function usePlanFilters(view: PlanView | undefined, announce: (text: string) => void) {

@@ -22,7 +22,10 @@ export function teamLoadFilterParams(filter: TeamLoadFilter): URLSearchParams {
   return params;
 }
 
-/** Whether a row belongs under a warning filter (`undefined` = every team); the weeks without capacity are a fact, not a warning, so they never match. */
+/**
+ * Whether a row belongs under a warning filter (`undefined` = every team); the weeks without capacity are a fact, not a warning, so they never match.
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function matchesWarning(row: TeamLoadRow, warning: TeamLoadWarning | undefined): boolean {
   switch (warning) {
     case undefined:

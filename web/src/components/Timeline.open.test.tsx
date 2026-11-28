@@ -9,7 +9,8 @@ import { OPEN_LEAD_PX } from "../utils/timelineOpen";
 import { centreDayOf, makeScale, toEpochDay, toIsoDate, type Zoom } from "../utils/timelineScale";
 import { act, renderWithProviders, screen } from "../test/render";
 
-// Where a Gantt opens (`timeline.md` "Where a Gantt opens"): the REAL Timeline over a year of weeks at 28 px a day (2026-01-05 to 2026-12-27, 9,996 px). The scroller is 1,000 px wide with a 200 px pane: 800 px of grid, a quarter of it 200 px.
+// Where a Gantt opens (`timeline.md` "Where a Gantt opens"): the REAL Timeline over a year of weeks at 28 px a day (2026-01-05 to 2026-12-27, 9,996 px). The scroller is 1,000 px wide with a
+// 200 px pane: 800 px of grid, a quarter of it 200 px.
 const COLUMNS: TimelineColumn[] = [
   { id: "name", header: "Milestone", width: 160 },
   { id: "ops", header: "Operations", width: 40 },

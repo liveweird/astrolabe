@@ -135,10 +135,36 @@ describe("TeamProposal", () => {
   });
 
   test("the check state reaches the table: checking and failure lines under the summary", () => {
-    const view = renderWithProviders(<TeamProposal proposal={proposalOf()} selected={new Set([1])} busy={false} applying={false} onToggle={vi.fn()} onSelectAll={vi.fn()} onSelectNone={vi.fn()} onAccept={vi.fn()} onDiscard={vi.fn()} check={{ pending: true, failed: false }} />);
+    const view = renderWithProviders(
+      <TeamProposal
+        proposal={proposalOf()}
+        selected={new Set([1])}
+        busy={false}
+        applying={false}
+        onToggle={vi.fn()}
+        onSelectAll={vi.fn()}
+        onSelectNone={vi.fn()}
+        onAccept={vi.fn()}
+        onDiscard={vi.fn()}
+        check={{ pending: true, failed: false }}
+      />,
+    );
     expect(screen.getByText("Checking the ticked moves…")).toBeInTheDocument();
     view.unmount();
-    renderWithProviders(<TeamProposal proposal={proposalOf()} selected={new Set([1])} busy={false} applying={false} onToggle={vi.fn()} onSelectAll={vi.fn()} onSelectNone={vi.fn()} onAccept={vi.fn()} onDiscard={vi.fn()} check={{ pending: false, failed: true }} />);
+    renderWithProviders(
+      <TeamProposal
+        proposal={proposalOf()}
+        selected={new Set([1])}
+        busy={false}
+        applying={false}
+        onToggle={vi.fn()}
+        onSelectAll={vi.fn()}
+        onSelectNone={vi.fn()}
+        onAccept={vi.fn()}
+        onDiscard={vi.fn()}
+        check={{ pending: false, failed: true }}
+      />,
+    );
     expect(screen.getByText(/could not be checked/)).toBeInTheDocument();
   });
 });

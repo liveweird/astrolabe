@@ -108,7 +108,8 @@ function PlanFigures({ plan }: { plan: HomePlan | undefined }) {
 /**
  * The Roadmap card's figures: the ranked and unranked counts and the warnings and infos of the Roadmap's facts line, then what else needs attention
  * (a badge only when positive). The unranked count links to the Roadmap with "unranked projects only", the warnings badge to the projects with a warning and the
- * infos badge to the projects with an info (a link is shown as written, so no remembered filter narrows it) and the two capacity figures to the Teams page filtered to them. Violated dependencies count every link once, a link inside one project included, so
+ * infos badge to the projects with an info (a link is shown as written, so no remembered filter narrows it) and the two capacity figures to the Teams page filtered to them. Violated
+ * dependencies count every link once, a link inside one project included, so
  * they are worded as dependencies, not as the arrows the Roadmap draws between projects; the red badge opens the dependency panel narrowed to the violated ones.
  */
 function RoadmapFigures({ plan, jiraStale }: { plan: HomePlan | undefined; jiraStale: boolean }) {
@@ -165,9 +166,11 @@ function RoadmapFigures({ plan, jiraStale }: { plan: HomePlan | undefined; jiraS
 
 /**
  * The landing page: an intro and three cards that link to the plan, the roadmap and the deviations. The Plan and Roadmap cards show the plan's figures
- * from ONE read (`GET /views/home`, shown as the server derives them), the Deviations card the OPEN deviation counts and, neutral, the Flow teams waiting for a complete refresh (`useOpenDeviationCounts`). The
+ * from ONE read (`GET /views/home`, shown as the server derives them), the Deviations card the OPEN deviation counts and, neutral, the Flow teams waiting for a complete refresh
+ * (`useOpenDeviationCounts`). The
  * links never depend on a read; a failed Home read is ONE inline alert under the cards (a failed re-read keeps the figures it has and the "Yours" section
- * below the alert; a failed first read leaves no section), a failed deviation read the alert inside the Deviations card. "May be out of date" follows the page each figure links to (`isStaleSource` and its folds).
+ * below the alert; a failed first read leaves no section), a failed deviation read the alert inside the Deviations card. "May be out of date" follows the page each figure links to
+ * (`isStaleSource` and its folds).
  */
 export default function Home() {
   const { t } = useTranslation();

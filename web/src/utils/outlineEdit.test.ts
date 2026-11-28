@@ -2,8 +2,6 @@ import { describe, expect, test } from "vitest";
 import type { OutlineNode } from "../api/outline";
 import { outlineEntry, outlineNode, outlineNodeKey } from "../test/outline";
 import {
-  OUTLINE_MAX_ENTRIES,
-  OUTLINE_MAX_NODES,
   addChild,
   addEntry,
   addItem,
@@ -99,10 +97,10 @@ describe("adding", () => {
   });
 
   test("the caps are 1,000 nodes and 100 list entries", () => {
-    const full: OutlineDoc = { entries: [], nodes: Array.from({ length: OUTLINE_MAX_NODES }, (_, index) => outlineNode(index + 1, 1, `n${index}`)) };
+    const full: OutlineDoc = { entries: [], nodes: Array.from({ length: 1000 }, (_, index) => outlineNode(index + 1, 1, `n${index}`)) };
     expect(addItem(full, null, key(5000), "x")).toBeNull();
     expect(addChild(full, key(1), key(5000), "x")).toBeNull();
-    const entries = Array.from({ length: OUTLINE_MAX_ENTRIES }, (_, index) => outlineEntry(index + 1, { name: `e${index}`, teamId: 4 }));
+    const entries = Array.from({ length: 100 }, (_, index) => outlineEntry(index + 1, { name: `e${index}`, teamId: 4 }));
     expect(addEntry({ entries, nodes: [] }, key(5000), "x", 4)).toBeNull();
   });
 });

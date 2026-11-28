@@ -3,7 +3,7 @@ import i18n from "../i18n";
 import type { RoadmapLink, RoadmapProject } from "../api/roadmap";
 import { roadmapProject } from "../test/roadmapView";
 import type { JiraWindow } from "./jiraBars";
-import { planArrows, projectOfWindowBar, projectTrack, windowBarId } from "./planTrack";
+import { planArrows, projectOfWindowBar, projectTrack } from "./planTrack";
 
 const t = i18n.t;
 
@@ -24,7 +24,6 @@ const none = new Map<number, number>();
 
 describe("the window bar's id", () => {
   test("round-trips; any other bar id is not a window", () => {
-    expect(windowBarId(7)).toBe("window:7");
     expect(projectOfWindowBar("window:7")).toBe(7);
     expect(projectOfWindowBar("7")).toBeNull();
     expect(projectOfWindowBar(7)).toBeNull();

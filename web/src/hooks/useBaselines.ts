@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listBaselines, type Baseline } from "../api/baselines";
 
 /** The list's key, under the `["baselines"]` prefix a baseline write refreshes (the comparison view is `["baselines","view",id]`). */
-export const BASELINES_LIST_KEY = ["baselines", "list"] as const;
+const BASELINES_LIST_KEY = ["baselines", "list"] as const;
 
 /**
  * Another login's baseline reaches this client on the next refetch, so a copy is trusted for a minute only (the holiday dictionary's rule);

@@ -2,5 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreDependencies": [
     "ajv"
-  ]
+  ],
+  "project": ["src/**/*.{ts,tsx}!", "scripts/*.mjs", "!src/test/**!"],
+  "ignoreIssues": {
+    "src/api/schema.ts": ["exports", "types"]
+  }
 }

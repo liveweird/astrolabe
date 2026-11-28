@@ -7,7 +7,8 @@ import { usePools } from "../hooks/usePools";
 /**
  * A pick of one capacity pool, over the ONE cached registry read. The value is a pool id; `emptyLabel` adds a leading option that means "none"
  * (the milestone's "Same as the project (X)": value null) and makes the pick optional, without it a pool is required and there is no clear button.
- * While the read has failed the field says so with a "Try again" link instead of staying disabled. The registry is global and small (at most 20), so the options are not searchable. The caller decides WHEN to show it (a dialog shows pool fields
+ * While the read has failed the field says so with a "Try again" link instead of staying disabled. The registry is global and small (at most 20), so the options are not searchable. The
+ * caller decides WHEN to show it (a dialog shows pool fields
  * only when the registry holds two or more pools: `usePools().multiple`).
  */
 export default function PoolSelect({

@@ -336,7 +336,8 @@ describe("CapacityDeviationsSection", () => {
 
     test("a run the server says is running is told, and Refresh now waits for it", async () => {
       localStorage.setItem("astrolabe.auth.roles", JSON.stringify(["ADMIN"]));
-      doc = capacityView({ connections: [{ ...CAPACITY_CONNECTION, status: { ...CAPACITY_CONNECTION.status, lastRun: { ...CAPACITY_CONNECTION.status.lastRun!, outcome: null, finishedAt: null, running: true } } }] });
+      const runningRun = { ...CAPACITY_CONNECTION.status.lastRun!, outcome: null, finishedAt: null, running: true };
+      doc = capacityView({ connections: [{ ...CAPACITY_CONNECTION, status: { ...CAPACITY_CONNECTION.status, lastRun: runningRun } }] });
       renderSection({}, true);
       expect(await screen.findByText("A refresh is running. This page updates by itself.")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Refresh now: Acme Flow" })).toBeDisabled();

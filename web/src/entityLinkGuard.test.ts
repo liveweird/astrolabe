@@ -17,7 +17,10 @@ import { describe, expect, it } from "vitest";
 const ENTITY_PATHS = ["workStreamPath", "programPath", "projectPath", "milestonePath", "teamPath", "personPath", "editUserPath"];
 const ROUTE_FAMILIES = ["projectsPath", "teamsPath", "peoplePath", "usersPath"];
 
-/** The `to` prop whose expression (up to its closing brace) calls an entity path helper, spells a route family's constant as the root of an address (`${projectsPath}/7`; the list page itself is no entity), or whose value is a literal entity route. */
+/**
+ * The `to` prop whose expression (up to its closing brace) calls an entity path helper, spells a route family's constant as the root of an address (`${projectsPath}/7`; the list page itself
+ * is no entity), or whose value is a literal entity route.
+ */
 const HAND_BUILT = new RegExp(
   [
     `\\bto=\\{[^}]*?\\b(?:${ENTITY_PATHS.join("|")})\\(`,

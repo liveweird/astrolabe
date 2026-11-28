@@ -13,7 +13,9 @@ const NONE = "none";
  * have a span (a project with nothing scheduled has no end to drive), by name. The picked project stays an option of its own even without a span (the
  * row menu can pick it), so the field never shows a value that is not among the options. `disabled` is the page's "a write is in flight".
  */
-export default function RoadmapCriticalPicker({ projects, target, onPick, disabled }: { projects: readonly RoadmapProject[]; target: number | null; onPick: (id: number | null) => void; disabled: boolean }) {
+type RoadmapCriticalPickerProps = { projects: readonly RoadmapProject[]; target: number | null; onPick: (id: number | null) => void; disabled: boolean };
+
+export default function RoadmapCriticalPicker({ projects, target, onPick, disabled }: RoadmapCriticalPickerProps) {
   const { t } = useTranslation();
   const id = useId();
   const options = projects

@@ -97,7 +97,10 @@ export default function PageHeader({
   );
 }
 
-/** The description behind its "About this page: {title}" button: Mantine's Popover supplies `aria-haspopup`, `aria-expanded`, `aria-controls` (while open) and the dropdown's dialog role named by the button. */
+/**
+ * The description behind its "About this page: {title}" button: Mantine's Popover supplies `aria-haspopup`, `aria-expanded`, `aria-controls` (while open) and the dropdown's dialog role
+ * named by the button.
+ */
 function PageDescription({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useTranslation();
   return (

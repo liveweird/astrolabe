@@ -12,7 +12,7 @@ export const MAX_API_TOKEN_LENGTH = 1000;
 const MIN_PROJECT_KEYS = 1;
 export const MAX_PROJECT_KEYS = 50;
 /** The polling interval's default, in minutes (`DEFAULT_POLL_INTERVAL_MINUTES` in `JiraConnection.kt`; the bounds are `pollingForm.ts`'s). */
-export const DEFAULT_POLL_INTERVAL_MINUTES = 15;
+const DEFAULT_POLL_INTERVAL_MINUTES = 15;
 
 /** The Jira Cloud project-key shape: one uppercase letter, then 1-9 uppercase letters/digits/underscores. */
 const PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9_]{1,9}$/;

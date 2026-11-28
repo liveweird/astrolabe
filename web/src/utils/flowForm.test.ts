@@ -4,7 +4,6 @@ import { CONNECTION } from "../test/flow";
 import {
   allowedOriginsHint,
   clearsVerdict,
-  DEFAULT_FLOW_POLL_INTERVAL_MINUTES,
   EMPTY_FLOW_FORM,
   flowFormValidation,
   flowReady,
@@ -121,13 +120,13 @@ describe("toFlowConnectionRequest", () => {
     const manual = toFlowConnectionRequest({ ...fromFlowConnection({ ...CONNECTION, pollIntervalMinutes: null }) });
     expect("pollIntervalMinutes" in manual && manual.pollIntervalMinutes).toBeNull();
     for (const refused of [3, 2000, "", 7.5]) {
-      expect(toFlowConnectionRequest({ ...EMPTY_FLOW_FORM, pollIntervalMinutes: refused }).pollIntervalMinutes, String(refused)).toBe(DEFAULT_FLOW_POLL_INTERVAL_MINUTES);
+      expect(toFlowConnectionRequest({ ...EMPTY_FLOW_FORM, pollIntervalMinutes: refused }).pollIntervalMinutes, String(refused)).toBe(60);
     }
   });
 
   test("a stored connection fills the form; manual only keeps the default number for when the box is unticked", () => {
     expect(fromFlowConnection(CONNECTION)).toMatchObject({ name: "Acme Flow", baseUrl: "https://flow.acme.example", timeZone: "Europe/Warsaw", apiToken: "", manualOnly: false, pollIntervalMinutes: 60 });
-    expect(fromFlowConnection({ ...CONNECTION, pollIntervalMinutes: null })).toMatchObject({ manualOnly: true, pollIntervalMinutes: DEFAULT_FLOW_POLL_INTERVAL_MINUTES });
+    expect(fromFlowConnection({ ...CONNECTION, pollIntervalMinutes: null })).toMatchObject({ manualOnly: true, pollIntervalMinutes: 60 });
   });
 });
 

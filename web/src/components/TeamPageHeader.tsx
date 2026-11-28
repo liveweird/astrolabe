@@ -11,7 +11,9 @@ import TeamFlags from "./TeamFlags";
 import TeamSwatch from "./TeamSwatch";
 
 /**
- * The team page's header: the name, behind its colour swatch (1.29), with the view's team-level flags beside it (1.9: the ONE Flow flag, the `FLOW_CAPACITY` roll-up or, since 1.26.0, the neutral `FLOW_CAPACITY_PENDING`, as an icon + sentence badge; nothing for `[]`), the manager line (visible `facts`; the team's own description is behind the info button), and an ADMIN's Edit.
+ * The team page's header: the name, behind its colour swatch (1.29), with the view's team-level flags beside it (1.9: the ONE Flow flag, the `FLOW_CAPACITY` roll-up or, since 1.26.0, the
+ * neutral `FLOW_CAPACITY_PENDING`, as an icon + sentence badge; nothing for `[]`), the manager line (visible `facts`; the team's own description is behind the info button), and an ADMIN's
+ * Edit.
  */
 export default function TeamPageHeader({ team, admin, onEdit }: { team: TeamView["team"]; admin: boolean; onEdit: () => void }) {
   const { t } = useTranslation();

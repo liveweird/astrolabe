@@ -74,7 +74,10 @@ export function arrowSpecs(view: ProjectView, critical = false): TimelineArrowDa
 /** An entity's identity across the view's lists (a link end, an upstream entry): its kind and id. */
 const entityKey = (entity: { kind: EndpointKind; id: number }) => `${entity.kind}:${entity.id}`;
 
-/** The server's upstream entries by kind + id: the lookup behind a ghost row's slack and emphasis (never by `hops`: a milestone of a project a link names is 1 hop, but only the project is a ghost row). */
+/**
+ * The server's upstream entries by kind + id: the lookup behind a ghost row's slack and emphasis (never by `hops`: a milestone of a project a link names is 1 hop, but only the project is a
+ * ghost row).
+ */
 export const upstreamIndex = (view: ProjectView): ReadonlyMap<string, UpstreamEntity> => new Map(view.criticalPath.upstream.map((entry) => [entityKey(entry), entry]));
 
 /** The upstream entry of a ghost endpoint, or undefined when it is downstream-only or unconnected to this project's end. */

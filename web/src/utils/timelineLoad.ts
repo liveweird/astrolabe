@@ -49,7 +49,10 @@ export interface StripCell {
   load: number;
   capacity: number | null;
   overloaded: boolean;
-  /** The figure printed in the cell: "8.5 / 14" at week zoom, "8.5" at month zoom, "" at quarter and year zoom (the strip is never shown at year zoom), in a cell under 40 px or when nothing is loaded. */
+  /**
+   * The figure printed in the cell: "8.5 / 14" at week zoom, "8.5" at month zoom, "" at quarter and year zoom (the strip is never shown at year zoom), in a cell under 40 px or when nothing
+   * is loaded.
+   */
   text: string;
   maxWip: number;
   wipExceeded: boolean;

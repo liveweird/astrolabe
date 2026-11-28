@@ -10,7 +10,7 @@ import type { BarId, TimelineArrowData, TimelineBandData, TimelineBarData, Timel
 // (span, drift, link checks) are only READ here; what the viewer may change is the project's own `can.editTargetWindow`, never the session's roles.
 
 /** The id of a project's window bar (and of the draw that makes one): the page's `onSchedule` recognises it and writes the target window. */
-export const windowBarId = (projectId: number) => `window:${projectId}`;
+const windowBarId = (projectId: number) => `window:${projectId}`;
 
 /** The project id of a window bar's id, or `null` for any other bar. */
 export function projectOfWindowBar(barId: number | string): number | null {
@@ -85,7 +85,8 @@ function bandsOf(project: RoadmapProject, t: TFunction): TimelineBandData[] {
  * none, the draw surface (a drag across the empty row proposes `onSchedule(window:<id>, start, end)`, the same seam as moving the band).
  * `conflicts` = the violated links ending on each project (`conflictsByProject`); `jira` = the page's Jira window while the "Jira dates" toggle is on (`jiraWindow`), else `null`;
  * `critical` (1.7, the roadmap's picked critical path) = the project is the target or on its chain: its span bar gets the critical emphasis.
- * `preview` (1.33, a previewed schedule proposal: the overview's and, since 1.39, Prioritization's while one is open; without one the rows are as ever): the proposal bar, and while `locked` the window
+ * `preview` (1.33, a previewed schedule proposal: the overview's and, since 1.39, Prioritization's while one is open; without one the rows are as ever): the proposal bar, and while `locked`
+ * the window
  * bar is read-only and no draw surface is offered.
  */
 export function projectTrack(

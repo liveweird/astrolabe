@@ -9,7 +9,7 @@ export const MAX_FLOW_CONNECTION_NAME_LENGTH = 100;
 const MAX_BASE_URL_LENGTH = 255;
 const MAX_TIME_ZONE_LENGTH = 64;
 /** The polling interval's default, in minutes (`DEFAULT_FLOW_POLL_INTERVAL_MINUTES`: a sprint calendar moves a few times a week; the bounds are `pollingForm.ts`'s). */
-export const DEFAULT_FLOW_POLL_INTERVAL_MINUTES = 60;
+const DEFAULT_FLOW_POLL_INTERVAL_MINUTES = 60;
 /** Flow's own metrics zone by default (`MetricsSettings`): the editor pre-fills it so a sprint's instants become the dates Flow shows. */
 const DEFAULT_TIME_ZONE = "Europe/Warsaw";
 

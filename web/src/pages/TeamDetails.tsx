@@ -65,7 +65,8 @@ import { defaultRange, makeScale, MILESTONE_ZOOMS, toEpochDay, type Zoom } from 
 type Scheduling = { milestone: TeamMilestone; revision: number };
 
 /**
- * The team view (`/teams/:id`; `?load=overloaded|wip|nocapacity|weeks` opens its weekly load table, focuses it and marks the first such week: `useWeeklyLoadArrival`): the team's facts, its scheduled milestones on the shared timeline under the weekly load strip, the
+ * The team view (`/teams/:id`; `?load=overloaded|wip|nocapacity|weeks` opens its weekly load table, focuses it and marks the first such week: `useWeeklyLoadArrival`): the team's facts, its
+ * scheduled milestones on the shared timeline under the weekly load strip, the
  * Unscheduled tray, the Capacity section and the Weekly load table (the strip's accessible surface). What each control offers comes
  * from the view's `team.can:{…}` flags, never the session's roles: the team's manager or an ADMIN schedules, orders and edits the
  * capacity. Two write paths: the dates (`useTeamSchedule`, the project view's, generalised) and the team's order (`useTeamOrder`, its
@@ -146,9 +147,13 @@ function TeamPage({ id }: { id: number }) {
   const { team } = view;
   // Every day the page shows: the scheduled milestones (the weekly strip lies inside their span by construction) and, while a proposal
   // previews, every proposed span (so the range only grows and no proposed bar sits outside it), the other teams' rows of a run included.
-  const planDates = [...view.scheduled.flatMap((m) => [m.startDate, m.endDate]), ...(open === null ? [] : proposalDays(open.moves)), ...(proposal.preview?.days ?? []), ...baselineDays(view.baseline), ...chainDays(chain)].filter(
-    (d): d is string => d !== null,
-  );
+  const planDates = [
+    ...view.scheduled.flatMap((m) => [m.startDate, m.endDate]),
+    ...(open === null ? [] : proposalDays(open.moves)),
+    ...(proposal.preview?.days ?? []),
+    ...baselineDays(view.baseline),
+    ...chainDays(chain),
+  ].filter((d): d is string => d !== null);
   // The Jira window (the plan's own dates padded by a year) bounds the shadow bars and what they add to the range: a mistyped Jira date cannot stretch the page.
   const { window: jiraWindowNow, dates } = jiraPageRange(jiraBars.shown, planDates, [...view.scheduled, ...view.unscheduled], today);
   const grown = growSeenRange(seen, dates);

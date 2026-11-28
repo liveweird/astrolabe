@@ -299,7 +299,15 @@ describe("the roadmap ranking with a critical-path target (1.7)", () => {
   const project = (id: number) => ({ id, name: `p${id}`, rankPosition: id, span: null });
   const chain = { projectId: 2, projects: [{ projectId: 1, slackDays: 0, critical: true, hops: 1 }], pairs: [{ predecessorProjectId: 1, successorProjectId: 2 }] };
   const roadmap = (): RoadmapView =>
-    ({ revision: 7, can: { editRank: true }, teams: [], links: [], ranked: [{ position: 1, project: project(1) }, { position: 2, project: project(2) }], unranked: [], criticalPath: chain }) as unknown as RoadmapView;
+    ({
+      revision: 7,
+      can: { editRank: true },
+      teams: [],
+      links: [],
+      ranked: [{ position: 1, project: project(1) }, { position: 2, project: project(2) }],
+      unranked: [],
+      criticalPath: chain,
+    }) as unknown as RoadmapView;
 
   test("the optimistic step keeps the cached criticalPath block; the entry is the target's; the previous target's copy shows no chain and takes no write", async () => {
     putGate = new Promise<Response>(() => undefined);

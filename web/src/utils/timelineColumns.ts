@@ -13,7 +13,10 @@ export interface ColumnPrefs {
   hidden: string[];
 }
 
-/** A first visit: every column shown, and nothing written until the viewer acts. */
+/**
+ * A first visit: every column shown, and nothing written until the viewer acts.
+ * @public the column tests compare against it (`timelineColumns.test.ts`); knip's production run sees no importer
+ */
 export const DEFAULT_COLUMN_PREFS: ColumnPrefs = { collapsed: false, hidden: [] };
 
 /** The team page's first visit (2.2.0): Estimate and Pool start hidden, so the chart keeps its room (the viewer's tick brings them back and is remembered). */
@@ -54,6 +57,7 @@ export function toggledAll(prefs: ColumnPrefs, offered: readonly TimelineColumn[
 /**
  * The menu's pick: `shown` are the offered columns to draw. It expands (a tick while collapsed shows that column alone), and what it does not offer now
  * keeps its earlier choice (Slack's, while Critical path is off).
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function pickedColumns(prefs: ColumnPrefs, offered: readonly TimelineColumn[], shown: readonly string[]): ColumnPrefs {
   const ids = new Set(offered.map((column) => column.id));

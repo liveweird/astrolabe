@@ -19,7 +19,8 @@ const PHASE_NUMBER = { scope: 1, preview: 2, outcome: 3 } as const;
  * Six entry points: the connection page's button (ADMIN; `source` is its one connection, the stream is a free pick), the Plan page's work-stream menu
  * (a stream's owner; `source` is the usable connections of the deviations view, `initialWorkStreamId` presets the stream, read-only) and the four
  * ROOTED ones (1.14, 1.15): with a `root` (a linked program from the Plan page's program menu, a linked project from the Plan page's project row
- * menu or the project page's header, or a program or project row of the connection page's links list) it imports only what Jira lists under that node's item: the stream is the root's own, the connection is the one the link goes through (the only
+ * menu or the project page's header, or a program or project row of the connection page's links list) it imports only what Jira lists under that node's item: the stream is the root's own,
+ * the connection is the one the link goes through (the only
  * one offered; not among the usable ones, the scope step says an administrator has to fix it; a root known gone says so up front), the owner opens
  * at the node's own, and the request carries `root` instead of the keys and the default program. The connection is preselected when exactly one is
  * offered (the bind dialog's rule); changing it resets the Jira projects to the new one's keys. Each mount site keys the modal by its source

@@ -234,6 +234,8 @@ jobs:
           restore-keys: eslint-web-${{ hashFiles('web/package-lock.json', 'web/eslint.config.js') }}-
       - run: npm run lint
       - run: npm run knip
+      # Production mode: the exports no shipped code imports (a test seam carries `@public` and its reason, web/CLAUDE.md).
+      - run: npm run knip:production
       # The suite runs with isolate:false (web/vite.config.ts), so a test that only passes in file
       # order is a latent bug; shuffling the order proves independence (.claude/docs/testing.md). One
       # shuffled coverage run does both jobs: a second, plain run cost 30-58 s (measured in Flow).

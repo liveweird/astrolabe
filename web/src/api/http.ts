@@ -259,7 +259,8 @@ export class MalformedAnswerError extends Error {
 }
 
 /**
- * True for the typed `500` (`PROBLEM_TYPE.databaseTimeout`, `documentation.yaml` `InternalServerError`) the server answers when the database cancelled a statement at its time limit: the server has already spent its whole statement limit on the request, so the page says "the request timed
+ * True for the typed `500` (`PROBLEM_TYPE.databaseTimeout`, `documentation.yaml` `InternalServerError`) the server answers when the database cancelled a statement at its time limit: the
+ * server has already spent its whole statement limit on the request, so the page says "the request timed
  * out" at once. The cancelled transaction was rolled back, but an earlier committed step of the same request may stay, so a message
  * never claims that nothing was saved.
  */

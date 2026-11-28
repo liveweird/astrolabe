@@ -24,7 +24,7 @@ function pluralCount(figure: string): number {
 }
 
 /** "14 man-days" / "1 man-day" / "8.5 man-days" (PL: osobodzień, osobodni, osobodnia for a fraction) from a figure that is already formatted, e.g. one the server sent as text. */
-export const manDaysOfFigure = (t: TFunction, figure: string): string => t("common.unit.manDays", { count: pluralCount(figure), md: figure });
+const manDaysOfFigure = (t: TFunction, figure: string): string => t("common.unit.manDays", { count: pluralCount(figure), md: figure });
 
 /** A man-day figure the server sent as text ("3.00"), trimmed when it is a number ("3"), as sent otherwise ("?"), with its unit. */
 export const manDaysOfServerText = (t: TFunction, text: string): string => manDaysOfFigure(t, text.trim() !== "" && Number.isFinite(Number(text)) ? formatMd(Number(text)) : text);

@@ -30,7 +30,8 @@ function scrollRowIntoRegion(region: HTMLElement, row: HTMLElement) {
  * (`ready`: the Flow section's reads are answered, or failed, since the section is above the table and grows when they land; a failed or running read does
  * nothing and leaves the address) - the table's disclosure OPENS for this visit (its state is the page's own: nothing is remembered, so nothing is written) and the
  * parameter is DROPPED with a `replace` (Back does not return to the address that stole the focus, a reload leaves the page where the user put it).
- * Once the table is mounted open (the arrival is taken once per history entry, so closing the table afterwards is final), the page scrolls it to the centre, the region's own scroller shows the first week of that kind (at or after this week, else
+ * Once the table is mounted open (the arrival is taken once per history entry, so closing the table afterwards is final), the page scrolls it to the centre, the region's own scroller shows
+ * the first week of that kind (at or after this week, else
  * the latest before it: `firstWeekOf`) and the row is marked (`marked`), and the region takes the focus - once per arrival (the section's heading when no week is listed).
  * The open table is the user's afterwards: they may close it, and nothing opens it again. The mark stays until another arrival.
  */

@@ -24,12 +24,17 @@ const runProjects = (run: CrossTeamProposal | null, shownIds: ReadonlySet<number
  * and the old page's (`useCrossTeamProposal`); what this hook adds is the page's side of it:
  * - the rights (`useProposalRights`): only the teams the viewer may accept have ticks and an accept; a viewer with none previews (the check is never asked);
  * - the lock (`useProposalLock`): from the request until Discard the target windows are read-only (`guard` wraps the window write path, which then refuses out loud);
- * - the bars: `proposed` is the span each project that the TICKED moves move gets (`projects`: the run's `projects[]`, or the server's check for the ticked subset, `useTickedProjects`), `days` the dates the page's range must cover (the whole run's);
- * - Propose waits while a `?proposal=` record is still being read, and never fires by itself (the run and the accept share a per-user rate limit), so `propose` is only ever a click's: also while a window write runs it answers `false`.
- * `shown` is what the page shows (the overview: `shownProjects`; Prioritization: its visible rows), `teams` the document's teams, `narrowed` that anything is filtered out of the plan; `unsettled` = the address names a work stream the view does not
+ * - the bars: `proposed` is the span each project that the TICKED moves move gets (`projects`: the run's `projects[]`, or the server's check for the ticked subset, `useTickedProjects`),
+ *   `days` the dates the page's range must cover (the whole run's);
+ * - Propose waits while a `?proposal=` record is still being read, and never fires by itself (the run and the accept share a per-user rate limit), so `propose` is only ever a click's: also
+ *   while a window write runs it answers `false`.
+ * `shown` is what the page shows (the overview: `shownProjects`; Prioritization: its visible rows), `teams` the document's teams, `narrowed` that anything is filtered out of the plan;
+ * `unsettled` = the address names a work stream the view does not
  * narrow to yet (Propose waits: the team set would be the whole plan's). `saved: false` (Prioritization: no Save, no saved list) reads no `?proposal=` at all.
- * The team set starts as the page's (above) and the viewer may choose any other (`useRunTeams`, 1.38; `picker` is the props of `RunTeamsPicker`; `disabled` while a run is requested or open: the section does not draw it then): `teamIds` is the set Propose asks over,
- * `tooMany` and `proposable` follow it, `outside` counts the projects a saved or chosen-set run moves beyond the shown ones, and the picker is not drawn while a run is requested or open (its sections name the run's teams).
+ * The team set starts as the page's (above) and the viewer may choose any other (`useRunTeams`, 1.38; `picker` is the props of `RunTeamsPicker`; `disabled` while a run is requested or open:
+ * the section does not draw it then): `teamIds` is the set Propose asks over,
+ * `tooMany` and `proposable` follow it, `outside` counts the projects a saved or chosen-set run moves beyond the shown ones, and the picker is not drawn while a run is requested or open
+ * (its sections name the run's teams).
  * A saved proposal named by the address (`?proposal=<id>`, `useSavedRun`) opens in this same run: the bars, the table and the sections are the same.
  * Dependencies stay UNLOCKED while a run is open on purpose: an edit bumps the plan revision, so the accept is refused as stale and the page says so.
  */

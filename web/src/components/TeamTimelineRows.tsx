@@ -146,8 +146,10 @@ function ghostMenu(member: GhostEnd & { projectName: string }): TimelineRowData[
 
 /**
  * The critical chain's ghost rows (1.27): another team's milestone, or a whole project a chain link names, that lies on the chain through this team's
- * work - read-only (no handle, no estimate; a milestone's menu holds only "Open milestone", a whole project's only "Open project"), dimmed, one gray bar that says it is on the chain, "0 critical path" in the Slack column. The way on is the
- * member's team (a link after its name; "Project X" has none, so its row menu is its way on), its project and the milestone itself (the name's link, pointer only); ids are the project page's ghost ids (`ghostRowId`). `projectNames` names the
+ * work - read-only (no handle, no estimate; a milestone's menu holds only "Open milestone", a whole project's only "Open project"), dimmed, one gray bar that says it is on the chain, "0
+ * critical path" in the Slack column. The way on is the
+ * member's team (a link after its name; "Project X" has none, so its row menu is its way on), its project and the milestone itself (the name's link, pointer only); ids are the project
+ * page's ghost ids (`ghostRowId`). `projectNames` names the
  * team's projects for the bar's "on the critical chain of"; a milestone member's bar takes its own team's colour from `colours` (1.29; a project member, or a team the
  * lookup lacks, stays neutral gray; the team's name is in the same row).
  */

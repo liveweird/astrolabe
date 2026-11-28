@@ -26,7 +26,10 @@ export interface TrayItem {
   disabled?: boolean;
   /** Extra controls after Schedule (the row menu). */
   actions?: ReactNode;
-  /** The page marks this row as the one it was opened at (1.31, a milestone's address): `aria-current`, the accent stripe, and a programmatic focus target (`data-tray-item`, `tabIndex` -1; never a tab stop). */
+  /**
+   * The page marks this row as the one it was opened at (1.31, a milestone's address): `aria-current`, the accent stripe, and a programmatic focus target (`data-tray-item`, `tabIndex` -1;
+   * never a tab stop).
+   */
   current?: boolean;
 }
 

@@ -6,7 +6,7 @@
 #
 # Stops at the first failing gate and exits with its code.
 #
-# What the three stages cover beyond the build/test gates: web = API-contract, lint, knip, shuffled coverage,
+# What the three stages cover beyond the build/test gates: web = API-contract, lint, knip (plain, then production mode: an export only a test uses fails), shuffled coverage,
 # build; e2e = the Docker-free statics (lint, knip, typecheck, scenario parity, `test:setup`) plus the
 # toolchain-pins drift check (scripts/check-toolchain-pins.mjs), the docs shape check (scripts/check-docs-shape.mjs: line, section and heading limits, `## Rules`, CLAUDE.md's table, anchors; its list of docs not yet restructured is NOT_YET) with its self-test, and the sample-plan generator's and loader's `node --test` self-tests (one `node --test <file>` each: node skips a missing file when another argument matches, but a single missing file fails),
 # plus the Jira stub generator's self-test and its determinism check: generate twice into scratch directories, `diff` the two, and `diff` a fresh run against the committed sample-data/jira-stub and expected.json;
@@ -58,7 +58,7 @@ web_gates() {
   local seed="$RANDOM$RANDOM"
   echo "vitest shuffle seed: $seed"
   "${record[@]}" web-gates -- bash -c \
-    'cd "$1/web" && npm run lint:api && npm run check:api && npm run lint && npm run knip && npm run test:coverage -- --sequence.shuffle --sequence.seed="$2" && npm run build' \
+    'cd "$1/web" && npm run lint:api && npm run check:api && npm run lint && npm run knip && npm run knip:production && npm run test:coverage -- --sequence.shuffle --sequence.seed="$2" && npm run build' \
     _ "$root" "$seed"
 }
 

@@ -321,7 +321,8 @@ describe("TeamFlowSection", () => {
     });
 
     test("a panel that says gone lists nothing while the comparison has no TEAM_GONE row (sprint lines never show for a gone team)", async () => {
-      serve(mockFetch, { panel: linkedPanel({ binding: panelBinding({ gone: true }), roster: null, sprints: null }), capacity: capacityView({ items: [capacityItem({ deviations: [differsRow()] })] }) });
+      const panel = linkedPanel({ binding: panelBinding({ gone: true }), roster: null, sprints: null });
+      serve(mockFetch, { panel, capacity: capacityView({ items: [capacityItem({ deviations: [differsRow()] })] }) });
       renderSection();
       expect(await screen.findByText("No longer in Flow")).toBeInTheDocument();
       await waitFor(() => expect(count(mockFetch, `GET ${CAPACITY_URL}`)).toBe(1));

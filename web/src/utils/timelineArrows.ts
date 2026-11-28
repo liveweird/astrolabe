@@ -8,12 +8,16 @@ import type { TimelineArrowData, TimelineGeometry } from "./timelineModel";
 /** How far an arrow runs straight out of / straight into a bar's edge before it turns. */
 const ARROW_STUB = 8;
 
+/** @public the arrow tests type their fixtures with it; knip's production run sees no importer */
 export interface Point {
   x: number;
   y: number;
 }
 
-/** Where an arrow touches a bar: the middle of one edge. `START` = the left edge, `END` = the right edge. */
+/**
+ * Where an arrow touches a bar: the middle of one edge. `START` = the left edge, `END` = the right edge.
+ * @public the arrow tests type their fixtures with it; knip's production run sees no importer
+ */
 export interface Anchor extends Point {
   kind: "START" | "END";
 }
@@ -21,7 +25,10 @@ export interface Anchor extends Point {
 /** The side a bar's `kind` edge faces: a START edge faces left (-1), an END edge faces right (+1). */
 const outward = (kind: Anchor["kind"]) => (kind === "START" ? -1 : 1);
 
-/** The anchor on a bar's rectangle (from `TimelineGeometry.barRect`). */
+/**
+ * The anchor on a bar's rectangle (from `TimelineGeometry.barRect`).
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function anchorOf(rect: { x: number; y: number; width: number; height: number }, kind: Anchor["kind"]): Anchor {
   return { x: kind === "START" ? rect.x : rect.x + rect.width, y: rect.y + rect.height / 2, kind };
 }
@@ -41,6 +48,7 @@ export function anchorOf(rect: { x: number; y: number; width: number; height: nu
  *   approach point and a short vertical leg drops onto the successor's row, so no arrow crosses a bar it connects.
  *
  * `detourY` is the y of that row boundary, chosen by the caller from the rows' order (the bottom boundary for one row).
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function arrowRoute(from: Anchor, to: Anchor, detourY: number): Point[] {
   const away = outward(from.kind);
@@ -65,7 +73,10 @@ function dropRepeats(points: Point[]): Point[] {
   return points.filter((point, i) => i === 0 || point.x !== points[i - 1].x || point.y !== points[i - 1].y);
 }
 
-/** The SVG `d` of a polyline route. */
+/**
+ * The SVG `d` of a polyline route.
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function arrowPath(points: readonly Point[]): string {
   return points.map((point, i) => `${i === 0 ? "M" : "L"}${point.x} ${point.y}`).join(" ");
 }

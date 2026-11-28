@@ -16,7 +16,10 @@ import type { PickedOption } from "./SearchPicker";
 /** A plan node the dialog is aimed at in advance (the project page's header and milestone rows): the node picker is skipped. */
 export type BindTarget = { level: JiraLevel; id: number; name: string };
 
-/** Where the dialog's connections come from: the page's own (the connection page) or `useJiraLinks`' `connections[]` (the project page, fetched while the dialog is open); null = not known (yet, or the query failed). */
+/**
+ * Where the dialog's connections come from: the page's own (the connection page) or `useJiraLinks`' `connections[]` (the project page, fetched while the dialog is open); null = not known
+ * (yet, or the query failed).
+ */
 export type BindSource = { connections: readonly DeviationConnection[] | null; failed: boolean; retry: () => void };
 
 const LEVELS: readonly JiraLevel[] = ["PROJECT", "MILESTONE", "PROGRAM"];

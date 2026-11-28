@@ -118,7 +118,7 @@ The gates and their rules (zero findings, no baseline, the size gate): `web/CLAU
   file-scoped overrides) plus core size/complexity backstops. It runs with `--cache --cache-strategy content` (`web/.eslintcache`, gitignored; a warm run
   takes a fraction of a second against about 12 s cold, and CI restores the file between runs, `ci.md`). The config is not type-aware, so a per-file cache
   is sound, and a config change or an ESLint/node upgrade re-lints everything on its own.
-- **knip**: `knip.json` ignores only the `ajv` devDependency, which is pinned for `@stoplight/spectral-cli`'s resolution.
+- **knip**: `knip.json` ignores the `ajv` devDependency (pinned for `@stoplight/spectral-cli`) and sets `project` (production set) and `ignoreIssues` (`schema.ts`). Production mode: `ci.md`.
 - **The API-contract gate**: `npm run lint:api` Spectral-lints the OpenAPI spec and `api-guidelines/examples/conformant.yaml` with `--fail-severity=warn`
   through the local ruleset `web/spectral.astrolabe.yaml`. It `extends` the shared `api-guidelines/api-guidelines.spectral.yaml` (the other team's area,
   never edited) and switches off only the two registered-gap rules `x-sla`/`termsOfService`, each with its reason.
@@ -2089,7 +2089,7 @@ Files: `pages/Users.tsx`, `components/UserTableRow.tsx`, `CreateUser.tsx`, `Edit
 Files: `pages/FeatureFlags.tsx`, `UserFeatures.tsx`; `hooks/useFeatureFlagFilters.ts` (the persisted filters), `useFeatureFlagBulk.ts` (the bulk run wired to this screen), `useBulkFeatureUpdate.ts`;
 `components/FeatureFlagFilters.tsx`, `FeatureFlagBulk.tsx`, `FeatureFlagRow.tsx`; `utils/featureFlags.ts` (`isFeatureEnabled`/`withFeatureEnabled`, the one place a disabled set is rewritten).
 
-`getDisabledFeatures()` (`api/session.ts`, reading the `astrolabe.auth.disabledFeatures` localStorage set; no area gates on it yet, MFA gates only the login flow server-side). The per-user editor is
+The session stores no disabled set (MFA gates only the login flow, server-side). The per-user editor is
 at `/users/:id/features` (the Users table's Features button: a checkbox per `Feature`, wholesale-replace PUT); the ADMIN per-feature screen at `/feature-flags` (`adminOnly` nav leaf) has a state
 filter and bulk enable/disable over every row matching the current filters behind a count-stating confirm (`useBulkFeatureUpdate` loops the same per-user wholesale PUTs client-side via
 `ConfirmActionModal`). The page itself is only the query, the table and the single-row toggle. A second `Feature` value needs no restructuring: the feature `Select` already lists `FEATURES`. Both

@@ -47,7 +47,8 @@ export default function ProjectEditorModal({
   const canEditFields = target?.can.edit ?? true;
   const canEditWindow = target?.can.editTargetWindow ?? true;
   const pools = usePools();
-  // The pool as the editor OPENED: the "changed?" test compares against it, never against a live `target` a refetch has updated meanwhile (a name edit must not write back over another session's pool change).
+  // The pool as the editor OPENED: the "changed?" test compares against it, never against a live `target` a refetch has updated meanwhile (a name edit must not write back over another
+  // session's pool change).
   const [openedPool] = useState(target?.poolId ?? null);
 
   const form = useForm<ProjectFormValues>({

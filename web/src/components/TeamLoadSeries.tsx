@@ -24,7 +24,16 @@ export default function TeamLoadSeries({ state }: { state: LoadSeriesState }) {
       <Text component="label" htmlFor={id} size={TOOLBAR_CONTROL_SIZE} fw={500}>
         {t("pools.load.pickerLabel")}
       </Text>
-      <Select id={id} size={TOOLBAR_CONTROL_SIZE} w={{ base: 130, xs: 200 }} allowDeselect={false} data={options} value={shown} title={options.find((option) => option.value === shown)?.label} onChange={pick} />
+      <Select
+        id={id}
+        size={TOOLBAR_CONTROL_SIZE}
+        w={{ base: 130, xs: 200 }}
+        allowDeselect={false}
+        data={options}
+        value={shown}
+        title={options.find((option) => option.value === shown)?.label}
+        onChange={pick}
+      />
     </Group>
   );
 }

@@ -25,8 +25,8 @@ export interface OutlineEdit {
 export type OutlineTarget = { entryKey: string } | "wontDo" | null;
 
 /** The server's caps (`OutlineValidation`): at most this many nodes and list entries. */
-export const OUTLINE_MAX_NODES = 1000;
-export const OUTLINE_MAX_ENTRIES = 100;
+const OUTLINE_MAX_NODES = 1000;
+const OUTLINE_MAX_ENTRIES = 100;
 /** The longest name, in characters (node and entry alike). */
 export const OUTLINE_MAX_NAME = 100;
 
@@ -65,6 +65,7 @@ const CONTROLS = /[\u0000-\u001f\u007f-\u009f]/g;
 /**
  * A name as the server takes it (`sanitizeSingleLine`): controls (C0, DEL, C1) become spaces, the ends are trimmed, a name of only invisible characters is
  * empty, and it is cut to 100 UTF-16 units (the server's count) without splitting a surrogate pair.
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function cleanOutlineName(text: string): string {
   const trimmed = text.replace(CONTROLS, " ").trim();

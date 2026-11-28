@@ -13,7 +13,7 @@ import { jsonResponse, routeFetch } from "../test/http";
 import { ONE_POOL } from "../test/capacityPools";
 import { renderWithProviders } from "../test/render";
 import { roadmapProject, roadmapView } from "../test/roadmapView";
-import { roadmapModePath, roadmapPath } from "../utils/planLinks";
+import { roadmapOverviewPath, roadmapPath } from "../utils/planLinks";
 
 // 1.29: `/roadmap` is one page in two modes. The bodies (Roadmap, Programs) keep their own tests; this one pins what the page itself owns: which mode opens,
 // what the browser remembers, what the address says, and the switch.
@@ -89,7 +89,7 @@ const renderAt = (route: string) =>
       <Back />
       <Where />
       <Link to={roadmapPath}>bare link</Link>
-      <Link to={roadmapModePath("overview")}>overview link</Link>
+      <Link to={roadmapOverviewPath}>overview link</Link>
     </>,
     { route },
   );

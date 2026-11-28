@@ -32,8 +32,11 @@ export interface DraftSnapshot {
 /** Sends the document read at `expectedRevision`; answers the new revision. */
 export type SaveFn = (doc: OutlineDoc, expectedRevision: number) => Promise<number>;
 
+/** @public the save-loop tests advance the fake clock by it (`useOutlineDraft.test.tsx`); knip's production run sees no importer */
 export const DEBOUNCE_MS = 1000;
+/** @public the save-loop tests advance the fake clock by it (`useOutlineDraft.test.tsx`); knip's production run sees no importer */
 export const MAX_WAIT_MS = 5000;
+/** @public the save-loop tests advance the fake clock by it (`useOutlineDraft.test.tsx`); knip's production run sees no importer */
 export const RETRY_MS = [2000, 5000, 15000] as const;
 const HISTORY_LIMIT = 100;
 

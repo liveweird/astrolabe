@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import i18n from "../i18n";
 import { CONNECTION } from "../test/jira";
-import { DEFAULT_POLL_INTERVAL_MINUTES, EMPTY_JIRA_FORM, fromJiraConnection, ISSUE_KEY_PATTERN, jiraFormValidation, probeSettingsDiffer, toJiraConnectionRequest, untestedKey } from "./jiraForm";
+import { EMPTY_JIRA_FORM, fromJiraConnection, ISSUE_KEY_PATTERN, jiraFormValidation, probeSettingsDiffer, toJiraConnectionRequest, untestedKey } from "./jiraForm";
 
 const t = i18n.t.bind(i18n);
 const create = jiraFormValidation(t, false);
@@ -74,14 +74,14 @@ describe("the wire body", () => {
     // A typed string is turned into the number; a value the form refuses (the probe sends the body unvalidated) falls back to the default, never undefined.
     expect(toJiraConnectionRequest({ ...EMPTY_JIRA_FORM, pollIntervalMinutes: "20" }).pollIntervalMinutes).toBe(20);
     for (const refused of ["", 4, 1441, "abc"]) {
-      expect(toJiraConnectionRequest({ ...EMPTY_JIRA_FORM, pollIntervalMinutes: refused }).pollIntervalMinutes, String(refused)).toBe(DEFAULT_POLL_INTERVAL_MINUTES);
+      expect(toJiraConnectionRequest({ ...EMPTY_JIRA_FORM, pollIntervalMinutes: refused }).pollIntervalMinutes, String(refused)).toBe(15);
     }
   });
 
   test("a manual-only connection round-tripped through an edit (a rename) is still manual only, and the body is exactly the stored settings", () => {
     const stored = { ...CONNECTION, pollIntervalMinutes: null };
     const values = fromJiraConnection(stored);
-    expect(values).toMatchObject({ manualOnly: true, pollIntervalMinutes: DEFAULT_POLL_INTERVAL_MINUTES });
+    expect(values).toMatchObject({ manualOnly: true, pollIntervalMinutes: 15 });
     expect(JSON.parse(JSON.stringify(toJiraConnectionRequest({ ...values, name: "Renamed" })))).toEqual({
       name: "Renamed",
       siteUrl: "https://acme.atlassian.net",

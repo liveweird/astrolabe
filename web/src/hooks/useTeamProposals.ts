@@ -24,7 +24,8 @@ const NO_TEAMS: number[] = [];
  *   page. This team's moves and those of every other run team the viewer may accept (`useProposalRights`) are tickable and ticked; the other teams' sections are read-only. The accept is the
  *   run's one accept (`acceptTeamIds` = the teams of the ticked moves); `onAccepted` puts the accepted dates of THIS team into the page's own cached view before the refresh (a mounted page
  *   would otherwise build its next order write on a list that lacks a milestone the run just scheduled). No Save here (the Roadmap overview's).
- * **A viewer without `can.schedule` (1.39)** previews: their Propose is always the run (over this team alone when they chose none; the per-team route stays 403), they read the rights before it (so "nothing is
+ * **A viewer without `can.schedule` (1.39)** previews: their Propose is always the run (over this team alone when they chose none; the per-team route stays 403), they read the rights before
+ * it (so "nothing is
  * acceptable" is known and no Accept flashes), may tick only the moves of chosen teams they manage, and the check overlays this team's block only where they may accept it.
  * `used` is the form of the last Propose: it can only change while nothing is requested or open (the picker is not drawn then), so the notes and the open section always belong to one hook.
  * `proposal` is THIS team's block of the open run in the per-team proposal's shape (`revision`, `scopeHash` and `asOf` of the run), so the lock, the focus, the range and the check read the same

@@ -23,8 +23,10 @@ import { useTickedProjects } from "./useTickedProjects";
  * - the lock (`useProposalLock`): from the request until Discard the DATE writes are refused out loud (`lockActions`, `guarded`); every other edit stays allowed, and one that moves
  *   dates through a dependency makes the accept stale (the server says so);
  * - `propose` is only ever a click's (the run and the accept share a per-user rate limit), and answers `false` while a schedule write runs.
- * The team set starts as the project's teams and the viewer may choose any other (`useRunTeams`, 1.38; `picker` is the props of `RunTeamsPicker`; `disabled` while a run is requested or open: the section does not draw it then).
- * `closure` (1.39, `useRunClosure`) is the "Add the teams this project waits on" button: shown when a link into the project has its predecessor in another project, and, like the picker, not while a run is requested or open.
+ * The team set starts as the project's teams and the viewer may choose any other (`useRunTeams`, 1.38; `picker` is the props of `RunTeamsPicker`; `disabled` while a run is requested or
+ * open: the section does not draw it then).
+ * `closure` (1.39, `useRunClosure`) is the "Add the teams this project waits on" button: shown when a link into the project has its predecessor in another project, and, like the picker, not
+ * while a run is requested or open.
  * `view` is the page's view (absent while it loads: nothing is offered then).
  */
 export function useProjectProposal(projectId: number, { view, announce, pending }: { view: ProjectView | undefined; announce: (text: string) => void; pending: boolean }) {
@@ -91,7 +93,10 @@ export function useProjectProposal(projectId: number, { view, announce, pending 
       defaultIds: projectTeamIds,
       disabled: run !== null || busy,
     },
-    /** "Add the teams this project waits on": `visible` while a link waits on another project and no run is requested or open, `reading` while the Roadmap is read, `note` what the last click did (also announced). */
+    /**
+     * "Add the teams this project waits on": `visible` while a link waits on another project and no run is requested or open, `reading` while the Roadmap is read, `note` what the last click
+     * did (also announced).
+     */
     closure: { visible: closure.available && run === null && !busy, reading: closure.reading, note: run === null && !busy ? closure.note : null, add: closure.add },
     /** The team set involves more teams than a run takes. */
     tooMany,

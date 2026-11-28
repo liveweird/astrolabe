@@ -9,7 +9,14 @@ const t = ((key: string, options?: { name?: string }) => (key === "plan.move.clo
 const program = (id: number, name: string, workStreamId: number, createProject = true): PlanProgram =>
   ({ id, name, workStreamId, can: { edit: true, delete: true, createProject, move: true }, projects: [] }) as unknown as PlanProgram;
 const stream = (id: number, name: string, programs: PlanProgram[], over: { endDate?: string | null; createProgram?: boolean } = {}): PlanWorkStream =>
-  ({ id, name, endDate: over.endDate ?? null, can: { edit: true, delete: true, createProgram: over.createProgram ?? true, orderPrograms: true }, programOrderRevision: 0, programs }) as unknown as PlanWorkStream;
+  ({
+    id,
+    name,
+    endDate: over.endDate ?? null,
+    can: { edit: true, delete: true, createProgram: over.createProgram ?? true, orderPrograms: true },
+    programOrderRevision: 0,
+    programs,
+  }) as unknown as PlanWorkStream;
 
 const VIEW = {
   revision: 1,

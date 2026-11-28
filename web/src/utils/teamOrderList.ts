@@ -9,6 +9,7 @@ import type { TeamView } from "../api/teams";
  * displayed order. A reorder of the scheduled rows is a permutation of the displayed scheduled ids; it is applied by keeping every
  * unscheduled listed id at its INDEX in the full list and filling the other slots, in order, with that permutation. Example: stored
  * [A, B, M, C], M unscheduled, "Move C to top" → permutation [C, A, B] → PUT [C, A, M, B]. Unlisted unscheduled milestones stay unlisted.
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function fullOrderList(view: TeamView): number[] {
   const listed = new Set(view.order.milestoneIds);

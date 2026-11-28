@@ -31,7 +31,8 @@ export type Pools = {
 export const poolNameOf = (byId: ReadonlyMap<number, CapacityPool>, poolId: number, t: TFunction): string => byId.get(poolId)?.name ?? t("pools.unknown", { id: poolId });
 
 /**
- * The capacity pools as ONE cached query (no `staleTime`, like `useTeamOptions`: a pool another session just created must show) under `["capacity-pools","list"]` (the `useTeamColours` shape): the Capacity pools page, the pool
+ * The capacity pools as ONE cached query (no `staleTime`, like `useTeamOptions`: a pool another session just created must show) under `["capacity-pools","list"]` (the `useTeamColours`
+ * shape): the Capacity pools page, the pool
  * pickers and every place that names a pool by id read it, so nothing joins pool names on the server's view documents.
  */
 export function usePools(): Pools {

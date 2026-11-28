@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ACCOUNT_NAV, activeNavPath, homePath, visibleSections } from "./navigation";
+import { ACCOUNT_NAV, activeNavPath, visibleSections } from "./navigation";
 
 describe("visibleSections", () => {
   test("a regular session sees the planning, team and integration pages without administrative controls", () => {
@@ -90,7 +90,7 @@ describe("activeNavPath", () => {
   });
 
   test("the root matches only exactly", () => {
-    expect(activeNavPath(homePath, leaves)).toBe("/");
+    expect(activeNavPath("/", leaves)).toBe("/");
     expect(activeNavPath("/nowhere", leaves)).toBeNull();
   });
 });

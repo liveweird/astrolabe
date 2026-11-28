@@ -193,7 +193,10 @@ export function defaultOpen(view: ProgramsView, narrowed = false): Set<string> {
   );
 }
 
-/** The plan narrowed to one work stream (1.31: the overview a work stream's name leads to); `null` = the plan as it is. Only what the tree shows narrows: the dates, the links and the critical chain read the whole plan. */
+/**
+ * The plan narrowed to one work stream (1.31: the overview a work stream's name leads to); `null` = the plan as it is. Only what the tree shows narrows: the dates, the links and the
+ * critical chain read the whole plan.
+ */
 export function inWorkStream(view: ProgramsView, id: number | null): ProgramsView {
   return id === null ? view : { ...view, workStreams: view.workStreams.filter((stream) => stream.id === id) };
 }

@@ -3,7 +3,7 @@ import { consumeSignedOut } from "../auth";
 import { jsonResponse } from "../test/http";
 import { authedFetch } from "./http";
 import type { components } from "./schema";
-import { getRefreshToken, getToken, isAdmin, persistSession } from "./session";
+import { getSessionSnapshot, getToken, isAdmin, persistSession } from "./session";
 
 const session = (token: string, refreshToken: string): components["schemas"]["LoginResponse"] => ({
   token,
@@ -58,7 +58,7 @@ describe("authedFetch", () => {
     expect(teams.status).toBe(200);
     expect(fetchMock.mock.calls.filter(([url]) => isRefresh(url))).toHaveLength(1);
     expect(getToken()).toBe("t2");
-    expect(getRefreshToken()).toBe("r2");
+    expect(getSessionSnapshot().refreshToken).toBe("r2");
   });
 
   test("a 401 caused by a role change refreshes into the new roles and the retry succeeds, signed in", async () => {
@@ -115,7 +115,7 @@ describe("authedFetch", () => {
     expect((await request).status).toBe(401);
     expect(fetchMock.mock.calls.filter(([url]) => isRefresh(url))).toHaveLength(0);
     expect(getToken()).toBe("tb");
-    expect(getRefreshToken()).toBe("rb");
+    expect(getSessionSnapshot().refreshToken).toBe("rb");
   });
 
   test("session A's delayed successful refresh cannot publish or retry after session B logs in", async () => {
@@ -132,7 +132,7 @@ describe("authedFetch", () => {
     expect((await request).status).toBe(401);
     expect(fetchMock.mock.calls.filter(([url]) => !isRefresh(url))).toHaveLength(1);
     expect(getToken()).toBe("tb");
-    expect(getRefreshToken()).toBe("rb");
+    expect(getSessionSnapshot().refreshToken).toBe("rb");
   });
 
   test("session A's delayed refresh rejection cannot clear session B", async () => {
@@ -148,7 +148,7 @@ describe("authedFetch", () => {
 
     expect((await request).status).toBe(401);
     expect(getToken()).toBe("tb");
-    expect(getRefreshToken()).toBe("rb");
+    expect(getSessionSnapshot().refreshToken).toBe("rb");
     expect(consumeSignedOut()).toBe(false);
   });
 
@@ -178,7 +178,7 @@ describe("authedFetch", () => {
     expect((await requestB).status).toBe(200);
     expect((await secondRequestB).status).toBe(200);
     expect(getToken()).toBe("tb2");
-    expect(getRefreshToken()).toBe("rb2");
+    expect(getSessionSnapshot().refreshToken).toBe("rb2");
     expect(fetchMock.mock.calls.filter(([url]) => isRefresh(url))).toHaveLength(2);
   });
 
@@ -187,7 +187,7 @@ describe("authedFetch", () => {
     const res = await authedFetch("/api/v1/users");
     expect(res.status).toBe(401);
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(getSessionSnapshot().refreshToken).toBeNull();
     expect(consumeSignedOut()).toBe(true);
   });
 
@@ -198,7 +198,7 @@ describe("authedFetch", () => {
     const res = await authedFetch("/api/v1/users");
     expect(res.status).toBe(401);
     expect(getToken()).toBe("t1");
-    expect(getRefreshToken()).toBe("r1");
+    expect(getSessionSnapshot().refreshToken).toBe("r1");
     expect(consumeSignedOut()).toBe(false);
   });
 

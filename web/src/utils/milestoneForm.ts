@@ -103,6 +103,7 @@ const NO_HOLIDAYS: ReadonlySet<string> = new Set();
  * Does `[start, end]` (valid ISO dates, end not before start) contain a working day: a Monday–Friday that is not a public holiday
  * (`holidayDays`, the ISO dates of the cached dictionary; the server's check on the schedule PUT is the rule)? Any seven days hold five
  * weekdays, so with `h` holidays in all, `7 × (h + 1)` days always hold one and the scan stops there.
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function hasWorkingDay(start: string, end: string, holidayDays: ReadonlySet<string> = NO_HOLIDAYS): boolean {
   const first = toEpochDay(start);

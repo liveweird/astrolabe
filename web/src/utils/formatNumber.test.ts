@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatMd, formatMdExact, manDaysExactText, manDaysOfFigure, manDaysText, trimDecimals } from "./formatNumber";
+import { formatMd, formatMdExact, manDaysExactText, manDaysOfServerText, manDaysText, trimDecimals } from "./formatNumber";
 import i18n from "../i18n";
 
 const t = i18n.getFixedT("en");
@@ -66,8 +66,8 @@ describe("the man-day unit", () => {
   });
 
   test("a figure that is already text is shown as it came, its form picked by its value", () => {
-    expect(manDaysOfFigure(t, "1")).toBe("1 man-day");
-    expect(manDaysOfFigure(t, "12.5")).toBe("12.5 man-days");
-    expect(manDaysOfFigure(t, "?")).toBe("? man-days");
+    expect(manDaysOfServerText(t, "1")).toBe("1 man-day");
+    expect(manDaysOfServerText(t, "12.5")).toBe("12.5 man-days");
+    expect(manDaysOfServerText(t, "?")).toBe("? man-days");
   });
 });

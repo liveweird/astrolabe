@@ -34,7 +34,13 @@ const project = (id: number, name: string, over: Partial<RoadmapProject> = {}): 
   ...over,
 });
 
-const link = (pred: number, succ: number, over: Partial<RoadmapLink> = {}): RoadmapLink => ({ predecessorProjectId: pred, successorProjectId: succ, direct: null, milestoneLinks: { count: 0, violated: 0, unscheduled: 0 }, ...over });
+const link = (pred: number, succ: number, over: Partial<RoadmapLink> = {}): RoadmapLink => ({
+  predecessorProjectId: pred,
+  successorProjectId: succ,
+  direct: null,
+  milestoneLinks: { count: 0, violated: 0, unscheduled: 0 },
+  ...over,
+});
 
 /** Invoices -> Audit is a direct link on the chain; Taxes -> Invoices is a bundle (Taxes has slack); Ledger (no span) stands apart. */
 const plainView = (): RoadmapView => ({
@@ -99,8 +105,10 @@ beforeEach(() => {
         );
       if (url.endsWith("?criticalPath=3") && threeIsGone) return Promise.resolve(jsonResponse(400, GONE));
       if (url.endsWith("?criticalPath=3")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: CHAIN }));
-      if (url.endsWith("?criticalPath=1"))
-        return (holdOne ?? Promise.resolve()).then(() => jsonResponse(200, { ...view, criticalPath: { projectId: 1, projects: [{ projectId: 2, slackDays: 0, critical: true, hops: 1 }], pairs: [{ predecessorProjectId: 2, successorProjectId: 1 }] } }));
+      if (url.endsWith("?criticalPath=1")) {
+        const criticalPath = { projectId: 1, projects: [{ projectId: 2, slackDays: 0, critical: true, hops: 1 }], pairs: [{ predecessorProjectId: 2, successorProjectId: 1 }] };
+        return (holdOne ?? Promise.resolve()).then(() => jsonResponse(200, { ...view, criticalPath }));
+      }
       if (url.endsWith("?criticalPath=4")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: { projectId: 4, projects: [], pairs: [] } }));
       if (url.endsWith("?criticalPath=99")) return Promise.resolve(jsonResponse(400, GONE));
       return Promise.resolve(jsonResponse(200, view));

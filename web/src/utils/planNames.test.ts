@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { PlanView } from "../api/plan";
-import { planNames, planParents, programOptions, projectOptions, workStreamOptions } from "./planNames";
+import { planNames, programOptions, projectOptions, workStreamOptions } from "./planNames";
 
 const PLAN = {
   revision: 1,
@@ -73,18 +73,6 @@ describe("projectOptions within a scope", () => {
 
   test("a project's label keeps its program when the scope hides the same-named one", () => {
     expect(projectOptions(PLAN, { programId: 71 })).toEqual([{ id: 4, label: "Checkout (Search)" }]);
-  });
-});
-
-describe("planParents", () => {
-  test("each program's work stream and each project's program", () => {
-    const parents = planParents(PLAN);
-    expect(parents.programStream.get(71)).toBe(700);
-    expect(parents.programStream.get(72)).toBe(701);
-    expect(parents.projectProgram.get(4)).toBe(71);
-    expect(parents.projectProgram.get(5)).toBe(72);
-    expect(parents.projectProgram.get(999)).toBeUndefined();
-    expect(planParents(undefined).programStream.size).toBe(0);
   });
 });
 

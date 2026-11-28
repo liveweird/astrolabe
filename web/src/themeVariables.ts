@@ -13,6 +13,7 @@ import { teamColourVariables } from "./utils/teamColours";
  *
  * Callers: never hand a shade-suffixed colour (`"orange.8"`) to a `variant="light"` Badge or
  * Alert — the tint comes from the hue, the ink comes from this map.
+ * @public the contrast tests read it (`theme.test.ts`); knip's production run sees no importer.
  */
 export const LIGHT_TOKENS = {
   text: "#1f2328",
@@ -33,6 +34,10 @@ export const LIGHT_TOKENS = {
   accentInk: "#0b7285",
 } as const;
 
+/**
+ * The dark scheme's counterparts of the `LIGHT_TOKENS` entries.
+ * @public the contrast tests read it (`theme.test.ts`); knip's production run sees no importer.
+ */
 export const DARK_TOKENS = {
   text: "#e6e6e6",
   dimmed: "#a3a3a3",
@@ -51,7 +56,9 @@ export const DARK_TOKENS = {
 
 /** Light-scheme inks for `variant="light"` surfaces, per hue — each replaces the stock 9-shade
  *  ink on the hue's solid 1-shade tint. The dark scheme keeps Mantine's own values (the
- *  0-shade over a 50%-darkened 9-shade, ≥ 8:1 for every hue — guarded in theme.test.ts). */
+ *  0-shade over a 50%-darkened 9-shade, ≥ 8:1 for every hue — guarded in theme.test.ts).
+ * @public the contrast tests read it (`theme.test.ts`); knip's production run sees no importer.
+ */
 export const LIGHT_VARIANT_INKS = {
   astrolabe: "#095c6b",
   green: "#236b34",
@@ -69,7 +76,9 @@ export const LIGHT_VARIANT_INKS = {
 /**
  * The dark scheme's ORANGE light-variant surface (an orange Alert or Badge). Mantine's own is `darken(orange-9, .5)`, a brown at 17 degrees of hue that reads as red
  * beside a red one (the overview proposal's "Not settled" note), while the vocabulary says orange is the soft warning and red the hard stop. The 5-shade darkened keeps
- * the same depth at 29 degrees, an amber-brown that stays on the orange side; the 0-shade ink stays far above AA on it, but the dimmed text token does NOT (about 4.0:1): no dimmed text on an orange surface (`theme.test.ts` pins all three).
+ * the same depth at 29 degrees, an amber-brown that stays on the orange side; the 0-shade ink stays far above AA on it, but the dimmed text token does NOT (about 4.0:1): no dimmed text on
+ * an orange surface (`theme.test.ts` pins all three).
+ * @public the contrast tests read it (`theme.test.ts`); knip's production run sees no importer.
  */
 export const DARK_ORANGE_TINT = { surface: 0.62, hover: 0.5, shade: 5 } as const;
 

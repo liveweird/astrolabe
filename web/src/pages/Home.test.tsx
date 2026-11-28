@@ -270,7 +270,8 @@ describe("Home", () => {
     });
 
     test("a zero figure is neither a badge nor a link", async () => {
-      stubViews({ home: homeWith({ plan: { ...homeView().plan, unscheduledMilestones: 0, unrankedProjects: 0, flags: { warnings: 0, infos: 0 }, conflicts: 0, overloadedTeams: 0, wipExceededTeams: 0 } }) });
+      const zeroed = { ...homeView().plan, unscheduledMilestones: 0, unrankedProjects: 0, flags: { warnings: 0, infos: 0 }, conflicts: 0, overloadedTeams: 0, wipExceededTeams: 0 };
+      stubViews({ home: homeWith({ plan: zeroed }) });
       renderWithProviders(<Home />);
       const plan = within(await screen.findByRole("group", { name: "The plan in figures" }));
       expect(await plan.findByText("0 not scheduled yet")).toBeInTheDocument();

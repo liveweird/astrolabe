@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint . --max-warnings 0 --cache --cache-strategy content",
     "knip": "knip",
+    "knip:production": "knip --production",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

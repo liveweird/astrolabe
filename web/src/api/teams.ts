@@ -26,7 +26,7 @@ export async function listTeams(q: TeamListQuery): Promise<TeamPage> {
 }
 
 /** Teams are read 100 at a time (the page ceiling) and at most this many pages: 2,000 teams, far past a plan's size (about 15). */
-export const MAX_TEAM_OPTION_PAGES = 20;
+const MAX_TEAM_OPTION_PAGES = 20;
 const TEAM_OPTION_PAGE_SIZE = 100;
 
 /**
@@ -76,7 +76,6 @@ export type CapacityPoolShare = Schemas["CapacityPoolShare"];
 export type CapacityPoolSplitBody = Schemas["CapacityPoolSplitRequest"];
 export type TeamCriticalChain = Schemas["TeamCriticalChain"];
 export type TeamChainMember = Schemas["TeamChainMember"];
-export type TeamChainLink = Schemas["TeamChainLink"];
 
 /**
  * `baseline` (v0.9) is the id of the baseline to compare with: the document then gains its `baseline` block; absent or null = the plain view.

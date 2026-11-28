@@ -6,7 +6,6 @@ import {
   deleteCapacityPeriod,
   getTeamView,
   listEveryTeam,
-  MAX_TEAM_OPTION_PAGES,
   proposeTeamSchedule,
   putTeamOrder,
   scheduleTeamMilestones,
@@ -164,8 +163,8 @@ describe("listEveryTeam", () => {
   test("the read stops at the page bound", async () => {
     let next = 0;
     mockFetch.mockImplementation(() => Promise.resolve(pageOf([team(++next)], 100000)));
-    expect(await listEveryTeam()).toHaveLength(MAX_TEAM_OPTION_PAGES);
-    expect(urls()).toHaveLength(MAX_TEAM_OPTION_PAGES);
+    expect(await listEveryTeam()).toHaveLength(20);
+    expect(urls()).toHaveLength(20);
   });
 
   test("a team answered twice (a page shifted by a new team) is listed once", async () => {

@@ -97,7 +97,8 @@ function RowImportButton({ row, root, onImport }: { row: JiraBinding; root: Impo
 
 /**
  * The connection page's third section: the paged list of the plan items linked through this connection (any signed-in user may read it; this
- * page is ADMIN's), a level filter and a name filter (`q`), "Import from Jira…" on a program or project row (the import rooted at it), Unlink behind a confirmation and "Link a node…" (the bind dialog, locked to this
+ * page is ADMIN's), a level filter and a name filter (`q`), "Import from Jira…" on a program or project row (the import rooted at it), Unlink behind a confirmation and "Link a node…" (the
+ * bind dialog, locked to this
  * connection). The list hides bindings of deleted plan items (the server's rule), so a delete's count and this table may differ by those.
  */
 export default function JiraBindingsSection({ connection }: { connection: JiraConnection }) {

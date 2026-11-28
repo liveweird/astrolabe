@@ -12,8 +12,10 @@ import RunTeamsPicker from "./RunTeamsPicker";
  * The timeline header's buttons: Propose schedule (drawn for every viewer, 1.39; disabled while a proposal is open or a write runs,
  * `loading` while it is requested) and Reset order (`team.can.editOrder`, hidden while a proposal is open). Discard lives in the
  * Proposed schedule section. Beside Propose (1.38) the "Plan together with" picker and "Add linked teams" (the teams at the other ends of the links of this team's milestones): with
- * teams chosen Propose runs the cross-team proposal over them and this team, left empty it proposes for this team alone, as it always did, when the viewer may schedule it. A viewer who may not (1.39) gets the same picker and the cross-team run over this team (and the chosen ones) as a preview. The picker is not drawn while a proposal is requested or
- * open (the section names the teams of the run). The buttons take the whole row beside the title (`flex-basis` 30rem: one row at 1440, wrapped under the title below that), and Propose and Reset order sit together before the picker and Add linked teams (2.2.0), so at 390 px they stack in two rows, not three.
+ * teams chosen Propose runs the cross-team proposal over them and this team, left empty it proposes for this team alone, as it always did, when the viewer may schedule it. A viewer who may
+ * not (1.39) gets the same picker and the cross-team run over this team (and the chosen ones) as a preview. The picker is not drawn while a proposal is requested or
+ * open (the section names the teams of the run). The buttons take the whole row beside the title (`flex-basis` 30rem: one row at 1440, wrapped under the title below that), and Propose and
+ * Reset order sit together before the picker and Add linked teams (2.2.0), so at 390 px they stack in two rows, not three.
  */
 export default function TeamTimelineButtons({
   view,

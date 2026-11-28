@@ -141,7 +141,12 @@ export function rowSuffix(row: Pick<BaselineRow, "reason" | "movedTo">, t: TFunc
 /** Every frozen day a view's overlay draws (the baseline's spans, the removed ones included): the page's grow-only range covers them, so no shadow bar sits outside it. */
 export function baselineDays(baseline: Pick<MilestoneBaseline, "milestones" | "removed" | "project"> | undefined): string[] {
   if (baseline === undefined) return [];
-  const days = [...baseline.milestones.flatMap((entry) => [entry.start, entry.end]), ...baseline.removed.flatMap((gone) => [gone.start, gone.end]), baseline.project?.span?.start, baseline.project?.span?.end];
+  const days = [
+    ...baseline.milestones.flatMap((entry) => [entry.start, entry.end]),
+    ...baseline.removed.flatMap((gone) => [gone.start, gone.end]),
+    baseline.project?.span?.start,
+    baseline.project?.span?.end,
+  ];
   return days.filter((day): day is string => typeof day === "string");
 }
 
@@ -231,7 +236,10 @@ export function projectTotals(projects: readonly { baseline?: { movement: Moveme
   return { ...totals, removed: totals.removed + removed };
 }
 
-/** How the ranks of the plan pages' projects moved since a baseline (v0.9 Q8): `up`/`down` = ranked on both sides at a better/worse position; `ranked` = unranked then, ranked now; `unranked` = the reverse. */
+/**
+ * How the ranks of the plan pages' projects moved since a baseline (v0.9 Q8): `up`/`down` = ranked on both sides at a better/worse position; `ranked` = unranked then, ranked now; `unranked`
+ * = the reverse.
+ */
 export type RankTotals = { up: number; down: number; ranked: number; unranked: number };
 
 /**

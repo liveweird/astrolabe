@@ -66,7 +66,10 @@ describe("ProjectDependencies: the Slack column (1.7)", () => {
 
 describe("ProjectDependencies: the baseline marker (1.26)", () => {
   const withMarks = (marks: (boolean | undefined)[]) =>
-    ({ project: { id: 7, can: { createDependency: false } }, dependencies: marks.map((mark, index) => link(index + 1, mark === undefined ? {} : { newSinceBaseline: mark })) }) as unknown as ProjectView;
+    ({
+      project: { id: 7, can: { createDependency: false } },
+      dependencies: marks.map((mark, index) => link(index + 1, mark === undefined ? {} : { newSinceBaseline: mark })),
+    }) as unknown as ProjectView;
   const renderMarks = (marks: (boolean | undefined)[]) => renderWithProviders(<ProjectDependencies view={withMarks(marks)} onAdd={() => undefined} onEdit={() => undefined} />);
 
   test("only a link marked newSinceBaseline carries the badge, and it is gray: false and absent (no baseline, or links not captured) say nothing", () => {
@@ -79,7 +82,8 @@ describe("ProjectDependencies: the baseline marker (1.26)", () => {
 
   test("the marker sits beside the status badge and never replaces it, a violated link stays red", () => {
     const violated = link(1, { newSinceBaseline: true, check: { status: "VIOLATED", shortfallDays: 2, slackDays: -2, requiredDate: "2027-02-08", actualDate: "2027-02-04" } });
-    renderWithProviders(<ProjectDependencies view={{ project: { id: 7, can: { createDependency: false } }, dependencies: [violated] } as unknown as ProjectView} onAdd={() => undefined} onEdit={() => undefined} />);
+    const view = { project: { id: 7, can: { createDependency: false } }, dependencies: [violated] } as unknown as ProjectView;
+    renderWithProviders(<ProjectDependencies view={view} onAdd={() => undefined} onEdit={() => undefined} />);
     const cell = within(rows()[0]).getAllByRole("cell")[0];
     expect(within(cell).getByText(/Violated/).closest(".mantine-Badge-root")!.getAttribute("style") ?? "").toContain("red");
     expect(within(cell).getByText("New since the baseline")).toBeInTheDocument();

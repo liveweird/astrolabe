@@ -1,6 +1,6 @@
 # Accessibility smoke (axe, WCAG A/AA)
 
-- **Spec**: [tests/accessibility.spec.ts](../tests/accessibility.spec.ts)
+- **Spec**: [tests/accessibility.spec.ts](../tests/accessibility.spec.ts) (the fixture world and the open-proposal world are seeded by [tests/accessibilityWorld.ts](../tests/accessibilityWorld.ts); the outline world by `outlineWorld.ts`)
 - **Actors**: the seed administrator (`admin@astrolabe.local`) for the authenticated pages; an
   anonymous visitor for the login screen; and, in the Jira pages and the Flow pages describes, one throwaway ADMINISTRATOR each (`e2e-axe-jira-runner-*`, `e2e-axe-flow-runner-*`, made in that
   describe's beforeAll and deleted in its afterAll) who asks for the describe's one manual run through the API (a run rides a per-USER `sync-run` bucket, 10 a minute, so each block asks as its own account)

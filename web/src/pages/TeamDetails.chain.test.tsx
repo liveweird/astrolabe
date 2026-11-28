@@ -6,7 +6,7 @@ import { DndContext } from "@dnd-kit/core";
 import { Route, Routes } from "react-router-dom";
 import TeamDetails from "./TeamDetails";
 import type { DependencyEndpoint, ProjectDependency } from "../api/dependencies";
-import type { ScheduleProposal, TeamChainLink, TeamChainMember, TeamCriticalChain, TeamMilestone, TeamView } from "../api/teams";
+import type { ScheduleProposal, TeamChainMember, TeamCriticalChain, TeamMilestone, TeamView } from "../api/teams";
 import { READ_ONLY_PANEL } from "../test/flow";
 import { headingOutline } from "../test/headings";
 import { jsonResponse } from "../test/http";
@@ -80,6 +80,8 @@ const member = (kind: "MILESTONE" | "PROJECT", id: number, name: string, start: 
 
 const NEAR = member("MILESTONE", 92, "tg-near", "2027-02-01", "2027-02-05", { projectId: 71, projectName: "Beta" });
 const UP = member("MILESTONE", 91, "tg-up", "2027-01-25", "2027-01-29", { hops: 2 });
+type TeamChainLink = TeamCriticalChain["links"][number];
+
 const link = (id: number, from: TeamChainMember, to: TeamChainMember): TeamChainLink => ({ id, predecessor: { kind: from.kind, id: from.id }, successor: { kind: to.kind, id: to.id }, type: "FS", lagDays: 0 });
 const CHAIN: TeamCriticalChain = { members: [NEAR, UP], links: [link(201, UP, NEAR)], truncated: false };
 

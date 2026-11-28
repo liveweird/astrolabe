@@ -35,7 +35,15 @@ const project = (over: object) => ({
   ...over,
 });
 
-const LIVE_VIEW = { revision: 44, baseline: THEN, totals: { milestones: { ...NONE, unchanged: 3 }, projects: { ...NONE, moved: 1, later: 1 } }, projects: [project({})], milestones: [], links: { captured: true, totals: { added: 0, removed: 0, changed: 0, unchanged: 0 }, items: [], truncated: false }, capacity: { captured: true, totals: { teams: 0, changedTeams: 0 }, teams: [], truncated: false } };
+const LIVE_VIEW = {
+  revision: 44,
+  baseline: THEN,
+  totals: { milestones: { ...NONE, unchanged: 3 }, projects: { ...NONE, moved: 1, later: 1 } },
+  projects: [project({})],
+  milestones: [],
+  links: { captured: true, totals: { added: 0, removed: 0, changed: 0, unchanged: 0 }, items: [], truncated: false },
+  capacity: { captured: true, totals: { teams: 0, changedTeams: 0 }, teams: [], truncated: false },
+};
 const AGAINST_VIEW = {
   ...LIVE_VIEW,
   revision: 60,

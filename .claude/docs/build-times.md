@@ -48,7 +48,7 @@ are listed separately (cancelled/failed counts, and `TIMEOUT?` for a job stopped
 
 ```
 node scripts/timings/local-times.mjs record server-build -- ./gradlew cleanTest check :server:installDist -Pforks=1
-node scripts/timings/local-times.mjs record web-gates -- sh -c 'cd web && npm run lint:api && npm run check:api && npm run lint && npm run knip && npm run test:coverage && npm run build'
+node scripts/timings/local-times.mjs record web-gates -- sh -c 'cd web && npm run lint:api && npm run check:api && npm run lint && npm run knip && npm run knip:production && npm run test:coverage && npm run build'
 node scripts/timings/local-times.mjs report                       # latest / median 5 / previous 5 / flags
 node scripts/timings/local-times.mjs slow-tests                   # top classes + cases from server/build/test-results/test
 node scripts/timings/local-times.mjs slow-tests --forks 2 --weights server/test-weights.tsv   # + the fork-balance block (span vs the ideal sum / N, weights drift)

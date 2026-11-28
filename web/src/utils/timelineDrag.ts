@@ -115,6 +115,7 @@ export const snapToDays =
  * The insertion slot under a pointer: 0 is above the first row, `rowCount` below the last, slot `n` the gap before row `n` (0-based). The
  * upper half of a row is the slot before it, the lower half the slot after it. `zoneTop` is the body's top in client coordinates NOW
  * (negative once the grid is scrolled); the arithmetic never needs a row to be mounted.
+ * @public a unit test calls it directly (knip's production run sees no importer)
  */
 export function rowSlotAt(pointerY: number, zoneTop: number, rowCount: number): number {
   return Math.min(Math.max(Math.round((pointerY - zoneTop) / ROW_HEIGHT), 0), rowCount);

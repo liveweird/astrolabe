@@ -14,7 +14,8 @@ const waitsOnOtherProject = (dependencies: ProjectView["dependencies"] | undefin
  * "Add the teams this project waits on" (1.39): the project page's way to plan a dependency chain together. `add` (a click's, never automatic, so the Roadmap is not read at mount) reads the
  * Roadmap document through the query client (a cached copy is revalidated, not trusted), walks the WHOLE upstream chain of projects, nearest first (`upstreamTeamIds`), and adds every
  * team of it to the run's team set through `set` (the union with `ids`, the set at the time the answer arrives), up to the run's 50 teams. `note` says what happened (added N, nothing to
- * add, cut at the bound, read failed) and is announced too; `clear` drops it (a hand edit of the picker or Propose). `reading` is true while the document is on its way (one click at a time; the page keeps Propose off meanwhile, so no run starts over a set the answer is about to change). The same sentence twice is re-read by the page's `announce` itself.
+ * add, cut at the bound, read failed) and is announced too; `clear` drops it (a hand edit of the picker or Propose). `reading` is true while the document is on its way (one click at a time;
+ * the page keeps Propose off meanwhile, so no run starts over a set the answer is about to change). The same sentence twice is re-read by the page's `announce` itself.
  */
 export function useRunClosure({
   projectId,

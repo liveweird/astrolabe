@@ -119,7 +119,8 @@ function Lines({ entries, label, ack, neighbours }: { entries: readonly Capacity
  * One team's capacity deviations as lines: warnings first, the sprints without capacity folded into one line behind a table disclosure, and
  * everything past the first {@link VISIBLE_ENTRIES} lines behind a second disclosure. Shared by the Deviations page's section and the team page's
  * Flow section; `label` names the list when it stands alone. With `ack` (the item's `can`, its binding, its team's name and the write's state machine) the
- * list opens with "Acknowledge all (N)" (`CapacityAckAll`) and every line carries the acknowledge cell - for the folded sprints inside their table, whose summary counts the OPEN ones - and acknowledged rows read as such
+ * list opens with "Acknowledge all (N)" (`CapacityAckAll`) and every line carries the acknowledge cell - for the folded sprints inside their table, whose summary counts the OPEN ones - and
+ * acknowledged rows read as such
  * (their severity badge goes gray: a current acknowledgement dims it, a stale one keeps its colour).
  */
 export default function CapacityDeviationList({ deviations, label, ack }: { deviations: readonly CapacityDeviation[]; label?: string; ack?: CapacityAckContext }) {

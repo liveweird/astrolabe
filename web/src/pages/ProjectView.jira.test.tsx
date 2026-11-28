@@ -19,7 +19,14 @@ let jiraLinks = linksView();
 
 const BARS_KEY = "astrolabe.viewSettings.timeline.jiraBars";
 
-const link = (bindingId: number, key: string, start: string | null = null, end: string | null = null): JiraLink => ({ bindingId, connectionId: DEV_CONNECTION.id, issueKey: key, start, end, rollup: null });
+const link = (bindingId: number, key: string, start: string | null = null, end: string | null = null): JiraLink => ({
+  bindingId,
+  connectionId: DEV_CONNECTION.id,
+  issueKey: key,
+  start,
+  end,
+  rollup: null,
+});
 const flag = (deviation: Deviation, severity: PlanFlag["severity"] = deviation.severity): PlanFlag => ({ kind: "JIRA_DEVIATION", severity, deviation: evidence(deviation) });
 const unscheduledInPlan: Deviation = { kind: "UNSCHEDULED_IN_PLAN", severity: "INFO", detail: detail({ jira: "2027-03-01" }) };
 

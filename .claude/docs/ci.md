@@ -72,6 +72,7 @@ The SPA's counterpart, same zero-findings/no-baseline policy; every override in 
 
 - `cd web && npm run lint`: `eslint-plugin-sonarjs` (recommended set), `eslint-plugin-jsx-a11y` (`flatConfigs.recommended`, the static half of the e2e axe sweep; two file-scoped overrides: the roving `role="grid"` container and the entry pages' `autoFocus`) and generous size/complexity backstops (`cognitive-complexity` 40, `complexity` 35); `web/scripts/*.mjs` are linted too (a separate Node block).
 - `cd web && npm run knip` is the dead-code gate (test files count as entries; the generated `src/api/schema.ts` is excluded).
+- `npm run knip:production` is its second pass (no test file is an entry, so an export only a test imports is a finding; the `project` entries ending in `!` are the production set, `schema.ts` is exempt). A deliberate test seam (a reset hook, a table the contrast tests read, a pure helper with its own unit test) carries `@public <reason>` in its JSDoc, never a config entry.
 
 ## Running the full stack
 

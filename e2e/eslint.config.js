@@ -37,9 +37,10 @@ export default defineConfig([
     },
   },
   {
-    // accessibility.spec.ts keeps ONE `describe` for the API-seeded fixture (team + plan) and every page scan that reads it, because
-    // they all share the beforeAll/afterAll seed; each new plan page adds one registered scan to that closure (the Programs tree made
-    // it 262 lines). A backstop above today's size, not a licence to grow: split the fixture out when a page needs its own.
+    // accessibility.spec.ts keeps ONE `describe` ("detail pages and overlays") for the API-seeded fixture (team + plan) and every page scan that reads it, because
+    // they all share the beforeAll/afterAll seed. The seeding itself lives in tests/accessibilityWorld.ts, so the describe holds only its scans: 253 lines
+    // measured 2026-11-29 (299 before the seed moved out), under this 300 backstop with room for about two more registered scans. A backstop, not a licence to
+    // grow: a page that needs a world of its own gets its own describe (the person, baseline, proposal, Jira and outline describes already do).
     files: ['tests/accessibility.spec.ts'],
     rules: {
       'max-lines-per-function': ['error', { max: 300, skipBlankLines: true, skipComments: true }],

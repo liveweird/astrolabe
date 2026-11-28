@@ -17,14 +17,12 @@ import { login, logout, isMfaChallenge, verifyMfa } from "./auth";
 import {
   TOKEN_KEY,
   clearSession,
-  getRefreshToken,
-  getRoles,
+  getSessionSnapshot,
   getToken,
   getUserId,
   isAdmin,
   persistSession,
 } from "./session";
-import { getDisabledFeatures } from "./session";
 import i18n from "../i18n";
 import { PROBLEM_TYPE } from "./problemTypes";
 
@@ -58,15 +56,15 @@ describe("session", () => {
   test("persistSession stores the pair, roles, and userId; clearSession removes them", () => {
     persistSession(SESSION);
     expect(getToken()).toBe("access-1");
-    expect(getRefreshToken()).toBe("refresh-1");
-    expect(getRoles()).toEqual(["ADMIN"]);
+    expect(getSessionSnapshot().refreshToken).toBe("refresh-1");
+    expect(isAdmin()).toBe(true);
     expect(getUserId()).toBe(7);
     expect(isAdmin()).toBe(true);
 
     clearSession();
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
-    expect(getRoles()).toEqual([]);
+    expect(getSessionSnapshot().refreshToken).toBeNull();
+    expect(isAdmin()).toBe(false);
     expect(getUserId()).toBeNull();
     expect(isAdmin()).toBe(false);
   });
@@ -74,25 +72,22 @@ describe("session", () => {
   test("corrupt stored roles and userId degrade to safe defaults", () => {
     localStorage.setItem("astrolabe.auth.roles", "{not json");
     localStorage.setItem("astrolabe.auth.userId", "NaN-ish");
-    expect(getRoles()).toEqual([]);
+    expect(isAdmin()).toBe(false);
     expect(getUserId()).toBeNull();
   });
 
-  test("disabled features persist with the session", () => {
+  test("the disabled-feature set is not stored; a leftover key from an older session is cleared", () => {
     persistSession({ ...SESSION, disabledFeatures: ["MFA"] });
-    expect(getDisabledFeatures()).toEqual(["MFA"]);
+    expect(localStorage.getItem("astrolabe.auth.disabledFeatures")).toBeNull();
 
-    persistSession(SESSION); // empty set = full access
-    expect(getDisabledFeatures()).toEqual([]);
-
-    // Corrupt storage degrades to the safe default (everything enabled).
-    localStorage.setItem("astrolabe.auth.disabledFeatures", "{not json");
-    expect(getDisabledFeatures()).toEqual([]);
+    localStorage.setItem("astrolabe.auth.disabledFeatures", '["MFA"]');
+    clearSession();
+    expect(localStorage.getItem("astrolabe.auth.disabledFeatures")).toBeNull();
   });
 
   test("unknown role names are filtered out", () => {
     localStorage.setItem("astrolabe.auth.roles", JSON.stringify(["ADMIN", "SUPERUSER"]));
-    expect(getRoles()).toEqual(["ADMIN"]);
+    expect(isAdmin()).toBe(true);
   });
 });
 
@@ -205,7 +200,7 @@ describe("authedFetch", () => {
 
     expect(res.status).toBe(401);
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(getSessionSnapshot().refreshToken).toBeNull();
   });
 
   // Refresh tokens rotate (each works once): tabs sharing one session race on /refresh and the
@@ -226,7 +221,7 @@ describe("authedFetch", () => {
 
     expect(res.status).toBe(200);
     expect(getToken()).toBe("access-2");
-    expect(getRefreshToken()).toBe("refresh-2");
+    expect(getSessionSnapshot().refreshToken).toBe("refresh-2");
     const [refreshUrl, refreshInit] = fetchMock().mock.calls[1];
     expect(refreshUrl).toBe("/api/v1/refresh");
     expect(JSON.parse(String(refreshInit.body))).toEqual({ refreshToken: "refresh-1" });
@@ -256,7 +251,7 @@ describe("authedFetch", () => {
     expect(fetchMock()).toHaveBeenCalledTimes(2); // the request and its retry; the old token is never replayed
     const retryInit = fetchMock().mock.calls[1][1];
     expect(new Headers(retryInit.headers).get("Authorization")).toBe("Bearer access-2");
-    expect(getRefreshToken()).toBe("refresh-2");
+    expect(getSessionSnapshot().refreshToken).toBe("refresh-2");
   });
 
   test("a refresh whose Web Lock cannot be acquired still runs, unserialised", async () => {
@@ -305,7 +300,7 @@ describe("authedFetch", () => {
 
     expect(res.status).toBe(401);
     expect(getToken()).toBe("access-1");
-    expect(getRefreshToken()).toBe("refresh-1");
+    expect(getSessionSnapshot().refreshToken).toBe("refresh-1");
   });
 
   test("jsonRequest parses the body and voidRequest throws ApiError on failure", async () => {
@@ -351,7 +346,7 @@ describe("auth flows", () => {
     loginResponse.resolve(jsonResponse(200, SESSION));
     await expect(pendingLogin).resolves.toEqual(SESSION);
     expect(getToken()).toBe("access-b");
-    expect(getRefreshToken()).toBe("refresh-b");
+    expect(getSessionSnapshot().refreshToken).toBe("refresh-b");
   });
 
   test("an MFA challenge starts no session; verifyMfa persists the pair", async () => {
@@ -380,7 +375,7 @@ describe("auth flows", () => {
     verifyResponse.resolve(jsonResponse(200, SESSION));
     await expect(pendingVerify).resolves.toEqual(SESSION);
     expect(getToken()).toBe("access-b");
-    expect(getRefreshToken()).toBe("refresh-b");
+    expect(getSessionSnapshot().refreshToken).toBe("refresh-b");
   });
 
   test("login throws ApiError with the response body on 401", async () => {
@@ -394,7 +389,7 @@ describe("auth flows", () => {
     fetchMock().mockRejectedValueOnce(new Error("offline"));
     await logout();
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(getSessionSnapshot().refreshToken).toBeNull();
   });
 
   test("logout invalidates locally before revocation and its delayed completion cannot clear a new login", async () => {
@@ -404,7 +399,7 @@ describe("auth flows", () => {
 
     const pendingLogout = logout();
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(getSessionSnapshot().refreshToken).toBeNull();
     const [, init] = fetchMock().mock.calls[0];
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer access-1");
     expect(JSON.parse(String(init.body))).toEqual({ refreshToken: "refresh-1" });
@@ -414,7 +409,7 @@ describe("auth flows", () => {
     await pendingLogout;
 
     expect(getToken()).toBe("access-b");
-    expect(getRefreshToken()).toBe("refresh-b");
+    expect(getSessionSnapshot().refreshToken).toBe("refresh-b");
   });
 
   test("logout with an expired access token refreshes and revokes the NEW pair", async () => {
@@ -436,7 +431,7 @@ describe("auth flows", () => {
     expect(JSON.parse(String(retryInit.body))).toEqual({ refreshToken: "refresh-2" });
     // The renewed pair is used for that one call and discarded: the session stays signed out.
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(getSessionSnapshot().refreshToken).toBeNull();
   });
 
   test("logout still signs out locally when the refresh it needs is rejected or fails", async () => {
@@ -445,7 +440,7 @@ describe("auth flows", () => {
     await logout();
     expect(fetchMock()).toHaveBeenCalledTimes(2);
     expect(getToken()).toBeNull();
-    expect(getRefreshToken()).toBeNull();
+    expect(getSessionSnapshot().refreshToken).toBeNull();
 
     persistSession(SESSION);
     fetchMock().mockResolvedValueOnce(jsonResponse(401, {})).mockRejectedValueOnce(new Error("offline"));

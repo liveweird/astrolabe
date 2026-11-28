@@ -67,7 +67,8 @@ import { defaultRange, makeScale, MILESTONE_ZOOMS, toEpochDay, type Zoom } from 
 type Scheduling = { milestone: ProjectMilestone; revision: number };
 
 /**
- * The project view (`/projects/:id`; the bare `/projects` is `ProjectsStart`, the same page without a project): the project's facts, its scheduled milestones on the shared timeline and the Unscheduled
+ * The project view (`/projects/:id`; the bare `/projects` is `ProjectsStart`, the same page without a project): the project's facts, its scheduled milestones on the shared timeline and the
+ * Unscheduled
  * tray. What each control offers comes from the view's `can:{…}` flags — the owner chain edits a milestone's plan fields, ONLY
  * the team's manager or an ADMIN moves its dates, so a bar is read-only for anyone else. Every date change (a drag, a resize, the
  * Schedule button, the schedule dialog) goes through the one write path `useMilestoneSchedule`.
@@ -118,7 +119,8 @@ function ProjectPage({ id }: { id: number }) {
   const rowFocus = useRowMenuFocus(timelineRef);
   // 1.31: a milestone's address (`?milestone=`) marks and focuses its row (or its tray row) once the view is here, then leaves the address.
   const arrival = useMilestoneArrival(view, query.isSuccess && !query.isFetching, timelineRef);
-  // `?milestones=unscheduled` (Home's "not scheduled" figure, the old Milestones address) brings the Unscheduled section into view and focuses its heading once the view is here, then leaves the address.
+  // `?milestones=unscheduled` (Home's "not scheduled" figure, the old Milestones address) brings the Unscheduled section into view and focuses its heading once the view is here, then leaves
+  // the address.
   const unscheduledRef = useRef<HTMLHeadingElement>(null);
   useUnscheduledArrival(view !== undefined && query.isSuccess && !query.isFetching, unscheduledRef);
   const unlinkJira = useJiraUnlink(titleRef);

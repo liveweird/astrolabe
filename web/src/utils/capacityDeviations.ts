@@ -5,7 +5,10 @@ import { hasStaleSource, isStaleSource, verifiedAt } from "./staleness";
 
 type Detail = CapacityDeviation["detail"];
 
-/** "E2E Flow Sprint 2 (2047-01-21 – 2047-02-01)": Flow's own sprint name, then its dates when both are known; an unnamed sprint reads by its id. */
+/**
+ * "E2E Flow Sprint 2 (2047-01-21 – 2047-02-01)": Flow's own sprint name, then its dates when both are known; an unnamed sprint reads by its id.
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function sprintLabel(detail: Detail, t: TFunction): string {
   const name = detail.sprintName ?? (detail.sprintId === null ? t("deviations.capacity.unnamedSprint") : t("deviations.capacity.sprintId", { id: detail.sprintId }));
   return detail.start !== null && detail.end !== null ? `${name} (${detail.start} – ${detail.end})` : name;
@@ -16,7 +19,10 @@ export function capacityKindLabel(kind: CapacityDeviationKind, t: TFunction): st
   return t(`deviations.kind.${kind}`);
 }
 
-/** `flowTotalMd` is Flow's total for the whole sprint; it differs from `flowMd` (the share that falls on the days the sprint holds in the plan) for a fixed per-sprint figure that shares days with an earlier sprint. */
+/**
+ * `flowTotalMd` is Flow's total for the whole sprint; it differs from `flowMd` (the share that falls on the days the sprint holds in the plan) for a fixed per-sprint figure that shares days
+ * with an earlier sprint.
+ */
 function sharesDays(flowMd: number, flowTotalMd: number | null): flowTotalMd is number {
   return flowTotalMd !== null && formatMdExact(flowTotalMd) !== formatMdExact(flowMd);
 }

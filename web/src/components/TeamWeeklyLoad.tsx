@@ -20,7 +20,8 @@ export type WeeklyLoadLabels = { title: string; intro: string; aria: string; hea
  * The Weekly load section: the ACCESSIBLE surface of the Timeline's decorative strip. One row per ISO week the view lists — the load, the
  * capacity ("—" before the team has one), the Pools (2.0, only while two or more are in play), the peak of milestones in progress and the verdict — behind a disclosure (a long plan runs to
  * hundreds of weeks). The intro is the strip's legend. `arrival` (the team page's, 1.36: `useWeeklyLoadArrival`) hands the disclosure's state to the
- * page, so an address can open it, focus the table (or the heading while there is none) and mark the week it names (`marked`: `aria-current`, `.rowCurrent`); without it the disclosure is the section's own, closed at first.
+ * page, so an address can open it, focus the table (or the heading while there is none) and mark the week it names (`marked`: `aria-current`, `.rowCurrent`); without it the disclosure is
+ * the section's own, closed at first.
  */
 export default function TeamWeeklyLoad({
   weeks,

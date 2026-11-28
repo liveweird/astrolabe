@@ -13,7 +13,7 @@ Read the page's section before changing the page; a new how-it-works paragraph g
   uses TS 6).
 - **Quality gates** (zero findings, no baseline): `npm run lint` (eslint + sonarjs + jsx-a11y + core size/complexity backstops); rule tuning lives in
   `eslint.config.js` ONLY, one commented override per deliberate idiom, and any inline `eslint-disable` needs a justifying comment. `npm run knip` is the dead-code
-  gate: keep exports that only the declaring file uses un-exported, and delete what knip flags rather than ignoring it. **API contract**: `npm run lint:api`
+  gate: keep exports that only the declaring file uses un-exported, and delete what knip flags rather than ignoring it (`npm run knip:production` also flags exports only a test uses; the `@public <reason>` tag is the one exception). **API contract**: `npm run lint:api`
   Spectral-lints the spec and `api-guidelines/examples/conformant.yaml`; a finding is fixed in the spec, the shared `api-guidelines/api-guidelines.spectral.yaml`
   is never edited, a new local `off` in `web/spectral.astrolabe.yaml` needs an inapplicability comment; `npm run check:api` never overwrites `src/api/schema.ts`
   (`gen:api` is the one command that updates it). **Size gate**: no `web/src` `.ts`/`.tsx` file passes 400 lines (`wc -l`; `src/sourceFileSize.test.ts`, the twin of the server's `SourceFileSizeTest`, is an exact ratchet

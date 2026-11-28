@@ -9,7 +9,10 @@ export const TIMELINE_DROP_ID = "timeline-track";
 /** The id of the droppable covering the whole body (left columns and track): a dragged ROW lands in the slot under the pointer. Inert for every other kind. */
 export const TIMELINE_ROW_DROP_ID = "timeline-rows";
 
-/** The viewport rectangle (client coordinates) in which a drop counts: for a tray item the scroller's visible track, right of the sticky columns and below the header; for a row the scroller from its left edge, rows from `top`. */
+/**
+ * The viewport rectangle (client coordinates) in which a drop counts: for a tray item the scroller's visible track, right of the sticky columns and below the header; for a row the scroller
+ * from its left edge, rows from `top`.
+ */
 interface DropBounds {
   left: number;
   right: number;

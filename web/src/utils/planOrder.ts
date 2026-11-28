@@ -48,7 +48,10 @@ export function siblingIds(view: PlanView, node: OrderNode): number[] {
   return view.workStreams.filter((stream) => (stream.endDate !== null) === closed).map((stream) => stream.id);
 }
 
-/** Whether the caller may re-arrange the list the node is in, by the document's own flags (the guards' arithmetic), never by role. */
+/**
+ * Whether the caller may re-arrange the list the node is in, by the document's own flags (the guards' arithmetic), never by role.
+ * @public a unit test calls it directly (knip's production run sees no importer)
+ */
 export function canOrder(view: PlanView, node: OrderNode): boolean {
   if (node.kind === "workStream") return view.can.orderWorkStreams;
   const list = listOf(view, node);

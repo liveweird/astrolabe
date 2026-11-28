@@ -34,7 +34,7 @@ export type NavSection = {
 };
 
 /** The Home route — everyone lands here after sign-in. */
-export const homePath = "/";
+const homePath = "/";
 
 /**
  * The navigation model, shared by the sidebar and the command palette. Sections are labelled,
