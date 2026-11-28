@@ -1972,7 +1972,9 @@ The co-located `CapacityPools.test.tsx`, `PoolName.test.tsx`, `PoolSelect.test.t
 
 The pool UI per screen (the feature: `capacity-pools.md`).
 
-**The page** (`/capacity-pools`, above): everyone reads the registry, ADMIN writes (New pool, Edit, Make default, Delete); the name is plain text, the default carries a gray badge. The shared pieces for the other web slices: `api/capacityPools.ts`, `hooks/usePools.ts` (`["capacity-pools","list"]`: `byId`, `defaultId`, `multiple`), `components/PoolName.tsx`, `components/PoolSelect.tsx`. A dialog shows its pool fields only while `multiple` is true; the e2e rule: only the capacity-pools specs move the default or touch pools other specs could see; any other spec may create and delete its own non-default pools.
+**The page** (`/capacity-pools`, above): everyone reads the registry, ADMIN writes (New pool, Edit, Make default, Delete); the name is plain text, the default carries a gray badge. The shared pieces for the other web slices: `api/capacityPools.ts`, `hooks/usePools.ts` (`["capacity-pools","list"]`: `byId`, `defaultId`, `multiple`), `components/PoolName.tsx`, `components/PoolSelect.tsx`. A dialog shows its pool fields only while `multiple` is true.
+
+The e2e rule: only the capacity-pools specs move the default or touch pools other specs could see; any other spec may create and delete its own non-default pools.
 
 **The forms and the Gantt rows** :
 - **Project editor:** a "Pool" select while the registry holds two or more pools, the default preselected on a create (the saved body names it, so what the viewer saw is what is stored); an edit sends `poolId` only when it differs from the project's pool as the editor opened (a PUT without it keeps the stored one), and the field is read-only without `can.edit`. The project page's facts line reads "Pool: X" under the same rule.
