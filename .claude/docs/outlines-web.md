@@ -68,11 +68,14 @@ Only the owner chain edits (`can.edit`); a reader keeps the read-only page: no t
 - **The row menu** (`OutlineRowMenu.tsx`, the kebab is the row's last roving stop): add below or inside, rename, indent, outdent, move, "Assign all below to…" (a Right-arrow submenu: the entries, Won't do, Not assigned), delete. **The toolbar** acts on the row the focus last sat in; its buttons are disabled where the pure edit answers `null`.
 - **Announcements** are the commands' words, "Saved." only for a save that came back (not for an undo to the saved document, not within a second of a command's own words), "Not saved, trying again" once per run of retries, and the two stops (`stale`, `failed`).
 - **The list** (`OutlineEntryRow.tsx`, `OutlineAddEntry.tsx`, `OutlineUnlisted.tsx`): a name field per entry (a linked one's is a pending rename, typing the plan's own name clears it), a team select on NEW entries only, a menu (move up, down, remove: the leaves assigned to it become unassigned), Alt+Shift+Up/Down on the row, "Add milestone" (name, team) and "Add to the list" for each unlisted milestone (linked, its own name and team). At most 100 entries, each milestone once.
-- **Seams.** Apply (the dialog) reads `useOutlineDraft`'s `flush` and `reload`; drag reparenting will call the same pure edits (a `moveRun`) and the same `commit`.
+- **Seams.** Apply (the dialog) reads `useOutlineDraft`'s `flush` and `reload`; a drag drops through the same pure edit (`moveTo`) and `commit` ("Drag").
 
 ### Drag
 
-Filled by W4.
+A pointer drags a row with its subtree by the grip at the left of its name (`OutlineRowHandle.tsx`: a `tabIndex={-1}` button "Drag “X” with everything below it", `data-outline-handle`; none for a reader). The keys and the row menu stay the keyboard path (no dnd-kit keyboard sensor); list entries have no drag.
+- `OutlineDndContext.tsx` (`@dnd-kit/core`, `PointerSensor` at 5 px, no sortable items): the gap is read from the OTHER visible rows' midpoints against the live pointer, the level from `delta.x` in indent steps (`utils/outlineDrag.ts` `projectDrop`): at most one deeper than the row above, at least the row below's level. A collapsed row above takes the drop after its subtree, or as its last child. The held run is no gap, so a drop never lands in itself; a pointer outside the scrolling region drops nothing.
+- The drop is `moveTo(doc, key, parentKey, index)` (`outlineEdit.ts`) through `editor.drop`, the keys' `apply`: validation, undo and autosave unchanged. A leaf that gains its first child loses its estimate, priority and assignment (`lostFrom`, the indent's rule; said in the preview and at the drop). `outlineMoveTo.test.ts` sweeps every node, parent and index.
+- Held rows draw at half strength (`data-held`); a fixed line `[data-outline-drop]` (`data-drop-level`, `-parent`, `-index`) marks the gap at the projected level. Words go through `editor.say` (pick-up, each new place, drop, outside, unchanged, cancel); dnd-kit's own live region (6.3.1 cannot omit it) stays empty.
 
 ## The save loop
 

@@ -655,10 +655,42 @@ table.table {
   outline-offset: -2px;
 }
 
+/* The outline's drag (`outlines.md` "Drag"): the grip is the pointer's way in (touch-action and user-select are its own, so the page still scrolls and selects
+   around it); the held rows stay and draw at half strength; the drop line is a 2px rule at the projected gap, indented to the projected level. */
+.outlineHandle {
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  color: var(--mantine-color-dimmed);
+}
+
+.outlineRow[data-held="true"] {
+  opacity: 0.5;
+}
+
+.outlineDropLine {
+  position: fixed;
+  z-index: 5;
+  height: 2px;
+  background: var(--mantine-primary-color-filled);
+  pointer-events: none;
+}
+
+@media print {
+  .outlineHandle {
+    display: none;
+  }
+}
+
 @media (forced-colors: active) {
   .timelineCellCurrent,
   .rowCurrent > td:first-child {
     border-inline-start-color: Highlight;
+  }
+
+  .outlineDropLine {
+    background: Highlight;
   }
 }
 

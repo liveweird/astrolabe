@@ -226,6 +226,49 @@ export function moveDown(doc: OutlineDoc, key: string): OutlineEdit | null {
   return edit([...doc.nodes.slice(0, at), ...doc.nodes.slice(end, next), ...doc.nodes.slice(at, end), ...doc.nodes.slice(next)], doc, key);
 }
 
+/** The node's parent in the document: its key (null at the top) and its index among the parent's children, or null for an unknown key. */
+export function parentPlace(nodes: readonly OutlineNode[], key: string): { parentKey: string | null; index: number } | null {
+  const at = indexOfKey(nodes, key);
+  if (at < 0) return null;
+  const level = nodes[at].level;
+  let index = 0;
+  for (let before = at - 1; before >= 0 && nodes[before].level >= level; before -= 1) if (nodes[before].level === level) index += 1;
+  let parent = at - 1;
+  while (parent >= 0 && nodes[parent].level >= level) parent -= 1;
+  return { parentKey: parent < 0 ? null : nodes[parent].key, index };
+}
+
+/**
+ * The drag's drop: the node and its whole subtree go under `parentKey` (null: the top level) as its `index`-th child (0 = first, the child count = last). It is
+ * the one operation a pointer needs; the keyboard's indent, outdent and move are the same splice by single steps. It answers `null` when the drop is into the
+ * node itself or its own subtree, when the parent or the index is unknown, or when nothing would change. A leaf that gains its first child by it loses its
+ * estimate, priority and assignment (`lostFrom`, the indent's rule: announced, undoable).
+ */
+export function moveTo(doc: OutlineDoc, key: string, parentKey: string | null, index: number): OutlineEdit | null {
+  const at = indexOfKey(doc.nodes, key);
+  if (at < 0 || !Number.isInteger(index) || index < 0) return null;
+  const end = subtreeEnd(doc.nodes, at);
+  const run = doc.nodes.slice(at, end);
+  const rest = [...doc.nodes.slice(0, at), ...doc.nodes.slice(end)];
+  const parentAt = parentKey === null ? -1 : indexOfKey(rest, parentKey);
+  // An unknown parent, or the node itself or a node of its own subtree (those left `rest` with the run), is no place to drop.
+  if (parentKey !== null && parentAt < 0) return null;
+  const level = parentKey === null ? 1 : rest[parentAt].level + 1;
+  const stop = parentKey === null ? rest.length : subtreeEnd(rest, parentAt);
+  // The children's starts, in order; the new place is before the index-th, or at the end of the parent's subtree.
+  const children: number[] = [];
+  for (let next = parentAt + 1; next < stop; next += 1) if (rest[next].level === level) children.push(next);
+  if (index > children.length) return null;
+  const position = index < children.length ? children[index] : stop;
+  const moved = shifted(run, level - run[0].level);
+  const nodes = [...rest.slice(0, position), ...moved, ...rest.slice(position)];
+  if (nodes.every((node, i) => node.key === doc.nodes[i].key && node.level === doc.nodes[i].level)) return null;
+  // A parent that had no child was a leaf: now it has one, so it carries no leaf fields (the same rule as an indent).
+  const parent = parentKey !== null && children.length === 0 ? rest[parentAt] : undefined;
+  if (parent !== undefined) nodes[parentAt] = withoutLeafFields(parent);
+  return edit(nodes, doc, key, parent !== undefined && hasLeafFields(parent) ? { lostFrom: parent.key } : {});
+}
+
 // ---- the list of milestones ----
 
 const withEntries = (doc: OutlineDoc, entries: readonly OutlineEntry[]): OutlineDoc => ({ ...doc, entries });

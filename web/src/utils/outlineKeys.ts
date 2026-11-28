@@ -68,5 +68,6 @@ export const OUTLINE_KEY_HELP: readonly { keys: ParseKeys; does: ParseKeys }[] =
   { keys: "outline.keys.moveItemKeys", does: "outline.keys.moveItem" },
   { keys: "outline.keys.deleteKeys", does: "outline.keys.delete" },
   { keys: "outline.keys.undoKeys", does: "outline.keys.undo" },
+  { keys: "outline.keys.dragKeys", does: "outline.keys.drag" },
   { keys: "outline.keys.whileEditingKeys", does: "outline.keys.whileEditing" },
 ];

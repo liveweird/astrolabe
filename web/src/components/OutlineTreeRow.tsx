@@ -5,16 +5,15 @@ import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { rovingProps } from "../hooks/useRovingGrid";
 import type { OutlineEditor } from "../hooks/useOutlineEditor";
 import { fromCenti } from "../utils/outlineTotals";
+import { useOutlineHeldRun } from "../hooks/useOutlineHeldRun";
+import { OUTLINE_INDENT_LEVELS, OUTLINE_INDENT_PX } from "../utils/outlineDrag";
 import { OUTLINE_MAX_NAME } from "../utils/outlineEdit";
 import { OUTLINE_COLUMNS, type OutlineRow } from "../utils/outlineTree";
 import { formatMd } from "../utils/timelineLoad";
 import { TextCellEditor } from "./OutlineCellEditors";
 import { EstimateCell, MilestoneCell, PriorityCell, type OutlineChoice } from "./OutlineTreeCells";
+import OutlineRowHandle from "./OutlineRowHandle";
 import OutlineRowMenu from "./OutlineRowMenu";
-
-/** A level indents by this much; nodes below `INDENT_LEVELS` levels stop moving right (a very deep tree keeps its name column). */
-const INDENT_PX = 16;
-const INDENT_LEVELS = 12;
 
 /**
  * One node of the outline as a `treegrid` row (`outlines-web.md` "Web"): its level, place among the siblings and fold state are the row's ARIA, each cell is a
@@ -50,19 +49,23 @@ export default function OutlineTreeRow({
   const { node } = row;
   const stop = (c: number) => rovingProps(r, c, active.r === r && active.c === c);
   const editing = editor?.editing?.key === node.key ? editor.editing : null;
+  const held = useOutlineHeldRun()?.has(node.key) === true;
   // A parent's cells are computed (its sum) or empty: read-only in an editable grid.
   const computed = editor !== null && !row.leaf ? true : undefined;
   return (
     <Table.Tr
       role="row"
       data-node-key={node.key}
+      data-held={held ? "true" : undefined}
+      className={classes.outlineRow}
       aria-level={node.level}
       aria-posinset={row.posInSet}
       aria-setsize={row.setSize}
       aria-expanded={row.leaf ? undefined : expanded}
     >
       <Table.Td role="gridcell" className={classes.outlineStop} {...stop(OUTLINE_COLUMNS.name)}>
-        <Group gap={4} wrap="nowrap" pl={(Math.min(node.level, INDENT_LEVELS) - 1) * INDENT_PX}>
+        <Group gap={4} wrap="nowrap" pl={(Math.min(node.level, OUTLINE_INDENT_LEVELS) - 1) * OUTLINE_INDENT_PX}>
+          {editor !== null && <OutlineRowHandle rowKey={node.key} name={node.name} />}
           {row.leaf ? (
             <Box w={22} h={22} flex="0 0 auto" aria-hidden />
           ) : (

@@ -11,6 +11,7 @@ import {
   deleteNode,
   indent,
   moveDown,
+  moveTo,
   moveUp,
   outdent,
   renameNode,
@@ -154,15 +155,27 @@ export function useOutlineEditor({ draft, folds }: { draft: EditableDraft; folds
     apply(assignBelow(doc, key, target), () => t("outline.say.assignedBelow", { name: nameOf(key) }), "outline.say.nothingToChange");
   const priority = (key: string, value: OutlineNode["priority"]) => apply(setPriority(doc, key, value), () => t("outline.say.priority", { name: nameOf(key) }), "outline.say.nothingToChange");
 
+  /** What an edit that made a leaf a parent adds to its announcement: that the leaf's estimate, priority and assignment were cleared. */
+  const lostNote = (edit: OutlineEdit) => (edit.lostFrom === undefined ? "" : ` ${t("outline.say.lost", { name: nameOf(edit.lostFrom) })}`);
+
   const move = (kind: "indent" | "outdent" | "up" | "down", key: string) => {
     const operation = { indent, outdent, up: moveUp, down: moveDown }[kind];
     apply(operation(doc, key), (edit) => {
       const place = whereIs(edit);
-      const text = t(`outline.say.${kind}`, { name: place.name, level: place.level, pos: place.pos, size: place.size });
-      const lost = edit.lostFrom === undefined ? "" : ` ${t("outline.say.lost", { name: nameOf(edit.lostFrom) })}`;
-      return text + lost;
+      return t(`outline.say.${kind}`, { name: place.name, level: place.level, pos: place.pos, size: place.size }) + lostNote(edit);
     });
   };
+
+  /** A drag's drop (`outlines-web.md` "Drag"): the same pure edits and the same commit as the keys, said in the page's one status region. */
+  const drop = (key: string, parentKey: string | null, index: number) =>
+    apply(
+      moveTo(doc, key, parentKey, index),
+      (edit) => {
+        const place = whereIs(edit);
+        return t("outline.drag.dropped", { name: place.name, level: place.level, pos: place.pos, size: place.size }) + lostNote(edit);
+      },
+      "outline.drag.cannot",
+    );
 
   /** The editable cells in reading order among the rows now visible: the name always, the other columns on a leaf. */
   const cellsAfter = (key: string, c: number, direction: 1 | -1) => {
@@ -302,6 +315,7 @@ export function useOutlineEditor({ draft, folds }: { draft: EditableDraft; folds
     addBelow,
     addSub,
     move,
+    drop,
     assign,
     assignAllBelow,
     priority,

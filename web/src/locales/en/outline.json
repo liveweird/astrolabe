@@ -105,6 +105,20 @@
     "assignBelow": "Assign all below to…",
     "delete": "Delete"
   },
+  "drag": {
+    "handle": "Drag “{{name}}” with everything below it",
+    "pickedUpLeaf": "Picked up “{{name}}”. Move the pointer up or down to choose the place and sideways to change the level; release to drop, Escape cancels.",
+    "pickedUp_one": "Picked up “{{name}}” with {{count}} item below it. Move the pointer up or down to choose the place and sideways to change the level; release to drop, Escape cancels.",
+    "pickedUp_other": "Picked up “{{name}}” with {{count}} items below it. Move the pointer up or down to choose the place and sideways to change the level; release to drop, Escape cancels.",
+    "overTop": "“{{name}}” would be at the top level, item {{pos}} of {{size}}.",
+    "overUnder": "“{{name}}” would be level {{level}}, item {{pos}} of {{size}} under “{{parent}}”.",
+    "overLoses": "“{{name}}” would lose its estimate, priority and assignment.",
+    "dropped": "“{{name}}” moved: level {{level}}, item {{pos}} of {{size}}.",
+    "unchanged": "“{{name}}” stays where it is.",
+    "outside": "“{{name}}” is outside the outline: nothing changes.",
+    "cancelled": "Moving “{{name}}” cancelled.",
+    "cannot": "That drop is not possible here."
+  },
   "toolbar": {
     "aria": "Outline editing",
     "add": "Add item",
@@ -140,7 +154,9 @@
     "undoKeys": "Ctrl+Z, Ctrl+Shift+Z",
     "undo": "Undo, redo.",
     "whileEditingKeys": "While editing",
-    "whileEditing": "The cell keeps its keys: Enter, Escape and Tab only."
+    "whileEditing": "The cell keeps its keys: Enter, Escape and Tab only.",
+    "dragKeys": "Drag the grip",
+    "drag": "The grip at the left of a row (pointer only) moves it with everything below it: up or down for the place, sideways for the level. The keys above do the same."
   },
   "save": {
     "saved": "Saved",

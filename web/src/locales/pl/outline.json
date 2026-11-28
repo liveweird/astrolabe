@@ -107,6 +107,22 @@
     "assignBelow": "Przypisz wszystko poniżej do…",
     "delete": "Usuń"
   },
+  "drag": {
+    "handle": "Przeciągnij „{{name}}” razem ze wszystkim poniżej",
+    "pickedUpLeaf": "Podniesiono „{{name}}”. Przesuń wskaźnik w górę lub w dół, by wybrać miejsce, a na boki, by zmienić poziom; puść, by upuścić, Escape anuluje.",
+    "pickedUp_one": "Podniesiono „{{name}}” z {{count}} pozycją poniżej. Przesuń wskaźnik w górę lub w dół, by wybrać miejsce, a na boki, by zmienić poziom; puść, by upuścić, Escape anuluje.",
+    "pickedUp_few": "Podniesiono „{{name}}” z {{count}} pozycjami poniżej. Przesuń wskaźnik w górę lub w dół, by wybrać miejsce, a na boki, by zmienić poziom; puść, by upuścić, Escape anuluje.",
+    "pickedUp_many": "Podniesiono „{{name}}” z {{count}} pozycjami poniżej. Przesuń wskaźnik w górę lub w dół, by wybrać miejsce, a na boki, by zmienić poziom; puść, by upuścić, Escape anuluje.",
+    "pickedUp_other": "Podniesiono „{{name}}” z {{count}} pozycjami poniżej. Przesuń wskaźnik w górę lub w dół, by wybrać miejsce, a na boki, by zmienić poziom; puść, by upuścić, Escape anuluje.",
+    "overTop": "„{{name}}” będzie na najwyższym poziomie, pozycja {{pos}} z {{size}}.",
+    "overUnder": "„{{name}}” będzie na poziomie {{level}}, pozycja {{pos}} z {{size}} pod „{{parent}}”.",
+    "overLoses": "„{{name}}” straci estymatę, priorytet i przypisanie.",
+    "dropped": "Przeniesiono „{{name}}”: poziom {{level}}, pozycja {{pos}} z {{size}}.",
+    "unchanged": "„{{name}}” zostaje na swoim miejscu.",
+    "outside": "„{{name}}” jest poza zarysem: nic się nie zmienia.",
+    "cancelled": "Anulowano przenoszenie „{{name}}”.",
+    "cannot": "Nie można tu upuścić."
+  },
   "toolbar": {
     "aria": "Edycja zarysu",
     "add": "Dodaj pozycję",
@@ -142,7 +158,9 @@
     "undoKeys": "Ctrl+Z, Ctrl+Shift+Z",
     "undo": "Cofa i ponawia.",
     "whileEditingKeys": "Podczas edycji",
-    "whileEditing": "Komórka ma własne klawisze: tylko Enter, Escape i Tab."
+    "whileEditing": "Komórka ma własne klawisze: tylko Enter, Escape i Tab.",
+    "dragKeys": "Przeciągnij uchwyt",
+    "drag": "Uchwyt po lewej stronie wiersza (tylko wskaźnik) przenosi go razem ze wszystkim poniżej: w górę lub w dół wybiera miejsce, na boki poziom. Klawisze powyżej robią to samo."
   },
   "save": {
     "saved": "Zapisano",

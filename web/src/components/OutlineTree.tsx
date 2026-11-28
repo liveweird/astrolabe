@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type FocusEvent, type KeyboardEvent } from "react";
+import { useEffect, useMemo, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Group, Stack, Table, Title, VisuallyHidden } from "@mantine/core";
 import { IconListTree } from "@tabler/icons-react";
@@ -10,6 +10,7 @@ import { outlineCommandOf } from "../utils/outlineKeys";
 import { outlineRollUps } from "../utils/outlineTotals";
 import { OUTLINE_COLUMNS, outlineEntryLabel, outlineRows, visibleOutlineRows, type OutlineFocusRequest } from "../utils/outlineTree";
 import EmptyState from "./EmptyState";
+import OutlineDndContext from "./OutlineDndContext";
 import OutlineTreeRow from "./OutlineTreeRow";
 import type { OutlineChoice } from "./OutlineTreeCells";
 import ScrollRegion from "./ScrollRegion";
@@ -45,6 +46,17 @@ export default function OutlineTree({
     isValid: (pos) => pos.r >= 1 && pos.r <= shown.length,
     fallback: (stale) => ({ r: Math.max(1, Math.min(stale.r, shown.length)), c: stale.c }),
   });
+
+  const doc = useMemo(() => ({ entries, nodes }), [entries, nodes]);
+  /** An editor's grid sits in the drag context (`OutlineDndContext`); a reader's has none, and no grips. */
+  const wrapped = (grid: ReactNode) =>
+    editor === null ? (
+      grid
+    ) : (
+      <OutlineDndContext doc={doc} shown={shown} gridRef={gridRef} editor={editor}>
+        {grid}
+      </OutlineDndContext>
+    );
 
   useEffect(() => {
     // A request that opens an editor leaves the focus to the editor, which takes it when it mounts.
@@ -113,41 +125,50 @@ export default function OutlineTree({
       {rows.length === 0 ? (
         <EmptyState icon={IconListTree} label={t("outline.tree.empty")} hint={t(editor === null ? "outline.tree.emptyHint" : "outline.tree.emptyEditHint")} />
       ) : (
-        <ScrollRegion label={t("outline.tree.regionAria")} minWidth={editor === null ? 640 : 720} maxHeight="70vh">
-          <Table ref={gridRef} role="treegrid" aria-label={t("outline.tree.aria")} aria-readonly={editor === null ? true : undefined} onKeyDown={onKeyDown} onFocus={onFocus}>
-            <Table.Thead role="rowgroup">
-              <Table.Tr role="row">
-                <Table.Th role="columnheader">{t("outline.tree.name")}</Table.Th>
-                <Table.Th role="columnheader" ta="right">
-                  {t("outline.tree.estimate")}
-                </Table.Th>
-                <Table.Th role="columnheader">{t("outline.tree.priorityColumn")}</Table.Th>
-                <Table.Th role="columnheader">{t("outline.tree.milestone")}</Table.Th>
-                {editor !== null && (
-                  <Table.Th role="columnheader">
-                    <VisuallyHidden>{t("outline.menu.column")}</VisuallyHidden>
+        wrapped(
+          <ScrollRegion label={t("outline.tree.regionAria")} minWidth={editor === null ? 640 : 720} maxHeight="70vh">
+            <Table
+              ref={gridRef}
+              role="treegrid"
+              aria-label={t("outline.tree.aria")}
+              aria-readonly={editor === null ? true : undefined}
+              onKeyDown={onKeyDown}
+              onFocus={onFocus}
+            >
+              <Table.Thead role="rowgroup">
+                <Table.Tr role="row">
+                  <Table.Th role="columnheader">{t("outline.tree.name")}</Table.Th>
+                  <Table.Th role="columnheader" ta="right">
+                    {t("outline.tree.estimate")}
                   </Table.Th>
-                )}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody role="rowgroup">
-              {shown.map((row, index) => (
-                <OutlineTreeRow
-                  key={row.node.key}
-                  row={row}
-                  r={index + 1}
-                  active={active}
-                  rollUp={rollUps[row.index]}
-                  expanded={!folds.collapsed.has(row.node.key)}
-                  assignedTo={row.node.entryKey == null ? null : (labels.get(row.node.entryKey) ?? null)}
-                  onToggle={folds.toggle}
-                  editor={editor}
-                  choices={choices}
-                />
-              ))}
-            </Table.Tbody>
-          </Table>
-        </ScrollRegion>
+                  <Table.Th role="columnheader">{t("outline.tree.priorityColumn")}</Table.Th>
+                  <Table.Th role="columnheader">{t("outline.tree.milestone")}</Table.Th>
+                  {editor !== null && (
+                    <Table.Th role="columnheader">
+                      <VisuallyHidden>{t("outline.menu.column")}</VisuallyHidden>
+                    </Table.Th>
+                  )}
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody role="rowgroup">
+                {shown.map((row, index) => (
+                  <OutlineTreeRow
+                    key={row.node.key}
+                    row={row}
+                    r={index + 1}
+                    active={active}
+                    rollUp={rollUps[row.index]}
+                    expanded={!folds.collapsed.has(row.node.key)}
+                    assignedTo={row.node.entryKey == null ? null : (labels.get(row.node.entryKey) ?? null)}
+                    onToggle={folds.toggle}
+                    editor={editor}
+                    choices={choices}
+                  />
+                ))}
+              </Table.Tbody>
+            </Table>
+          </ScrollRegion>,
+        )
       )}
     </Stack>
   );
