@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { jsonResponse } from "../test/http";
 import {
+  changeCapacityPeriodPoolSplit,
   createCapacityPeriod,
   deleteCapacityPeriod,
   getTeamView,
@@ -75,6 +76,15 @@ describe("team view and capacity API wrappers", () => {
     await deleteCapacityPeriod(5);
     expect(lastCall()[0]).toBe("/api/v1/capacity-periods/5");
     expect(lastCall()[1].method).toBe("DELETE");
+  });
+
+  test("changeCapacityPeriodPoolSplit PUTs the split to the period's own pool-split path", async () => {
+    mockFetch.mockResolvedValue(new Response(null, { status: 204 }));
+    const body = { pools: [{ poolId: 1, percent: 75 }, { poolId: 2, percent: 25 }], applyToLater: true };
+    await changeCapacityPeriodPoolSplit(5, body);
+    expect(lastCall()[0]).toBe("/api/v1/capacity-periods/5/pool-split");
+    expect(lastCall()[1].method).toBe("PUT");
+    expect(JSON.parse(lastCall()[1].body as string)).toEqual(body);
   });
 
   test("putTeamOrder PUTs the team's order revision and the listed ids and answers the new revision", async () => {

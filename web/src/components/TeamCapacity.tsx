@@ -1,23 +1,27 @@
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Badge, Button, Group, Menu, Stack, Table, Text, Title } from "@mantine/core";
-import { IconGauge, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react";
+import { IconGauge, IconPencil, IconPercentage, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { deleteCapacityPeriod, type CapacityPeriod, type TeamView } from "../api/teams";
 import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
 import { useDialogFocus } from "../hooks/useDialogFocus";
+import { usePools } from "../hooks/usePools";
 import { refreshFlowCapacity } from "../utils/flowRefresh";
+import { mdText } from "../utils/weekLoadText";
 import { saveErrorMessage } from "../utils/saveError";
 import CapacityPeriodModal from "./CapacityPeriodModal";
+import CapacitySplitModal from "./CapacitySplitModal";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
 import DestructiveMenuItem from "./DestructiveMenuItem";
 import EmptyState from "./EmptyState";
+import PoolName from "./PoolName";
 import RowActionsMenu from "./RowActionsMenu";
 import ScrollRegion from "./ScrollRegion";
 import TeamBaselineCapacity from "./TeamBaselineCapacity";
 import { TOOLBAR_CONTROL_SIZE } from "../utils/timelineModel";
 
-type Editor = { kind: "create" } | { kind: "edit"; period: CapacityPeriod };
+type Editor = { kind: "create" } | { kind: "edit"; period: CapacityPeriod } | { kind: "split"; period: CapacityPeriod };
 
 /**
  * The team's Capacity section: its periods (the date each takes effect, man-days per week, the optional WIP limit — "—" when none),
@@ -25,7 +29,9 @@ type Editor = { kind: "create" } | { kind: "edit"; period: CapacityPeriod };
  * editing and deleting are the view's `can.editCapacity` (the team's manager or an ADMIN) — the server's guard is the rule. Capacity is
  * team data, not plan state: a write refreshes the view (`["plan"]`) and bumps no revision. `readOnly` hides Add/Edit/Delete and the empty-state hint
  * and unmounts an open editor or delete confirm while a schedule proposal is open or being requested (a capacity change would void the
- * proposal's premise: the manager discards first).
+ * proposal's premise: the manager discards first). 2.0: a "Split" column ("Product 75 % (7.50) · Maintenance 25 % (2.50)", the server's per-pool
+ * man-days) appears only when a listed period splits between two or more pools, and the row menu's "Change split…" (only while the registry holds
+ * two or more pools) opens `CapacitySplitModal`, which keeps a Flow period Flow's.
  */
 export default function TeamCapacity({ view, readOnly = false }: { view: TeamView; readOnly?: boolean }) {
   const { t } = useTranslation();
@@ -34,6 +40,8 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
   useDialogFocus(editor !== null);
   const { periods } = view.capacity;
   const canEdit = view.team.can.editCapacity;
+  const { multiple } = usePools();
+  const showSplit = periods.some((period) => period.pools.length >= 2);
   const refresh = () => refreshFlowCapacity(queryClient);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const removal = useDeleteConfirm<CapacityPeriod>({
@@ -74,6 +82,7 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
                   <Table.Th>{t("teams.view.period.effectiveFrom")}</Table.Th>
                   <Table.Th>{t("teams.view.period.mdPerWeek")}</Table.Th>
                   <Table.Th>{t("teams.view.period.wipLimit")}</Table.Th>
+                  {showSplit && <Table.Th>{t("teams.view.split.column")}</Table.Th>}
                   <Table.Th aria-label={t("common.table.operations")} style={{ width: 1 }} />
                 </Table.Tr>
               </Table.Thead>
@@ -92,6 +101,22 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
                     </Table.Td>
                     <Table.Td>{period.mdPerWeek}</Table.Td>
                     <Table.Td>{period.wipLimit ?? "—"}</Table.Td>
+                    {showSplit && (
+                      <Table.Td>
+                        {period.pools.map((share, index) => (
+                          <Fragment key={share.poolId}>
+                            {index > 0 && " · "}
+                            <Text span inherit style={{ whiteSpace: "nowrap" }}>
+                              <Trans
+                                i18nKey="teams.view.split.item"
+                                values={{ percent: share.percent, md: mdText(share.mdPerWeek) }}
+                                components={{ pool: <PoolName poolId={share.poolId} /> }}
+                              />
+                            </Text>
+                          </Fragment>
+                        ))}
+                      </Table.Td>
+                    )}
                     <Table.Td style={{ width: 1 }} ta="right">
                       {canEdit && !readOnly && (
                         <RowActionsMenu label={t("common.table.operationsAria", { name: period.effectiveFrom })}>
@@ -102,6 +127,15 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
                           >
                             {t("common.action.edit")}
                           </Menu.Item>
+                          {multiple && (
+                            <Menu.Item
+                              leftSection={<IconPercentage size={14} />}
+                              onClick={() => setEditor({ kind: "split", period })}
+                              aria-label={t("teams.view.split.changeAria", { date: period.effectiveFrom })}
+                            >
+                              {t("teams.view.split.change")}
+                            </Menu.Item>
+                          )}
                           <DestructiveMenuItem
                             leftSection={<IconTrash size={14} />}
                             onClick={() => removal.requestDelete(period)}
@@ -121,10 +155,22 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
       )}
       {/* 1.26: the capacity the picked baseline froze ("was"), read-only, under the current periods. */}
       {view.baseline !== undefined && <TeamBaselineCapacity baseline={view.baseline} />}
-      {editor !== null && !readOnly && (
+      {editor?.kind === "split" && !readOnly && (
+        <CapacitySplitModal
+          period={editor.period}
+          laterCount={periods.filter((other) => other.effectiveFrom > editor.period.effectiveFrom).length}
+          onClose={() => setEditor(null)}
+          onSaved={async () => {
+            setEditor(null);
+            await refresh();
+          }}
+        />
+      )}
+      {(editor?.kind === "create" || editor?.kind === "edit") && !readOnly && (
         <CapacityPeriodModal
           teamId={view.team.id}
           target={editor.kind === "edit" ? editor.period : null}
+          periods={periods}
           onClose={() => setEditor(null)}
           onSaved={async () => {
             setEditor(null);

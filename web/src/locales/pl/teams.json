@@ -201,12 +201,34 @@
     "toast": {
       "periodAdded": "Dodano okres przepustowości",
       "periodUpdated": "Zapisano okres przepustowości",
-      "periodDeleted": "Usunięto okres przepustowości"
+      "periodDeleted": "Usunięto okres przepustowości",
+      "splitSaved": "Zapisano podział"
     },
     "validation": {
       "date": "Podaj prawidłową datę (RRRR-MM-DD)",
       "manDays": "Podaj osobodni od 0, z co najwyżej dwoma miejscami po przecinku",
       "wipLimit": "Podaj liczbę całkowitą od 1 do 99 albo zostaw puste, aby nie ustawiać limitu"
+    },
+    "saveInvalidSplit": "Co najmniej jedno pole jest nieprawidłowe — sprawdź datę, osobodni, limit WIP i podział",
+    "split": {
+      "title": "Podział między pule",
+      "hint": "Udział każdej puli w przepustowości okresu, w pełnych procentach. Udziały muszą dawać razem 100 %.",
+      "total": "Razem: {{total}} %",
+      "mustAdd": "Udziały muszą dawać razem 100 %",
+      "inactive": "już nieaktywna",
+      "inactiveHint": "Ta pula została usunięta. Jej udział przepada przy zapisie, więc rozdziel jej procenty między pule powyżej.",
+      "column": "Podział",
+      "item": "<pool/> {{percent}} % ({{md}})",
+      "change": "Zmień podział…",
+      "changeAria": "Zmień podział… (okres od {{date}})",
+      "changeTitle": "Zmień podział między pule",
+      "changeIntro": "Okres od {{date}}: {{md}} osobodni na tydzień.",
+      "applyToLater_one": "Zastosuj też do {{count}} późniejszego okresu",
+      "applyToLater_few": "Zastosuj też do {{count}} późniejszych okresów",
+      "applyToLater_many": "Zastosuj też do {{count}} późniejszych okresów",
+      "applyToLater_other": "Zastosuj też do {{count}} późniejszego okresu",
+      "flowNote": "Ten okres zostaje okresem z Flow: zmiana podziału nie czyni go okresem wpisanym ręcznie, a kolejne importy nadal aktualizują jego daty i osobodni.",
+      "saveInvalid": "Podział został odrzucony — sprawdź, czy udziały dają razem 100 % i czy każda pula nadal istnieje"
     }
   },
   "proposal": {

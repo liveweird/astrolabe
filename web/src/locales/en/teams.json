@@ -185,12 +185,32 @@
     "toast": {
       "periodAdded": "Capacity period added",
       "periodUpdated": "Capacity period saved",
-      "periodDeleted": "Capacity period deleted"
+      "periodDeleted": "Capacity period deleted",
+      "splitSaved": "Split saved"
     },
     "validation": {
       "date": "Enter a valid date (YYYY-MM-DD)",
       "manDays": "Enter man-days from 0, with at most two decimals",
       "wipLimit": "Enter a whole number from 1 to 99, or leave empty for no limit"
+    },
+    "saveInvalidSplit": "One or more fields are invalid — check the date, the man-days, the WIP limit and the split",
+    "split": {
+      "title": "Split between pools",
+      "hint": "Each pool's share of the period's capacity, in whole percents. The shares must add up to 100 %.",
+      "total": "Total: {{total}} %",
+      "mustAdd": "The shares must add up to 100 %",
+      "inactive": "no longer active",
+      "inactiveHint": "This pool has been deleted. Its share is dropped when you save, so give its percents to the pools above.",
+      "column": "Split",
+      "item": "<pool/> {{percent}} % ({{md}})",
+      "change": "Change split…",
+      "changeAria": "Change split… (period from {{date}})",
+      "changeTitle": "Change the split between pools",
+      "changeIntro": "The period from {{date}}: {{md}} man-days per week.",
+      "applyToLater_one": "Also apply to the {{count}} later period",
+      "applyToLater_other": "Also apply to the {{count}} later periods",
+      "flowNote": "This period stays Flow's: changing the split does not make it a hand-entered period, and later imports keep updating its dates and man-days.",
+      "saveInvalid": "The split was refused — check that the shares add up to 100 % and that every pool still exists"
     }
   },
   "proposal": {

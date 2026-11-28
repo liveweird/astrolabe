@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient } from "@tanstack/react-query";
 import { renderWithProviders, screen, waitFor, within } from "../test/render";
 import type { CapacityPeriod, TeamView } from "../api/teams";
+import { routeFetch } from "../test/http";
 import TeamCapacity from "./TeamCapacity";
 
 const MANUAL: CapacityPeriod = { id: 11, teamId: 1, effectiveFrom: "2027-02-03", mdPerWeek: 8, wipLimit: 1, createdAt: 1, updatedAt: 2, source: "MANUAL", flowSprintName: null, pools: [{ poolId: 1, percent: 100, mdPerWeek: 8 }] };
@@ -14,6 +15,8 @@ const view = (periods: CapacityPeriod[]): TeamView =>
 describe("TeamCapacity and Flow-imported periods", () => {
   beforeEach(() => {
     localStorage.setItem("astrolabe.auth.token", "fake-token");
+    // The pool registry is read for the split (2.0); one pool = nothing about pools shows.
+    vi.stubGlobal("fetch", routeFetch({ "GET /api/v1/capacity-pools": { items: [{ id: 1, name: "Product", description: null, isDefault: true, createdAt: 1, updatedAt: 1 }] } }));
   });
   afterEach(() => {
     vi.unstubAllGlobals();

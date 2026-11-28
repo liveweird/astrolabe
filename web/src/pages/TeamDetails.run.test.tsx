@@ -142,6 +142,7 @@ beforeEach(() => {
     "GET /api/v1/views/team/1": () => viewOf(),
     "GET /api/v1/teams/1/flow": READ_ONLY_PANEL,
     "GET /api/v1/public-holidays": { items: [] },
+    "GET /api/v1/capacity-pools": { items: [] },
     "GET /api/v1/teams": TEAM_LIST,
     "GET /api/v1/baselines": { items: [], can: { manage: false } },
     [`GET ${TEAMS_URL}`]: () => (rightsFail ? jsonResponse(500, { title: "Boom", status: 500 }) : { items: manages.map((id) => ({ id, name: `Team ${id}` })), truncated: false }),
@@ -246,6 +247,7 @@ describe("the picker row", () => {
       "GET /api/v1/views/team/1": () => viewOf({ dependencies: [] }),
       "GET /api/v1/teams/1/flow": READ_ONLY_PANEL,
       "GET /api/v1/public-holidays": { items: [] },
+      "GET /api/v1/capacity-pools": { items: [] },
       "GET /api/v1/teams": TEAM_LIST,
       "GET /api/v1/baselines": { items: [], can: { manage: false } },
     });
@@ -269,6 +271,7 @@ function stranger() {
     "GET /api/v1/views/team/1": () => ({ ...view, team: { ...view.team, can: { schedule: false, editCapacity: false, editOrder: false } } }),
     "GET /api/v1/teams/1/flow": READ_ONLY_PANEL,
     "GET /api/v1/public-holidays": { items: [] },
+    "GET /api/v1/capacity-pools": { items: [] },
     "GET /api/v1/teams": TEAM_LIST,
     "GET /api/v1/baselines": { items: [], can: { manage: false } },
     [`GET ${TEAMS_URL}`]: () => (rightsFail ? jsonResponse(500, { title: "Boom", status: 500 }) : { items: manages.map((id) => ({ id, name: `Team ${id}` })), truncated: false }),

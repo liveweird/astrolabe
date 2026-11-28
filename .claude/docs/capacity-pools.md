@@ -91,4 +91,9 @@ Filled by the slice that makes a baseline freeze and compare the split and the p
 - **Milestone editor:** the same select, its first option "Same as the project (X)" (null = inherit); an edit sends the stored override back (a full replace), choosing the first option clears it.
 - **Gantts:** the project and team Gantts get a hideable "Pool" column after Estimate while their scheduled rows name two or more EFFECTIVE pools (a registry of two pools with one in play draws nothing); the cell is the effective pool's name and, on a milestone with its own `poolId`, the word "own" (text, not colour; the title explains it). It hides through the 1.34 column menu like the others; the bars keep the team tint.
 
-The rest is filled by the later web slices (the split in the capacity editor, the load strip and the proposals, the baseline section, the Prioritization filter).
+**The split in the capacity editor** (`web-internals.md` "Capacity"):
+
+- `components/PoolSplitFields.tsx` (percent per active pool, "Total: N %", "must add up to 100 %"), the block in `CapacityPeriodModal` (a new period prefills from the period before its date, an edit shows its own; `pools` is sent only when changed; a Flow period whose split alone changed is saved through the split write and stays Flow's).
+- The table's "Split" column (only when a listed period has two or more pools, the man-days are the server's) and `CapacitySplitModal` behind the row item "Change split…" (`PUT /capacity-periods/{id}/pool-split`, "Also apply to the N later periods", a Flow period stays Flow's).
+
+The rest is filled by the later web slices (the load strip and the proposals, the baseline section, the Prioritization filter).

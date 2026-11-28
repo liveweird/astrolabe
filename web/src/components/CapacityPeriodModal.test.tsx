@@ -47,7 +47,7 @@ function answer(status: number) {
 /** Create mode needs the fields typed; edit mode starts from the period, so only Save is pressed. */
 async function submit(target: CapacityPeriod | null) {
   const user = userEvent.setup();
-  renderWithProviders(<CapacityPeriodModal teamId={1} target={target} onClose={onClose} onSaved={onSaved} />);
+  renderWithProviders(<CapacityPeriodModal teamId={1} target={target} periods={[PERIOD]} onClose={onClose} onSaved={onSaved} />);
   const dialog = await screen.findByRole("dialog");
   if (target === null) {
     await user.type(within(dialog).getByRole("textbox", { name: "Effective from" }), "2027-03-02");

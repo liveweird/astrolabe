@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import TeamDetails from "./TeamDetails";
 import type { CapacityPeriod, TeamView } from "../api/teams";
@@ -28,6 +28,11 @@ const TEAM_VIEW: TeamView = {
   idleGaps: [],
 };
 
+const POOLS = [
+  { id: 1, name: "Product", description: null, isDefault: true, createdAt: 1, updatedAt: 1 },
+  { id: 2, name: "Maintenance", description: null, isDefault: false, createdAt: 1, updatedAt: 1 },
+];
+
 type FetchMock = ReturnType<typeof vi.fn>;
 let teamView: TeamView;
 
@@ -40,6 +45,14 @@ describe("the team page's Flow section", () => {
       if (key === "GET /api/v1/views/team/1") return Promise.resolve(jsonResponse(200, teamView));
       if (key === "GET /api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: [] }));
       if (key === "GET /api/v1/teams/1/flow") return Promise.resolve(jsonResponse(200, linkedPanel()));
+      if (key === "GET /api/v1/capacity-pools") return Promise.resolve(jsonResponse(200, { items: POOLS }));
+      if (key === "PUT /api/v1/capacity-periods/40/pool-split") {
+        // The split write keeps the period Flow's: same source, same sprint, only the shares move.
+        const split = JSON.parse(init?.body as string) as { pools: { poolId: number; percent: number }[] };
+        const pools = split.pools.map((share) => ({ ...share, mdPerWeek: (20 * share.percent) / 100 }));
+        teamView = { ...TEAM_VIEW, capacity: { periods: [{ ...FLOW_PERIOD, pools }] } };
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
       if (key === "POST /api/v1/integrations/flow/team-bindings/5/capacity-preview") return Promise.resolve(jsonResponse(200, PREVIEW));
       if (key === "POST /api/v1/integrations/flow/team-bindings/5/capacity-import") {
         teamView = { ...TEAM_VIEW, capacity: { periods: [FLOW_PERIOD] }, weeks: [{ ...TEAM_VIEW.weeks[0], capacity: 20 }] };
@@ -81,6 +94,31 @@ describe("the team page's Flow section", () => {
     expect(reads("GET /api/v1/views/team/1")).toBe(2);
     // The import changed team data only: the Flow panel is not read again.
     expect(reads("GET /api/v1/teams/1/flow")).toBe(1);
+  });
+
+  test("a split change keeps the Flow row Flow's: the badge stays, the table gains the Split column, the import is not touched", async () => {
+    teamView = { ...TEAM_VIEW, capacity: { periods: [FLOW_PERIOD] } };
+    renderPage();
+    const table = await screen.findByRole("table", { name: "Capacity periods of the team" });
+    expect(within(table).queryByRole("columnheader", { name: "Split" })).toBeNull();
+    await userEvent.click(within(table).getByRole("button", { name: "Operations for 2026-11-09" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Change split… (period from 2026-11-09)" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change the split between pools" });
+    expect(within(dialog).getByRole("note")).toHaveTextContent("This period stays Flow's");
+    const productInput = await within(dialog).findByRole("textbox", { name: "Product" });
+    await userEvent.clear(productInput);
+    await userEvent.type(productInput, "80");
+    const maintenanceInput = within(dialog).getByRole("textbox", { name: "Maintenance" });
+    await userEvent.clear(maintenanceInput);
+    await userEvent.type(maintenanceInput, "20");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const row = await within(await screen.findByRole("table", { name: "Capacity periods of the team" })).findByRole("row", { name: /2026-11-09/ });
+    await waitFor(() => expect(row).toHaveTextContent("Product 80 % (16.00) · Maintenance 20 % (4.00)"));
+    expect(row).toHaveTextContent("Flow");
+    expect(within(row).getByText("Flow").closest(".mantine-Badge-root")).toHaveAttribute("title", "Sprint 101");
+    expect(reads("PUT /api/v1/capacity-periods/40")).toBe(0);
+    expect(reads("PUT /api/v1/capacity-periods/40/pool-split")).toBe(1);
   });
 
   test("an unlinked team of a viewer who may not link it reads who can", async () => {

@@ -71,6 +71,8 @@ export type TeamMilestone = Schemas["TeamMilestone"];
 export type WeekLoad = Schemas["WeekLoad"];
 export type CapacityPeriod = Schemas["CapacityPeriodResponse"];
 export type CapacityPeriodBody = Schemas["CapacityPeriodRequest"];
+export type CapacityPoolShare = Schemas["CapacityPoolShare"];
+export type CapacityPoolSplitBody = Schemas["CapacityPoolSplitRequest"];
 export type TeamCriticalChain = Schemas["TeamCriticalChain"];
 export type TeamChainMember = Schemas["TeamChainMember"];
 export type TeamChainLink = Schemas["TeamChainLink"];
@@ -91,6 +93,14 @@ export async function createCapacityPeriod(teamId: number, body: CapacityPeriodB
 /** A full replace; an absent or null `wipLimit` clears the limit. */
 export async function updateCapacityPeriod(id: number, body: CapacityPeriodBody): Promise<void> {
   await voidRequest(`/api/v1/capacity-periods/${id}`, { method: "PUT", body: JSON.stringify(body) });
+}
+
+/**
+ * Changes a period's split between the pools and nothing else: the period's source and Flow sprint stay as they are (a Flow period stays Flow's).
+ * `applyToLater` gives the same split to every later period of the team too, in one transaction. `204` also when nothing had to change.
+ */
+export async function changeCapacityPeriodPoolSplit(id: number, body: CapacityPoolSplitBody): Promise<void> {
+  await voidRequest(`/api/v1/capacity-periods/${id}/pool-split`, { method: "PUT", body: JSON.stringify(body) });
 }
 
 export async function deleteCapacityPeriod(id: number): Promise<void> {

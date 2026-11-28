@@ -1854,6 +1854,18 @@ period takes effect on ANY date (no weekday rule: a weekend date applies from th
     `.rowCurrent`, the project page's mark; it stays until another arrival) and the region takes the focus (the section's heading, `tabIndex={-1}`, when no week is listed). Any other value of `load` is ignored. The open table is the
     user's afterwards. The cross-team page's per-team tables take no `arrival`.
 - A `source === "FLOW"` row gets a gray "Flow" badge titled with the sprint; the period editor says a saved edit makes the period hand-entered.
+- **The split between pools (2.0, `capacity-pools.md` "The split").** Pool fields appear in dialogs only while `usePools().multiple`; with one pool every screen is as before.
+  - **`components/PoolSplitFields.tsx`** (shared by both dialogs; `utils/poolSplit.ts` holds the pure helpers): one whole-number percent `NumberInput` per ACTIVE pool in registry order, a live "Total: N %" line (orange while it is not 100) and, once the dialog has a verdict, "The shares must add up to 100 %". A share of the stored split on a pool that is no longer active is a read-only line with an orange "no longer active" badge: it is NOT counted and NOT sent, so the active pools carry the 100 % (an untouched dialog never judges it, a touched or split-only one asks for the redistribution).
+  - **`CapacityPeriodModal`** takes the team's `periods` as the page lists them. Until the user types, the block shows the period's own split (edit) or, for a new period, the split of the latest period starting strictly before the typed date (`percentsInForce`, the server's `splitBefore`; no date yet = the team's latest period; none before = 100 % to the default pool), and follows the date.
+    The form's `percents` is null until a field is touched; `toCapacityBody(values, shown)` sends `pools` ONLY when the touched split differs from what was shown, so an omitted `pools` is "keep" on a PUT and "inherit" on a POST.
+    A split typed back to what was shown counts as untouched (no "must add up" verdict). A 400 then reads `teams.view.saveInvalidSplit`.
+    On a Flow period whose split ALONE changed (`onlySplitChanged`: date, man-days and WIP as stored) the dialog saves through the split write, so it stays Flow's; any other change is the full PUT, which takes it over (the existing note).
+  - **The table.** A "Split" column exists only when a listed period has two or more pools: `PoolName` + "75 % (7.50)" per share, joined by " · ", the man-days the server's `mdPerWeek` (never recomputed).
+    The row item "Change split…" (aria "Change split… (period from {{date}})") shows with `can.editCapacity`, not read-only, and while the registry holds two or more pools.
+    It opens `CapacitySplitModal` (the same fields, saved as shown through `PUT /capacity-periods/{id}/pool-split`, a failure inline in the dialog's own words).
+    "Also apply to the N later periods" counts the periods on the page that start later and is absent for the last one; a Flow row's dialog says the period stays Flow's (the badge and the sprint survive the write).
+    After a write the page refreshes like any capacity write (`refreshFlowCapacity`: `["plan"]` = team view, team load, Home; `["roadmap"]`; the Flow deviations).
+  - Tests: `CapacityPeriodModal.split.test.tsx`, `TeamCapacity.split.test.tsx`, `utils/poolSplit.test.ts`, and `TeamDetails.flow.test.tsx` (a Flow row keeps its badge after a split change). A page test that mounts the team page reads `GET /capacity-pools` through `TeamCapacity`: its `routeFetch` table needs the route.
 
 ### Baseline overlay and Jira markers
 
