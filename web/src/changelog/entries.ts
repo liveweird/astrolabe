@@ -17,6 +17,28 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.1.0",
+    date: "2026-11-28",
+    en: `**Project outlines: break a project down, estimate it, and derive its milestones**
+
+- **An outline per project:** the new Outline page (a link in the project page's header) holds a tree of any depth. A leaf has an estimate in man-days, an optional priority (Must, Should or Could) and goes to one milestone of the outline's own list, or to "Won't do". A milestone's estimate is exactly the sum of its leaves, shown with the totals by priority; "Won't do" is counted in no milestone.
+- **The list of milestones:** you name and order it yourself. The first time, it starts from the project's current milestones; a new entry needs a team. The order shows on the Outline page only.
+- **It saves by itself:** edits are saved about a second after you stop, with "Saving…" and "Saved" in the toolbar above the tree; edits made during a save are queued. Keys cover indent, outdent, move and assign, a row menu and a toolbar offer the same, and a row can be dragged with everything below it.
+- **Apply to the plan:** an explicit step with a preview. It creates the new milestones unscheduled and updates the name and estimate of the linked ones. It never changes a date and never deletes: a milestone the outline does not name is left alone and listed. It is blocked until every leaf is assigned and has an estimate (a leaf in "Won't do" needs none).
+- **Versions:** every apply freezes a version of the outline; the page lists them, a version shows what the apply did, and "Changes" compares it with the draft as it is now.
+- **Who:** the project's owner, the owners above it and administrators edit and apply; every signed-in user reads.
+- **API (\`/api/v1\`), additive:** \`GET\` and \`PUT /projects/{id}/outline\`, \`POST /projects/{id}/outline/apply\`, \`GET /projects/{id}/outline/versions\`, \`GET /outline-versions/{id}\` and \`/changes\`.`,
+    pl: `**Zarysy projektów: rozbij projekt na części, oszacuj go i wyprowadź jego kamienie milowe**
+
+- **Zarys projektu:** nowa strona „Zarys” (link w nagłówku strony projektu) zawiera drzewo o dowolnej głębokości. Liść ma oszacowanie w osobodniach, opcjonalny priorytet (Konieczne, Ważne lub Opcjonalne) i trafia do jednego kamienia milowego z listy zarysu albo do „Nie robimy”. Oszacowanie kamienia milowego jest dokładnie sumą jego liści i jest pokazane razem z sumami według priorytetów; „Nie robimy” nie wchodzi do żadnego kamienia milowego.
+- **Lista kamieni milowych:** sam/a ją nazywasz i porządkujesz. Za pierwszym razem zaczyna się od bieżących kamieni milowych projektu; nowa pozycja wymaga zespołu. Kolejność widać tylko na stronie zarysu.
+- **Zapisuje się samo:** zmiany są zapisywane około sekundy po ostatniej, z napisami „Zapisywanie…” i „Zapisano” na pasku narzędzi nad drzewem; zmiany wprowadzone w trakcie zapisu czekają w kolejce. Skróty klawiszowe obejmują wcięcie, cofnięcie wcięcia, przesuwanie i przypisywanie, to samo daje menu wiersza i pasek narzędzi, a wiersz można przeciągnąć razem ze wszystkim, co jest pod nim.
+- **Zastosuj do planu:** osobny krok z podglądem. Tworzy nowe kamienie milowe bez terminów i zmienia nazwę oraz oszacowanie powiązanych. Nigdy nie zmienia dat i niczego nie usuwa: kamień milowy, którego zarys nie wymienia, zostaje bez zmian i jest wypisany. Jest zablokowane, dopóki każdy liść nie ma przypisania i oszacowania (liść w „Nie robimy” oszacowania nie potrzebuje).
+- **Wersje:** każde zastosowanie zamraża wersję zarysu; strona je wylicza, wersja pokazuje, co zrobiło zastosowanie, a „Zmiany” porównują ją z bieżącym szkicem.
+- **Kto:** właściciel/ka projektu, właściciele/ki wyżej w hierarchii i administratorzy/ki edytują i stosują; czytają wszyscy zalogowani.
+- **API (\`/api/v1\`), rozszerzenie:** \`GET\` i \`PUT /projects/{id}/outline\`, \`POST /projects/{id}/outline/apply\`, \`GET /projects/{id}/outline/versions\`, \`GET /outline-versions/{id}\` oraz \`/changes\`.`,
+  },
+  {
     version: "2.0.0",
     date: "2026-11-28",
     en: `**Capacity pools: teams split their capacity, projects and milestones draw on a pool**

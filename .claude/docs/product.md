@@ -15,7 +15,7 @@ Scale assumed: about 15 teams, 5 work streams, 20 programs, 100 projects, 1,000 
 
 ## Roadmap
 
-Each increment gets its own plan (architect) before implementation; only v0.1.0 was specified up front. **Current version: 2.0.0**. Version numbers are not strictly roadmap milestones (`app-releases.md`): a user-visible fix between two increments is a patch bump. One row a version (patches ride their minor's row); the scope only, the detail is in `release-history.md`.
+Each increment gets its own plan (architect) before implementation; only v0.1.0 was specified up front. **Current version: 2.1.0**. Version numbers are not strictly roadmap milestones (`app-releases.md`): a user-visible fix between two increments is a patch bump. One row a version (patches ride their minor's row); the scope only, the detail is in `release-history.md`.
 
 ### 0.1 to 0.9: the plan
 
@@ -86,6 +86,7 @@ Each increment gets its own plan (architect) before implementation; only v0.1.0 
 | **1.38.0 Proposals: teams, together, ticks** | Choose a run's teams on every page; plan together from a team page (the other teams' linked moves as dimmed rows); dashed bars, project bars included, follow the ticks (`STORED_PROPOSAL_FORMAT` 4); a left team page never writes from a stale list |
 | **1.39.0 Proposals for everyone** | Anyone previews a team's proposal; the project page adds the teams it waits on; a preview in Prioritization (rank and windows locked) |
 | **2.0.0 Capacity pools** | One ADMIN-curated pool list; a team splits each capacity period in whole percents (sum 100); a project's pool, a milestone's override; load, overload and placement per pool, no borrowing; baselines freeze the split; a Prioritization filter; `team-load` loses its week lists (breaking); V36-V37, `STORED_PROPOSAL_FORMAT` 5 |
+| **2.1.0 Project outlines** | A project outline: a breakdown tree whose leaves carry an estimate, a Must/Should/Could label and a milestone of a user-ordered list or "won't do"; autosave; drag and keys; an explicit apply creates milestones (unscheduled) and sets name and estimate, never dates, never deletes, and freezes a version; V38, `STORED_OUTLINE_FORMAT` 1 |
 
 ## Domain decisions taken with the user
 
