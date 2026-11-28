@@ -397,8 +397,19 @@ so a claim racing a connection delete leaves no orphan `sync_runs` row.
 
 ### v1.10.0 — what shipped
 
-The sync follow-ups (2026-11-10), a minor bump; **V27** (`jira_observations.gone_probed_at`); proven against the stubs only. The four overnight items are in `product.md` "Domain decisions", the rest in `product.md` "Defaults taken for v1.10.0". Delivers the gone-probe stamp and retry, the pruned acknowledgements and `acknowledge-all`, the `::/96` refusal, the Home landing, "Import from Jira..." on the work-stream menu. **Consequences:** the first 1.10 run probes every row already gone (up to 100 a run) and an acknowledged `GONE` whose reason changes reopens once;
+The sync follow-ups (2026-11-10), a minor bump; **V27** (`jira_observations.gone_probed_at`); proven against the stubs only. The four overnight items are in `product.md` "Domain decisions", the rest under "Defaults taken for v1.10.0" below. Delivers the gone-probe stamp and retry, the pruned acknowledgements and `acknowledge-all`, the `::/96` refusal, the Home landing, "Import from Jira..." on the work-stream menu. **Consequences:** the first 1.10 run probes every row already gone (up to 100 a run) and an acknowledged `GONE` whose reason changes reopens once;
 the first Flow run deletes every stored acknowledgement whose row is not listed.
+
+
+#### Defaults taken for v1.10.0
+
+No question round; the user said "go-go".
+- *Jira probe marker.* (D1) A nullable column `jira_observations.gone_probed_at` (V27), not an `UNKNOWN` reason: no enum, spec or UI vocabulary change; NULL = Jira has not answered yet for this vanish. (D2) "Answered" = 200, 404 or 403; a failure, a cut and an over-cap binding stay NULL and are retried by every later run while the sweep still judges the binding gone; at most 100 a run, **the newly flagged first, then the retries, each by binding id**. (D3) No backfill:
+  a row flagged gone before 1.10 gets its first probe in the first 1.10 run (supersedes the clause the user confirmed earlier). (D4) An answer is final for that vanish; a clear and a new vanish probe afresh; the column is in no API.
+- *Acknowledgement lifetime.* (D5-D9) **An acknowledgement lives only while its row is listed**; where the prune runs, the `sprintsTruncated` rule, the lock order and the audit (`flow.capacity_acknowledgements_cleared`, `acknowledgementsDeleted` on `flow.connection_deleted`) are `flow-sync.md` "The lifetime of an acknowledgement". D6's residual (a sprint brought in line and back by plan-side edits alone still read acknowledged) ended in 1.13.1 with the capacity write's prune.
+- *Acknowledge all.* (D10) `POST /integrations/flow/team-bindings/{id}/acknowledge-all` is **all or nothing**, a stale or unlisted row the shared `409 stale-deviations`, a key named twice a `400` (`flow-sync.md` "Acknowledge all and withdraw all"). (D12) "Acknowledge all (N)" heads a team's list on BOTH surfaces, shown when the caller may acknowledge and at least two listed rows are open; the page's filters apply.
+- *Home.* (D13) An intro line and three cards, Plan, Roadmap, Deviations, each with a real link. (D14) The only live figures are the OPEN deviation counts: "Open differences from Jira:" and "Open capacity differences from Flow:"; positive counts only; `staleTime` 60 s; a failed read is the inline `ErrorAlert` inside the Deviations card; no new endpoint.
+- *Outbound and release.* (D15) The whole `::/96` is refused for every genuine host through one helper both address predicates call (the SIIT form followed in 1.10.1). (D16) 1.10.0 is a minor bump with ONE changelog entry; the Jira caveat keeps the repo's binding sentence.
 
 ### v1.9.0 — what shipped
 
