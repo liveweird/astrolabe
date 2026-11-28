@@ -1,6 +1,7 @@
 import type { ParseKeys } from "i18next";
-import { IconActivity, IconAddressBook, IconCalendarOff, IconCamera, IconGitCompare, IconHistory, IconHome2, IconKey, IconListNumbers, IconPlugConnected, IconSitemap, IconTimelineEvent, IconToggleLeft, IconUsers, IconUsersGroup, type Icon } from "@tabler/icons-react";
+import { IconActivity, IconAddressBook, IconCalendarOff, IconCamera, IconChartPie, IconGitCompare, IconHistory, IconHome2, IconKey, IconListNumbers, IconPlugConnected, IconSitemap, IconTimelineEvent, IconToggleLeft, IconUsers, IconUsersGroup, type Icon } from "@tabler/icons-react";
 import { baselinesPath } from "./baselineLinks";
+import { capacityPoolsPath } from "./capacityPoolLinks";
 import { deviationsPath } from "./deviationLinks";
 import { publicHolidaysPath } from "./calendarLinks";
 import { flowConnectionsPath } from "./flowLinks";
@@ -59,6 +60,7 @@ const NAV_SECTIONS: ReadonlyArray<NavSection> = [
     label: "appShell.section.teams",
     items: [
       { to: teamsPath, label: "appShell.nav.teams", icon: IconUsersGroup, keywords: ["team load", "load", "overload", "wip", "obciążenie"] },
+      { to: capacityPoolsPath, label: "appShell.nav.capacityPools", icon: IconChartPie, keywords: ["pool", "pools", "product", "maintenance", "split", "pula", "pule"] },
       { to: peoplePath, label: "appShell.nav.people", icon: IconAddressBook },
       { to: publicHolidaysPath, label: "appShell.nav.publicHolidays", icon: IconCalendarOff },
     ],

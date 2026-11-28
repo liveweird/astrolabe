@@ -35,6 +35,7 @@ const FlowConnectionDetails = lazy(() => import("./pages/FlowConnectionDetails")
 const FlowConnections = lazy(() => import("./pages/FlowConnections"));
 const JiraConnectionDetails = lazy(() => import("./pages/JiraConnectionDetails"));
 const JiraConnections = lazy(() => import("./pages/JiraConnections"));
+const CapacityPools = lazy(() => import("./pages/CapacityPools"));
 const PublicHolidays = lazy(() => import("./pages/PublicHolidays"));
 const PersonDetails = lazy(() => import("./pages/PersonDetails"));
 const Plan = lazy(() => import("./pages/Plan"));
@@ -275,6 +276,7 @@ export default function App() {
             <Route path="deviations" element={<Deviations />} />
             <Route path="people" element={<People />} />
             <Route path="people/:id" element={<PersonDetails />} />
+            <Route path="capacity-pools" element={<CapacityPools />} />
             <Route path="public-holidays" element={<PublicHolidays />} />
             <Route path="teams" element={<Teams />} />
             <Route path="teams/:id" element={<TeamDetails />} />

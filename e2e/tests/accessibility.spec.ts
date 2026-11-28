@@ -175,6 +175,14 @@ const AUTHED_PAGES: { path: string; heading: string; settled?: Settled }[] = [
       await expect(page.getByRole("table", { name: "Teams", exact: true }).or(page.getByText("No teams yet", { exact: true }))).toBeVisible();
     },
   },
+  {
+    path: "/capacity-pools",
+    heading: "Capacity pools",
+    // The registry always holds its default pool, so the table is there (a read: only capacity-pools.spec.ts writes pools).
+    settled: async (page) => {
+      await expect(page.getByRole("table", { name: "Capacity pools", exact: true })).toBeVisible();
+    },
+  },
   { path: "/people", heading: "People", settled: tableRow("People") },
   {
     path: "/public-holidays",

@@ -30,6 +30,7 @@ section of the page you touch before changing it, and put a new page's mechanics
 - [The cross-team run](#the-cross-team-run)
 - [Deviations, bindings and the Jira chips](#deviations-bindings-and-the-jira-chips)
 - [Teams and the team page](#teams-and-the-team-page)
+- [Capacity pools](#capacity-pools)
 - [People](#people)
 - [Public holidays](#public-holidays)
 - [Users, feature flags and permissions](#users-feature-flags-and-permissions)
@@ -1925,6 +1926,22 @@ An observed snapshot with `sprintsComplete: false` shows refresh guidance and di
 The co-located `TeamDetails.test.tsx` (the page against a fetch-mock server that applies the order and schedule PUTs; the wrapped `DndContext` hands it the bar drop and the row drop; "the menu button
 keeps focus" through a real Move) and its `TeamDetails.pin|proposal|baseline|jira|flow.test.tsx` siblings (the others serve `READ_ONLY_PANEL`), the `Team*`, `ProposalTable`, `CapacityImportModal`, `FlowTeamLinkDialog`, `FlowRosterPanel` and hook tests; fixtures in `test/flow.ts`; the real browser is `e2e/tests/team-view.spec.ts` and `accessibility.spec.ts`.
 
+
+## Capacity pools
+
+`/capacity-pools` is a leaf of the Teams and capacity section after Teams (`IconChartPie`, palette "Capacity pools" / PL "Pule przepustowości"; the feature: `capacity-pools.md`) that **everyone sees**; only an ADMIN writes. It is the unpaged `{items}` template of Public holidays: one `Table` in a `ScrollRegion` (Name beside a gray "Default" badge, Description), "New pool" in `PageHeader.actions`, and per row a `RowActionsMenu` with Edit, Make default (not on the default row) and Delete. A pool has no page, so the name is plain text, never an `EntityLink`.
+
+Files: `pages/CapacityPools.tsx`, `components/CapacityPoolEditorModal.tsx`; the shared pieces below; `api/capacityPools.ts`, `utils/capacityPoolLinks.ts`; `locales/{en,pl}/pools.json` (`pools.*`).
+
+- **ONE cached query.** The registry is `["capacity-pools","list"]` (`POOLS_QUERY_KEY`, no `staleTime`: a pool another session just created must show).
+  `hooks/usePools.ts` exposes `pools`, `byId`, `defaultId`, `multiple` (two or more pools: the only time a dialog shows its pool fields), `settled`/`failed` and `refetch`; the page reads the same key with its own `useQuery` for its load and error state. A registry write refreshes the `["capacity-pools"]` prefix and nothing else: it bumps no plan revision and no view document names a pool (a rename moves no view's tag), so a second tab sees the new name on its next read of the query.
+- **Shared pieces** (the later pool slices import them, never re-roll them): `PoolName` (a pool's name by id as plain text; nothing while the read is on its way; an id the answer lacks is read for ONCE more before "Deleted pool", and "Pool 12" when no read answered), `PoolSelect` (a `Select` over the registry; `emptyLabel` adds the leading "none" option, as the milestone's "Same as the project (X)"; a failed read says so with a "Try again" link instead of staying disabled).
+- **Each 409 reads where it belongs** (the problem `type`, `api/capacityPools.ts`): `capacity-pool-name-taken` marks the editor's name field, `capacity-pool-limit` (20 active pools) reads inline above the editor's buttons.
+  In the delete's confirm dialog `capacity-pool-default` reads "make another pool the default first" and `capacity-pool-in-use` reads the three counts, which `capacityPoolUsage` takes out of the server's `detail` sentence
+  (the words are localized; a sentence of another shape reads without numbers). A 404 or 409 on delete also re-reads the list; a failed Make default reads inline above the table (a 404 also re-reads the list). The server's `detail` is never rendered.
+- **The registry is global state**, so e2e controls outside dialogs key on the page's own rows, never on how many pools exist.
+
+The co-located `CapacityPools.test.tsx`, `PoolName.test.tsx`, `PoolSelect.test.tsx`, `usePools.test.tsx`, `api/capacityPools.test.ts`; the real browser is `e2e/tests/capacity-pools.spec.ts` (the one spec that writes pools).
 
 ## People
 

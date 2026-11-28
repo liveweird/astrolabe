@@ -65,4 +65,6 @@ Filled by the slices that make the Flow capacity import inherit a split and the 
 
 ## Web
 
-Filled by the web slices (the Capacity pools page, the pool on the editors and the Gantt columns, the split in the capacity editor, the load strip and the proposals, the baseline section, the Prioritization filter).
+**The page** (`/capacity-pools`, `web-internals.md` "Capacity pools"): everyone reads the registry, ADMIN writes (New pool, Edit, Make default, Delete); the name is plain text, the default carries a gray badge. The shared pieces for the other web slices: `api/capacityPools.ts`, `hooks/usePools.ts` (`["capacity-pools","list"]`: `byId`, `defaultId`, `multiple`), `components/PoolName.tsx`, `components/PoolSelect.tsx`. A dialog shows its pool fields only while `multiple` is true; the e2e rule: only `capacity-pools.spec.ts` writes pools.
+
+The rest is filled by the later web slices (the pool on the editors and the Gantt columns, the split in the capacity editor, the load strip and the proposals, the baseline section, the Prioritization filter).

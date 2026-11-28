@@ -1,0 +1,48 @@
+{
+  "title": "Capacity pools",
+  "intro": "A capacity pool is a named share of every team's capacity (for example Product and Maintenance): a team splits each capacity period between the pools by percent, and a project names the pool its work draws from. Everyone can read the list; administrators add, rename and delete pools and choose the default one, which serves a project created without a pool.",
+  "introReadOnly": "A capacity pool is a named share of every team's capacity (for example Product and Maintenance): a team splits each capacity period between the pools by percent, and a project names the pool its work draws from. The list is maintained by administrators.",
+  "retry": "Try again",
+  "newPool": "New pool",
+  "createTitle": "New capacity pool",
+  "editTitle": "Edit capacity pool",
+  "tableAria": "Capacity pools",
+  "defaultBadge": "Default",
+  "makeDefault": "Make default",
+  "makeDefaultAria": "Make default: {{name}}",
+  "empty": "There are no capacity pools yet.",
+  "loadFailed": "Could not load the capacity pools",
+  "deleted": "Deleted pool",
+  "unknown": "Pool {{id}}",
+  "validation": {
+    "nameLength": "Name must be 1–100 characters",
+    "descriptionLength": "Description must be at most 500 characters"
+  },
+  "toast": {
+    "created": "Capacity pool created",
+    "saved": "Capacity pool saved",
+    "defaultChanged": "Default capacity pool changed",
+    "deleted": "Capacity pool deleted"
+  },
+  "error": {
+    "nameTaken": "A capacity pool with this name already exists",
+    "limit": "There are already 20 capacity pools. Delete one first.",
+    "saveForbidden": "Only administrators can change capacity pools",
+    "saveGone": "This capacity pool no longer exists — reload the page",
+    "saveInvalid": "One or more fields are invalid",
+    "makeDefaultFailedStatus": "Could not change the default pool ({{status}})",
+    "makeDefaultFailed": "Could not change the default pool. Check your connection and try again."
+  },
+  "delete": {
+    "title": "Delete this capacity pool?",
+    "body": "\"{{name}}\" will be deleted.",
+    "failed": "Could not delete the capacity pool",
+    "inUse": "Something still uses this pool: projects {{projects}}, milestone overrides {{milestones}}, capacity periods {{periods}}. Move them to another pool first (a capacity period uses a pool while its share is above 0 %).",
+    "inUseNoCounts": "A project, a milestone override or a capacity period still uses this pool. Move them to another pool first.",
+    "isDefault": "This is the default pool. Make another pool the default first.",
+    "forbidden": "Only administrators can delete capacity pools",
+    "gone": "This capacity pool no longer exists",
+    "failedStatus": "Could not delete the capacity pool ({{status}})",
+    "failedNetwork": "Could not delete the capacity pool. Check your connection and try again."
+  }
+}

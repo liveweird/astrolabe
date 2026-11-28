@@ -6,7 +6,7 @@ describe("visibleSections", () => {
     const sections = visibleSections(false);
     expect(sections.map((s) => s.label)).toEqual(["appShell.section.overview", "appShell.section.planning", "appShell.section.teams", "appShell.section.integrations"]);
     const paths = sections.flatMap((s) => s.items.map((l) => l.to));
-    expect(paths).toEqual(["/", "/plan", "/roadmap", "/projects", "/baselines", "/teams", "/people", "/public-holidays", "/deviations"]);
+    expect(paths).toEqual(["/", "/plan", "/roadmap", "/projects", "/baselines", "/teams", "/capacity-pools", "/people", "/public-holidays", "/deviations"]);
   });
 
   test("an admin session gets account controls under Administration and connection settings under Integrations", () => {

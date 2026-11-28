@@ -135,6 +135,7 @@ Everything is lazy under `RequireAuth` unless noted.
 - `/projects`, `/projects/:id` — Planning, everyone (`can`; the picker, the remembered project, `?milestone=` marks a milestone, `?milestones=unscheduled` focuses the Unscheduled section; `/milestones` redirects; Propose previews a cross-team schedule proposal for everyone, accepted only by the teams' managers) — "Project view" + `projects-view.md` + `timeline.md`.
 - `/baselines`, `/baselines/:id` — Planning, everyone (`can.manage` writes) — "Baselines".
 - `/teams` — Teams and capacity, everyone reads, ADMIN writes: ONE table of the team-load view (`?warning=`; its week badges link to the team's weekly load; `/team-load` redirects) — "Team load"; `/teams/:id` — everyone (`team.can`; `?load=overloaded|wip|nocapacity` opens, focuses and marks the weekly load table's first such week) — "Teams and the team page" + `timeline.md`.
+- `/capacity-pools` — Teams and capacity, everyone reads, ADMIN writes — "Capacity pools".
 - `/people`, `/people/:id` — Teams and capacity, everyone reads, ADMIN writes — "People".
 - `/public-holidays` — Teams and capacity, everyone reads, ADMIN writes — "Public holidays".
 - `/deviations` — Integrations, everyone (Refresh now ADMIN, acknowledge by `can`) — "Deviations, bindings and the Jira chips".

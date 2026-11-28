@@ -1,0 +1,48 @@
+{
+  "title": "Pule przepustowości",
+  "intro": "Pula przepustowości to nazwany udział w przepustowości każdego zespołu (na przykład Rozwój i Utrzymanie): zespół dzieli każdy okres przepustowości między pule procentowo, a projekt wskazuje pulę, z której czerpie jego praca. Listę widzi każda osoba; administratorzy/rki dodają, zmieniają nazwy i usuwają pule oraz wybierają pulę domyślną, która trafia do projektu utworzonego bez wskazania puli.",
+  "introReadOnly": "Pula przepustowości to nazwany udział w przepustowości każdego zespołu (na przykład Rozwój i Utrzymanie): zespół dzieli każdy okres przepustowości między pule procentowo, a projekt wskazuje pulę, z której czerpie jego praca. Listę prowadzą administratorzy/rki.",
+  "retry": "Spróbuj ponownie",
+  "newPool": "Nowa pula",
+  "createTitle": "Nowa pula przepustowości",
+  "editTitle": "Edytuj pulę przepustowości",
+  "tableAria": "Pule przepustowości",
+  "defaultBadge": "Domyślna",
+  "makeDefault": "Ustaw jako domyślną",
+  "makeDefaultAria": "Ustaw jako domyślną: {{name}}",
+  "empty": "Nie ma jeszcze pul przepustowości.",
+  "loadFailed": "Nie udało się wczytać pul przepustowości",
+  "deleted": "Usunięta pula",
+  "unknown": "Pula {{id}}",
+  "validation": {
+    "nameLength": "Nazwa musi mieć od 1 do 100 znaków",
+    "descriptionLength": "Opis może mieć co najwyżej 500 znaków"
+  },
+  "toast": {
+    "created": "Utworzono pulę przepustowości",
+    "saved": "Zapisano pulę przepustowości",
+    "defaultChanged": "Zmieniono domyślną pulę przepustowości",
+    "deleted": "Usunięto pulę przepustowości"
+  },
+  "error": {
+    "nameTaken": "Pula przepustowości o tej nazwie już istnieje",
+    "limit": "Jest już 20 pul przepustowości. Najpierw usuń jedną z nich.",
+    "saveForbidden": "Pule przepustowości mogą zmieniać tylko administratorzy/rki",
+    "saveGone": "Ta pula przepustowości już nie istnieje — odśwież stronę",
+    "saveInvalid": "Co najmniej jedno pole jest nieprawidłowe",
+    "makeDefaultFailedStatus": "Nie udało się zmienić puli domyślnej ({{status}})",
+    "makeDefaultFailed": "Nie udało się zmienić puli domyślnej. Sprawdź połączenie i spróbuj ponownie."
+  },
+  "delete": {
+    "title": "Usunąć pulę przepustowości?",
+    "body": "Usuniemy pulę „{{name}}”.",
+    "failed": "Nie udało się usunąć puli przepustowości",
+    "inUse": "Coś nadal korzysta z tej puli: projekty {{projects}}, nadpisania w kamieniach milowych {{milestones}}, okresy przepustowości {{periods}}. Najpierw przenieś je do innej puli (okres przepustowości korzysta z puli, dopóki jej udział jest większy niż 0 %).",
+    "inUseNoCounts": "Projekt, nadpisanie w kamieniu milowym albo okres przepustowości nadal korzysta z tej puli. Najpierw przenieś je do innej puli.",
+    "isDefault": "To jest pula domyślna. Najpierw ustaw jako domyślną inną pulę.",
+    "forbidden": "Pule przepustowości mogą usuwać tylko administratorzy/rki",
+    "gone": "Ta pula przepustowości już nie istnieje",
+    "failedStatus": "Nie udało się usunąć puli przepustowości ({{status}})",
+    "failedNetwork": "Nie udało się usunąć puli przepustowości. Sprawdź połączenie i spróbuj ponownie."
+  }
+}

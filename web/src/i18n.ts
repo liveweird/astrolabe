@@ -21,6 +21,7 @@ import enFlow from "./locales/en/flow.json";
 import enJira from "./locales/en/jira.json";
 import enPeople from "./locales/en/people.json";
 import enPlan from "./locales/en/plan.json";
+import enPools from "./locales/en/pools.json";
 import enPrograms from "./locales/en/programs.json";
 import enProject from "./locales/en/project.json";
 import enRoadmap from "./locales/en/roadmap.json";
@@ -80,6 +81,7 @@ export const en = {
   jira: enJira,
   people: enPeople,
   plan: enPlan,
+  pools: enPools,
   programs: enPrograms,
   project: enProject,
   roadmap: enRoadmap,
