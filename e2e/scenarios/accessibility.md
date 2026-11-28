@@ -9,7 +9,7 @@
   left in the Unscheduled tray - plus a second project with one scheduled milestone that is linked as the fixture milestone's
   violated predecessor, plus a chain project of two back-to-back milestones (2026-01-26..30 and 2026-02-02..06) linked c0 -> c1 -> the
   fixture milestone with no spare day, so the fixture project has zero-slack links, and (1.27) a milestone of another team (its own team and project, 2026-01-19..23) linked g -> c0 the same way, so the fixture team's critical chain holds a member of another team; unique `e2e-axe-*` names), created through the API before the
-  detail-page block and deleted after it (the projects first: their milestones and links go with them); the list/form pages and the login screen are read-only; plus, for the open-schedule-proposal scan, its own team pair (the proposed team with one capacity period from 2042-01-06, 10 MD/week, WIP limit 2; and a second team), a person, work stream, program, project, four milestones and two links (unique `e2e-axe-prop-*` names, all dated in 2042), created in that describe's beforeAll and deleted in its afterAll (the hovered-row scan rides a second copy of that world, created in the detail-page block's beforeAll and deleted in its afterAll); plus, for the baseline scans, a world and a baseline of their own (a team, a person, a work stream, a program, a project, four milestones and one baseline taken after the plan existed, unique `e2e-axe-bl-*` names, dated in 2026), created in that describe's beforeAll (the plan is re-planned under the baseline there) and deleted in its afterAll, the baseline first (a soft delete). For the Jira pages, a world and a connection of their own (a team, a person, a work stream, a program, a project, one milestone and one Jira connection scoped to the stub's `E2E` project with a unique throwaway site and one milestone binding to the stub's `E2E-4`, unique `e2e-axe-jira-*` names, dated in 2044), created in that describe's beforeAll and deleted in its afterAll, the connection first (its binding goes with it), and its throwaway administrator (the one that asks for the run). The connection is manual-only and runs once, manually, in the beforeAll (its status reads Current); the one Deviations scan that acknowledges the binding withdraws it again in a `finally`. For the Flow pages (1.5), a team (`e2e-axe-flow-team-*`) and a Flow connection (`e2e-axe-flow-connection-*`, base URL `E2E_FLOW_STUB_ORIGIN`, the stub's token, manual-only, tested once through the API - one call of the `flow-test` bucket - and read once in the beforeAll) with the team linked to the stub's "Axe Flow Team" (2026 dates, three current members and one former), created in that describe's beforeAll and deleted in its afterAll, the connection first (its link goes with it), and its throwaway administrator (the one that asks for the read); no scan presses Test connection, and the stub's scenarios are never flipped. For the capacity pools scans, two pools of their own (`e2e-axe-pool-*`: non-default pools of its own, which any spec may create and delete; the default is never moved and the pools are deleted last in the afterAll) and a team with one capacity period (10 MD/week from 2026-02-02, split 60/40), a person, a work stream, a program, a project in the second pool and one 5 MD milestone scheduled 2026-02-02..06, created in that describe's beforeAll and deleted in its afterAll.
+  detail-page block and deleted after it (the projects first: their milestones and links go with them); the list/form pages and the login screen are read-only; plus, for the open-schedule-proposal scan, its own team pair (the proposed team with one capacity period from 2042-01-06, 10 MD/week, WIP limit 2; and a second team), a person, work stream, program, project, four milestones and two links (unique `e2e-axe-prop-*` names, all dated in 2042), created in that describe's beforeAll and deleted in its afterAll (the hovered-row scan rides a second copy of that world, created in the detail-page block's beforeAll and deleted in its afterAll); plus, for the baseline scans, a world and a baseline of their own (a team, a person, a work stream, a program, a project, four milestones and one baseline taken after the plan existed, unique `e2e-axe-bl-*` names, dated in 2026), created in that describe's beforeAll (the plan is re-planned under the baseline there) and deleted in its afterAll, the baseline first (a soft delete). For the Jira pages, a world and a connection of their own (a team, a person, a work stream, a program, a project, one milestone and one Jira connection scoped to the stub's `E2E` project with a unique throwaway site and one milestone binding to the stub's `E2E-4`, unique `e2e-axe-jira-*` names, dated in 2044), created in that describe's beforeAll and deleted in its afterAll, the connection first (its binding goes with it), and its throwaway administrator (the one that asks for the run). The connection is manual-only and runs once, manually, in the beforeAll (its status reads Current); the one Deviations scan that acknowledges the binding withdraws it again in a `finally`. For the Flow pages (1.5), a team (`e2e-axe-flow-team-*`) and a Flow connection (`e2e-axe-flow-connection-*`, base URL `E2E_FLOW_STUB_ORIGIN`, the stub's token, manual-only, tested once through the API - one call of the `flow-test` bucket - and read once in the beforeAll) with the team linked to the stub's "Axe Flow Team" (2026 dates, three current members and one former), created in that describe's beforeAll and deleted in its afterAll, the connection first (its link goes with it), and its throwaway administrator (the one that asks for the read); no scan presses Test connection, and the stub's scenarios are never flipped. For the capacity pools scans, two pools of their own (`e2e-axe-pool-*`: non-default pools of its own, which any spec may create and delete; the default is never moved and the pools are deleted last in the afterAll) and a team with one capacity period (10 MD/week from 2026-02-02, split 60/40), a person, a work stream, a program, a project in the second pool and one 5 MD milestone scheduled 2026-02-02..06, created in that describe's beforeAll and deleted in its afterAll. For the project outline scans (2.1), a world of its own (a team, a person, a work stream, a program, a project with two milestones and a draft outline applied once through the API and edited again, unique `e2e-axe-outline-*` names, no dates), created in that describe's beforeAll and deleted in its afterAll (the frozen version stays, on a soft-deleted project).
 
 This is the registered template-title exception (see README.md): one `test()` per page is
 generated from a list, so a single scenario section stands in for each list.
@@ -257,6 +257,36 @@ states, so nothing here depends on `jira-sync.spec.ts`'s flips or rows. Each tes
    - *Expected*: the picker reads pool B's name, the strip's cell of that week is overloaded (B's share is 4), the weekly table has a "Pools" column and the week's row says "Pool over its share", and an axe scan reports zero violations.
 
 ## Scenario: /teams/:id with the Load picker on a pool has no WCAG A/AA violations in the dark scheme
+
+1. The same with the dark scheme emulated.
+   - *Expected*: the dark scheme is on `<html>` and the axe scan reports zero violations.
+
+## Scenario: /projects/:id/outline in edit mode has no WCAG A/AA violations
+
+1. The admin opens the outline page of the world (a tree with a parent, leaves with priorities and milestones and a Won't do leaf; a list with a new milestone; the Versions table) and waits for the grid, the toolbar's **Add item**, the drag grips and the Versions table.
+   - *Expected*: an axe scan reports zero violations.
+
+## Scenario: /projects/:id/outline in edit mode has no WCAG A/AA violations in the dark scheme
+
+1. The same with the dark scheme emulated.
+   - *Expected*: the dark scheme is on `<html>` and the axe scan reports zero violations.
+
+## Scenario: the open outline apply dialog has no WCAG A/AA violations
+
+1. The admin opens the outline page and presses **Apply to the plan…**; the dialog reads one milestone to create, one to update, one left as it is, with the milestone the list does not name and the Won't do line.
+   - *Expected*: once the dialog has settled (full opacity) an axe scan scoped to the dialog reports zero violations.
+
+## Scenario: the open outline apply dialog has no WCAG A/AA violations in the dark scheme
+
+1. The same with the dark scheme emulated.
+   - *Expected*: the dark scheme is on `<html>` and the scoped axe scan reports zero violations.
+
+## Scenario: /projects/:id/outline/versions/:id has no WCAG A/AA violations
+
+1. The admin opens version 1 of the world's outline (the frozen tree, what the apply did, "Changes since" with an item that differs) and waits for the two tables.
+   - *Expected*: an axe scan reports zero violations.
+
+## Scenario: /projects/:id/outline/versions/:id has no WCAG A/AA violations in the dark scheme
 
 1. The same with the dark scheme emulated.
    - *Expected*: the dark scheme is on `<html>` and the axe scan reports zero violations.

@@ -407,6 +407,10 @@ Files: `e2e/tests/flow-sync.spec.ts` (prefix `e2e-flow-*`; the Flow pages of `ac
 - The specs read the token, the totals and the E2E team's rows from `expected.json` itself (`helpers.ts` `flowStub()`), never copy them. Every connection is manual-only (the scheduler never touches it); `flow-test` is its own per-IP bucket (30 a minute on the e2e stacks), spent twice per worker start of `flow-sync` and once by the accessibility describe.
 - The team manager (no administrator right) links through the dialog's connection list from the team's panel; "Link all suggested" is never pressed (it would link the demo plan's teams).
 
+### The e2e outline world
+
+`outline.spec.ts` and `outlineWorld.ts` (`e2e-outline-*`, 2052): the world is in `scenarios/outline.md`.
+
 ## Schemathesis
 
 An optional manual fuzz pass, not in CI: property-based fuzzing of the running stack from the spec.

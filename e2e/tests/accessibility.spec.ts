@@ -16,7 +16,8 @@
 // `e2e-axe-jira-*` names, dated in 2044), created and deleted via the API; the connection is deleted FIRST in the afterAll (its binding goes with it).
 // The connection is manual-only and refreshed once through the API in the beforeAll (one manual run: its status reads Current), and the Deviations scans
 // that acknowledge the world's one item withdraw the acknowledgement again in a finally.
-// The capacity pools describe (the last one) owns two pools (`e2e-axe-pool-*`, created and deleted via the API; its own non-default pools, which any spec may create and delete; only the capacity-pools specs move the default) and a team, a plan and one milestone of their own, dated in 2026.
+// The project outline describe (the very last) owns a world of its own (a team, a plan and one project with two milestones, a draft outline applied once and edited again; unique `e2e-axe-outline-*` names, no dates), created through the API in the beforeAll and deleted in its afterAll.
+// The capacity pools describe owns two pools (`e2e-axe-pool-*`, created and deleted via the API; its own non-default pools, which any spec may create and delete; only the capacity-pools specs move the default) and a team, a plan and one milestone of their own, dated in 2026.
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import {
   accountMenu,
@@ -43,6 +44,7 @@ import {
   uniqueText,
   updateRankingViaApi,
 } from "./helpers";
+import { type OutlineWorld, saveDraft, seedAppliedOutline, seedOutlineWorld } from "./outlineWorld";
 
 // No waivers: the theme's text/dimmed/ink tokens are AA-tested in web/src/theme.test.ts, so
 // the color-contrast rule runs for real here . Fix a
@@ -1604,5 +1606,79 @@ test.describe("the capacity pools", () => {
   test.describe("dark scheme", () => {
     test.use({ colorScheme: "dark" });
     registerPoolScans("dark");
+  });
+});
+
+// The project outline (2.1): the page in edit mode (the treegrid with its grips, fields and toolbar), the open apply dialog and a frozen version's page. One world of its own, no dates:
+// two milestones, a draft applied once through the API (version 1) and edited again, so the dialog has one milestone to create, one to update, one left as it is, one the list does not
+// name and the Won't do line, and version 1 has changes since. `outline.spec.ts` drives the same pages through the UI.
+test.describe("the project outline", () => {
+  const paths: string[] = [];
+  let world: OutlineWorld;
+  let versionId: number;
+
+  test.beforeAll(async () => {
+    world = await seedOutlineWorld("e2e-axe-outline", paths);
+    ({ version: { id: versionId } } = await seedAppliedOutline(world));
+    await saveDraft(world, {
+      newEntries: ["e2e Polish"],
+      nodes: [
+        { name: "Frame the design", level: 1 },
+        { name: "Sketch the screens", level: 2, estimateMd: 5, priority: "MUST", entry: "e2e Alpha" },
+        { name: "Review the sketches", level: 2, estimateMd: 1.5, priority: "SHOULD", entry: "e2e Alpha" },
+        { name: "Ship the build", level: 1, estimateMd: 2.25, priority: "COULD", entry: "e2e Build" },
+        { name: "Polish the edges", level: 1, estimateMd: 1, entry: "e2e Polish" },
+        { name: "Retire the old tool", level: 1, estimateMd: 4, wontDo: true },
+      ],
+    });
+  });
+  test.afterAll(async () => {
+    await deleteViaApi(paths.splice(0).reverse()).finally(() => world?.api.dispose());
+  });
+
+  function registerOutlineScans(scheme: Scheme): void {
+    const suffix = scheme === "dark" ? " in the dark scheme" : "";
+
+    test(`/projects/:id/outline in edit mode has no WCAG A/AA violations${suffix}`, async ({ page }) => {
+      await login(page);
+      await page.goto(`/projects/${world.projectId}/outline`);
+      await expect(page.getByRole("heading", { level: 2, name: "Outline", exact: true })).toBeVisible();
+      await expect(page.getByRole("treegrid", { name: "Outline breakdown" }).getByRole("row").filter({ hasText: "Polish the edges" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Add item", exact: true })).toBeVisible();
+      await expect(page.locator("[data-outline-handle]")).not.toHaveCount(0);
+      await expect(page.getByRole("table", { name: "Versions of the outline" })).toBeVisible();
+      await expectScheme(page, scheme);
+      await scan(page);
+    });
+
+    test(`the open outline apply dialog has no WCAG A/AA violations${suffix}`, async ({ page }) => {
+      await login(page);
+      await page.goto(`/projects/${world.projectId}/outline`);
+      await expect(page.getByRole("heading", { level: 2, name: "Outline", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Apply to the plan…", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Apply the outline to the plan" });
+      await expect(dialog).toContainText("Milestones to create: 1. To update: 1. To leave as they are: 1.");
+      await expect(dialog.getByRole("table", { name: "Milestones the apply would change" })).toBeVisible();
+      await expect(dialog.getByRole("list", { name: "Milestones of the project that the list does not name" })).toBeVisible();
+      // axe measures contrast against the fade-in's partial opacity, so the scan waits for the dialog to settle.
+      await expect(dialog).toHaveCSS("opacity", "1");
+      await expectScheme(page, scheme);
+      await scan(page, '[role="dialog"]');
+    });
+
+    test(`/projects/:id/outline/versions/:id has no WCAG A/AA violations${suffix}`, async ({ page }) => {
+      await login(page);
+      await page.goto(`/projects/${world.projectId}/outline/versions/${versionId}`);
+      await expect(page.getByRole("heading", { level: 2, name: "Version 1", exact: true })).toBeVisible();
+      await expect(page.getByRole("table", { name: "Items that differ from this version" })).toBeVisible();
+      await expect(page.getByRole("table", { name: "What the apply did to each milestone" })).toBeVisible();
+      await expectScheme(page, scheme);
+      await scan(page);
+    });
+  }
+  registerOutlineScans("light");
+  test.describe("dark scheme", () => {
+    test.use({ colorScheme: "dark" });
+    registerOutlineScans("dark");
   });
 });

@@ -103,6 +103,7 @@ tests may be order-dependent); different files run concurrently. That is only so
 | 2049 | `project-proposal` (two teams from Monday 2049-01-04) |
 | 2050 | `team-run` (two teams from Monday 2050-01-03) |
 | 2051 | `capacity-pools` (one team from Monday 2051-01-02, a second period from Monday 2051-02-06; it writes no holiday, and only previews a proposal) |
+| 2052 | `outline` (one milestone, 2052-01-08..19) |
 | 2027 | `dependencies`, `team-view` |
 | 2026 | `accessibility` |
 | none | `jira-polling` and `dialog-focus` date nothing |
@@ -158,7 +159,7 @@ One line a spec: what it proves. The design (actors, owned state, numbered steps
 
 ### Accounts, shell and shared chrome
 
-- [`accessibility.spec.ts`](scenarios/accessibility.md) — axe WCAG A/AA scans (`color-contrast` included) of the login screen and every authenticated list, form and detail page, the open menus, dialogs and page descriptions, the person page's lists, the timeline overlays (proposal, baseline, critical path, the team page's critical chain) and the Jira and Flow pages and the capacity pools (the registry with two pools, the period editor's split, the team page's Load picker on a pool), in light and dark and at a mobile width; each describe on an API-seeded world of its own.
+- [`accessibility.spec.ts`](scenarios/accessibility.md) — axe WCAG A/AA scans (`color-contrast` included) of the login screen and every authenticated list, form and detail page, the open menus, dialogs and page descriptions, the person page's lists, the timeline overlays (proposal, baseline, critical path, the team page's critical chain) and the Jira and Flow pages and the capacity pools (the registry with two pools, the period editor's split, the team page's Load picker on a pool) and the outline, in light and dark and at a mobile width; each describe on an API-seeded world of its own.
 - [`auth.spec.ts`](scenarios/auth.md) — login, logout, invalid credentials and a guarded deep link with query and hash; an explicit sign-out from a non-home protected page returns the next sign-in to Home, also while server revocation is delayed.
 - [`shell.spec.ts`](scenarios/shell.md) — the icon rail collapses and expands the navbar and remembers it across a reload; the account menu's theme items switch and persist the color scheme; the tab title names the page and a navigation moves the focus to `#main-content`; Tab closes the open account menu; Home's three links reach their pages; a page's description opens from its info button and Escape closes it, the focus back on the button; the deploy notice shows once a newer build is served, survives a navigation and goes after Reload.
 - [`changelog.spec.ts`](scenarios/changelog.md) — the what's-new dot on a fresh device leads to the changelog via the version stamp and clears once read.
@@ -186,6 +187,7 @@ One line a spec: what it proves. The design (actors, owned state, numbered steps
 - [`capacity-pools.spec.ts`](scenarios/capacity-pools.md) — capacity pools (2.0): the registry page (add, taken-name message, rename, delete; the default's delete is refused; a regular user has no controls) and the pools across the app, in 2051:
   a period split 60/40 in the capacity editor (110 refused; a new period inherits the split), a project's pool and a milestone's override ("Pool: X", the Gantt's Pool column with "own"), the team page's Load picker and the pool-over mark of a week over in one pool only, a proposal placing each milestone in its own pool's lane, and the Prioritization pool filter.
 - [`capacity-pools-default.spec.ts`](scenarios/capacity-pools-default.md) — an administrator makes a second pool the default and puts the original back; the only test that moves the global default, so it runs alone in `chromium-default-pool`, after every other file.
+- [`outline.spec.ts`](scenarios/outline.md) — project outlines (2.1), in 2052: built and applied by keyboard (dates kept, new milestone unscheduled), two versions with "Changes since", a reader, autosave across a reload, a pointer drag, menu focus, a blocked apply.
 
 ### Timelines and scheduling
 
