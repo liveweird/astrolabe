@@ -1,0 +1,14 @@
+[
+  {
+    "ref": 1,
+    "name": "General",
+    "description": "The default pool (generated sample; the loader maps it to the stack's default pool, whatever it is called).",
+    "isDefault": true
+  },
+  {
+    "ref": 2,
+    "name": "Maintenance",
+    "description": "Keep-the-lights-on work (generated sample; never production).",
+    "isDefault": false
+  }
+]

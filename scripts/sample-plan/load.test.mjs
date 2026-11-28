@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { extendedEnd, isoDateAt, MAX_EXTENSION_DAYS } from "./days.mjs";
 import { TimePointGraph } from "./graph.mjs";
-import { Refusal, applyPolishHolidays, assertDevelopmentStack, createClient, findExistingLoad, loadDataset, main, parseArgs, resetLoad, spannedYears } from "./load.mjs";
+import { Refusal, applyPolishHolidays, assertDevelopmentStack, createClient, findExistingLoad, loadDataset, main, parseArgs, resetLoad, resolvePools, spannedYears } from "./load.mjs";
 
 const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "sample-data", "plan");
 const data = loadDataset(DATA_DIR);
@@ -145,6 +145,7 @@ test("assertDevelopmentStack accepts a valid document and reports an unreachable
 // ---------------------------------------------------------------------------------------------------------------------------------
 const SAMPLE_PERSON = 101; // owner / manager id of the sample data in the fake
 const REAL_PERSON = 900;
+const STACK_POOLS = [{ id: 5, name: "General", isDefault: true }, { id: 6, name: "Maintenance", isDefault: false }]; // a stack that already holds both sample pools
 const emailsOf = () => data.people.map((p, i) => ({ id: SAMPLE_PERSON + i, name: p.name, email: p.email }));
 
 /** The fake: `state` = { streams, teams, users } is read on every request, so a test can shape the stack before it runs. */
@@ -159,6 +160,7 @@ async function fakeApi(state) {
     else if (req.method === "GET" && url.pathname === "/api/v1/teams") page(state.teams ?? []);
     else if (req.method === "GET" && url.pathname === "/api/v1/users") page(state.users ?? []);
     else if (req.method === "GET" && url.pathname === "/api/v1/public-holidays") json(res, 200, { items: [] });
+    else if (req.method === "GET" && url.pathname === "/api/v1/capacity-pools") json(res, 200, { items: state.pools ?? STACK_POOLS });
     else if (url.pathname === "/api/v1/views/plan") json(res, 200, { revision: 1, workStreams: state.streams ?? [] });
     else if (req.method === "DELETE") json(res, 204);
     else json(res, 500, { title: "unexpected request in the test" });
@@ -335,6 +337,7 @@ async function loadApi({ holidayStatus = 200, state = {}, intercept, holidays = 
   const held = new Set(holidays);
   const refused = [];
   const scheduled = [];
+  const pools = state.pools ?? [{ id: 5, name: "General", isDefault: true }]; // the registry of the stack: a fresh one holds only the default
   const server = await stub((req, res, body) => {
     const url = new URL(req.url, "http://x");
     const page = (items) => json(res, 200, { items, page: 1, pageSize: 100, total: items.length });
@@ -343,6 +346,12 @@ async function loadApi({ holidayStatus = 200, state = {}, intercept, holidays = 
     else if (url.pathname === "/api/v1/logout") json(res, 204);
     else if (intercept?.(req.method, url.pathname, body, (status, payload) => json(res, status, payload))) return;
     else if (req.method === "GET" && url.pathname === "/api/v1/public-holidays") json(res, 200, { items: [...held].sort().map((date, id) => ({ id, date, name: "holiday" })) });
+    else if (url.pathname === "/api/v1/capacity-pools") {
+      if (req.method === "GET") return json(res, 200, { items: pools });
+      const created = { id: 6 + pools.length, ...JSON.parse(body), isDefault: false };
+      pools.push(created);
+      json(res, 201, created);
+    }
     else if (req.method === "PUT" && /^\/api\/v1\/milestones\/\d+\/schedule$/.test(url.pathname)) {
       const span = JSON.parse(body);
       if (!hasWorkingDay(span.startDate, span.endDate, held)) {
@@ -371,7 +380,7 @@ async function loadApi({ holidayStatus = 200, state = {}, intercept, holidays = 
     else if (req.method === "PUT") json(res, 200, { revision: 2 });
     else json(res, 201, { id: ++nextId });
   });
-  return Object.assign(server, { refused, scheduled });
+  return Object.assign(server, { refused, scheduled, pools });
 }
 
 /** The server's rule on ISO dates, written independently of the loader's helper: the span holds a Monday-Friday day that is not a holiday. */
@@ -403,13 +412,15 @@ test("--polish-holidays: main applies the preset once per spanned year, before t
   const s = await loadApi();
   try {
     await quiet(() => main(["--base-url", s.origin, "--anchor", anchor, "--polish-holidays"], ENV));
-    const lines = s.lines();
+    const lines = s.lines().filter((l) => !l.includes("/capacity-pools")); // the pool registry is global data, not a plan write; its order is pinned below
     const presets = s.log.filter((l) => l.line === PRESET);
     assert.deepEqual(presets.map((l) => JSON.parse(l.body)), spannedYears(data, anchor).map((year) => ({ preset: "POLISH", year })));
     const firstWrite = lines.findIndex((l) => l !== PRESET && !l.startsWith("GET ") && l !== "POST /api/v1/login");
     assert.equal(lines[firstWrite], "POST /api/v1/people", "the first write that is not a preset call is the first plan write");
     assert.equal(lines[firstWrite - 1], "GET /api/v1/public-holidays", "the dictionary is read right before the first plan write");
     assert.ok(lines.lastIndexOf(PRESET) < firstWrite - 1, "every preset call precedes that read, so the read sees the holidays");
+    const all = s.lines();
+    assert.ok(all.lastIndexOf(PRESET) < all.indexOf("POST /api/v1/capacity-pools") && all.indexOf("POST /api/v1/capacity-pools") < all.indexOf("POST /api/v1/people"), "holidays, then the pool write, then the people");
     assert.equal(lines.at(-1), "POST /api/v1/logout");
     assert.ok(lines.includes("PUT /api/v1/roadmap/ranking"), "the load really ran");
   } finally {
@@ -597,6 +608,122 @@ test("the load posts every link with its kinds and the successor's project, and 
     assert.ok(posted.some((p) => p.predecessorKind === "PROJECT" && p.successorKind === "PROJECT"), "project -> project");
     assert.ok(posted.some((p) => p.predecessorKind === "MILESTONE" && p.successorKind === "PROJECT"), "milestone -> project");
     assert.ok(posted.some((p) => p.predecessorKind === "PROJECT" && p.successorKind === "MILESTONE"), "project -> milestone");
+  } finally {
+    await s.close();
+  }
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// The capacity pools (2.0): resolved first, then named by the projects, the milestone overrides and the capacity periods
+// ---------------------------------------------------------------------------------------------------------------------------------
+const bodiesOf = (s, pattern) => s.log.filter((l) => pattern.test(l.line)).map((l) => JSON.parse(l.body));
+const projectPools = () => new Map(data.workStreams.flatMap((w) => w.programs.flatMap((p) => p.projects)).map((p) => [p.name, p.poolRef]));
+
+test("pools come first: the second pool is created when missing, and projects, overrides and capacity splits name the stack's ids", async () => {
+  const s = await loadApi(); // the stack holds only its default pool, id 5
+  try {
+    await quiet(() => main(["--base-url", s.origin, "--anchor", "2027-06-07", "--concurrency", "4"], ENV));
+    const lines = s.lines();
+    const writesInOrder = writes(s);
+    assert.equal(writesInOrder[0], "POST /api/v1/capacity-pools", "the first write is the pool");
+    assert.equal(lines.filter((l) => l === "POST /api/v1/capacity-pools").length, 1, "one pool is created (the default exists)");
+    assert.ok(lines.indexOf("GET /api/v1/capacity-pools") < lines.indexOf("POST /api/v1/capacity-pools") && lines.indexOf("POST /api/v1/capacity-pools") < lines.indexOf("POST /api/v1/people"));
+    const created = JSON.parse(s.log.find((l) => l.line === "POST /api/v1/capacity-pools").body);
+    assert.deepEqual(created, { name: "Maintenance", description: data.pools[1].description });
+    const maintenance = s.pools.find((p) => p.name === "Maintenance").id;
+    const refOf = (id) => (id === 5 ? 1 : id === maintenance ? 2 : -1);
+
+    const projects = bodiesOf(s, /^POST \/api\/v1\/programs\/\d+\/projects$/);
+    assert.equal(projects.length, 100);
+    const expected = projectPools();
+    assert.ok(projects.every((b) => refOf(b.poolId) === expected.get(b.name)), "every project names its dataset pool");
+    assert.equal(projects.filter((b) => b.poolId === maintenance).length, 25, "a quarter of the projects sit in the second pool");
+
+    const milestones = bodiesOf(s, /^POST \/api\/v1\/projects\/\d+\/milestones$/);
+    assert.equal(milestones.length, 1000);
+    assert.equal(milestones.filter((b) => b.poolId !== undefined).length, data.milestones.filter((m) => m.poolRef !== null).length, "only the overrides carry a poolId");
+    assert.ok(milestones.filter((b) => b.poolId !== undefined).every((b) => [5, maintenance].includes(b.poolId)));
+
+    const periods = bodiesOf(s, /^POST \/api\/v1\/teams\/\d+\/capacity$/);
+    assert.equal(periods.length, data.capacity.length);
+    for (const b of periods) {
+      assert.equal(b.pools.reduce((n, x) => n + x.percent, 0), 100, "a split totals 100");
+      assert.ok(b.pools.every((x) => Number.isInteger(x.percent) && x.percent >= 1 && [5, maintenance].includes(x.poolId)));
+    }
+    assert.deepEqual(periods.map((b) => b.pools.map((x) => [refOf(x.poolId), x.percent])).sort(), data.capacity.map((c) => c.pools.map((x) => [x.poolRef, x.percent])).sort(), "every period posts its dataset split");
+  } finally {
+    await s.close();
+  }
+});
+
+test("pools are reused on a re-run (a renamed default included) and --reset never deletes one", async () => {
+  const pools = [{ id: 9, name: "Core", isDefault: true }, { id: 12, name: "maintenance", isDefault: false }, { id: 13, name: "Other", isDefault: false }];
+  const state = { pools, people: emailsOf(), streams: [stream(2, SAMPLE_PERSON, data.workStreams[1].name)], teams: [{ id: 7, name: data.teams[0].name, managerPersonId: SAMPLE_PERSON }] };
+  const s = await loadApi({ state });
+  try {
+    await quiet(() => main(["--base-url", s.origin, "--anchor", "2027-06-07", "--reset"], ENV));
+    assert.ok(s.lines().includes("DELETE /api/v1/teams/7"), "the earlier load was reset");
+    assert.ok(!s.lines().some((l) => l.includes("capacity-pools") && l !== "GET /api/v1/capacity-pools"), "no pool was created, renamed, moved or deleted");
+    assert.equal(s.pools.length, 3);
+    const projects = bodiesOf(s, /^POST \/api\/v1\/programs\/\d+\/projects$/);
+    const expected = projectPools();
+    assert.ok(projects.every((b) => b.poolId === (expected.get(b.name) === 1 ? 9 : 12)), "ref 1 is the stack's default (whatever its name), ref 2 the pool called Maintenance in any case");
+  } finally {
+    await s.close();
+  }
+});
+
+test("a default pool named like the second sample pool stops the load before any write", async () => {
+  const s = await loadApi({ state: { pools: [{ id: 5, name: "Maintenance", isDefault: true }] } });
+  try {
+    await assert.rejects(quiet(() => main(["--base-url", s.origin, "--anchor", "2027-06-07"], ENV)), /the stack's default capacity pool is named "Maintenance"/);
+    assert.deepEqual(writes(s), [], "nothing was written");
+  } finally {
+    await s.close();
+  }
+  const none = await loadApi({ state: { pools: [] } });
+  try {
+    await assert.rejects(quiet(() => main(["--base-url", none.origin, "--anchor", "2027-06-07"], ENV)), /lists no default capacity pool/);
+    assert.deepEqual(writes(none), []);
+  } finally {
+    await none.close();
+  }
+});
+
+test("a refused pool registry never follows a --reset delete: the checks run before any write", async () => {
+  const earlier = { people: emailsOf(), streams: [stream(2, SAMPLE_PERSON, data.workStreams[1].name, [program(3, SAMPLE_PERSON, "x", [project(4, SAMPLE_PERSON)])])], teams: [{ id: 7, name: data.teams[0].name, managerPersonId: SAMPLE_PERSON }] };
+  const full = Array.from({ length: 20 }, (_, i) => ({ id: 100 + i, name: `Pool ${i}`, isDefault: i === 0 }));
+  const cases = {
+    "a default named Maintenance": [[{ id: 5, name: "Maintenance", isDefault: true }], /default capacity pool is named "Maintenance"/],
+    "no default": [[], /lists no default capacity pool/],
+    "the 20-pool limit": [full, /past the limit of 20/],
+  };
+  for (const [name, [pools, message]] of Object.entries(cases)) {
+    const s = await loadApi({ state: { ...earlier, pools } });
+    try {
+      await assert.rejects(quiet(() => main(["--base-url", s.origin, "--anchor", "2027-06-07", "--reset", "--polish-holidays"], ENV)), (e) => e instanceof Refusal && message.test(e.message), name);
+      assert.deepEqual(writes(s), [], `${name}: no DELETE, no holiday, no create`);
+    } finally {
+      await s.close();
+    }
+  }
+  const room = await loadApi({ state: { ...earlier, pools: [...full.slice(0, 19), { id: 200, name: "Maintenance", isDefault: false }] } });
+  try {
+    await quiet(() => main(["--base-url", room.origin, "--anchor", "2027-06-07", "--reset"], ENV));
+    assert.ok(room.lines().includes("DELETE /api/v1/teams/7") && !room.lines().includes("POST /api/v1/capacity-pools"), "twenty pools including Maintenance: reused, no create, the load runs");
+  } finally {
+    await room.close();
+  }
+});
+
+test("resolvePools maps the default by its flag and looks the others up by name", async () => {
+  const s = await loadApi({ state: { pools: [{ id: 3, name: "Zeta", isDefault: true }] } });
+  try {
+    const client = createClient(s.origin);
+    await client.login("a@b.c", "x");
+    const ids = await quiet(() => resolvePools(client, data.pools));
+    assert.deepEqual([...ids], [[1, 3], [2, 7]]);
+    assert.deepEqual(s.pools.map((p) => p.name), ["Zeta", "Maintenance"]);
   } finally {
     await s.close();
   }

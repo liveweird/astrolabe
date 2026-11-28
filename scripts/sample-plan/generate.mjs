@@ -6,12 +6,15 @@
 //
 // Usage: node scripts/sample-plan/generate.mjs [--seed 42] [--out sample-data/plan]
 //
-// Writes people.json, teams.json, plan.json, milestones.json, dependencies.json, capacity.json, ranking.json, team-orders.json and
+// Writes people.json, teams.json, pools.json, plan.json, milestones.json, dependencies.json, capacity.json, ranking.json, team-orders.json and
 // summary.json. Records refer to each other by `ref` (a 1-based integer per file); every date is a DAY OFFSET from an anchor Monday that
 // the loader (load.mjs --anchor) resolves, so the dataset is never tied to a calendar. sample-data/plan/README.md documents the files.
 //
 // The 300 milestone-to-milestone links are drawn here; the links with a PROJECT end and the zero-slack cross-project chains come from
 // project-links.mjs (its own seeded stream, every link checked with graph.mjs, the server's cycle rule), measured by critical.mjs.
+//
+// The capacity pools (2.0: pools.json, a project's `poolRef`, a milestone's override `poolRef`, a period's `pools` split) are drawn LAST, from
+// their own seeded stream, so no earlier draw moved.
 //
 // Transcendental maths (exp/log) is deliberately avoided: the only Math.pow is the Zipf weight, whose rounded result the self-test
 // re-checks against the committed files on every platform.
@@ -41,7 +44,22 @@ export const COUNTS = {
   targetWindows: 60,
   unscheduled: 100,
   customOrderTeams: 3,
+  /** Capacity pools: the default and one more; a quarter of the projects sit in the second; scheduled milestones overriding into the other pool. */
+  pools: 2,
+  secondPoolProjects: 25,
+  overridesToSecond: 24,
+  overridesToDefault: 8,
 };
+/** The pools draw from their own seeded stream (the seed xor this). Ref 1 is the DEFAULT pool: the loader maps it to whichever pool the stack holds as its default. */
+const POOL_STREAM = 0x85ebca6b;
+export const POOLS = [
+  { ref: 1, name: "General", description: "The default pool (generated sample; the loader maps it to the stack's default pool, whatever it is called).", isDefault: true },
+  { ref: 2, name: "Maintenance", description: "Keep-the-lights-on work (generated sample; never production).", isDefault: false },
+];
+/** The splits a team starts with (second pool's percent last), by weight; the first team's later periods and two other teams' last period change it. */
+const BASE_SPLITS = [[75, 25], [60, 40], [90, 10]];
+const BASE_SPLIT_WEIGHTS = [6, 2, 1];
+const CHANGED_TEAMS = 2;
 /** The project-endpoint links draw from their own seeded stream (the seed xor this), so adding them left every other file byte-identical. */
 const PROJECT_LINK_STREAM = 0x9e3779b9;
 /**
@@ -358,6 +376,48 @@ function addTargetWindows(rng, projects, milestones) {
   }
 }
 
+/** A split in the wire shape of a capacity period: `[{poolRef, percent}]`, both pools (every sample share is at least 10 %), always 100 in total. */
+const splitOf = ([general, maintenance]) => [{ poolRef: 1, percent: general }, { poolRef: 2, percent: maintenance }];
+
+/**
+ * The second pool, drawn after everything else from its own stream: exactly COUNTS.secondPoolProjects projects sit in it (the rest in the default),
+ * a few scheduled milestones override into the other pool, and every capacity period carries a split. The first team (the largest) changes its
+ * split from its third period on, and two other teams change theirs at their last period, so the per-pool load is visible mid-span.
+ */
+function addPools(rng, projects, milestones, capacity) {
+  const inSecond = new Set(rng.shuffle(projects).slice(0, COUNTS.secondPoolProjects).map((p) => p.ref));
+  for (const project of projects) project.poolRef = inSecond.has(project.ref) ? 2 : 1;
+  const poolOf = new Map(projects.map((p) => [p.ref, p.poolRef]));
+  for (const m of milestones) m.poolRef = null;
+  const scheduled = rng.shuffle(milestones.filter((m) => m.startOffset !== null));
+  const overrides = (from, count) => scheduled.filter((m) => poolOf.get(m.projectRef) === from && m.poolRef === null).slice(0, count);
+  for (const m of overrides(1, COUNTS.overridesToSecond)) m.poolRef = 2;
+  for (const m of overrides(2, COUNTS.overridesToDefault)) m.poolRef = 1;
+  const teams = [...new Set(capacity.map((c) => c.teamRef))];
+  const changedLast = new Set(rng.shuffle(teams.filter((t) => t !== 1)).slice(0, CHANGED_TEAMS));
+  for (const team of teams) {
+    const base = team === 1 ? BASE_SPLITS[0] : rng.weighted(BASE_SPLITS, BASE_SPLIT_WEIGHTS);
+    const rows = capacity.filter((c) => c.teamRef === team);
+    rows.forEach((row, j) => {
+      const changed = team === 1 ? j >= 2 : changedLast.has(team) && j === rows.length - 1;
+      row.pools = splitOf(changed ? (team === 1 ? [50, 50] : base[0] === 60 ? [75, 25] : [60, 40]) : base);
+    });
+  }
+}
+
+/** The pools' figures: projects per pool, the overrides each way, and the periods per split (pinned by the self-test). */
+export function poolStats(projects, milestones, capacity) {
+  const label = (split) => split.map((s) => s.percent).join("/");
+  const poolOf = new Map(projects.map((p) => [p.ref, p.poolRef]));
+  const tally = (items) => items.reduce((acc, key) => ({ ...acc, [key]: (acc[key] ?? 0) + 1 }), {});
+  return {
+    projectsByPool: Object.fromEntries(POOLS.map((p) => [p.name, projects.filter((x) => x.poolRef === p.ref).length])),
+    milestoneOverrides: { toSecond: milestones.filter((m) => m.poolRef === 2 && poolOf.get(m.projectRef) === 1).length, toDefault: milestones.filter((m) => m.poolRef === 1 && poolOf.get(m.projectRef) === 2).length },
+    periodsBySplit: tally(capacity.map((c) => label(c.pools))),
+    teamsWithChangingSplit: new Set(capacity.filter((c) => capacity.some((o) => o.teamRef === c.teamRef && label(o.pools) !== label(c.pools))).map((c) => c.teamRef)).size,
+  };
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------
 // The dataset
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -384,17 +444,19 @@ export function buildDataset(seed = DEFAULT_SEED) {
   for (const project of projects) delete project.startOffset; // a drawing aid, not part of the file
   const capacity = makeCapacity(rng, teamSizes, milestones);
   const teamOrders = makeTeamOrders(rng, milestones);
+  addPools(makeRng((seed ^ POOL_STREAM) >>> 0), projects, milestones, capacity);
 
   const perTeamRows = teams.map((t) => weeklyRows(milestones.filter((m) => m.teamRef === t.ref && m.startOffset !== null).map((m) => ({ start: m.startOffset, end: m.endOffset, estimateMd: m.estimateMd })), periodsOf(capacity, t.ref)));
   const rates = overallRates(perTeamRows);
   const summary = {
     seed,
     zipfExponent: ZIPF_S,
-    counts: { people: people.length, teams: teams.length, workStreams: workStreams.length, programs: workStreams.reduce((n, w) => n + w.programs.length, 0), projects: projects.length, milestones: milestones.length, scheduledMilestones: milestones.filter((m) => m.startOffset !== null).length, dependencies: dependencies.length, capacityPeriods: capacity.length, rankedProjects: COUNTS.rankedProjects, customOrderTeams: teamOrders.length },
+    counts: { people: people.length, teams: teams.length, workStreams: workStreams.length, programs: workStreams.reduce((n, w) => n + w.programs.length, 0), projects: projects.length, milestones: milestones.length, scheduledMilestones: milestones.filter((m) => m.startOffset !== null).length, dependencies: dependencies.length, capacityPeriods: capacity.length, rankedProjects: COUNTS.rankedProjects, customOrderTeams: teamOrders.length, pools: POOLS.length },
     teamMilestones: Object.fromEntries(teams.map((t, i) => [t.name, teamSizes[i]])),
     scheduledByTeam: Object.fromEntries(teams.map((t) => [t.name, milestones.filter((m) => m.teamRef === t.ref && m.startOffset !== null).length])),
     dependencyStats: dependencyStats(dependencies, milestones),
     capacityStats: capacityStats(capacity),
+    poolStats: poolStats(projects, milestones, capacity),
     customOrders: Object.fromEntries(teamOrders.map((o) => [teams[o.teamRef - 1].name, o.milestoneRefs.length])),
     loadedWeeks: rates.weeks,
     overloadedWeekShare: round2(rates.overloaded / rates.weeks),
@@ -403,6 +465,7 @@ export function buildDataset(seed = DEFAULT_SEED) {
   return {
     people,
     teams,
+    pools: POOLS,
     plan: { workStreams },
     milestones,
     dependencies,
@@ -462,7 +525,7 @@ export function periodsOf(capacity, teamRef) {
   return capacity.filter((c) => c.teamRef === teamRef).map((c) => ({ from: c.effectiveFromOffset, mdPerWeek: c.mdPerWeek, wipLimit: c.wipLimit })).sort((a, b) => a.from - b.from);
 }
 
-export const FILES = { people: "people.json", teams: "teams.json", plan: "plan.json", milestones: "milestones.json", dependencies: "dependencies.json", capacity: "capacity.json", ranking: "ranking.json", teamOrders: "team-orders.json", summary: "summary.json" };
+export const FILES = { people: "people.json", teams: "teams.json", pools: "pools.json", plan: "plan.json", milestones: "milestones.json", dependencies: "dependencies.json", capacity: "capacity.json", ranking: "ranking.json", teamOrders: "team-orders.json", summary: "summary.json" };
 
 /** The files to write: file name -> exact text (pretty JSON, a trailing newline). */
 export function render(dataset) {

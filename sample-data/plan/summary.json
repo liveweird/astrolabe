@@ -12,7 +12,8 @@
     "dependencies": 349,
     "capacityPeriods": 44,
     "rankedProjects": 80,
-    "customOrderTeams": 3
+    "customOrderTeams": 3,
+    "pools": 2
   },
   "teamMilestones": {
     "Platform": 301,
@@ -81,6 +82,23 @@
       "min": 2,
       "max": 7
     }
+  },
+  "poolStats": {
+    "projectsByPool": {
+      "General": 75,
+      "Maintenance": 25
+    },
+    "milestoneOverrides": {
+      "toSecond": 24,
+      "toDefault": 8
+    },
+    "periodsBySplit": {
+      "75/25": 27,
+      "50/50": 2,
+      "60/40": 12,
+      "90/10": 3
+    },
+    "teamsWithChangingSplit": 3
   },
   "customOrders": {
     "Platform": 12,

@@ -32,6 +32,10 @@
 // Before any write the loader also refuses when a REAL (non-sample) team, program or work stream already uses a name of the dataset (those
 // names are globally unique), and it ADDS the sample projects to the existing global project ranking instead of replacing it.
 //
+// Capacity pools (2.0) are a GLOBAL registry, so they are never sample-owned: the loader resolves them first (the dataset's default pool is the
+// stack's default pool, whatever it is called; the second is looked up by name and created when missing), reuses them on every re-run and
+// NEVER deletes one (--reset leaves them). Projects, milestone overrides and capacity periods then carry their pool ids.
+//
 // Environment: ASTROLABE_ADMIN_PASSWORD (required; read only after the stack passed the development-stack check),
 // ASTROLABE_ADMIN_EMAIL (default admin@astrolabe.local), ASTROLABE_SAMPLE_LOGIN_PASSWORD (with --logins). The admin password is never read
 // from a file nor printed.
@@ -101,6 +105,7 @@ export function loadDataset(dir) {
     return {
       people: readJson(dir, "people.json"),
       teams: readJson(dir, "teams.json"),
+      pools: readJson(dir, "pools.json"),
       workStreams: readJson(dir, "plan.json").workStreams,
       milestones: readJson(dir, "milestones.json"),
       dependencies: readJson(dir, "dependencies.json"),
@@ -349,13 +354,54 @@ export async function resetLoad(client, existing, limit) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
+// The capacity pools: global, so reused when present and never deleted
+// ---------------------------------------------------------------------------------------------------------------------------------
+const MAX_ACTIVE_POOLS = 20; // the registry's cap (capacity-pool-limit)
+
+/** The stack's active pools and its default, refused (before any write) when the dataset's pools cannot be resolved against them. Read-only. */
+async function inspectPools(client, pools) {
+  const held = (await client.must("GET", "/api/v1/capacity-pools", undefined, "listing the capacity pools")).items;
+  const stackDefault = held.find((p) => p.isDefault);
+  if (!stackDefault) throw new Refusal("the stack lists no default capacity pool; nothing was written");
+  const missing = pools.filter((p) => !p.isDefault && !held.some((h) => lower(h.name) === lower(p.name)));
+  for (const pool of pools) {
+    if (!pool.isDefault && lower(stackDefault.name) === lower(pool.name)) {
+      throw new Refusal(`the stack's default capacity pool is named "${pool.name}", the name of a sample pool; rename it (or the sample pool) first; nothing was written`);
+    }
+  }
+  if (held.length + missing.length > MAX_ACTIVE_POOLS) throw new Refusal(`the stack holds ${held.length} capacity pools and the sample needs ${missing.length} more, past the limit of ${MAX_ACTIVE_POOLS}; nothing was written`);
+  return { held, stackDefault };
+}
+
+/** The refusals of `inspectPools`, run by `main` BEFORE a reset or any write (no GET-then-throw after the earlier load is deleted). */
+export async function checkPools(client, pools) {
+  await inspectPools(client, pools);
+}
+
+/**
+ * Resolves the dataset's pools to the stack's ids, in order: the one flagged `isDefault` is the stack's DEFAULT pool (never created, never renamed),
+ * any other is the stack's pool of that name (case-insensitive, never the default) or a new one. Returns a Map of dataset ref -> pool id.
+ */
+export async function resolvePools(client, pools) {
+  const { held, stackDefault } = await inspectPools(client, pools);
+  const ids = new Map();
+  await phase("capacity pools", pools, 1, async (pool) => {
+    if (pool.isDefault) return void ids.set(pool.ref, stackDefault.id);
+    const existing = held.find((p) => lower(p.name) === lower(pool.name));
+    const created = existing ?? (await client.must("POST", "/api/v1/capacity-pools", { name: pool.name, description: pool.description }, `creating capacity pool ${pool.ref}`));
+    ids.set(pool.ref, created.id);
+  });
+  return ids;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------
 // The load
 // ---------------------------------------------------------------------------------------------------------------------------------
 async function loadPlan(client, data, args, loginPassword, deletedEarlier) {
   const post = (p, body, what) => client.must("POST", p, body, what, RESET_HINT);
   const at = (offset) => (offset === null || offset === undefined ? null : isoDateAt(args.anchor, offset));
   const limit = args.concurrency;
-  const ids = { person: new Map(), team: new Map(), project: new Map(), milestone: new Map() };
+  const ids = { person: new Map(), team: new Map(), project: new Map(), milestone: new Map(), pool: new Map() };
 
   // Before the first write: the schedule each milestone will get, against the stack's holiday dictionary (the preset, if asked for, is in
   // by now). A span the server would refuse (no working day) ends on its next working day; one that cannot be placed stops the load here.
@@ -376,6 +422,9 @@ async function loadPlan(client, data, args, loginPassword, deletedEarlier) {
       return { m, startDate, endDate };
     });
   if (extended > 0) console.log(`${extended} span${extended === 1 ? "" : "s"} extended to their next working day (they hold no working day: only weekends and public holidays)`);
+
+  // The pools come first: every project, override and capacity split below names one.
+  ids.pool = await resolvePools(client, data.pools);
 
   await phase(args.logins ? "people + logins" : "people", data.people, limit, async (p) => {
     const userId = args.logins ? (await post("/api/v1/users", { name: p.name, email: p.email, password: loginPassword }, `creating login ${p.ref}`)).id : null;
@@ -400,12 +449,12 @@ async function loadPlan(client, data, args, loginPassword, deletedEarlier) {
   });
   const projects = programs.flatMap((p) => p.projects.map((pr) => ({ ...pr, programRef: p.ref })));
   await phase("projects", projects, limit, async (p) => {
-    const body = { name: p.name, description: p.description, ownerPersonId: ids.person.get(p.ownerRef), targetStart: at(p.targetStartOffset), targetEnd: at(p.targetEndOffset) };
+    const body = { name: p.name, description: p.description, ownerPersonId: ids.person.get(p.ownerRef), targetStart: at(p.targetStartOffset), targetEnd: at(p.targetEndOffset), poolId: ids.pool.get(p.poolRef) };
     ids.project.set(p.ref, (await post(`/api/v1/programs/${programIds.get(p.programRef)}/projects`, body, `creating project ${p.ref}`)).id);
   });
 
   await phase("milestones", data.milestones, limit, async (m) => {
-    const body = { name: m.name, description: m.description, teamId: ids.team.get(m.teamRef), estimateMd: m.estimateMd };
+    const body = { name: m.name, description: m.description, teamId: ids.team.get(m.teamRef), estimateMd: m.estimateMd, /* null = inherits: the lookup is undefined and JSON drops it */ poolId: ids.pool.get(m.poolRef) };
     ids.milestone.set(m.ref, (await post(`/api/v1/projects/${ids.project.get(m.projectRef)}/milestones`, body, `creating milestone ${m.ref}`)).id);
   });
 
@@ -425,7 +474,7 @@ async function loadPlan(client, data, args, loginPassword, deletedEarlier) {
     return post(`/api/v1/projects/${ids.project.get(d.successorProjectRef)}/dependencies`, body, `linking dependency ${d.ref}`);
   });
   await phase("capacity periods", data.capacity, limit, (c) =>
-    post(`/api/v1/teams/${ids.team.get(c.teamRef)}/capacity`, { effectiveFrom: at(c.effectiveFromOffset), mdPerWeek: c.mdPerWeek, wipLimit: c.wipLimit }, `adding a capacity period of team ${c.teamRef}`),
+    post(`/api/v1/teams/${ids.team.get(c.teamRef)}/capacity`, { effectiveFrom: at(c.effectiveFromOffset), mdPerWeek: c.mdPerWeek, wipLimit: c.wipLimit, pools: c.pools.map((s) => ({ poolId: ids.pool.get(s.poolRef), percent: s.percent })) }, `adding a capacity period of team ${c.teamRef}`),
   );
 
   // PUT /roadmap/ranking REPLACES the whole global rank, so the existing order (minus the sample projects) goes first and the sample
@@ -507,6 +556,7 @@ export async function main(argv, env = process.env) {
     if (existing.collisions.length > 0) {
       throw new Refusal(`names of the dataset are already used by data that is not sample data (names of teams, programs and work streams are unique across the plan), so nothing was written. Rename or delete them first:${listed(existing.collisions)}`);
     }
+    await checkPools(client, data.pools);
     const started = Date.now();
     if (found > 0) await resetLoad(client, existing, args.concurrency);
     else if (args.reset) console.log("--reset: no earlier sample load found");

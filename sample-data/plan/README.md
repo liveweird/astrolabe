@@ -15,10 +15,11 @@ tuned to be overloaded or over the WIP limit) is in `summary.json`, which the ge
 |---|---|
 | `people.json` | 30 people (Polish names, `<first>.<last>@sample.astrolabe.local`, unlinked): 15 team managers (persons 1-15) and 15 owners (16-30) |
 | `teams.json` | 15 teams, one manager each; sizes follow the Zipf rank-size rule (size of rank k = size of rank 1 / k), Platform the largest |
-| `plan.json` | 5 work streams, 20 programs, 100 projects with owners; 60 projects carry a target window (some tighter than their milestones, so drift shows) |
-| `milestones.json` | 1,000 milestones (6 to 14 per project, named from a 14-word delivery vocabulary, unique per project), 0.5 to 40 man-days; some spans start or end on a weekend |
+| `pools.json` | the 2 capacity pools: ref 1 "General" (`isDefault`: the loader maps it to the stack's default pool, whatever that is called) and ref 2 "Maintenance" |
+| `plan.json` | 5 work streams, 20 programs, 100 projects with owners; 60 projects carry a target window (some tighter than their milestones, so drift shows); each project a `poolRef` (75 in General, 25 in Maintenance) |
+| `milestones.json` | 1,000 milestones (6 to 14 per project, named from a 14-word delivery vocabulary, unique per project), 0.5 to 40 man-days; some spans start or end on a weekend; `poolRef` is null (inherits the project's pool) except for 32 scheduled overrides (24 into Maintenance, 8 into General) |
 | `dependencies.json` | 349 links (FS, SS, FF; lags -5..10 working days), each end a `MILESTONE` or a `PROJECT` (`predecessorKind` / `successorKind`): the first 300 are milestone-to-milestone (75 across projects), then 8 zero-slack cross-project chains (23 links), then project-endpoint links; acyclic and unique per pair, checked as the server does (below) |
-| `capacity.json` | 2 to 4 capacity periods per team: most start on a Monday, some mid-week, two on a weekend day; about half carry a `wipLimit` |
+| `capacity.json` | 2 to 4 capacity periods per team: most start on a Monday, some mid-week, two on a weekend day; about half carry a `wipLimit`; each a `pools` split (`[{poolRef, percent}]`, whole percents totalling 100: mostly 75/25, some 60/40 or 90/10; the largest team goes 75/25 then 50/50 from its third period, two more teams change at their last one) |
 | `ranking.json` | the global project rank: 80 of the 100 projects ranked, 20 unranked |
 | `team-orders.json` | custom (partial) milestone orders for 3 teams |
 | `summary.json` | seed, counts and the derived statistics named above |
@@ -43,6 +44,9 @@ shows the chain (the neighbour as a ghost row, the rest under "Critical chain"; 
 (a violated link ends the chain). The violated share stays about as it was (the 300 milestone links keep their 35; only the
 random project-endpoint links can add to it, the chains never do; the figure is `dependencyStats.violated` in `summary.json`). The totals grow beyond 300 instead of replacing milestone links, so the
 milestone links' own mix (types, lags, a quarter across projects) is unchanged; `dependencyStats.crossProject` now counts the project-endpoint links too.
+
+**Capacity pools** (2.0.0). The pool members come last, from their OWN seeded stream (the seed xor a constant), so no earlier draw moved: with the pool members stripped every
+other value is as it was before 2.0. The figures (`summary.json` -> `poolStats`) are pinned by the self-test; per-pool load shows on the team pages where a team's split differs from the share of its work.
 
 ## Generate and test
 
@@ -69,7 +73,11 @@ node scripts/sample-plan/load.mjs --base-url http://localhost:8086 [--anchor 202
 - Plain `http` is accepted for `localhost`, loopback addresses and `*.local` hosts; any other host needs `https` or `--insecure-http`. A URL with credentials is refused.
 - The admin password is read from `ASTROLABE_ADMIN_PASSWORD` only (`ASTROLABE_ADMIN_EMAIL` defaults to `admin@astrolabe.local`); an account with email MFA is refused. The session is
   revoked (`/logout`) at the end.
-- Order: (with `--polish-holidays`) the public holidays -> people (+ logins with `--logins`) -> teams -> work streams -> programs -> projects (with their target windows) -> milestones -> schedule PUTs -> dependencies -> capacity
+- **Capacity pools are global, not sample-owned.** The loader lists them first: the dataset's default pool (ref 1) is the stack's default (never created or renamed), and "Maintenance" is the stack's pool of that name
+  (case-insensitive) or is created with `POST /capacity-pools`. A re-run reuses both, and `--reset` NEVER deletes a pool (a deleted sample project frees its pool; the registry stays). A stack whose default pool is itself named
+  "Maintenance" stops the load before any write. Projects, milestone overrides and capacity periods then send `poolId` / `pools`.
+- The pools are inspected read-only in `main`, beside the collision refusals and BEFORE any `--reset` delete or write (a missing default, a default named "Maintenance" and the 20-pool limit stop the load with the earlier load untouched); only the `POST` of a missing "Maintenance" comes later.
+- Order: (with `--polish-holidays`) the public holidays -> the capacity pools -> people (+ logins with `--logins`) -> teams -> work streams -> programs -> projects (with their target windows) -> milestones -> schedule PUTs -> dependencies -> capacity
   periods -> the project ranking -> the team orders. Bounded concurrency (`--concurrency`, default 6; the server serialises plan writes on its plan lock anyway).
 - **The ranking is added to, not replaced.** `PUT /roadmap/ranking` replaces the whole global rank, so the loader sends the stack's existing ranked projects first (in their order, minus any
   sample project) and the 80 sample projects after them; it fails before the PUT if that would pass the 1,000-project cap.

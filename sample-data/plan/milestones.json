@@ -7,7 +7,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 0,
-    "endOffset": 4
+    "endOffset": 4,
+    "poolRef": null
   },
   {
     "ref": 2,
@@ -17,7 +18,8 @@
     "description": null,
     "estimateMd": 2.5,
     "startOffset": 2,
-    "endOffset": 3
+    "endOffset": 3,
+    "poolRef": 1
   },
   {
     "ref": 3,
@@ -27,7 +29,8 @@
     "description": null,
     "estimateMd": 39.75,
     "startOffset": 7,
-    "endOffset": 50
+    "endOffset": 50,
+    "poolRef": null
   },
   {
     "ref": 4,
@@ -37,7 +40,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 5,
@@ -47,7 +51,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 66,
-    "endOffset": 87
+    "endOffset": 87,
+    "poolRef": null
   },
   {
     "ref": 6,
@@ -57,7 +62,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 81,
-    "endOffset": 85
+    "endOffset": 85,
+    "poolRef": null
   },
   {
     "ref": 7,
@@ -67,7 +73,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 8,
@@ -77,7 +84,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 15,
-    "endOffset": 17
+    "endOffset": 17,
+    "poolRef": 2
   },
   {
     "ref": 9,
@@ -87,7 +95,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 10.25,
     "startOffset": 16,
-    "endOffset": 30
+    "endOffset": 30,
+    "poolRef": null
   },
   {
     "ref": 10,
@@ -97,7 +106,8 @@
     "description": null,
     "estimateMd": 39.75,
     "startOffset": 24,
-    "endOffset": 60
+    "endOffset": 60,
+    "poolRef": null
   },
   {
     "ref": 11,
@@ -107,7 +117,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 56,
-    "endOffset": 57
+    "endOffset": 57,
+    "poolRef": null
   },
   {
     "ref": 12,
@@ -117,7 +128,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": 59,
-    "endOffset": 78
+    "endOffset": 78,
+    "poolRef": null
   },
   {
     "ref": 13,
@@ -127,7 +139,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 14,
@@ -137,7 +150,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 87,
-    "endOffset": 87
+    "endOffset": 87,
+    "poolRef": null
   },
   {
     "ref": 15,
@@ -147,7 +161,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 91,
-    "endOffset": 93
+    "endOffset": 93,
+    "poolRef": null
   },
   {
     "ref": 16,
@@ -157,7 +172,8 @@
     "description": null,
     "estimateMd": 15.5,
     "startOffset": 273,
-    "endOffset": 294
+    "endOffset": 294,
+    "poolRef": null
   },
   {
     "ref": 17,
@@ -167,7 +183,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 289,
-    "endOffset": 289
+    "endOffset": 289,
+    "poolRef": null
   },
   {
     "ref": 18,
@@ -177,7 +194,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 291,
-    "endOffset": 325
+    "endOffset": 325,
+    "poolRef": null
   },
   {
     "ref": 19,
@@ -187,7 +205,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 312,
-    "endOffset": 315
+    "endOffset": 315,
+    "poolRef": null
   },
   {
     "ref": 20,
@@ -197,7 +216,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 21,
@@ -207,7 +227,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 319,
-    "endOffset": 319
+    "endOffset": 319,
+    "poolRef": null
   },
   {
     "ref": 22,
@@ -217,7 +238,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 324,
-    "endOffset": 324
+    "endOffset": 324,
+    "poolRef": null
   },
   {
     "ref": 23,
@@ -227,7 +249,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 1.5,
     "startOffset": 325,
-    "endOffset": 326
+    "endOffset": 326,
+    "poolRef": null
   },
   {
     "ref": 24,
@@ -237,7 +260,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 326,
-    "endOffset": 329
+    "endOffset": 329,
+    "poolRef": null
   },
   {
     "ref": 25,
@@ -247,7 +271,8 @@
     "description": null,
     "estimateMd": 15.5,
     "startOffset": 330,
-    "endOffset": 357
+    "endOffset": 357,
+    "poolRef": null
   },
   {
     "ref": 26,
@@ -257,7 +282,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 340,
-    "endOffset": 354
+    "endOffset": 354,
+    "poolRef": null
   },
   {
     "ref": 27,
@@ -267,7 +293,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 350,
-    "endOffset": 353
+    "endOffset": 353,
+    "poolRef": null
   },
   {
     "ref": 28,
@@ -277,7 +304,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 354,
-    "endOffset": 374
+    "endOffset": 374,
+    "poolRef": null
   },
   {
     "ref": 29,
@@ -287,7 +315,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 77,
-    "endOffset": 78
+    "endOffset": 78,
+    "poolRef": null
   },
   {
     "ref": 30,
@@ -297,7 +326,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 6.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 31,
@@ -307,7 +337,8 @@
     "description": null,
     "estimateMd": 6.25,
     "startOffset": 87,
-    "endOffset": 98
+    "endOffset": 98,
+    "poolRef": null
   },
   {
     "ref": 32,
@@ -317,7 +348,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 95,
-    "endOffset": 95
+    "endOffset": 95,
+    "poolRef": null
   },
   {
     "ref": 33,
@@ -327,7 +359,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 98,
-    "endOffset": 123
+    "endOffset": 123,
+    "poolRef": null
   },
   {
     "ref": 34,
@@ -337,7 +370,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 120,
-    "endOffset": 121
+    "endOffset": 121,
+    "poolRef": null
   },
   {
     "ref": 35,
@@ -347,7 +381,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 121,
-    "endOffset": 130
+    "endOffset": 130,
+    "poolRef": null
   },
   {
     "ref": 36,
@@ -357,7 +392,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 3.5,
     "startOffset": 129,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 37,
@@ -367,7 +403,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 133,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 38,
@@ -377,7 +414,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 3,
     "startOffset": 136,
-    "endOffset": 140
+    "endOffset": 140,
+    "poolRef": null
   },
   {
     "ref": 39,
@@ -387,7 +425,8 @@
     "description": "Needs a security review.",
     "estimateMd": 0.5,
     "startOffset": 140,
-    "endOffset": 140
+    "endOffset": 140,
+    "poolRef": null
   },
   {
     "ref": 40,
@@ -397,7 +436,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 41,
@@ -407,7 +447,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 15,
     "startOffset": 112,
-    "endOffset": 123
+    "endOffset": 123,
+    "poolRef": null
   },
   {
     "ref": 42,
@@ -417,7 +458,8 @@
     "description": null,
     "estimateMd": 2.5,
     "startOffset": 127,
-    "endOffset": 128
+    "endOffset": 128,
+    "poolRef": null
   },
   {
     "ref": 43,
@@ -427,7 +469,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 44,
@@ -437,7 +480,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 137,
-    "endOffset": 150
+    "endOffset": 150,
+    "poolRef": null
   },
   {
     "ref": 45,
@@ -447,7 +491,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 2,
     "startOffset": 151,
-    "endOffset": 154
+    "endOffset": 154,
+    "poolRef": null
   },
   {
     "ref": 46,
@@ -457,7 +502,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 156,
-    "endOffset": 183
+    "endOffset": 183,
+    "poolRef": null
   },
   {
     "ref": 47,
@@ -467,7 +513,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 3,
     "startOffset": 184,
-    "endOffset": 189
+    "endOffset": 189,
+    "poolRef": null
   },
   {
     "ref": 48,
@@ -477,7 +524,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 189,
-    "endOffset": 199
+    "endOffset": 199,
+    "poolRef": null
   },
   {
     "ref": 49,
@@ -487,7 +535,8 @@
     "description": null,
     "estimateMd": 30.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 50,
@@ -497,7 +546,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": 223,
-    "endOffset": 249
+    "endOffset": 249,
+    "poolRef": null
   },
   {
     "ref": 51,
@@ -507,7 +557,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 246,
-    "endOffset": 249
+    "endOffset": 249,
+    "poolRef": null
   },
   {
     "ref": 52,
@@ -517,7 +568,8 @@
     "description": "Needs a security review.",
     "estimateMd": 15,
     "startOffset": 21,
-    "endOffset": 39
+    "endOffset": 39,
+    "poolRef": null
   },
   {
     "ref": 53,
@@ -527,7 +579,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 4.5,
     "startOffset": 29,
-    "endOffset": 31
+    "endOffset": 31,
+    "poolRef": null
   },
   {
     "ref": 54,
@@ -537,7 +590,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 30,
-    "endOffset": 43
+    "endOffset": 43,
+    "poolRef": null
   },
   {
     "ref": 55,
@@ -547,7 +601,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 44,
-    "endOffset": 53
+    "endOffset": 53,
+    "poolRef": null
   },
   {
     "ref": 56,
@@ -557,7 +612,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 3,
     "startOffset": 56,
-    "endOffset": 58
+    "endOffset": 58,
+    "poolRef": null
   },
   {
     "ref": 57,
@@ -567,7 +623,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 59,
-    "endOffset": 60
+    "endOffset": 60,
+    "poolRef": null
   },
   {
     "ref": 58,
@@ -577,7 +634,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 2,
     "startOffset": 64,
-    "endOffset": 66
+    "endOffset": 66,
+    "poolRef": null
   },
   {
     "ref": 59,
@@ -587,7 +645,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 1.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 60,
@@ -597,7 +656,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 70,
-    "endOffset": 73
+    "endOffset": 73,
+    "poolRef": null
   },
   {
     "ref": 61,
@@ -607,7 +667,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 71,
-    "endOffset": 73
+    "endOffset": 73,
+    "poolRef": null
   },
   {
     "ref": 62,
@@ -617,7 +678,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 74,
-    "endOffset": 78
+    "endOffset": 78,
+    "poolRef": null
   },
   {
     "ref": 63,
@@ -627,7 +689,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 231,
-    "endOffset": 234
+    "endOffset": 234,
+    "poolRef": null
   },
   {
     "ref": 64,
@@ -637,7 +700,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 65,
@@ -647,7 +711,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 245,
-    "endOffset": 248
+    "endOffset": 248,
+    "poolRef": null
   },
   {
     "ref": 66,
@@ -657,7 +722,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 248,
-    "endOffset": 249
+    "endOffset": 249,
+    "poolRef": null
   },
   {
     "ref": 67,
@@ -667,7 +733,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 254,
-    "endOffset": 260
+    "endOffset": 260,
+    "poolRef": null
   },
   {
     "ref": 68,
@@ -677,7 +744,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 261,
-    "endOffset": 270
+    "endOffset": 270,
+    "poolRef": null
   },
   {
     "ref": 69,
@@ -687,7 +755,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 269,
-    "endOffset": 277
+    "endOffset": 277,
+    "poolRef": null
   },
   {
     "ref": 70,
@@ -697,7 +766,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 275,
-    "endOffset": 281
+    "endOffset": 281,
+    "poolRef": null
   },
   {
     "ref": 71,
@@ -707,7 +777,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 27,
-    "endOffset": 28
+    "endOffset": 28,
+    "poolRef": null
   },
   {
     "ref": 72,
@@ -717,7 +788,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 5,
     "startOffset": 29,
-    "endOffset": 32
+    "endOffset": 32,
+    "poolRef": null
   },
   {
     "ref": 73,
@@ -727,7 +799,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 32,
-    "endOffset": 35
+    "endOffset": 35,
+    "poolRef": null
   },
   {
     "ref": 74,
@@ -737,7 +810,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 0.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 75,
@@ -747,7 +821,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 38,
-    "endOffset": 43
+    "endOffset": 43,
+    "poolRef": null
   },
   {
     "ref": 76,
@@ -757,7 +832,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 45,
-    "endOffset": 49
+    "endOffset": 49,
+    "poolRef": null
   },
   {
     "ref": 77,
@@ -767,7 +843,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 140,
-    "endOffset": 143
+    "endOffset": 143,
+    "poolRef": null
   },
   {
     "ref": 78,
@@ -777,7 +854,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 5,
     "startOffset": 143,
-    "endOffset": 148
+    "endOffset": 148,
+    "poolRef": null
   },
   {
     "ref": 79,
@@ -787,7 +865,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 144,
-    "endOffset": 147
+    "endOffset": 147,
+    "poolRef": null
   },
   {
     "ref": 80,
@@ -797,7 +876,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 6,
     "startOffset": 147,
-    "endOffset": 156
+    "endOffset": 156,
+    "poolRef": null
   },
   {
     "ref": 81,
@@ -807,7 +887,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 150,
-    "endOffset": 154
+    "endOffset": 154,
+    "poolRef": null
   },
   {
     "ref": 82,
@@ -817,7 +898,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 156,
-    "endOffset": 163
+    "endOffset": 163,
+    "poolRef": null
   },
   {
     "ref": 83,
@@ -827,7 +909,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 162,
-    "endOffset": 176
+    "endOffset": 176,
+    "poolRef": null
   },
   {
     "ref": 84,
@@ -837,7 +920,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 179,
-    "endOffset": 183
+    "endOffset": 183,
+    "poolRef": null
   },
   {
     "ref": 85,
@@ -847,7 +931,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": 185,
-    "endOffset": 189
+    "endOffset": 189,
+    "poolRef": null
   },
   {
     "ref": 86,
@@ -857,7 +942,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 140,
-    "endOffset": 142
+    "endOffset": 142,
+    "poolRef": null
   },
   {
     "ref": 87,
@@ -867,7 +953,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 88,
@@ -877,7 +964,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 146,
-    "endOffset": 150
+    "endOffset": 150,
+    "poolRef": null
   },
   {
     "ref": 89,
@@ -887,7 +975,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 90,
@@ -897,7 +986,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 170,
-    "endOffset": 197
+    "endOffset": 197,
+    "poolRef": null
   },
   {
     "ref": 91,
@@ -907,7 +997,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 198,
-    "endOffset": 214
+    "endOffset": 214,
+    "poolRef": null
   },
   {
     "ref": 92,
@@ -917,7 +1008,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 93,
@@ -927,7 +1019,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 219,
-    "endOffset": 232
+    "endOffset": 232,
+    "poolRef": null
   },
   {
     "ref": 94,
@@ -937,7 +1030,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": 231,
-    "endOffset": 231
+    "endOffset": 231,
+    "poolRef": null
   },
   {
     "ref": 95,
@@ -947,7 +1041,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 112,
-    "endOffset": 144
+    "endOffset": 144,
+    "poolRef": null
   },
   {
     "ref": 96,
@@ -957,7 +1052,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 149,
-    "endOffset": 150
+    "endOffset": 150,
+    "poolRef": null
   },
   {
     "ref": 97,
@@ -967,7 +1063,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 154,
-    "endOffset": 156
+    "endOffset": 156,
+    "poolRef": null
   },
   {
     "ref": 98,
@@ -977,7 +1074,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 157,
-    "endOffset": 170
+    "endOffset": 170,
+    "poolRef": null
   },
   {
     "ref": 99,
@@ -987,7 +1085,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 163,
-    "endOffset": 163
+    "endOffset": 163,
+    "poolRef": null
   },
   {
     "ref": 100,
@@ -997,7 +1096,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 165,
-    "endOffset": 184
+    "endOffset": 184,
+    "poolRef": null
   },
   {
     "ref": 101,
@@ -1007,7 +1107,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 185,
-    "endOffset": 191
+    "endOffset": 191,
+    "poolRef": null
   },
   {
     "ref": 102,
@@ -1017,7 +1118,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 192,
-    "endOffset": 203
+    "endOffset": 203,
+    "poolRef": null
   },
   {
     "ref": 103,
@@ -1027,7 +1129,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": 204,
-    "endOffset": 238
+    "endOffset": 238,
+    "poolRef": null
   },
   {
     "ref": 104,
@@ -1037,7 +1140,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 232,
-    "endOffset": 245
+    "endOffset": 245,
+    "poolRef": null
   },
   {
     "ref": 105,
@@ -1047,7 +1151,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 106,
@@ -1057,7 +1162,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 240,
-    "endOffset": 255
+    "endOffset": 255,
+    "poolRef": null
   },
   {
     "ref": 107,
@@ -1067,7 +1173,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": -35,
-    "endOffset": -34
+    "endOffset": -34,
+    "poolRef": null
   },
   {
     "ref": 108,
@@ -1077,7 +1184,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": -32,
-    "endOffset": -32
+    "endOffset": -32,
+    "poolRef": null
   },
   {
     "ref": 109,
@@ -1087,7 +1195,8 @@
     "description": "Needs a security review.",
     "estimateMd": 1.25,
     "startOffset": -31,
-    "endOffset": -31
+    "endOffset": -31,
+    "poolRef": null
   },
   {
     "ref": 110,
@@ -1097,7 +1206,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 5,
     "startOffset": -27,
-    "endOffset": -19
+    "endOffset": -19,
+    "poolRef": null
   },
   {
     "ref": 111,
@@ -1107,7 +1217,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": -18,
-    "endOffset": -14
+    "endOffset": -14,
+    "poolRef": null
   },
   {
     "ref": 112,
@@ -1117,7 +1228,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 8,
     "startOffset": -14,
-    "endOffset": -7
+    "endOffset": -7,
+    "poolRef": null
   },
   {
     "ref": 113,
@@ -1127,7 +1239,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": -12,
-    "endOffset": -6
+    "endOffset": -6,
+    "poolRef": null
   },
   {
     "ref": 114,
@@ -1137,7 +1250,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 2.75,
     "startOffset": 301,
-    "endOffset": 302
+    "endOffset": 302,
+    "poolRef": 2
   },
   {
     "ref": 115,
@@ -1147,7 +1261,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 116,
@@ -1157,7 +1272,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 308,
-    "endOffset": 316
+    "endOffset": 316,
+    "poolRef": null
   },
   {
     "ref": 117,
@@ -1167,7 +1283,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 13.25,
     "startOffset": 312,
-    "endOffset": 331
+    "endOffset": 331,
+    "poolRef": null
   },
   {
     "ref": 118,
@@ -1177,7 +1294,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 8.5,
     "startOffset": 328,
-    "endOffset": 339
+    "endOffset": 339,
+    "poolRef": null
   },
   {
     "ref": 119,
@@ -1187,7 +1305,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 340,
-    "endOffset": 346
+    "endOffset": 346,
+    "poolRef": null
   },
   {
     "ref": 120,
@@ -1197,7 +1316,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 3.5,
     "startOffset": 347,
-    "endOffset": 352
+    "endOffset": 352,
+    "poolRef": null
   },
   {
     "ref": 121,
@@ -1207,7 +1327,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 15,
     "startOffset": 353,
-    "endOffset": 366
+    "endOffset": 366,
+    "poolRef": null
   },
   {
     "ref": 122,
@@ -1217,7 +1338,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 359,
-    "endOffset": 361
+    "endOffset": 361,
+    "poolRef": null
   },
   {
     "ref": 123,
@@ -1227,7 +1349,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 4.25,
     "startOffset": 360,
-    "endOffset": 367
+    "endOffset": 367,
+    "poolRef": null
   },
   {
     "ref": 124,
@@ -1237,7 +1360,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 8,
     "startOffset": 368,
-    "endOffset": 375
+    "endOffset": 375,
+    "poolRef": null
   },
   {
     "ref": 125,
@@ -1247,7 +1371,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 374,
-    "endOffset": 400
+    "endOffset": 400,
+    "poolRef": null
   },
   {
     "ref": 126,
@@ -1257,7 +1382,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 49,
-    "endOffset": 60
+    "endOffset": 60,
+    "poolRef": null
   },
   {
     "ref": 127,
@@ -1267,7 +1393,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 62,
-    "endOffset": 79
+    "endOffset": 79,
+    "poolRef": null
   },
   {
     "ref": 128,
@@ -1277,7 +1404,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 80,
-    "endOffset": 80
+    "endOffset": 80,
+    "poolRef": null
   },
   {
     "ref": 129,
@@ -1287,7 +1415,8 @@
     "description": null,
     "estimateMd": 12.75,
     "startOffset": 85,
-    "endOffset": 106
+    "endOffset": 106,
+    "poolRef": null
   },
   {
     "ref": 130,
@@ -1297,7 +1426,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 109,
-    "endOffset": 115
+    "endOffset": 115,
+    "poolRef": null
   },
   {
     "ref": 131,
@@ -1307,7 +1437,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 119,
-    "endOffset": 120
+    "endOffset": 120,
+    "poolRef": null
   },
   {
     "ref": 132,
@@ -1317,7 +1448,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 122,
-    "endOffset": 123
+    "endOffset": 123,
+    "poolRef": null
   },
   {
     "ref": 133,
@@ -1327,7 +1459,8 @@
     "description": null,
     "estimateMd": 20.5,
     "startOffset": 123,
-    "endOffset": 147
+    "endOffset": 147,
+    "poolRef": null
   },
   {
     "ref": 134,
@@ -1337,7 +1470,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": 135,
-    "endOffset": 176
+    "endOffset": 176,
+    "poolRef": null
   },
   {
     "ref": 135,
@@ -1347,7 +1481,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 178,
-    "endOffset": 186
+    "endOffset": 186,
+    "poolRef": null
   },
   {
     "ref": 136,
@@ -1357,7 +1492,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 168,
-    "endOffset": 169
+    "endOffset": 169,
+    "poolRef": null
   },
   {
     "ref": 137,
@@ -1367,7 +1503,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 170,
-    "endOffset": 173
+    "endOffset": 173,
+    "poolRef": null
   },
   {
     "ref": 138,
@@ -1377,7 +1514,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 171,
-    "endOffset": 177
+    "endOffset": 177,
+    "poolRef": null
   },
   {
     "ref": 139,
@@ -1387,7 +1525,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 6,
     "startOffset": 178,
-    "endOffset": 185
+    "endOffset": 185,
+    "poolRef": null
   },
   {
     "ref": 140,
@@ -1397,7 +1536,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 183,
-    "endOffset": 189
+    "endOffset": 189,
+    "poolRef": 2
   },
   {
     "ref": 141,
@@ -1407,7 +1547,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 190,
-    "endOffset": 191
+    "endOffset": 191,
+    "poolRef": null
   },
   {
     "ref": 142,
@@ -1417,7 +1558,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 2.5,
     "startOffset": 193,
-    "endOffset": 198
+    "endOffset": 198,
+    "poolRef": 2
   },
   {
     "ref": 143,
@@ -1427,7 +1569,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 199,
-    "endOffset": 213
+    "endOffset": 213,
+    "poolRef": 2
   },
   {
     "ref": 144,
@@ -1437,7 +1580,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 145,
@@ -1447,7 +1591,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 236,
-    "endOffset": 247
+    "endOffset": 247,
+    "poolRef": null
   },
   {
     "ref": 146,
@@ -1457,7 +1602,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 147,
@@ -1467,7 +1613,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 253,
-    "endOffset": 255
+    "endOffset": 255,
+    "poolRef": null
   },
   {
     "ref": 148,
@@ -1477,7 +1624,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 260,
-    "endOffset": 267
+    "endOffset": 267,
+    "poolRef": null
   },
   {
     "ref": 149,
@@ -1487,7 +1635,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 196,
-    "endOffset": 199
+    "endOffset": 199,
+    "poolRef": null
   },
   {
     "ref": 150,
@@ -1497,7 +1646,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 200,
-    "endOffset": 205
+    "endOffset": 205,
+    "poolRef": null
   },
   {
     "ref": 151,
@@ -1507,7 +1657,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 203,
-    "endOffset": 207
+    "endOffset": 207,
+    "poolRef": null
   },
   {
     "ref": 152,
@@ -1517,7 +1668,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": 212,
-    "endOffset": 253
+    "endOffset": 253,
+    "poolRef": null
   },
   {
     "ref": 153,
@@ -1527,7 +1679,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 246,
-    "endOffset": 252
+    "endOffset": 252,
+    "poolRef": null
   },
   {
     "ref": 154,
@@ -1537,7 +1690,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 2,
     "startOffset": 254,
-    "endOffset": 256
+    "endOffset": 256,
+    "poolRef": null
   },
   {
     "ref": 155,
@@ -1547,7 +1701,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 156,
@@ -1557,7 +1712,8 @@
     "description": null,
     "estimateMd": 13.5,
     "startOffset": 263,
-    "endOffset": 287
+    "endOffset": 287,
+    "poolRef": null
   },
   {
     "ref": 157,
@@ -1567,7 +1723,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 275,
-    "endOffset": 291
+    "endOffset": 291,
+    "poolRef": null
   },
   {
     "ref": 158,
@@ -1577,7 +1734,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": -21,
-    "endOffset": -18
+    "endOffset": -18,
+    "poolRef": null
   },
   {
     "ref": 159,
@@ -1587,7 +1745,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 2,
     "startOffset": -17,
-    "endOffset": -14
+    "endOffset": -14,
+    "poolRef": null
   },
   {
     "ref": 160,
@@ -1597,7 +1756,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 4,
     "startOffset": -13,
-    "endOffset": -10
+    "endOffset": -10,
+    "poolRef": null
   },
   {
     "ref": 161,
@@ -1607,7 +1767,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": -6,
-    "endOffset": -5
+    "endOffset": -5,
+    "poolRef": null
   },
   {
     "ref": 162,
@@ -1617,7 +1778,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": -5,
-    "endOffset": -5
+    "endOffset": -5,
+    "poolRef": null
   },
   {
     "ref": 163,
@@ -1627,7 +1789,8 @@
     "description": null,
     "estimateMd": 15.5,
     "startOffset": -4,
-    "endOffset": 7
+    "endOffset": 7,
+    "poolRef": null
   },
   {
     "ref": 164,
@@ -1637,7 +1800,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 3,
-    "endOffset": 30
+    "endOffset": 30,
+    "poolRef": null
   },
   {
     "ref": 165,
@@ -1647,7 +1811,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 6,
     "startOffset": 16,
-    "endOffset": 26
+    "endOffset": 26,
+    "poolRef": null
   },
   {
     "ref": 166,
@@ -1657,7 +1822,8 @@
     "description": "Needs a security review.",
     "estimateMd": 3,
     "startOffset": 24,
-    "endOffset": 29
+    "endOffset": 29,
+    "poolRef": null
   },
   {
     "ref": 167,
@@ -1667,7 +1833,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 3,
     "startOffset": 182,
-    "endOffset": 183
+    "endOffset": 183,
+    "poolRef": null
   },
   {
     "ref": 168,
@@ -1677,7 +1844,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 186,
-    "endOffset": 191
+    "endOffset": 191,
+    "poolRef": null
   },
   {
     "ref": 169,
@@ -1687,7 +1855,8 @@
     "description": null,
     "estimateMd": 39.75,
     "startOffset": 191,
-    "endOffset": 234
+    "endOffset": 234,
+    "poolRef": null
   },
   {
     "ref": 170,
@@ -1697,7 +1866,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 228,
-    "endOffset": 231
+    "endOffset": 231,
+    "poolRef": null
   },
   {
     "ref": 171,
@@ -1707,7 +1877,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 229,
-    "endOffset": 233
+    "endOffset": 233,
+    "poolRef": null
   },
   {
     "ref": 172,
@@ -1717,7 +1888,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 233,
-    "endOffset": 233
+    "endOffset": 233,
+    "poolRef": null
   },
   {
     "ref": 173,
@@ -1727,7 +1899,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 238,
-    "endOffset": 239
+    "endOffset": 239,
+    "poolRef": null
   },
   {
     "ref": 174,
@@ -1737,7 +1910,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 241,
-    "endOffset": 254
+    "endOffset": 254,
+    "poolRef": null
   },
   {
     "ref": 175,
@@ -1747,7 +1921,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 253,
-    "endOffset": 253
+    "endOffset": 253,
+    "poolRef": null
   },
   {
     "ref": 176,
@@ -1757,7 +1932,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 256,
-    "endOffset": 263
+    "endOffset": 263,
+    "poolRef": null
   },
   {
     "ref": 177,
@@ -1767,7 +1943,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 260,
-    "endOffset": 262
+    "endOffset": 262,
+    "poolRef": null
   },
   {
     "ref": 178,
@@ -1777,7 +1954,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 263,
-    "endOffset": 273
+    "endOffset": 273,
+    "poolRef": null
   },
   {
     "ref": 179,
@@ -1787,7 +1965,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 147,
-    "endOffset": 149
+    "endOffset": 149,
+    "poolRef": null
   },
   {
     "ref": 180,
@@ -1797,7 +1976,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 148,
-    "endOffset": 156
+    "endOffset": 156,
+    "poolRef": null
   },
   {
     "ref": 181,
@@ -1807,7 +1987,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 157,
-    "endOffset": 179
+    "endOffset": 179,
+    "poolRef": null
   },
   {
     "ref": 182,
@@ -1817,7 +1998,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 172,
-    "endOffset": 175
+    "endOffset": 175,
+    "poolRef": null
   },
   {
     "ref": 183,
@@ -1827,7 +2009,8 @@
     "description": null,
     "estimateMd": 25.25,
     "startOffset": 175,
-    "endOffset": 218
+    "endOffset": 218,
+    "poolRef": null
   },
   {
     "ref": 184,
@@ -1837,7 +2020,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 192,
-    "endOffset": 204
+    "endOffset": 204,
+    "poolRef": null
   },
   {
     "ref": 185,
@@ -1847,7 +2031,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 203,
-    "endOffset": 217
+    "endOffset": 217,
+    "poolRef": null
   },
   {
     "ref": 186,
@@ -1857,7 +2042,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 211,
-    "endOffset": 227
+    "endOffset": 227,
+    "poolRef": null
   },
   {
     "ref": 187,
@@ -1867,7 +2053,8 @@
     "description": null,
     "estimateMd": 14.75,
     "startOffset": 232,
-    "endOffset": 241
+    "endOffset": 241,
+    "poolRef": null
   },
   {
     "ref": 188,
@@ -1877,7 +2064,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 2,
     "startOffset": 242,
-    "endOffset": 245
+    "endOffset": 245,
+    "poolRef": null
   },
   {
     "ref": 189,
@@ -1887,7 +2075,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 5.5,
     "startOffset": 245,
-    "endOffset": 252
+    "endOffset": 252,
+    "poolRef": null
   },
   {
     "ref": 190,
@@ -1897,7 +2086,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 253,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 191,
@@ -1907,7 +2097,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 273,
-    "endOffset": 275
+    "endOffset": 275,
+    "poolRef": null
   },
   {
     "ref": 192,
@@ -1917,7 +2108,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 276,
-    "endOffset": 294
+    "endOffset": 294,
+    "poolRef": null
   },
   {
     "ref": 193,
@@ -1927,7 +2119,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 297,
-    "endOffset": 301
+    "endOffset": 301,
+    "poolRef": null
   },
   {
     "ref": 194,
@@ -1937,7 +2130,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 304,
-    "endOffset": 338
+    "endOffset": 338,
+    "poolRef": null
   },
   {
     "ref": 195,
@@ -1947,7 +2141,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 332,
-    "endOffset": 332
+    "endOffset": 332,
+    "poolRef": null
   },
   {
     "ref": 196,
@@ -1957,7 +2152,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 337,
-    "endOffset": 338
+    "endOffset": 338,
+    "poolRef": 2
   },
   {
     "ref": 197,
@@ -1967,7 +2163,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": 338,
-    "endOffset": 359
+    "endOffset": 359,
+    "poolRef": null
   },
   {
     "ref": 198,
@@ -1977,7 +2174,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 199,
@@ -1987,7 +2185,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 359,
-    "endOffset": 372
+    "endOffset": 372,
+    "poolRef": null
   },
   {
     "ref": 200,
@@ -1997,7 +2196,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 365,
-    "endOffset": 367
+    "endOffset": 367,
+    "poolRef": null
   },
   {
     "ref": 201,
@@ -2007,7 +2207,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 202,
@@ -2017,7 +2218,8 @@
     "description": null,
     "estimateMd": 4.5,
     "startOffset": -17,
-    "endOffset": -10
+    "endOffset": -10,
+    "poolRef": null
   },
   {
     "ref": 203,
@@ -2027,7 +2229,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": -5,
-    "endOffset": 2
+    "endOffset": 2,
+    "poolRef": null
   },
   {
     "ref": 204,
@@ -2037,7 +2240,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 0,
-    "endOffset": 1
+    "endOffset": 1,
+    "poolRef": null
   },
   {
     "ref": 205,
@@ -2047,7 +2251,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 2,
-    "endOffset": 4
+    "endOffset": 4,
+    "poolRef": 2
   },
   {
     "ref": 206,
@@ -2057,7 +2262,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 3,
-    "endOffset": 9
+    "endOffset": 9,
+    "poolRef": null
   },
   {
     "ref": 207,
@@ -2067,7 +2273,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 7,
-    "endOffset": 8
+    "endOffset": 8,
+    "poolRef": null
   },
   {
     "ref": 208,
@@ -2077,7 +2284,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 245,
-    "endOffset": 249
+    "endOffset": 249,
+    "poolRef": null
   },
   {
     "ref": 209,
@@ -2087,7 +2295,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 247,
-    "endOffset": 254
+    "endOffset": 254,
+    "poolRef": null
   },
   {
     "ref": 210,
@@ -2097,7 +2306,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 252,
-    "endOffset": 255
+    "endOffset": 255,
+    "poolRef": null
   },
   {
     "ref": 211,
@@ -2107,7 +2317,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 2,
     "startOffset": 256,
-    "endOffset": 259
+    "endOffset": 259,
+    "poolRef": null
   },
   {
     "ref": 212,
@@ -2117,7 +2328,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 213,
@@ -2127,7 +2339,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 269,
-    "endOffset": 274
+    "endOffset": 274,
+    "poolRef": null
   },
   {
     "ref": 214,
@@ -2137,7 +2350,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 275,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 215,
@@ -2147,7 +2361,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 1,
     "startOffset": 281,
-    "endOffset": 282
+    "endOffset": 282,
+    "poolRef": null
   },
   {
     "ref": 216,
@@ -2157,7 +2372,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 283,
-    "endOffset": 301
+    "endOffset": 301,
+    "poolRef": null
   },
   {
     "ref": 217,
@@ -2167,7 +2383,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": 302,
-    "endOffset": 304
+    "endOffset": 304,
+    "poolRef": null
   },
   {
     "ref": 218,
@@ -2177,7 +2394,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 305,
-    "endOffset": 310
+    "endOffset": 310,
+    "poolRef": null
   },
   {
     "ref": 219,
@@ -2187,7 +2405,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 13,
     "startOffset": 311,
-    "endOffset": 323
+    "endOffset": 323,
+    "poolRef": null
   },
   {
     "ref": 220,
@@ -2197,7 +2416,8 @@
     "description": "Needs a security review.",
     "estimateMd": 13,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 221,
@@ -2207,7 +2427,8 @@
     "description": null,
     "estimateMd": 30.5,
     "startOffset": 126,
-    "endOffset": 158
+    "endOffset": 158,
+    "poolRef": null
   },
   {
     "ref": 222,
@@ -2217,7 +2438,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 223,
@@ -2227,7 +2449,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 169,
-    "endOffset": 170
+    "endOffset": 170,
+    "poolRef": null
   },
   {
     "ref": 224,
@@ -2237,7 +2460,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 170,
-    "endOffset": 176
+    "endOffset": 176,
+    "poolRef": null
   },
   {
     "ref": 225,
@@ -2247,7 +2471,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 179,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 226,
@@ -2257,7 +2482,8 @@
     "description": null,
     "estimateMd": 14.75,
     "startOffset": 207,
-    "endOffset": 220
+    "endOffset": 220,
+    "poolRef": null
   },
   {
     "ref": 227,
@@ -2267,7 +2493,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 217,
-    "endOffset": 217
+    "endOffset": 217,
+    "poolRef": null
   },
   {
     "ref": 228,
@@ -2277,7 +2504,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 219,
-    "endOffset": 221
+    "endOffset": 221,
+    "poolRef": null
   },
   {
     "ref": 229,
@@ -2287,7 +2515,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": -70,
-    "endOffset": -54
+    "endOffset": -54,
+    "poolRef": null
   },
   {
     "ref": 230,
@@ -2297,7 +2526,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": -63,
-    "endOffset": -12
+    "endOffset": -12,
+    "poolRef": null
   },
   {
     "ref": 231,
@@ -2307,7 +2537,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": -42,
-    "endOffset": -32
+    "endOffset": -32,
+    "poolRef": null
   },
   {
     "ref": 232,
@@ -2317,7 +2548,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": -39,
-    "endOffset": -31
+    "endOffset": -31,
+    "poolRef": 2
   },
   {
     "ref": 233,
@@ -2327,7 +2559,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": -31,
-    "endOffset": -25
+    "endOffset": -25,
+    "poolRef": null
   },
   {
     "ref": 234,
@@ -2337,7 +2570,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": -24,
-    "endOffset": -20
+    "endOffset": -20,
+    "poolRef": null
   },
   {
     "ref": 235,
@@ -2347,7 +2581,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": -18,
-    "endOffset": -13
+    "endOffset": -13,
+    "poolRef": null
   },
   {
     "ref": 236,
@@ -2357,7 +2592,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 140,
-    "endOffset": 149
+    "endOffset": 149,
+    "poolRef": null
   },
   {
     "ref": 237,
@@ -2367,7 +2603,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 1.5,
     "startOffset": 150,
-    "endOffset": 151
+    "endOffset": 151,
+    "poolRef": null
   },
   {
     "ref": 238,
@@ -2377,7 +2614,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 154,
-    "endOffset": 154
+    "endOffset": 154,
+    "poolRef": null
   },
   {
     "ref": 239,
@@ -2387,7 +2625,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 155,
-    "endOffset": 159
+    "endOffset": 159,
+    "poolRef": null
   },
   {
     "ref": 240,
@@ -2397,7 +2636,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 241,
@@ -2407,7 +2647,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 2.25,
     "startOffset": 171,
-    "endOffset": 172
+    "endOffset": 172,
+    "poolRef": null
   },
   {
     "ref": 242,
@@ -2417,7 +2658,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 3,
     "startOffset": 176,
-    "endOffset": 177
+    "endOffset": 177,
+    "poolRef": 1
   },
   {
     "ref": 243,
@@ -2427,7 +2669,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 3,
     "startOffset": 177,
-    "endOffset": 179
+    "endOffset": 179,
+    "poolRef": null
   },
   {
     "ref": 244,
@@ -2437,7 +2680,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 182,
-    "endOffset": 183
+    "endOffset": 183,
+    "poolRef": null
   },
   {
     "ref": 245,
@@ -2447,7 +2691,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 185,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 246,
@@ -2457,7 +2702,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": 211,
-    "endOffset": 228
+    "endOffset": 228,
+    "poolRef": null
   },
   {
     "ref": 247,
@@ -2467,7 +2713,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 231,
-    "endOffset": 232
+    "endOffset": 232,
+    "poolRef": null
   },
   {
     "ref": 248,
@@ -2477,7 +2724,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 6,
     "startOffset": 235,
-    "endOffset": 246
+    "endOffset": 246,
+    "poolRef": null
   },
   {
     "ref": 249,
@@ -2487,7 +2735,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 245,
-    "endOffset": 254
+    "endOffset": 254,
+    "poolRef": null
   },
   {
     "ref": 250,
@@ -2497,7 +2746,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 255,
-    "endOffset": 262
+    "endOffset": 262,
+    "poolRef": null
   },
   {
     "ref": 251,
@@ -2507,7 +2757,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 15,
     "startOffset": 259,
-    "endOffset": 268
+    "endOffset": 268,
+    "poolRef": null
   },
   {
     "ref": 252,
@@ -2517,7 +2768,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 265,
-    "endOffset": 282
+    "endOffset": 282,
+    "poolRef": null
   },
   {
     "ref": 253,
@@ -2527,7 +2779,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 283,
-    "endOffset": 291
+    "endOffset": 291,
+    "poolRef": null
   },
   {
     "ref": 254,
@@ -2537,7 +2790,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 289,
-    "endOffset": 307
+    "endOffset": 307,
+    "poolRef": null
   },
   {
     "ref": 255,
@@ -2547,7 +2801,8 @@
     "description": null,
     "estimateMd": 20.5,
     "startOffset": 298,
-    "endOffset": 326
+    "endOffset": 326,
+    "poolRef": null
   },
   {
     "ref": 256,
@@ -2557,7 +2812,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 322,
-    "endOffset": 333
+    "endOffset": 333,
+    "poolRef": null
   },
   {
     "ref": 257,
@@ -2567,7 +2823,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 330,
-    "endOffset": 332
+    "endOffset": 332,
+    "poolRef": null
   },
   {
     "ref": 258,
@@ -2577,7 +2834,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 70,
-    "endOffset": 78
+    "endOffset": 78,
+    "poolRef": null
   },
   {
     "ref": 259,
@@ -2587,7 +2845,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 73,
-    "endOffset": 75
+    "endOffset": 75,
+    "poolRef": null
   },
   {
     "ref": 260,
@@ -2597,7 +2856,8 @@
     "description": null,
     "estimateMd": 6.25,
     "startOffset": 78,
-    "endOffset": 84
+    "endOffset": 84,
+    "poolRef": null
   },
   {
     "ref": 261,
@@ -2607,7 +2867,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": 81,
-    "endOffset": 86
+    "endOffset": 86,
+    "poolRef": null
   },
   {
     "ref": 262,
@@ -2617,7 +2878,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 84,
-    "endOffset": 95
+    "endOffset": 95,
+    "poolRef": null
   },
   {
     "ref": 263,
@@ -2627,7 +2889,8 @@
     "description": "Needs a security review.",
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 264,
@@ -2637,7 +2900,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 100,
-    "endOffset": 116
+    "endOffset": 116,
+    "poolRef": null
   },
   {
     "ref": 265,
@@ -2647,7 +2911,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 119,
-    "endOffset": 127
+    "endOffset": 127,
+    "poolRef": null
   },
   {
     "ref": 266,
@@ -2657,7 +2922,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 77,
-    "endOffset": 78
+    "endOffset": 78,
+    "poolRef": null
   },
   {
     "ref": 267,
@@ -2667,7 +2933,8 @@
     "description": "Needs a security review.",
     "estimateMd": 12.75,
     "startOffset": 78,
-    "endOffset": 99
+    "endOffset": 99,
+    "poolRef": null
   },
   {
     "ref": 268,
@@ -2677,7 +2944,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 2.5,
     "startOffset": 87,
-    "endOffset": 88
+    "endOffset": 88,
+    "poolRef": null
   },
   {
     "ref": 269,
@@ -2687,7 +2955,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 20,
     "startOffset": 88,
-    "endOffset": 107
+    "endOffset": 107,
+    "poolRef": null
   },
   {
     "ref": 270,
@@ -2697,7 +2966,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 101,
-    "endOffset": 102
+    "endOffset": 102,
+    "poolRef": null
   },
   {
     "ref": 271,
@@ -2707,7 +2977,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 102,
-    "endOffset": 114
+    "endOffset": 114,
+    "poolRef": null
   },
   {
     "ref": 272,
@@ -2717,7 +2988,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 113,
-    "endOffset": 114
+    "endOffset": 114,
+    "poolRef": null
   },
   {
     "ref": 273,
@@ -2727,7 +2999,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 116,
-    "endOffset": 143
+    "endOffset": 143,
+    "poolRef": null
   },
   {
     "ref": 274,
@@ -2737,7 +3010,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 275,
@@ -2747,7 +3021,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 42,
-    "endOffset": 43
+    "endOffset": 43,
+    "poolRef": null
   },
   {
     "ref": 276,
@@ -2757,7 +3032,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 4.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 277,
@@ -2767,7 +3043,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": 49,
-    "endOffset": 67
+    "endOffset": 67,
+    "poolRef": null
   },
   {
     "ref": 278,
@@ -2777,7 +3054,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 60,
-    "endOffset": 65
+    "endOffset": 65,
+    "poolRef": null
   },
   {
     "ref": 279,
@@ -2787,7 +3065,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 70,
-    "endOffset": 79
+    "endOffset": 79,
+    "poolRef": null
   },
   {
     "ref": 280,
@@ -2797,7 +3076,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 281,
@@ -2807,7 +3087,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 85,
-    "endOffset": 91
+    "endOffset": 91,
+    "poolRef": null
   },
   {
     "ref": 282,
@@ -2817,7 +3098,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": 91,
-    "endOffset": 93
+    "endOffset": 93,
+    "poolRef": null
   },
   {
     "ref": 283,
@@ -2827,7 +3109,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 15.5,
     "startOffset": 92,
-    "endOffset": 101
+    "endOffset": 101,
+    "poolRef": null
   },
   {
     "ref": 284,
@@ -2837,7 +3120,8 @@
     "description": null,
     "estimateMd": 13.5,
     "startOffset": 99,
-    "endOffset": 121
+    "endOffset": 121,
+    "poolRef": null
   },
   {
     "ref": 285,
@@ -2847,7 +3131,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 113,
-    "endOffset": 113
+    "endOffset": 113,
+    "poolRef": null
   },
   {
     "ref": 286,
@@ -2857,7 +3142,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 115,
-    "endOffset": 122
+    "endOffset": 122,
+    "poolRef": null
   },
   {
     "ref": 287,
@@ -2867,7 +3153,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 119,
-    "endOffset": 121
+    "endOffset": 121,
+    "poolRef": null
   },
   {
     "ref": 288,
@@ -2877,7 +3164,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 120,
-    "endOffset": 147
+    "endOffset": 147,
+    "poolRef": 2
   },
   {
     "ref": 289,
@@ -2887,7 +3175,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 142,
-    "endOffset": 143
+    "endOffset": 143,
+    "poolRef": null
   },
   {
     "ref": 290,
@@ -2897,7 +3186,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 148,
-    "endOffset": 154
+    "endOffset": 154,
+    "poolRef": null
   },
   {
     "ref": 291,
@@ -2907,7 +3197,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 152,
-    "endOffset": 162
+    "endOffset": 162,
+    "poolRef": null
   },
   {
     "ref": 292,
@@ -2917,7 +3208,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 165,
-    "endOffset": 168
+    "endOffset": 168,
+    "poolRef": null
   },
   {
     "ref": 293,
@@ -2927,7 +3219,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 169,
-    "endOffset": 178
+    "endOffset": 178,
+    "poolRef": null
   },
   {
     "ref": 294,
@@ -2937,7 +3230,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 177,
-    "endOffset": 183
+    "endOffset": 183,
+    "poolRef": null
   },
   {
     "ref": 295,
@@ -2947,7 +3241,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 6,
     "startOffset": 183,
-    "endOffset": 190
+    "endOffset": 190,
+    "poolRef": null
   },
   {
     "ref": 296,
@@ -2957,7 +3252,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 192,
-    "endOffset": 193
+    "endOffset": 193,
+    "poolRef": null
   },
   {
     "ref": 297,
@@ -2967,7 +3263,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": 196,
-    "endOffset": 200
+    "endOffset": 200,
+    "poolRef": null
   },
   {
     "ref": 298,
@@ -2977,7 +3274,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 4,
     "startOffset": 203,
-    "endOffset": 204
+    "endOffset": 204,
+    "poolRef": null
   },
   {
     "ref": 299,
@@ -2987,7 +3285,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 206,
-    "endOffset": 212
+    "endOffset": 212,
+    "poolRef": null
   },
   {
     "ref": 300,
@@ -2997,7 +3296,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 175,
-    "endOffset": 175
+    "endOffset": 175,
+    "poolRef": null
   },
   {
     "ref": 301,
@@ -3007,7 +3307,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 302,
@@ -3017,7 +3318,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 182,
-    "endOffset": 193
+    "endOffset": 193,
+    "poolRef": null
   },
   {
     "ref": 303,
@@ -3027,7 +3329,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": 196,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 304,
@@ -3037,7 +3340,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 199,
-    "endOffset": 212
+    "endOffset": 212,
+    "poolRef": null
   },
   {
     "ref": 305,
@@ -3047,7 +3351,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 14.75,
     "startOffset": 207,
-    "endOffset": 227
+    "endOffset": 227,
+    "poolRef": null
   },
   {
     "ref": 306,
@@ -3057,7 +3362,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": 35,
-    "endOffset": 86
+    "endOffset": 86,
+    "poolRef": null
   },
   {
     "ref": 307,
@@ -3067,7 +3373,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 3,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 308,
@@ -3077,7 +3384,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 91,
-    "endOffset": 98
+    "endOffset": 98,
+    "poolRef": null
   },
   {
     "ref": 309,
@@ -3087,7 +3395,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 93,
-    "endOffset": 136
+    "endOffset": 136,
+    "poolRef": null
   },
   {
     "ref": 310,
@@ -3097,7 +3406,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 137,
-    "endOffset": 141
+    "endOffset": 141,
+    "poolRef": null
   },
   {
     "ref": 311,
@@ -3107,7 +3417,8 @@
     "description": "Needs a security review.",
     "estimateMd": 10.5,
     "startOffset": 142,
-    "endOffset": 149
+    "endOffset": 149,
+    "poolRef": null
   },
   {
     "ref": 312,
@@ -3117,7 +3428,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 144,
-    "endOffset": 156
+    "endOffset": 156,
+    "poolRef": null
   },
   {
     "ref": 313,
@@ -3127,7 +3439,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 10,
     "startOffset": 161,
-    "endOffset": 177
+    "endOffset": 177,
+    "poolRef": 2
   },
   {
     "ref": 314,
@@ -3137,7 +3450,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 5,
     "startOffset": 245,
-    "endOffset": 248
+    "endOffset": 248,
+    "poolRef": null
   },
   {
     "ref": 315,
@@ -3147,7 +3461,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 252,
-    "endOffset": 260
+    "endOffset": 260,
+    "poolRef": null
   },
   {
     "ref": 316,
@@ -3157,7 +3472,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 259,
-    "endOffset": 262
+    "endOffset": 262,
+    "poolRef": null
   },
   {
     "ref": 317,
@@ -3167,7 +3483,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 260,
-    "endOffset": 270
+    "endOffset": 270,
+    "poolRef": null
   },
   {
     "ref": 318,
@@ -3177,7 +3494,8 @@
     "description": null,
     "estimateMd": 12.75,
     "startOffset": 273,
-    "endOffset": 294
+    "endOffset": 294,
+    "poolRef": null
   },
   {
     "ref": 319,
@@ -3187,7 +3505,8 @@
     "description": null,
     "estimateMd": 9.75,
     "startOffset": 295,
-    "endOffset": 308
+    "endOffset": 308,
+    "poolRef": null
   },
   {
     "ref": 320,
@@ -3197,7 +3516,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 311,
-    "endOffset": 315
+    "endOffset": 315,
+    "poolRef": null
   },
   {
     "ref": 321,
@@ -3207,7 +3527,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 315,
-    "endOffset": 323
+    "endOffset": 323,
+    "poolRef": null
   },
   {
     "ref": 322,
@@ -3217,7 +3538,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 325,
-    "endOffset": 336
+    "endOffset": 336,
+    "poolRef": null
   },
   {
     "ref": 323,
@@ -3227,7 +3549,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 105,
-    "endOffset": 106
+    "endOffset": 106,
+    "poolRef": null
   },
   {
     "ref": 324,
@@ -3237,7 +3560,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 325,
@@ -3247,7 +3571,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 113,
-    "endOffset": 119
+    "endOffset": 119,
+    "poolRef": null
   },
   {
     "ref": 326,
@@ -3257,7 +3582,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 2,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 327,
@@ -3267,7 +3593,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 328,
@@ -3277,7 +3604,8 @@
     "description": null,
     "estimateMd": 20.5,
     "startOffset": 126,
-    "endOffset": 161
+    "endOffset": 161,
+    "poolRef": null
   },
   {
     "ref": 329,
@@ -3287,7 +3615,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 154,
-    "endOffset": 161
+    "endOffset": 161,
+    "poolRef": null
   },
   {
     "ref": 330,
@@ -3297,7 +3626,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 161,
-    "endOffset": 175
+    "endOffset": 175,
+    "poolRef": null
   },
   {
     "ref": 331,
@@ -3307,7 +3637,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 332,
@@ -3317,7 +3648,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 333,
@@ -3327,7 +3659,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 20,
     "startOffset": 254,
-    "endOffset": 275
+    "endOffset": 275,
+    "poolRef": 2
   },
   {
     "ref": 334,
@@ -3337,7 +3670,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 276,
-    "endOffset": 276
+    "endOffset": 276,
+    "poolRef": null
   },
   {
     "ref": 335,
@@ -3347,7 +3681,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 277,
-    "endOffset": 281
+    "endOffset": 281,
+    "poolRef": null
   },
   {
     "ref": 336,
@@ -3357,7 +3692,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": 280,
-    "endOffset": 305
+    "endOffset": 305,
+    "poolRef": null
   },
   {
     "ref": 337,
@@ -3367,7 +3703,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 290,
-    "endOffset": 296
+    "endOffset": 296,
+    "poolRef": null
   },
   {
     "ref": 338,
@@ -3377,7 +3714,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": -28,
-    "endOffset": -20
+    "endOffset": -20,
+    "poolRef": null
   },
   {
     "ref": 339,
@@ -3387,7 +3725,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": -25,
-    "endOffset": -17
+    "endOffset": -17,
+    "poolRef": null
   },
   {
     "ref": 340,
@@ -3397,7 +3736,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": -19,
-    "endOffset": -17
+    "endOffset": -17,
+    "poolRef": null
   },
   {
     "ref": 341,
@@ -3407,7 +3747,8 @@
     "description": null,
     "estimateMd": 15.5,
     "startOffset": -17,
-    "endOffset": -3
+    "endOffset": -3,
+    "poolRef": null
   },
   {
     "ref": 342,
@@ -3417,7 +3758,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": -6,
-    "endOffset": 1
+    "endOffset": 1,
+    "poolRef": null
   },
   {
     "ref": 343,
@@ -3427,7 +3769,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 3,
-    "endOffset": 9
+    "endOffset": 9,
+    "poolRef": null
   },
   {
     "ref": 344,
@@ -3437,7 +3780,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 0.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 345,
@@ -3447,7 +3791,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 14,
-    "endOffset": 15
+    "endOffset": 15,
+    "poolRef": null
   },
   {
     "ref": 346,
@@ -3457,7 +3802,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": 18,
-    "endOffset": 37
+    "endOffset": 37,
+    "poolRef": null
   },
   {
     "ref": 347,
@@ -3467,7 +3813,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 25,
-    "endOffset": 30
+    "endOffset": 30,
+    "poolRef": null
   },
   {
     "ref": 348,
@@ -3477,7 +3824,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 30,
-    "endOffset": 43
+    "endOffset": 43,
+    "poolRef": null
   },
   {
     "ref": 349,
@@ -3487,7 +3835,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 350,
@@ -3497,7 +3846,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 105,
-    "endOffset": 137
+    "endOffset": 137,
+    "poolRef": null
   },
   {
     "ref": 351,
@@ -3507,7 +3857,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 352,
@@ -3517,7 +3868,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 133,
-    "endOffset": 135
+    "endOffset": 135,
+    "poolRef": null
   },
   {
     "ref": 353,
@@ -3527,7 +3879,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 135,
-    "endOffset": 140
+    "endOffset": 140,
+    "poolRef": null
   },
   {
     "ref": 354,
@@ -3537,7 +3890,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 141,
-    "endOffset": 149
+    "endOffset": 149,
+    "poolRef": null
   },
   {
     "ref": 355,
@@ -3547,7 +3901,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 147,
-    "endOffset": 150
+    "endOffset": 150,
+    "poolRef": null
   },
   {
     "ref": 356,
@@ -3557,7 +3912,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 149,
-    "endOffset": 149
+    "endOffset": 149,
+    "poolRef": null
   },
   {
     "ref": 357,
@@ -3567,7 +3923,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 150,
-    "endOffset": 162
+    "endOffset": 162,
+    "poolRef": null
   },
   {
     "ref": 358,
@@ -3577,7 +3934,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 210,
-    "endOffset": 234
+    "endOffset": 234,
+    "poolRef": null
   },
   {
     "ref": 359,
@@ -3587,7 +3945,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": 231,
-    "endOffset": 245
+    "endOffset": 245,
+    "poolRef": null
   },
   {
     "ref": 360,
@@ -3597,7 +3956,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 239,
-    "endOffset": 241
+    "endOffset": 241,
+    "poolRef": null
   },
   {
     "ref": 361,
@@ -3607,7 +3967,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 240,
-    "endOffset": 241
+    "endOffset": 241,
+    "poolRef": null
   },
   {
     "ref": 362,
@@ -3617,7 +3978,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 242,
-    "endOffset": 245
+    "endOffset": 245,
+    "poolRef": null
   },
   {
     "ref": 363,
@@ -3627,7 +3989,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 15,
     "startOffset": 247,
-    "endOffset": 267
+    "endOffset": 267,
+    "poolRef": null
   },
   {
     "ref": 364,
@@ -3637,7 +4000,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 263,
-    "endOffset": 287
+    "endOffset": 287,
+    "poolRef": null
   },
   {
     "ref": 365,
@@ -3647,7 +4011,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 282,
-    "endOffset": 284
+    "endOffset": 284,
+    "poolRef": null
   },
   {
     "ref": 366,
@@ -3657,7 +4022,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 15,
     "startOffset": 283,
-    "endOffset": 294
+    "endOffset": 294,
+    "poolRef": null
   },
   {
     "ref": 367,
@@ -3667,7 +4033,8 @@
     "description": null,
     "estimateMd": 13.25,
     "startOffset": 289,
-    "endOffset": 301
+    "endOffset": 301,
+    "poolRef": null
   },
   {
     "ref": 368,
@@ -3677,7 +4044,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 294,
-    "endOffset": 295
+    "endOffset": 295,
+    "poolRef": null
   },
   {
     "ref": 369,
@@ -3687,7 +4055,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": -70,
-    "endOffset": -68
+    "endOffset": -68,
+    "poolRef": null
   },
   {
     "ref": 370,
@@ -3697,7 +4066,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 10,
     "startOffset": -63,
-    "endOffset": -55
+    "endOffset": -55,
+    "poolRef": null
   },
   {
     "ref": 371,
@@ -3707,7 +4077,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 8,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 372,
@@ -3717,7 +4088,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 373,
@@ -3727,7 +4099,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 374,
@@ -3737,7 +4110,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 4.75,
     "startOffset": -38,
-    "endOffset": -34
+    "endOffset": -34,
+    "poolRef": null
   },
   {
     "ref": 375,
@@ -3747,7 +4121,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": -32,
-    "endOffset": -6
+    "endOffset": -6,
+    "poolRef": null
   },
   {
     "ref": 376,
@@ -3757,7 +4132,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": -21,
-    "endOffset": -19
+    "endOffset": -19,
+    "poolRef": null
   },
   {
     "ref": 377,
@@ -3767,7 +4143,8 @@
     "description": null,
     "estimateMd": 30.25,
     "startOffset": -18,
-    "endOffset": 10
+    "endOffset": 10,
+    "poolRef": null
   },
   {
     "ref": 378,
@@ -3777,7 +4154,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": -6,
-    "endOffset": 1
+    "endOffset": 1,
+    "poolRef": null
   },
   {
     "ref": 379,
@@ -3787,7 +4165,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 2,
-    "endOffset": 10
+    "endOffset": 10,
+    "poolRef": null
   },
   {
     "ref": 380,
@@ -3797,7 +4176,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 4,
-    "endOffset": 9
+    "endOffset": 9,
+    "poolRef": null
   },
   {
     "ref": 381,
@@ -3807,7 +4187,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 252,
-    "endOffset": 274
+    "endOffset": 274,
+    "poolRef": null
   },
   {
     "ref": 382,
@@ -3817,7 +4198,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": 275,
-    "endOffset": 277
+    "endOffset": 277,
+    "poolRef": 2
   },
   {
     "ref": 383,
@@ -3827,7 +4209,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 280,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 384,
@@ -3837,7 +4220,8 @@
     "description": null,
     "estimateMd": 2.5,
     "startOffset": 281,
-    "endOffset": 283
+    "endOffset": 283,
+    "poolRef": null
   },
   {
     "ref": 385,
@@ -3847,7 +4231,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 284,
-    "endOffset": 291
+    "endOffset": 291,
+    "poolRef": null
   },
   {
     "ref": 386,
@@ -3857,7 +4242,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 289,
-    "endOffset": 295
+    "endOffset": 295,
+    "poolRef": null
   },
   {
     "ref": 387,
@@ -3867,7 +4253,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": 296,
-    "endOffset": 297
+    "endOffset": 297,
+    "poolRef": null
   },
   {
     "ref": 388,
@@ -3877,7 +4264,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 301,
-    "endOffset": 301
+    "endOffset": 301,
+    "poolRef": null
   },
   {
     "ref": 389,
@@ -3887,7 +4275,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 302,
-    "endOffset": 317
+    "endOffset": 317,
+    "poolRef": null
   },
   {
     "ref": 390,
@@ -3897,7 +4286,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 318,
-    "endOffset": 330
+    "endOffset": 330,
+    "poolRef": null
   },
   {
     "ref": 391,
@@ -3907,7 +4297,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 324,
-    "endOffset": 333
+    "endOffset": 333,
+    "poolRef": null
   },
   {
     "ref": 392,
@@ -3917,7 +4308,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 336,
-    "endOffset": 340
+    "endOffset": 340,
+    "poolRef": null
   },
   {
     "ref": 393,
@@ -3927,7 +4319,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 340,
-    "endOffset": 353
+    "endOffset": 353,
+    "poolRef": null
   },
   {
     "ref": 394,
@@ -3937,7 +4330,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 350,
-    "endOffset": 352
+    "endOffset": 352,
+    "poolRef": null
   },
   {
     "ref": 395,
@@ -3947,7 +4341,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 133,
-    "endOffset": 150
+    "endOffset": 150,
+    "poolRef": null
   },
   {
     "ref": 396,
@@ -3957,7 +4352,8 @@
     "description": null,
     "estimateMd": 20.25,
     "startOffset": 141,
-    "endOffset": 176
+    "endOffset": 176,
+    "poolRef": null
   },
   {
     "ref": 397,
@@ -3967,7 +4363,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 398,
@@ -3977,7 +4374,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 185,
-    "endOffset": 186
+    "endOffset": 186,
+    "poolRef": null
   },
   {
     "ref": 399,
@@ -3987,7 +4385,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 189,
-    "endOffset": 198
+    "endOffset": 198,
+    "poolRef": null
   },
   {
     "ref": 400,
@@ -3997,7 +4396,8 @@
     "description": null,
     "estimateMd": 13.25,
     "startOffset": 199,
-    "endOffset": 221
+    "endOffset": 221,
+    "poolRef": null
   },
   {
     "ref": 401,
@@ -4007,7 +4407,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 0.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 402,
@@ -4017,7 +4418,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": 227,
-    "endOffset": 234
+    "endOffset": 234,
+    "poolRef": null
   },
   {
     "ref": 403,
@@ -4027,7 +4429,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 235,
-    "endOffset": 241
+    "endOffset": 241,
+    "poolRef": null
   },
   {
     "ref": 404,
@@ -4037,7 +4440,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 405,
@@ -4047,7 +4451,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 261,
-    "endOffset": 263
+    "endOffset": 263,
+    "poolRef": null
   },
   {
     "ref": 406,
@@ -4057,7 +4462,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 4.5,
     "startOffset": 263,
-    "endOffset": 267
+    "endOffset": 267,
+    "poolRef": null
   },
   {
     "ref": 407,
@@ -4067,7 +4473,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 266,
-    "endOffset": 266
+    "endOffset": 266,
+    "poolRef": null
   },
   {
     "ref": 408,
@@ -4077,7 +4484,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 269,
-    "endOffset": 277
+    "endOffset": 277,
+    "poolRef": null
   },
   {
     "ref": 409,
@@ -4087,7 +4495,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 210,
-    "endOffset": 211
+    "endOffset": 211,
+    "poolRef": null
   },
   {
     "ref": 410,
@@ -4097,7 +4506,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 212,
-    "endOffset": 212
+    "endOffset": 212,
+    "poolRef": null
   },
   {
     "ref": 411,
@@ -4107,7 +4517,8 @@
     "description": null,
     "estimateMd": 6.25,
     "startOffset": 213,
-    "endOffset": 224
+    "endOffset": 224,
+    "poolRef": null
   },
   {
     "ref": 412,
@@ -4117,7 +4528,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 221,
-    "endOffset": 224
+    "endOffset": 224,
+    "poolRef": null
   },
   {
     "ref": 413,
@@ -4127,7 +4539,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 223,
-    "endOffset": 227
+    "endOffset": 227,
+    "poolRef": null
   },
   {
     "ref": 414,
@@ -4137,7 +4550,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 227,
-    "endOffset": 248
+    "endOffset": 248,
+    "poolRef": null
   },
   {
     "ref": 415,
@@ -4147,7 +4561,8 @@
     "description": null,
     "estimateMd": 13.5,
     "startOffset": 240,
-    "endOffset": 254
+    "endOffset": 254,
+    "poolRef": null
   },
   {
     "ref": 416,
@@ -4157,7 +4572,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 25,
     "startOffset": 259,
-    "endOffset": 302
+    "endOffset": 302,
+    "poolRef": null
   },
   {
     "ref": 417,
@@ -4167,7 +4583,8 @@
     "description": null,
     "estimateMd": 39.75,
     "startOffset": 303,
-    "endOffset": 372
+    "endOffset": 372,
+    "poolRef": null
   },
   {
     "ref": 418,
@@ -4177,7 +4594,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 373,
-    "endOffset": 374
+    "endOffset": 374,
+    "poolRef": null
   },
   {
     "ref": 419,
@@ -4187,7 +4605,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": 379,
-    "endOffset": 385
+    "endOffset": 385,
+    "poolRef": null
   },
   {
     "ref": 420,
@@ -4197,7 +4616,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 388,
-    "endOffset": 407
+    "endOffset": 407,
+    "poolRef": 2
   },
   {
     "ref": 421,
@@ -4207,7 +4627,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": 408,
-    "endOffset": 414
+    "endOffset": 414,
+    "poolRef": null
   },
   {
     "ref": 422,
@@ -4217,7 +4638,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 413,
-    "endOffset": 434
+    "endOffset": 434,
+    "poolRef": null
   },
   {
     "ref": 423,
@@ -4227,7 +4649,8 @@
     "description": null,
     "estimateMd": 9.75,
     "startOffset": 421,
-    "endOffset": 427
+    "endOffset": 427,
+    "poolRef": null
   },
   {
     "ref": 424,
@@ -4237,7 +4660,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 2.5,
     "startOffset": 427,
-    "endOffset": 430
+    "endOffset": 430,
+    "poolRef": null
   },
   {
     "ref": 425,
@@ -4247,7 +4671,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 56,
-    "endOffset": 60
+    "endOffset": 60,
+    "poolRef": null
   },
   {
     "ref": 426,
@@ -4257,7 +4682,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 60,
-    "endOffset": 65
+    "endOffset": 65,
+    "poolRef": null
   },
   {
     "ref": 427,
@@ -4267,7 +4693,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 64,
-    "endOffset": 65
+    "endOffset": 65,
+    "poolRef": null
   },
   {
     "ref": 428,
@@ -4277,7 +4704,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 67,
-    "endOffset": 70
+    "endOffset": 70,
+    "poolRef": null
   },
   {
     "ref": 429,
@@ -4287,7 +4715,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 430,
@@ -4297,7 +4726,8 @@
     "description": "Needs a security review.",
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 431,
@@ -4307,7 +4737,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 77,
-    "endOffset": 84
+    "endOffset": 84,
+    "poolRef": null
   },
   {
     "ref": 432,
@@ -4317,7 +4748,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 81,
-    "endOffset": 91
+    "endOffset": 91,
+    "poolRef": null
   },
   {
     "ref": 433,
@@ -4327,7 +4759,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": 93,
-    "endOffset": 95
+    "endOffset": 95,
+    "poolRef": null
   },
   {
     "ref": 434,
@@ -4337,7 +4770,8 @@
     "description": null,
     "estimateMd": 20.5,
     "startOffset": 99,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 435,
@@ -4347,7 +4781,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 436,
@@ -4357,7 +4792,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 116,
-    "endOffset": 127
+    "endOffset": 127,
+    "poolRef": null
   },
   {
     "ref": 437,
@@ -4367,7 +4803,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 128,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 438,
@@ -4377,7 +4814,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 134,
-    "endOffset": 136
+    "endOffset": 136,
+    "poolRef": null
   },
   {
     "ref": 439,
@@ -4387,7 +4825,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 224,
-    "endOffset": 225
+    "endOffset": 225,
+    "poolRef": null
   },
   {
     "ref": 440,
@@ -4397,7 +4836,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 227,
-    "endOffset": 232
+    "endOffset": 232,
+    "poolRef": null
   },
   {
     "ref": 441,
@@ -4407,7 +4847,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 442,
@@ -4417,7 +4858,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 235,
-    "endOffset": 235
+    "endOffset": 235,
+    "poolRef": 1
   },
   {
     "ref": 443,
@@ -4427,7 +4869,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 9.75,
     "startOffset": 238,
-    "endOffset": 242
+    "endOffset": 242,
+    "poolRef": null
   },
   {
     "ref": 444,
@@ -4437,7 +4880,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 4,
     "startOffset": 240,
-    "endOffset": 246
+    "endOffset": 246,
+    "poolRef": null
   },
   {
     "ref": 445,
@@ -4447,7 +4891,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 247,
-    "endOffset": 274
+    "endOffset": 274,
+    "poolRef": null
   },
   {
     "ref": 446,
@@ -4457,7 +4902,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 276,
-    "endOffset": 283
+    "endOffset": 283,
+    "poolRef": null
   },
   {
     "ref": 447,
@@ -4467,7 +4913,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": 284,
-    "endOffset": 284
+    "endOffset": 284,
+    "poolRef": null
   },
   {
     "ref": 448,
@@ -4477,7 +4924,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 287,
-    "endOffset": 298
+    "endOffset": 298,
+    "poolRef": null
   },
   {
     "ref": 449,
@@ -4487,7 +4935,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 301,
-    "endOffset": 302
+    "endOffset": 302,
+    "poolRef": null
   },
   {
     "ref": 450,
@@ -4497,7 +4946,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 305,
-    "endOffset": 360
+    "endOffset": 360,
+    "poolRef": null
   },
   {
     "ref": 451,
@@ -4507,7 +4957,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 343,
-    "endOffset": 350
+    "endOffset": 350,
+    "poolRef": 1
   },
   {
     "ref": 452,
@@ -4517,7 +4968,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 350,
-    "endOffset": 350
+    "endOffset": 350,
+    "poolRef": null
   },
   {
     "ref": 453,
@@ -4527,7 +4979,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": 231,
-    "endOffset": 232
+    "endOffset": 232,
+    "poolRef": null
   },
   {
     "ref": 454,
@@ -4537,7 +4990,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 232,
-    "endOffset": 234
+    "endOffset": 234,
+    "poolRef": null
   },
   {
     "ref": 455,
@@ -4547,7 +5001,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 0.5,
     "startOffset": 239,
-    "endOffset": 239
+    "endOffset": 239,
+    "poolRef": null
   },
   {
     "ref": 456,
@@ -4557,7 +5012,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 240,
-    "endOffset": 241
+    "endOffset": 241,
+    "poolRef": null
   },
   {
     "ref": 457,
@@ -4567,7 +5023,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 242,
-    "endOffset": 253
+    "endOffset": 253,
+    "poolRef": null
   },
   {
     "ref": 458,
@@ -4577,7 +5034,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 248,
-    "endOffset": 255
+    "endOffset": 255,
+    "poolRef": null
   },
   {
     "ref": 459,
@@ -4587,7 +5045,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": 254,
-    "endOffset": 255
+    "endOffset": 255,
+    "poolRef": null
   },
   {
     "ref": 460,
@@ -4597,7 +5056,8 @@
     "description": null,
     "estimateMd": 13.5,
     "startOffset": 259,
-    "endOffset": 273
+    "endOffset": 273,
+    "poolRef": null
   },
   {
     "ref": 461,
@@ -4607,7 +5067,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 274,
-    "endOffset": 281
+    "endOffset": 281,
+    "poolRef": null
   },
   {
     "ref": 462,
@@ -4617,7 +5078,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": 282,
-    "endOffset": 302
+    "endOffset": 302,
+    "poolRef": null
   },
   {
     "ref": 463,
@@ -4627,7 +5089,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 25,
     "startOffset": 259,
-    "endOffset": 284
+    "endOffset": 284,
+    "poolRef": null
   },
   {
     "ref": 464,
@@ -4637,7 +5100,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 1,
     "startOffset": 281,
-    "endOffset": 281
+    "endOffset": 281,
+    "poolRef": null
   },
   {
     "ref": 465,
@@ -4647,7 +5111,8 @@
     "description": null,
     "estimateMd": 6.25,
     "startOffset": 282,
-    "endOffset": 288
+    "endOffset": 288,
+    "poolRef": 2
   },
   {
     "ref": 466,
@@ -4657,7 +5122,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 286,
-    "endOffset": 291
+    "endOffset": 291,
+    "poolRef": null
   },
   {
     "ref": 467,
@@ -4667,7 +5133,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 294,
-    "endOffset": 302
+    "endOffset": 302,
+    "poolRef": null
   },
   {
     "ref": 468,
@@ -4677,7 +5144,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 0.5,
     "startOffset": 304,
-    "endOffset": 304
+    "endOffset": 304,
+    "poolRef": null
   },
   {
     "ref": 469,
@@ -4687,7 +5155,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 309,
-    "endOffset": 322
+    "endOffset": 322,
+    "poolRef": null
   },
   {
     "ref": 470,
@@ -4697,7 +5166,8 @@
     "description": null,
     "estimateMd": 9.75,
     "startOffset": 325,
-    "endOffset": 333
+    "endOffset": 333,
+    "poolRef": null
   },
   {
     "ref": 471,
@@ -4707,7 +5177,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 336,
-    "endOffset": 340
+    "endOffset": 340,
+    "poolRef": null
   },
   {
     "ref": 472,
@@ -4717,7 +5188,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": 340,
-    "endOffset": 352
+    "endOffset": 352,
+    "poolRef": null
   },
   {
     "ref": 473,
@@ -4727,7 +5199,8 @@
     "description": null,
     "estimateMd": 4.5,
     "startOffset": 14,
-    "endOffset": 16
+    "endOffset": 16,
+    "poolRef": null
   },
   {
     "ref": 474,
@@ -4737,7 +5210,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 15,
-    "endOffset": 16
+    "endOffset": 16,
+    "poolRef": null
   },
   {
     "ref": 475,
@@ -4747,7 +5221,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 476,
@@ -4757,7 +5232,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 22,
-    "endOffset": 26
+    "endOffset": 26,
+    "poolRef": null
   },
   {
     "ref": 477,
@@ -4767,7 +5243,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 3.5,
     "startOffset": 30,
-    "endOffset": 32
+    "endOffset": 32,
+    "poolRef": null
   },
   {
     "ref": 478,
@@ -4777,7 +5254,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 8,
     "startOffset": 31,
-    "endOffset": 44
+    "endOffset": 44,
+    "poolRef": null
   },
   {
     "ref": 479,
@@ -4787,7 +5265,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 39,
-    "endOffset": 39
+    "endOffset": 39,
+    "poolRef": null
   },
   {
     "ref": 480,
@@ -4797,7 +5276,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": 44,
-    "endOffset": 45
+    "endOffset": 45,
+    "poolRef": null
   },
   {
     "ref": 481,
@@ -4807,7 +5287,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 45,
-    "endOffset": 45
+    "endOffset": 45,
+    "poolRef": 1
   },
   {
     "ref": 482,
@@ -4817,7 +5298,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 49,
-    "endOffset": 49
+    "endOffset": 49,
+    "poolRef": null
   },
   {
     "ref": 483,
@@ -4827,7 +5309,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 118,
-    "endOffset": 133
+    "endOffset": 133,
+    "poolRef": null
   },
   {
     "ref": 484,
@@ -4837,7 +5320,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 134,
-    "endOffset": 142
+    "endOffset": 142,
+    "poolRef": null
   },
   {
     "ref": 485,
@@ -4847,7 +5331,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": 142,
-    "endOffset": 144
+    "endOffset": 144,
+    "poolRef": null
   },
   {
     "ref": 486,
@@ -4857,7 +5342,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 147,
-    "endOffset": 150
+    "endOffset": 150,
+    "poolRef": null
   },
   {
     "ref": 487,
@@ -4867,7 +5353,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 148,
-    "endOffset": 155
+    "endOffset": 155,
+    "poolRef": null
   },
   {
     "ref": 488,
@@ -4877,7 +5364,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 8.5,
     "startOffset": 150,
-    "endOffset": 162
+    "endOffset": 162,
+    "poolRef": null
   },
   {
     "ref": 489,
@@ -4887,7 +5375,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 157,
-    "endOffset": 163
+    "endOffset": 163,
+    "poolRef": null
   },
   {
     "ref": 490,
@@ -4897,7 +5386,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 164,
-    "endOffset": 165
+    "endOffset": 165,
+    "poolRef": null
   },
   {
     "ref": 491,
@@ -4907,7 +5397,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 168,
-    "endOffset": 176
+    "endOffset": 176,
+    "poolRef": null
   },
   {
     "ref": 492,
@@ -4917,7 +5408,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 177,
-    "endOffset": 177
+    "endOffset": 177,
+    "poolRef": null
   },
   {
     "ref": 493,
@@ -4927,7 +5419,8 @@
     "description": null,
     "estimateMd": 20.25,
     "startOffset": 178,
-    "endOffset": 192
+    "endOffset": 192,
+    "poolRef": null
   },
   {
     "ref": 494,
@@ -4937,7 +5430,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 193,
-    "endOffset": 196
+    "endOffset": 196,
+    "poolRef": null
   },
   {
     "ref": 495,
@@ -4947,7 +5441,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 196,
-    "endOffset": 207
+    "endOffset": 207,
+    "poolRef": null
   },
   {
     "ref": 496,
@@ -4957,7 +5452,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 266,
-    "endOffset": 288
+    "endOffset": 288,
+    "poolRef": null
   },
   {
     "ref": 497,
@@ -4967,7 +5463,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 280,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 498,
@@ -4977,7 +5474,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 281,
-    "endOffset": 283
+    "endOffset": 283,
+    "poolRef": null
   },
   {
     "ref": 499,
@@ -4987,7 +5485,8 @@
     "description": null,
     "estimateMd": 4.5,
     "startOffset": 284,
-    "endOffset": 291
+    "endOffset": 291,
+    "poolRef": null
   },
   {
     "ref": 500,
@@ -4997,7 +5496,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 294,
-    "endOffset": 303
+    "endOffset": 303,
+    "poolRef": null
   },
   {
     "ref": 501,
@@ -5007,7 +5507,8 @@
     "description": null,
     "estimateMd": 14.75,
     "startOffset": 304,
-    "endOffset": 324
+    "endOffset": 324,
+    "poolRef": null
   },
   {
     "ref": 502,
@@ -5017,7 +5518,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 329,
-    "endOffset": 332
+    "endOffset": 332,
+    "poolRef": null
   },
   {
     "ref": 503,
@@ -5027,7 +5529,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 2.75,
     "startOffset": 332,
-    "endOffset": 333
+    "endOffset": 333,
+    "poolRef": null
   },
   {
     "ref": 504,
@@ -5037,7 +5540,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 336,
-    "endOffset": 338
+    "endOffset": 338,
+    "poolRef": null
   },
   {
     "ref": 505,
@@ -5047,7 +5551,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 339,
-    "endOffset": 346
+    "endOffset": 346,
+    "poolRef": null
   },
   {
     "ref": 506,
@@ -5057,7 +5562,8 @@
     "description": null,
     "estimateMd": 25.25,
     "startOffset": 347,
-    "endOffset": 365
+    "endOffset": 365,
+    "poolRef": null
   },
   {
     "ref": 507,
@@ -5067,7 +5573,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": 358,
-    "endOffset": 375
+    "endOffset": 375,
+    "poolRef": null
   },
   {
     "ref": 508,
@@ -5077,7 +5584,8 @@
     "description": null,
     "estimateMd": 20.25,
     "startOffset": 373,
-    "endOffset": 401
+    "endOffset": 401,
+    "poolRef": null
   },
   {
     "ref": 509,
@@ -5087,7 +5595,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 404,
-    "endOffset": 408
+    "endOffset": 408,
+    "poolRef": null
   },
   {
     "ref": 510,
@@ -5097,7 +5606,8 @@
     "description": "Needs a security review.",
     "estimateMd": 1.5,
     "startOffset": 182,
-    "endOffset": 182
+    "endOffset": 182,
+    "poolRef": null
   },
   {
     "ref": 511,
@@ -5107,7 +5617,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 185,
-    "endOffset": 192
+    "endOffset": 192,
+    "poolRef": null
   },
   {
     "ref": 512,
@@ -5117,7 +5628,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 193,
-    "endOffset": 211
+    "endOffset": 211,
+    "poolRef": null
   },
   {
     "ref": 513,
@@ -5127,7 +5639,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 213,
-    "endOffset": 213
+    "endOffset": 213,
+    "poolRef": null
   },
   {
     "ref": 514,
@@ -5137,7 +5650,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 515,
@@ -5147,7 +5661,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 3,
     "startOffset": 217,
-    "endOffset": 220
+    "endOffset": 220,
+    "poolRef": null
   },
   {
     "ref": 516,
@@ -5157,7 +5672,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 196,
-    "endOffset": 199
+    "endOffset": 199,
+    "poolRef": null
   },
   {
     "ref": 517,
@@ -5167,7 +5683,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 200,
-    "endOffset": 212
+    "endOffset": 212,
+    "poolRef": null
   },
   {
     "ref": 518,
@@ -5177,7 +5694,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 210,
-    "endOffset": 218
+    "endOffset": 218,
+    "poolRef": null
   },
   {
     "ref": 519,
@@ -5187,7 +5705,8 @@
     "description": null,
     "estimateMd": 30.25,
     "startOffset": 221,
-    "endOffset": 263
+    "endOffset": 263,
+    "poolRef": null
   },
   {
     "ref": 520,
@@ -5197,7 +5716,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 7.75,
     "startOffset": 266,
-    "endOffset": 274
+    "endOffset": 274,
+    "poolRef": null
   },
   {
     "ref": 521,
@@ -5207,7 +5727,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 275,
-    "endOffset": 275
+    "endOffset": 275,
+    "poolRef": null
   },
   {
     "ref": 522,
@@ -5217,7 +5738,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 8.25,
     "startOffset": 276,
-    "endOffset": 288
+    "endOffset": 288,
+    "poolRef": null
   },
   {
     "ref": 523,
@@ -5227,7 +5749,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 281,
-    "endOffset": 288
+    "endOffset": 288,
+    "poolRef": null
   },
   {
     "ref": 524,
@@ -5237,7 +5760,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 10,
     "startOffset": 14,
-    "endOffset": 23
+    "endOffset": 23,
+    "poolRef": null
   },
   {
     "ref": 525,
@@ -5247,7 +5771,8 @@
     "description": null,
     "estimateMd": 15.5,
     "startOffset": 22,
-    "endOffset": 36
+    "endOffset": 36,
+    "poolRef": null
   },
   {
     "ref": 526,
@@ -5257,7 +5782,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 37,
-    "endOffset": 53
+    "endOffset": 53,
+    "poolRef": null
   },
   {
     "ref": 527,
@@ -5267,7 +5793,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 58,
-    "endOffset": 66
+    "endOffset": 66,
+    "poolRef": null
   },
   {
     "ref": 528,
@@ -5277,7 +5804,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 529,
@@ -5287,7 +5815,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 63,
-    "endOffset": 64
+    "endOffset": 64,
+    "poolRef": null
   },
   {
     "ref": 530,
@@ -5297,7 +5826,8 @@
     "description": null,
     "estimateMd": 12.75,
     "startOffset": 217,
-    "endOffset": 231
+    "endOffset": 231,
+    "poolRef": null
   },
   {
     "ref": 531,
@@ -5307,7 +5837,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 532,
@@ -5317,7 +5848,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 237,
-    "endOffset": 241
+    "endOffset": 241,
+    "poolRef": null
   },
   {
     "ref": 533,
@@ -5327,7 +5859,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 242,
-    "endOffset": 252
+    "endOffset": 252,
+    "poolRef": null
   },
   {
     "ref": 534,
@@ -5337,7 +5870,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 253,
-    "endOffset": 269
+    "endOffset": 269,
+    "poolRef": null
   },
   {
     "ref": 535,
@@ -5347,7 +5881,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 267,
-    "endOffset": 269
+    "endOffset": 269,
+    "poolRef": null
   },
   {
     "ref": 536,
@@ -5357,7 +5892,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 20.5,
     "startOffset": 270,
-    "endOffset": 294
+    "endOffset": 294,
+    "poolRef": null
   },
   {
     "ref": 537,
@@ -5367,7 +5903,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 291,
-    "endOffset": 318
+    "endOffset": 318,
+    "poolRef": null
   },
   {
     "ref": 538,
@@ -5377,7 +5914,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 25.25,
     "startOffset": 317,
-    "endOffset": 360
+    "endOffset": 360,
+    "poolRef": null
   },
   {
     "ref": 539,
@@ -5387,7 +5925,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 364,
-    "endOffset": 367
+    "endOffset": 367,
+    "poolRef": null
   },
   {
     "ref": 540,
@@ -5397,7 +5936,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 541,
@@ -5407,7 +5947,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 542,
@@ -5417,7 +5958,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 13.5,
     "startOffset": 112,
-    "endOffset": 129
+    "endOffset": 129,
+    "poolRef": null
   },
   {
     "ref": 543,
@@ -5427,7 +5969,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 130,
-    "endOffset": 144
+    "endOffset": 144,
+    "poolRef": null
   },
   {
     "ref": 544,
@@ -5437,7 +5980,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 147,
-    "endOffset": 164
+    "endOffset": 164,
+    "poolRef": null
   },
   {
     "ref": 545,
@@ -5447,7 +5991,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 161,
-    "endOffset": 162
+    "endOffset": 162,
+    "poolRef": null
   },
   {
     "ref": 546,
@@ -5457,7 +6002,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 162,
-    "endOffset": 164
+    "endOffset": 164,
+    "poolRef": null
   },
   {
     "ref": 547,
@@ -5467,7 +6013,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 164,
-    "endOffset": 170
+    "endOffset": 170,
+    "poolRef": null
   },
   {
     "ref": 548,
@@ -5477,7 +6024,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 172,
-    "endOffset": 178
+    "endOffset": 178,
+    "poolRef": null
   },
   {
     "ref": 549,
@@ -5487,7 +6035,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 178,
-    "endOffset": 183
+    "endOffset": 183,
+    "poolRef": null
   },
   {
     "ref": 550,
@@ -5497,7 +6046,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 185,
-    "endOffset": 190
+    "endOffset": 190,
+    "poolRef": null
   },
   {
     "ref": 551,
@@ -5507,7 +6057,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 126,
-    "endOffset": 137
+    "endOffset": 137,
+    "poolRef": null
   },
   {
     "ref": 552,
@@ -5517,7 +6068,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 141,
-    "endOffset": 144
+    "endOffset": 144,
+    "poolRef": null
   },
   {
     "ref": 553,
@@ -5527,7 +6079,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 554,
@@ -5537,7 +6090,8 @@
     "description": "Needs a security review.",
     "estimateMd": 6.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 555,
@@ -5547,7 +6101,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 155,
-    "endOffset": 157
+    "endOffset": 157,
+    "poolRef": null
   },
   {
     "ref": 556,
@@ -5557,7 +6112,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 156,
-    "endOffset": 156
+    "endOffset": 156,
+    "poolRef": null
   },
   {
     "ref": 557,
@@ -5567,7 +6123,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 157,
-    "endOffset": 157
+    "endOffset": 157,
+    "poolRef": null
   },
   {
     "ref": 558,
@@ -5577,7 +6134,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 158,
-    "endOffset": 168
+    "endOffset": 168,
+    "poolRef": null
   },
   {
     "ref": 559,
@@ -5587,7 +6145,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 164,
-    "endOffset": 175
+    "endOffset": 175,
+    "poolRef": null
   },
   {
     "ref": 560,
@@ -5597,7 +6156,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 169,
-    "endOffset": 170
+    "endOffset": 170,
+    "poolRef": null
   },
   {
     "ref": 561,
@@ -5607,7 +6167,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 10,
     "startOffset": -35,
-    "endOffset": -24
+    "endOffset": -24,
+    "poolRef": null
   },
   {
     "ref": 562,
@@ -5617,7 +6178,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": -20,
-    "endOffset": -20
+    "endOffset": -20,
+    "poolRef": null
   },
   {
     "ref": 563,
@@ -5627,7 +6189,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": -19,
-    "endOffset": -19
+    "endOffset": -19,
+    "poolRef": null
   },
   {
     "ref": 564,
@@ -5637,7 +6200,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": -18,
-    "endOffset": -13
+    "endOffset": -13,
+    "poolRef": null
   },
   {
     "ref": 565,
@@ -5647,7 +6211,8 @@
     "description": null,
     "estimateMd": 15.25,
     "startOffset": -17,
-    "endOffset": 4
+    "endOffset": 4,
+    "poolRef": null
   },
   {
     "ref": 566,
@@ -5657,7 +6222,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": -9,
-    "endOffset": -3
+    "endOffset": -3,
+    "poolRef": null
   },
   {
     "ref": 567,
@@ -5667,7 +6233,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 0,
-    "endOffset": 10
+    "endOffset": 10,
+    "poolRef": null
   },
   {
     "ref": 568,
@@ -5677,7 +6244,8 @@
     "description": null,
     "estimateMd": 15.5,
     "startOffset": 3,
-    "endOffset": 30
+    "endOffset": 30,
+    "poolRef": null
   },
   {
     "ref": 569,
@@ -5687,7 +6255,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 13,
     "startOffset": 35,
-    "endOffset": 51
+    "endOffset": 51,
+    "poolRef": null
   },
   {
     "ref": 570,
@@ -5697,7 +6266,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 5.5,
     "startOffset": 52,
-    "endOffset": 59
+    "endOffset": 59,
+    "poolRef": null
   },
   {
     "ref": 571,
@@ -5707,7 +6277,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 126,
-    "endOffset": 129
+    "endOffset": 129,
+    "poolRef": null
   },
   {
     "ref": 572,
@@ -5717,7 +6288,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 129,
-    "endOffset": 130
+    "endOffset": 130,
+    "poolRef": null
   },
   {
     "ref": 573,
@@ -5727,7 +6299,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 130,
-    "endOffset": 199
+    "endOffset": 199,
+    "poolRef": null
   },
   {
     "ref": 574,
@@ -5737,7 +6310,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 200,
-    "endOffset": 204
+    "endOffset": 204,
+    "poolRef": null
   },
   {
     "ref": 575,
@@ -5747,7 +6321,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 205,
-    "endOffset": 211
+    "endOffset": 211,
+    "poolRef": null
   },
   {
     "ref": 576,
@@ -5757,7 +6332,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 214,
-    "endOffset": 220
+    "endOffset": 220,
+    "poolRef": 1
   },
   {
     "ref": 577,
@@ -5767,7 +6343,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 8,
     "startOffset": 220,
-    "endOffset": 228
+    "endOffset": 228,
+    "poolRef": null
   },
   {
     "ref": 578,
@@ -5777,7 +6354,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 2,
     "startOffset": 227,
-    "endOffset": 227
+    "endOffset": 227,
+    "poolRef": null
   },
   {
     "ref": 579,
@@ -5787,7 +6365,8 @@
     "description": null,
     "estimateMd": 14.75,
     "startOffset": 232,
-    "endOffset": 245
+    "endOffset": 245,
+    "poolRef": null
   },
   {
     "ref": 580,
@@ -5797,7 +6376,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 240,
-    "endOffset": 245
+    "endOffset": 245,
+    "poolRef": null
   },
   {
     "ref": 581,
@@ -5807,7 +6387,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 246,
-    "endOffset": 249
+    "endOffset": 249,
+    "poolRef": null
   },
   {
     "ref": 582,
@@ -5817,7 +6398,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 252,
-    "endOffset": 259
+    "endOffset": 259,
+    "poolRef": null
   },
   {
     "ref": 583,
@@ -5827,7 +6409,8 @@
     "description": null,
     "estimateMd": 4.5,
     "startOffset": 256,
-    "endOffset": 261
+    "endOffset": 261,
+    "poolRef": 1
   },
   {
     "ref": 584,
@@ -5837,7 +6420,8 @@
     "description": null,
     "estimateMd": 2.5,
     "startOffset": 262,
-    "endOffset": 263
+    "endOffset": 263,
+    "poolRef": null
   },
   {
     "ref": 585,
@@ -5847,7 +6431,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": -7,
-    "endOffset": -6
+    "endOffset": -6,
+    "poolRef": null
   },
   {
     "ref": 586,
@@ -5857,7 +6442,8 @@
     "description": null,
     "estimateMd": 12.75,
     "startOffset": -5,
-    "endOffset": 11
+    "endOffset": 11,
+    "poolRef": null
   },
   {
     "ref": 587,
@@ -5867,7 +6453,8 @@
     "description": null,
     "estimateMd": 14.75,
     "startOffset": 14,
-    "endOffset": 23
+    "endOffset": 23,
+    "poolRef": null
   },
   {
     "ref": 588,
@@ -5877,7 +6464,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 22,
-    "endOffset": 31
+    "endOffset": 31,
+    "poolRef": null
   },
   {
     "ref": 589,
@@ -5887,7 +6475,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 29,
-    "endOffset": 32
+    "endOffset": 32,
+    "poolRef": null
   },
   {
     "ref": 590,
@@ -5897,7 +6486,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 35,
-    "endOffset": 37
+    "endOffset": 37,
+    "poolRef": 2
   },
   {
     "ref": 591,
@@ -5907,7 +6497,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 36,
-    "endOffset": 38
+    "endOffset": 38,
+    "poolRef": null
   },
   {
     "ref": 592,
@@ -5917,7 +6508,8 @@
     "description": "Needs a security review.",
     "estimateMd": 8.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 593,
@@ -5927,7 +6519,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 0.5,
     "startOffset": 50,
-    "endOffset": 50
+    "endOffset": 50,
+    "poolRef": null
   },
   {
     "ref": 594,
@@ -5937,7 +6530,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 595,
@@ -5947,7 +6541,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 57,
-    "endOffset": 64
+    "endOffset": 64,
+    "poolRef": null
   },
   {
     "ref": 596,
@@ -5957,7 +6552,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 67,
-    "endOffset": 71
+    "endOffset": 71,
+    "poolRef": null
   },
   {
     "ref": 597,
@@ -5967,7 +6563,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 39.75,
     "startOffset": 73,
-    "endOffset": 142
+    "endOffset": 142,
+    "poolRef": null
   },
   {
     "ref": 598,
@@ -5977,7 +6574,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 2.25,
     "startOffset": 105,
-    "endOffset": 106
+    "endOffset": 106,
+    "poolRef": null
   },
   {
     "ref": 599,
@@ -5987,7 +6585,8 @@
     "description": null,
     "estimateMd": 13.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 600,
@@ -5997,7 +6596,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 2,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 601,
@@ -6007,7 +6607,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 72,
-    "endOffset": 80
+    "endOffset": 80,
+    "poolRef": null
   },
   {
     "ref": 602,
@@ -6017,7 +6618,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 10,
     "startOffset": 74,
-    "endOffset": 84
+    "endOffset": 84,
+    "poolRef": null
   },
   {
     "ref": 603,
@@ -6027,7 +6629,8 @@
     "description": null,
     "estimateMd": 12.75,
     "startOffset": 78,
-    "endOffset": 86
+    "endOffset": 86,
+    "poolRef": null
   },
   {
     "ref": 604,
@@ -6037,7 +6640,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 85,
-    "endOffset": 94
+    "endOffset": 94,
+    "poolRef": null
   },
   {
     "ref": 605,
@@ -6047,7 +6651,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 95,
-    "endOffset": 112
+    "endOffset": 112,
+    "poolRef": null
   },
   {
     "ref": 606,
@@ -6057,7 +6662,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 25,
     "startOffset": 108,
-    "endOffset": 126
+    "endOffset": 126,
+    "poolRef": 2
   },
   {
     "ref": 607,
@@ -6067,7 +6673,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 122,
-    "endOffset": 148
+    "endOffset": 148,
+    "poolRef": null
   },
   {
     "ref": 608,
@@ -6077,7 +6684,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 149,
-    "endOffset": 165
+    "endOffset": 165,
+    "poolRef": null
   },
   {
     "ref": 609,
@@ -6087,7 +6695,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 158,
-    "endOffset": 162
+    "endOffset": 162,
+    "poolRef": null
   },
   {
     "ref": 610,
@@ -6097,7 +6706,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 611,
@@ -6107,7 +6717,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": 7,
-    "endOffset": 25
+    "endOffset": 25,
+    "poolRef": null
   },
   {
     "ref": 612,
@@ -6117,7 +6728,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 28,
-    "endOffset": 29
+    "endOffset": 29,
+    "poolRef": null
   },
   {
     "ref": 613,
@@ -6127,7 +6739,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 1.5,
     "startOffset": 29,
-    "endOffset": 29
+    "endOffset": 29,
+    "poolRef": null
   },
   {
     "ref": 614,
@@ -6137,7 +6750,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 20,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 615,
@@ -6147,7 +6761,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 46,
-    "endOffset": 52
+    "endOffset": 52,
+    "poolRef": null
   },
   {
     "ref": 616,
@@ -6157,7 +6772,8 @@
     "description": null,
     "estimateMd": 20.5,
     "startOffset": 53,
-    "endOffset": 81
+    "endOffset": 81,
+    "poolRef": null
   },
   {
     "ref": 617,
@@ -6167,7 +6783,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": 78,
-    "endOffset": 79
+    "endOffset": 79,
+    "poolRef": null
   },
   {
     "ref": 618,
@@ -6177,7 +6794,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 80,
-    "endOffset": 84
+    "endOffset": 84,
+    "poolRef": null
   },
   {
     "ref": 619,
@@ -6187,7 +6805,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 86,
-    "endOffset": 91
+    "endOffset": 91,
+    "poolRef": null
   },
   {
     "ref": 620,
@@ -6197,7 +6816,8 @@
     "description": null,
     "estimateMd": 15.25,
     "startOffset": 93,
-    "endOffset": 107
+    "endOffset": 107,
+    "poolRef": null
   },
   {
     "ref": 621,
@@ -6207,7 +6827,8 @@
     "description": null,
     "estimateMd": 20.25,
     "startOffset": 100,
-    "endOffset": 128
+    "endOffset": 128,
+    "poolRef": null
   },
   {
     "ref": 622,
@@ -6217,7 +6838,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 1,
     "startOffset": 113,
-    "endOffset": 114
+    "endOffset": 114,
+    "poolRef": null
   },
   {
     "ref": 623,
@@ -6227,7 +6849,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 114,
-    "endOffset": 126
+    "endOffset": 126,
+    "poolRef": null
   },
   {
     "ref": 624,
@@ -6237,7 +6860,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 122,
-    "endOffset": 128
+    "endOffset": 128,
+    "poolRef": null
   },
   {
     "ref": 625,
@@ -6247,7 +6871,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 49,
-    "endOffset": 49
+    "endOffset": 49,
+    "poolRef": null
   },
   {
     "ref": 626,
@@ -6257,7 +6882,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": 50,
-    "endOffset": 52
+    "endOffset": 52,
+    "poolRef": null
   },
   {
     "ref": 627,
@@ -6267,7 +6893,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 2,
     "startOffset": 51,
-    "endOffset": 52
+    "endOffset": 52,
+    "poolRef": null
   },
   {
     "ref": 628,
@@ -6277,7 +6904,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": 53,
-    "endOffset": 53
+    "endOffset": 53,
+    "poolRef": null
   },
   {
     "ref": 629,
@@ -6287,7 +6915,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 6,
     "startOffset": 58,
-    "endOffset": 62
+    "endOffset": 62,
+    "poolRef": null
   },
   {
     "ref": 630,
@@ -6297,7 +6926,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 1.5,
     "startOffset": 64,
-    "endOffset": 64
+    "endOffset": 64,
+    "poolRef": null
   },
   {
     "ref": 631,
@@ -6307,7 +6937,8 @@
     "description": "Needs a security review.",
     "estimateMd": 8,
     "startOffset": 65,
-    "endOffset": 70
+    "endOffset": 70,
+    "poolRef": null
   },
   {
     "ref": 632,
@@ -6317,7 +6948,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 71,
-    "endOffset": 73
+    "endOffset": 73,
+    "poolRef": null
   },
   {
     "ref": 633,
@@ -6327,7 +6959,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 6,
     "startOffset": 74,
-    "endOffset": 85
+    "endOffset": 85,
+    "poolRef": null
   },
   {
     "ref": 634,
@@ -6337,7 +6970,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 79,
-    "endOffset": 83
+    "endOffset": 83,
+    "poolRef": null
   },
   {
     "ref": 635,
@@ -6347,7 +6981,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 80,
-    "endOffset": 85
+    "endOffset": 85,
+    "poolRef": null
   },
   {
     "ref": 636,
@@ -6357,7 +6992,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 25,
     "startOffset": 88,
-    "endOffset": 122
+    "endOffset": 122,
+    "poolRef": null
   },
   {
     "ref": 637,
@@ -6367,7 +7003,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 109,
-    "endOffset": 114
+    "endOffset": 114,
+    "poolRef": null
   },
   {
     "ref": 638,
@@ -6377,7 +7014,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 639,
@@ -6387,7 +7025,8 @@
     "description": "Needs a security review.",
     "estimateMd": 15.5,
     "startOffset": 246,
-    "endOffset": 267
+    "endOffset": 267,
+    "poolRef": null
   },
   {
     "ref": 640,
@@ -6397,7 +7036,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 262,
-    "endOffset": 262
+    "endOffset": 262,
+    "poolRef": null
   },
   {
     "ref": 641,
@@ -6407,7 +7047,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 3.5,
     "startOffset": 263,
-    "endOffset": 269
+    "endOffset": 269,
+    "poolRef": null
   },
   {
     "ref": 642,
@@ -6417,7 +7058,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 269,
-    "endOffset": 283
+    "endOffset": 283,
+    "poolRef": null
   },
   {
     "ref": 643,
@@ -6427,7 +7069,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 283,
-    "endOffset": 284
+    "endOffset": 284,
+    "poolRef": null
   },
   {
     "ref": 644,
@@ -6437,7 +7080,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 4.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 645,
@@ -6447,7 +7091,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 7,
-    "endOffset": 18
+    "endOffset": 18,
+    "poolRef": null
   },
   {
     "ref": 646,
@@ -6457,7 +7102,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 15,
-    "endOffset": 37
+    "endOffset": 37,
+    "poolRef": null
   },
   {
     "ref": 647,
@@ -6467,7 +7113,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 23,
-    "endOffset": 24
+    "endOffset": 24,
+    "poolRef": null
   },
   {
     "ref": 648,
@@ -6477,7 +7124,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 24,
-    "endOffset": 25
+    "endOffset": 25,
+    "poolRef": null
   },
   {
     "ref": 649,
@@ -6487,7 +7135,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 20,
     "startOffset": 29,
-    "endOffset": 46
+    "endOffset": 46,
+    "poolRef": null
   },
   {
     "ref": 650,
@@ -6497,7 +7146,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 5,
     "startOffset": 37,
-    "endOffset": 42
+    "endOffset": 42,
+    "poolRef": null
   },
   {
     "ref": 651,
@@ -6507,7 +7157,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 44,
-    "endOffset": 49
+    "endOffset": 49,
+    "poolRef": null
   },
   {
     "ref": 652,
@@ -6517,7 +7168,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 21,
-    "endOffset": 24
+    "endOffset": 24,
+    "poolRef": null
   },
   {
     "ref": 653,
@@ -6527,7 +7179,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 23,
-    "endOffset": 28
+    "endOffset": 28,
+    "poolRef": null
   },
   {
     "ref": 654,
@@ -6537,7 +7190,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 655,
@@ -6547,7 +7201,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 29,
-    "endOffset": 37
+    "endOffset": 37,
+    "poolRef": null
   },
   {
     "ref": 656,
@@ -6557,7 +7212,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 36,
-    "endOffset": 38
+    "endOffset": 38,
+    "poolRef": null
   },
   {
     "ref": 657,
@@ -6567,7 +7223,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 37,
-    "endOffset": 42
+    "endOffset": 42,
+    "poolRef": null
   },
   {
     "ref": 658,
@@ -6577,7 +7234,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 39,
-    "endOffset": 42
+    "endOffset": 42,
+    "poolRef": null
   },
   {
     "ref": 659,
@@ -6587,7 +7245,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 43,
-    "endOffset": 52
+    "endOffset": 52,
+    "poolRef": null
   },
   {
     "ref": 660,
@@ -6597,7 +7256,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 661,
@@ -6607,7 +7267,8 @@
     "description": null,
     "estimateMd": 15.25,
     "startOffset": 57,
-    "endOffset": 66
+    "endOffset": 66,
+    "poolRef": null
   },
   {
     "ref": 662,
@@ -6617,7 +7278,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": -63,
-    "endOffset": -55
+    "endOffset": -55,
+    "poolRef": null
   },
   {
     "ref": 663,
@@ -6627,7 +7289,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": -59,
-    "endOffset": -49
+    "endOffset": -49,
+    "poolRef": null
   },
   {
     "ref": 664,
@@ -6637,7 +7300,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": -47,
-    "endOffset": -42
+    "endOffset": -42,
+    "poolRef": null
   },
   {
     "ref": 665,
@@ -6647,7 +7311,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": -41,
-    "endOffset": -24
+    "endOffset": -24,
+    "poolRef": 2
   },
   {
     "ref": 666,
@@ -6657,7 +7322,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": -26,
-    "endOffset": -25
+    "endOffset": -25,
+    "poolRef": null
   },
   {
     "ref": 667,
@@ -6667,7 +7333,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": -21,
-    "endOffset": -20
+    "endOffset": -20,
+    "poolRef": null
   },
   {
     "ref": 668,
@@ -6677,7 +7344,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": -20,
-    "endOffset": -11
+    "endOffset": -11,
+    "poolRef": null
   },
   {
     "ref": 669,
@@ -6687,7 +7355,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 70,
-    "endOffset": 81
+    "endOffset": 81,
+    "poolRef": null
   },
   {
     "ref": 670,
@@ -6697,7 +7366,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 80,
-    "endOffset": 85
+    "endOffset": 85,
+    "poolRef": null
   },
   {
     "ref": 671,
@@ -6707,7 +7377,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 84,
-    "endOffset": 94
+    "endOffset": 94,
+    "poolRef": null
   },
   {
     "ref": 672,
@@ -6717,7 +7388,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 95,
-    "endOffset": 99
+    "endOffset": 99,
+    "poolRef": null
   },
   {
     "ref": 673,
@@ -6727,7 +7399,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 100,
-    "endOffset": 105
+    "endOffset": 105,
+    "poolRef": null
   },
   {
     "ref": 674,
@@ -6737,7 +7410,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 20,
     "startOffset": 105,
-    "endOffset": 126
+    "endOffset": 126,
+    "poolRef": null
   },
   {
     "ref": 675,
@@ -6747,7 +7421,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 113,
-    "endOffset": 115
+    "endOffset": 115,
+    "poolRef": null
   },
   {
     "ref": 676,
@@ -6757,7 +7432,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 116,
-    "endOffset": 119
+    "endOffset": 119,
+    "poolRef": null
   },
   {
     "ref": 677,
@@ -6767,7 +7443,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": 120,
-    "endOffset": 120
+    "endOffset": 120,
+    "poolRef": null
   },
   {
     "ref": 678,
@@ -6777,7 +7454,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 280,
-    "endOffset": 289
+    "endOffset": 289,
+    "poolRef": null
   },
   {
     "ref": 679,
@@ -6787,7 +7465,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 2,
     "startOffset": 290,
-    "endOffset": 291
+    "endOffset": 291,
+    "poolRef": null
   },
   {
     "ref": 680,
@@ -6797,7 +7476,8 @@
     "description": null,
     "estimateMd": 2.5,
     "startOffset": 291,
-    "endOffset": 294
+    "endOffset": 294,
+    "poolRef": null
   },
   {
     "ref": 681,
@@ -6807,7 +7487,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 295,
-    "endOffset": 297
+    "endOffset": 297,
+    "poolRef": null
   },
   {
     "ref": 682,
@@ -6817,7 +7498,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 297,
-    "endOffset": 309
+    "endOffset": 309,
+    "poolRef": null
   },
   {
     "ref": 683,
@@ -6827,7 +7509,8 @@
     "description": null,
     "estimateMd": 29.75,
     "startOffset": 308,
-    "endOffset": 339
+    "endOffset": 339,
+    "poolRef": null
   },
   {
     "ref": 684,
@@ -6837,7 +7520,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 323,
-    "endOffset": 323
+    "endOffset": 323,
+    "poolRef": null
   },
   {
     "ref": 685,
@@ -6847,7 +7531,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": 325,
-    "endOffset": 331
+    "endOffset": 331,
+    "poolRef": null
   },
   {
     "ref": 686,
@@ -6857,7 +7542,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 332,
-    "endOffset": 333
+    "endOffset": 333,
+    "poolRef": null
   },
   {
     "ref": 687,
@@ -6867,7 +7553,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 338,
-    "endOffset": 343
+    "endOffset": 343,
+    "poolRef": null
   },
   {
     "ref": 688,
@@ -6877,7 +7564,8 @@
     "description": "Needs a security review.",
     "estimateMd": 6,
     "startOffset": 344,
-    "endOffset": 351
+    "endOffset": 351,
+    "poolRef": null
   },
   {
     "ref": 689,
@@ -6887,7 +7575,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 348,
-    "endOffset": 354
+    "endOffset": 354,
+    "poolRef": null
   },
   {
     "ref": 690,
@@ -6897,7 +7586,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 358,
-    "endOffset": 364
+    "endOffset": 364,
+    "poolRef": null
   },
   {
     "ref": 691,
@@ -6907,7 +7597,8 @@
     "description": null,
     "estimateMd": 30,
     "startOffset": 361,
-    "endOffset": 414
+    "endOffset": 414,
+    "poolRef": null
   },
   {
     "ref": 692,
@@ -6917,7 +7608,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 69,
-    "endOffset": 79
+    "endOffset": 79,
+    "poolRef": null
   },
   {
     "ref": 693,
@@ -6927,7 +7619,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 78,
-    "endOffset": 78
+    "endOffset": 78,
+    "poolRef": null
   },
   {
     "ref": 694,
@@ -6937,7 +7630,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": 80,
-    "endOffset": 87
+    "endOffset": 87,
+    "poolRef": null
   },
   {
     "ref": 695,
@@ -6947,7 +7641,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 91,
-    "endOffset": 93
+    "endOffset": 93,
+    "poolRef": null
   },
   {
     "ref": 696,
@@ -6957,7 +7652,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": 93,
-    "endOffset": 93
+    "endOffset": 93,
+    "poolRef": null
   },
   {
     "ref": 697,
@@ -6967,7 +7663,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 94,
-    "endOffset": 100
+    "endOffset": 100,
+    "poolRef": null
   },
   {
     "ref": 698,
@@ -6977,7 +7674,8 @@
     "description": "Needs a security review.",
     "estimateMd": 10,
     "startOffset": 100,
-    "endOffset": 109
+    "endOffset": 109,
+    "poolRef": null
   },
   {
     "ref": 699,
@@ -6987,7 +7685,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 108,
-    "endOffset": 114
+    "endOffset": 114,
+    "poolRef": null
   },
   {
     "ref": 700,
@@ -6997,7 +7696,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 8,
     "startOffset": 116,
-    "endOffset": 129
+    "endOffset": 129,
+    "poolRef": null
   },
   {
     "ref": 701,
@@ -7007,7 +7707,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 702,
@@ -7017,7 +7718,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 135,
-    "endOffset": 137
+    "endOffset": 137,
+    "poolRef": null
   },
   {
     "ref": 703,
@@ -7027,7 +7729,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 137,
-    "endOffset": 140
+    "endOffset": 140,
+    "poolRef": null
   },
   {
     "ref": 704,
@@ -7037,7 +7740,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 140,
-    "endOffset": 165
+    "endOffset": 165,
+    "poolRef": null
   },
   {
     "ref": 705,
@@ -7047,7 +7751,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 2.25,
     "startOffset": 150,
-    "endOffset": 154
+    "endOffset": 154,
+    "poolRef": null
   },
   {
     "ref": 706,
@@ -7057,7 +7762,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 70,
-    "endOffset": 74
+    "endOffset": 74,
+    "poolRef": null
   },
   {
     "ref": 707,
@@ -7067,7 +7773,8 @@
     "description": null,
     "estimateMd": 15.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 708,
@@ -7077,7 +7784,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 85,
-    "endOffset": 86
+    "endOffset": 86,
+    "poolRef": null
   },
   {
     "ref": 709,
@@ -7087,7 +7795,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 86,
-    "endOffset": 93
+    "endOffset": 93,
+    "poolRef": null
   },
   {
     "ref": 710,
@@ -7097,7 +7806,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 91,
-    "endOffset": 91
+    "endOffset": 91,
+    "poolRef": null
   },
   {
     "ref": 711,
@@ -7107,7 +7817,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 3,
     "startOffset": 92,
-    "endOffset": 93
+    "endOffset": 93,
+    "poolRef": null
   },
   {
     "ref": 712,
@@ -7117,7 +7828,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 15.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 713,
@@ -7127,7 +7839,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 105,
-    "endOffset": 123
+    "endOffset": 123,
+    "poolRef": null
   },
   {
     "ref": 714,
@@ -7137,7 +7850,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 10,
     "startOffset": 84,
-    "endOffset": 95
+    "endOffset": 95,
+    "poolRef": null
   },
   {
     "ref": 715,
@@ -7147,7 +7861,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 92,
-    "endOffset": 93
+    "endOffset": 93,
+    "poolRef": null
   },
   {
     "ref": 716,
@@ -7157,7 +7872,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 94,
-    "endOffset": 95
+    "endOffset": 95,
+    "poolRef": null
   },
   {
     "ref": 717,
@@ -7167,7 +7883,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 95,
-    "endOffset": 98
+    "endOffset": 98,
+    "poolRef": null
   },
   {
     "ref": 718,
@@ -7177,7 +7894,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 719,
@@ -7187,7 +7905,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 8,
     "startOffset": 106,
-    "endOffset": 114
+    "endOffset": 114,
+    "poolRef": null
   },
   {
     "ref": 720,
@@ -7197,7 +7916,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 7,
-    "endOffset": 8
+    "endOffset": 8,
+    "poolRef": null
   },
   {
     "ref": 721,
@@ -7207,7 +7927,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 8,
-    "endOffset": 21
+    "endOffset": 21,
+    "poolRef": null
   },
   {
     "ref": 722,
@@ -7217,7 +7938,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 14,
-    "endOffset": 18
+    "endOffset": 18,
+    "poolRef": null
   },
   {
     "ref": 723,
@@ -7227,7 +7949,8 @@
     "description": "Needs a security review.",
     "estimateMd": 13,
     "startOffset": 21,
-    "endOffset": 31
+    "endOffset": 31,
+    "poolRef": null
   },
   {
     "ref": 724,
@@ -7237,7 +7960,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 32,
-    "endOffset": 42
+    "endOffset": 42,
+    "poolRef": null
   },
   {
     "ref": 725,
@@ -7247,7 +7971,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 38,
-    "endOffset": 49
+    "endOffset": 49,
+    "poolRef": null
   },
   {
     "ref": 726,
@@ -7257,7 +7982,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 49,
-    "endOffset": 59
+    "endOffset": 59,
+    "poolRef": null
   },
   {
     "ref": 727,
@@ -7267,7 +7993,8 @@
     "description": null,
     "estimateMd": 30.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 728,
@@ -7277,7 +8004,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 86,
-    "endOffset": 91
+    "endOffset": 91,
+    "poolRef": null
   },
   {
     "ref": 729,
@@ -7287,7 +8015,8 @@
     "description": null,
     "estimateMd": 6.25,
     "startOffset": 92,
-    "endOffset": 101
+    "endOffset": 101,
+    "poolRef": null
   },
   {
     "ref": 730,
@@ -7297,7 +8026,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 100,
-    "endOffset": 101
+    "endOffset": 101,
+    "poolRef": null
   },
   {
     "ref": 731,
@@ -7307,7 +8037,8 @@
     "description": null,
     "estimateMd": 13.5,
     "startOffset": 105,
-    "endOffset": 113
+    "endOffset": 113,
+    "poolRef": null
   },
   {
     "ref": 732,
@@ -7317,7 +8048,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 112,
-    "endOffset": 144
+    "endOffset": 144,
+    "poolRef": null
   },
   {
     "ref": 733,
@@ -7327,7 +8059,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 126,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 734,
@@ -7337,7 +8070,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 203,
-    "endOffset": 204
+    "endOffset": 204,
+    "poolRef": 2
   },
   {
     "ref": 735,
@@ -7347,7 +8081,8 @@
     "description": null,
     "estimateMd": 20.25,
     "startOffset": 206,
-    "endOffset": 225
+    "endOffset": 225,
+    "poolRef": null
   },
   {
     "ref": 736,
@@ -7357,7 +8092,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 226,
-    "endOffset": 253
+    "endOffset": 253,
+    "poolRef": null
   },
   {
     "ref": 737,
@@ -7367,7 +8103,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 246,
-    "endOffset": 249
+    "endOffset": 249,
+    "poolRef": null
   },
   {
     "ref": 738,
@@ -7377,7 +8114,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 14.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 739,
@@ -7387,7 +8125,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": 275,
-    "endOffset": 289
+    "endOffset": 289,
+    "poolRef": null
   },
   {
     "ref": 740,
@@ -7397,7 +8136,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 0.5,
     "startOffset": 280,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 741,
@@ -7407,7 +8147,8 @@
     "description": null,
     "estimateMd": 24.75,
     "startOffset": 281,
-    "endOffset": 303
+    "endOffset": 303,
+    "poolRef": null
   },
   {
     "ref": 742,
@@ -7417,7 +8158,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 298,
-    "endOffset": 304
+    "endOffset": 304,
+    "poolRef": null
   },
   {
     "ref": 743,
@@ -7427,7 +8169,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 19.75,
     "startOffset": 309,
-    "endOffset": 336
+    "endOffset": 336,
+    "poolRef": null
   },
   {
     "ref": 744,
@@ -7437,7 +8180,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": 323,
-    "endOffset": 324
+    "endOffset": 324,
+    "poolRef": null
   },
   {
     "ref": 745,
@@ -7447,7 +8191,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 1.25,
     "startOffset": 325,
-    "endOffset": 325
+    "endOffset": 325,
+    "poolRef": null
   },
   {
     "ref": 746,
@@ -7457,7 +8202,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 326,
-    "endOffset": 331
+    "endOffset": 331,
+    "poolRef": null
   },
   {
     "ref": 747,
@@ -7467,7 +8213,8 @@
     "description": null,
     "estimateMd": 15.25,
     "startOffset": 336,
-    "endOffset": 357
+    "endOffset": 357,
+    "poolRef": null
   },
   {
     "ref": 748,
@@ -7477,7 +8224,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 350,
-    "endOffset": 359
+    "endOffset": 359,
+    "poolRef": null
   },
   {
     "ref": 749,
@@ -7487,7 +8235,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 359,
-    "endOffset": 386
+    "endOffset": 386,
+    "poolRef": null
   },
   {
     "ref": 750,
@@ -7497,7 +8246,8 @@
     "description": null,
     "estimateMd": 20.25,
     "startOffset": 378,
-    "endOffset": 392
+    "endOffset": 392,
+    "poolRef": null
   },
   {
     "ref": 751,
@@ -7507,7 +8257,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 1.25,
     "startOffset": -70,
-    "endOffset": -70
+    "endOffset": -70,
+    "poolRef": null
   },
   {
     "ref": 752,
@@ -7517,7 +8268,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 30,
     "startOffset": -67,
-    "endOffset": -14
+    "endOffset": -14,
+    "poolRef": null
   },
   {
     "ref": 753,
@@ -7527,7 +8279,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": -25,
-    "endOffset": -12
+    "endOffset": -12,
+    "poolRef": null
   },
   {
     "ref": 754,
@@ -7537,7 +8290,8 @@
     "description": "Needs a security review.",
     "estimateMd": 15,
     "startOffset": -17,
-    "endOffset": 0
+    "endOffset": 0,
+    "poolRef": null
   },
   {
     "ref": 755,
@@ -7547,7 +8301,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 1,
-    "endOffset": 4
+    "endOffset": 4,
+    "poolRef": null
   },
   {
     "ref": 756,
@@ -7557,7 +8312,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 757,
@@ -7567,7 +8323,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 3.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 758,
@@ -7577,7 +8334,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 8,
-    "endOffset": 21
+    "endOffset": 21,
+    "poolRef": null
   },
   {
     "ref": 759,
@@ -7587,7 +8345,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 16,
-    "endOffset": 16
+    "endOffset": 16,
+    "poolRef": null
   },
   {
     "ref": 760,
@@ -7597,7 +8356,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 126,
-    "endOffset": 128
+    "endOffset": 128,
+    "poolRef": null
   },
   {
     "ref": 761,
@@ -7607,7 +8367,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 128,
-    "endOffset": 129
+    "endOffset": 129,
+    "poolRef": null
   },
   {
     "ref": 762,
@@ -7617,7 +8378,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 133,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 763,
@@ -7627,7 +8389,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 137,
-    "endOffset": 141
+    "endOffset": 141,
+    "poolRef": null
   },
   {
     "ref": 764,
@@ -7637,7 +8400,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 142,
-    "endOffset": 142
+    "endOffset": 142,
+    "poolRef": null
   },
   {
     "ref": 765,
@@ -7647,7 +8411,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 143,
-    "endOffset": 149
+    "endOffset": 149,
+    "poolRef": null
   },
   {
     "ref": 766,
@@ -7657,7 +8422,8 @@
     "description": null,
     "estimateMd": 4.5,
     "startOffset": 154,
-    "endOffset": 157
+    "endOffset": 157,
+    "poolRef": null
   },
   {
     "ref": 767,
@@ -7667,7 +8433,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": 162,
-    "endOffset": 175
+    "endOffset": 175,
+    "poolRef": null
   },
   {
     "ref": 768,
@@ -7677,7 +8444,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 769,
@@ -7687,7 +8455,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": 30,
-    "endOffset": 36
+    "endOffset": 36,
+    "poolRef": null
   },
   {
     "ref": 770,
@@ -7697,7 +8466,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 35,
-    "endOffset": 36
+    "endOffset": 36,
+    "poolRef": null
   },
   {
     "ref": 771,
@@ -7707,7 +8477,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 37,
-    "endOffset": 45
+    "endOffset": 45,
+    "poolRef": null
   },
   {
     "ref": 772,
@@ -7717,7 +8488,8 @@
     "description": null,
     "estimateMd": 25.5,
     "startOffset": 49,
-    "endOffset": 92
+    "endOffset": 92,
+    "poolRef": null
   },
   {
     "ref": 773,
@@ -7727,7 +8499,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 8,
     "startOffset": 93,
-    "endOffset": 106
+    "endOffset": 106,
+    "poolRef": 2
   },
   {
     "ref": 774,
@@ -7737,7 +8510,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 101,
-    "endOffset": 102
+    "endOffset": 102,
+    "poolRef": null
   },
   {
     "ref": 775,
@@ -7747,7 +8521,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 105,
-    "endOffset": 114
+    "endOffset": 114,
+    "poolRef": null
   },
   {
     "ref": 776,
@@ -7757,7 +8532,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 114,
-    "endOffset": 116
+    "endOffset": 116,
+    "poolRef": null
   },
   {
     "ref": 777,
@@ -7767,7 +8543,8 @@
     "description": null,
     "estimateMd": 13.5,
     "startOffset": 120,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 778,
@@ -7777,7 +8554,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 4.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 779,
@@ -7787,7 +8565,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 130,
-    "endOffset": 130
+    "endOffset": 130,
+    "poolRef": null
   },
   {
     "ref": 780,
@@ -7797,7 +8576,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 133,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 781,
@@ -7807,7 +8587,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 782,
@@ -7817,7 +8598,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 175,
-    "endOffset": 197
+    "endOffset": 197,
+    "poolRef": null
   },
   {
     "ref": 783,
@@ -7827,7 +8609,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": 195,
-    "endOffset": 198
+    "endOffset": 198,
+    "poolRef": null
   },
   {
     "ref": 784,
@@ -7837,7 +8620,8 @@
     "description": null,
     "estimateMd": 4.5,
     "startOffset": 199,
-    "endOffset": 203
+    "endOffset": 203,
+    "poolRef": null
   },
   {
     "ref": 785,
@@ -7847,7 +8631,8 @@
     "description": "Needs a security review.",
     "estimateMd": 3,
     "startOffset": 205,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 786,
@@ -7857,7 +8642,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 207,
-    "endOffset": 252
+    "endOffset": 252,
+    "poolRef": null
   },
   {
     "ref": 787,
@@ -7867,7 +8653,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 242,
-    "endOffset": 245
+    "endOffset": 245,
+    "poolRef": null
   },
   {
     "ref": 788,
@@ -7877,7 +8664,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 246,
-    "endOffset": 249
+    "endOffset": 249,
+    "poolRef": null
   },
   {
     "ref": 789,
@@ -7887,7 +8675,8 @@
     "description": "Needs a security review.",
     "estimateMd": 2,
     "startOffset": 252,
-    "endOffset": 253
+    "endOffset": 253,
+    "poolRef": null
   },
   {
     "ref": 790,
@@ -7897,7 +8686,8 @@
     "description": null,
     "estimateMd": 2.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 791,
@@ -7907,7 +8697,8 @@
     "description": null,
     "estimateMd": 4,
     "startOffset": 256,
-    "endOffset": 260
+    "endOffset": 260,
+    "poolRef": null
   },
   {
     "ref": 792,
@@ -7917,7 +8708,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 261,
-    "endOffset": 269
+    "endOffset": 269,
+    "poolRef": null
   },
   {
     "ref": 793,
@@ -7927,7 +8719,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": 268,
-    "endOffset": 275
+    "endOffset": 275,
+    "poolRef": null
   },
   {
     "ref": 794,
@@ -7937,7 +8730,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": 231,
-    "endOffset": 241
+    "endOffset": 241,
+    "poolRef": null
   },
   {
     "ref": 795,
@@ -7947,7 +8741,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 234,
-    "endOffset": 234
+    "endOffset": 234,
+    "poolRef": null
   },
   {
     "ref": 796,
@@ -7957,7 +8752,8 @@
     "description": "Needs a security review.",
     "estimateMd": 13.25,
     "startOffset": 239,
-    "endOffset": 249
+    "endOffset": 249,
+    "poolRef": null
   },
   {
     "ref": 797,
@@ -7967,7 +8763,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 248,
-    "endOffset": 256
+    "endOffset": 256,
+    "poolRef": null
   },
   {
     "ref": 798,
@@ -7977,7 +8774,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 259,
-    "endOffset": 262
+    "endOffset": 262,
+    "poolRef": null
   },
   {
     "ref": 799,
@@ -7987,7 +8785,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 262,
-    "endOffset": 298
+    "endOffset": 298,
+    "poolRef": null
   },
   {
     "ref": 800,
@@ -7997,7 +8796,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 2.75,
     "startOffset": 277,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 801,
@@ -8007,7 +8807,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": 280,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 802,
@@ -8017,7 +8818,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 281,
-    "endOffset": 284
+    "endOffset": 284,
+    "poolRef": null
   },
   {
     "ref": 803,
@@ -8027,7 +8829,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 19.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 804,
@@ -8037,7 +8840,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": -13,
-    "endOffset": -13
+    "endOffset": -13,
+    "poolRef": null
   },
   {
     "ref": 805,
@@ -8047,7 +8851,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": -12,
-    "endOffset": 0
+    "endOffset": 0,
+    "poolRef": null
   },
   {
     "ref": 806,
@@ -8057,7 +8862,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 25,
     "startOffset": 1,
-    "endOffset": 35
+    "endOffset": 35,
+    "poolRef": null
   },
   {
     "ref": 807,
@@ -8067,7 +8873,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 15,
-    "endOffset": 28
+    "endOffset": 28,
+    "poolRef": null
   },
   {
     "ref": 808,
@@ -8077,7 +8884,8 @@
     "description": null,
     "estimateMd": 8.25,
     "startOffset": 21,
-    "endOffset": 25
+    "endOffset": 25,
+    "poolRef": null
   },
   {
     "ref": 809,
@@ -8087,7 +8895,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 3.5,
     "startOffset": -14,
-    "endOffset": -10
+    "endOffset": -10,
+    "poolRef": null
   },
   {
     "ref": 810,
@@ -8097,7 +8906,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": -12,
-    "endOffset": -8
+    "endOffset": -8,
+    "poolRef": null
   },
   {
     "ref": 811,
@@ -8107,7 +8917,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 10,
     "startOffset": -10,
-    "endOffset": 1
+    "endOffset": 1,
+    "poolRef": null
   },
   {
     "ref": 812,
@@ -8117,7 +8928,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 2.75,
     "startOffset": -4,
-    "endOffset": -3
+    "endOffset": -3,
+    "poolRef": null
   },
   {
     "ref": 813,
@@ -8127,7 +8939,8 @@
     "description": null,
     "estimateMd": 14.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 814,
@@ -8137,7 +8950,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 815,
@@ -8147,7 +8961,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 24,
-    "endOffset": 24
+    "endOffset": 24,
+    "poolRef": null
   },
   {
     "ref": 816,
@@ -8157,7 +8972,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 817,
@@ -8167,7 +8983,8 @@
     "description": null,
     "estimateMd": 20.5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 818,
@@ -8177,7 +8994,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 39,
-    "endOffset": 39
+    "endOffset": 39,
+    "poolRef": null
   },
   {
     "ref": 819,
@@ -8187,7 +9005,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": 40,
-    "endOffset": 42
+    "endOffset": 42,
+    "poolRef": 2
   },
   {
     "ref": 820,
@@ -8197,7 +9016,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 13.25,
     "startOffset": 43,
-    "endOffset": 60
+    "endOffset": 60,
+    "poolRef": null
   },
   {
     "ref": 821,
@@ -8207,7 +9027,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 50,
-    "endOffset": 53
+    "endOffset": 53,
+    "poolRef": null
   },
   {
     "ref": 822,
@@ -8217,7 +9038,8 @@
     "description": null,
     "estimateMd": 13.5,
     "startOffset": 51,
-    "endOffset": 70
+    "endOffset": 70,
+    "poolRef": null
   },
   {
     "ref": 823,
@@ -8227,7 +9049,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 224,
-    "endOffset": 267
+    "endOffset": 267,
+    "poolRef": null
   },
   {
     "ref": 824,
@@ -8237,7 +9060,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 269,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 825,
@@ -8247,7 +9071,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 281,
-    "endOffset": 290
+    "endOffset": 290,
+    "poolRef": null
   },
   {
     "ref": 826,
@@ -8257,7 +9082,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 289,
-    "endOffset": 290
+    "endOffset": 290,
+    "poolRef": null
   },
   {
     "ref": 827,
@@ -8267,7 +9093,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 294,
-    "endOffset": 294
+    "endOffset": 294,
+    "poolRef": null
   },
   {
     "ref": 828,
@@ -8277,7 +9104,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 297,
-    "endOffset": 304
+    "endOffset": 304,
+    "poolRef": null
   },
   {
     "ref": 829,
@@ -8287,7 +9115,8 @@
     "description": null,
     "estimateMd": 6.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 830,
@@ -8297,7 +9126,8 @@
     "description": null,
     "estimateMd": 9.75,
     "startOffset": 0,
-    "endOffset": 16
+    "endOffset": 16,
+    "poolRef": 2
   },
   {
     "ref": 831,
@@ -8307,7 +9137,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 832,
@@ -8317,7 +9148,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 10,
-    "endOffset": 14
+    "endOffset": 14,
+    "poolRef": null
   },
   {
     "ref": 833,
@@ -8327,7 +9159,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 1,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 834,
@@ -8337,7 +9170,8 @@
     "description": null,
     "estimateMd": 5.75,
     "startOffset": 16,
-    "endOffset": 21
+    "endOffset": 21,
+    "poolRef": null
   },
   {
     "ref": 835,
@@ -8347,7 +9181,8 @@
     "description": "Needs a security review.",
     "estimateMd": 15,
     "startOffset": 18,
-    "endOffset": 31
+    "endOffset": 31,
+    "poolRef": null
   },
   {
     "ref": 836,
@@ -8357,7 +9192,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 32,
-    "endOffset": 35
+    "endOffset": 35,
+    "poolRef": null
   },
   {
     "ref": 837,
@@ -8367,7 +9203,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": -28,
-    "endOffset": -27
+    "endOffset": -27,
+    "poolRef": null
   },
   {
     "ref": 838,
@@ -8377,7 +9214,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 2.25,
     "startOffset": -25,
-    "endOffset": -24
+    "endOffset": -24,
+    "poolRef": null
   },
   {
     "ref": 839,
@@ -8387,7 +9225,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": -21,
-    "endOffset": -3
+    "endOffset": -3,
+    "poolRef": null
   },
   {
     "ref": 840,
@@ -8397,7 +9236,8 @@
     "description": null,
     "estimateMd": 13.25,
     "startOffset": -4,
-    "endOffset": 8
+    "endOffset": 8,
+    "poolRef": null
   },
   {
     "ref": 841,
@@ -8407,7 +9247,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 5,
     "startOffset": 9,
-    "endOffset": 15
+    "endOffset": 15,
+    "poolRef": null
   },
   {
     "ref": 842,
@@ -8417,7 +9258,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 15,
-    "endOffset": 16
+    "endOffset": 16,
+    "poolRef": null
   },
   {
     "ref": 843,
@@ -8427,7 +9269,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 844,
@@ -8437,7 +9280,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 845,
@@ -8447,7 +9291,8 @@
     "description": null,
     "estimateMd": 39.75,
     "startOffset": 133,
-    "endOffset": 158
+    "endOffset": 158,
+    "poolRef": null
   },
   {
     "ref": 846,
@@ -8457,7 +9302,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 149,
-    "endOffset": 154
+    "endOffset": 154,
+    "poolRef": null
   },
   {
     "ref": 847,
@@ -8467,7 +9313,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 157,
-    "endOffset": 169
+    "endOffset": 169,
+    "poolRef": null
   },
   {
     "ref": 848,
@@ -8477,7 +9324,8 @@
     "description": "Needs a security review.",
     "estimateMd": 8.5,
     "startOffset": 170,
-    "endOffset": 176
+    "endOffset": 176,
+    "poolRef": null
   },
   {
     "ref": 849,
@@ -8487,7 +9335,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 172,
-    "endOffset": 196
+    "endOffset": 196,
+    "poolRef": null
   },
   {
     "ref": 850,
@@ -8497,7 +9346,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 184,
-    "endOffset": 184
+    "endOffset": 184,
+    "poolRef": null
   },
   {
     "ref": 851,
@@ -8507,7 +9357,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 8.5,
     "startOffset": 185,
-    "endOffset": 191
+    "endOffset": 191,
+    "poolRef": null
   },
   {
     "ref": 852,
@@ -8517,7 +9368,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 1,
     "startOffset": 191,
-    "endOffset": 191
+    "endOffset": 191,
+    "poolRef": null
   },
   {
     "ref": 853,
@@ -8527,7 +9379,8 @@
     "description": null,
     "estimateMd": 12.75,
     "startOffset": 193,
-    "endOffset": 211
+    "endOffset": 211,
+    "poolRef": null
   },
   {
     "ref": 854,
@@ -8537,7 +9390,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 4.5,
     "startOffset": 214,
-    "endOffset": 221
+    "endOffset": 221,
+    "poolRef": null
   },
   {
     "ref": 855,
@@ -8547,7 +9401,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": 219,
-    "endOffset": 224
+    "endOffset": 224,
+    "poolRef": null
   },
   {
     "ref": 856,
@@ -8557,7 +9412,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 857,
@@ -8567,7 +9423,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 28,
-    "endOffset": 31
+    "endOffset": 31,
+    "poolRef": null
   },
   {
     "ref": 858,
@@ -8577,7 +9434,8 @@
     "description": null,
     "estimateMd": 20,
     "startOffset": 32,
-    "endOffset": 51
+    "endOffset": 51,
+    "poolRef": null
   },
   {
     "ref": 859,
@@ -8587,7 +9445,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 39,
-    "endOffset": 49
+    "endOffset": 49,
+    "poolRef": null
   },
   {
     "ref": 860,
@@ -8597,7 +9456,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 46,
-    "endOffset": 49
+    "endOffset": 49,
+    "poolRef": null
   },
   {
     "ref": 861,
@@ -8607,7 +9467,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 50,
-    "endOffset": 51
+    "endOffset": 51,
+    "poolRef": null
   },
   {
     "ref": 862,
@@ -8617,7 +9478,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 51,
-    "endOffset": 57
+    "endOffset": 57,
+    "poolRef": null
   },
   {
     "ref": 863,
@@ -8627,7 +9489,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 57,
-    "endOffset": 59
+    "endOffset": 59,
+    "poolRef": null
   },
   {
     "ref": 864,
@@ -8637,7 +9500,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 60,
-    "endOffset": 63
+    "endOffset": 63,
+    "poolRef": null
   },
   {
     "ref": 865,
@@ -8647,7 +9511,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 1,
     "startOffset": 63,
-    "endOffset": 63
+    "endOffset": 63,
+    "poolRef": null
   },
   {
     "ref": 866,
@@ -8657,7 +9522,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 65,
-    "endOffset": 65
+    "endOffset": 65,
+    "poolRef": null
   },
   {
     "ref": 867,
@@ -8667,7 +9533,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 4,
     "startOffset": 119,
-    "endOffset": 122
+    "endOffset": 122,
+    "poolRef": null
   },
   {
     "ref": 868,
@@ -8677,7 +9544,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 126,
-    "endOffset": 128
+    "endOffset": 128,
+    "poolRef": null
   },
   {
     "ref": 869,
@@ -8687,7 +9555,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 133,
-    "endOffset": 134
+    "endOffset": 134,
+    "poolRef": null
   },
   {
     "ref": 870,
@@ -8697,7 +9566,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 136,
-    "endOffset": 141
+    "endOffset": 141,
+    "poolRef": null
   },
   {
     "ref": 871,
@@ -8707,7 +9577,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 141,
-    "endOffset": 144
+    "endOffset": 144,
+    "poolRef": null
   },
   {
     "ref": 872,
@@ -8717,7 +9588,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 873,
@@ -8727,7 +9599,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 148,
-    "endOffset": 155
+    "endOffset": 155,
+    "poolRef": 2
   },
   {
     "ref": 874,
@@ -8737,7 +9610,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 157,
-    "endOffset": 161
+    "endOffset": 161,
+    "poolRef": null
   },
   {
     "ref": 875,
@@ -8747,7 +9621,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 163,
-    "endOffset": 165
+    "endOffset": 165,
+    "poolRef": null
   },
   {
     "ref": 876,
@@ -8757,7 +9632,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 164,
-    "endOffset": 177
+    "endOffset": 177,
+    "poolRef": null
   },
   {
     "ref": 877,
@@ -8767,7 +9643,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 177,
-    "endOffset": 179
+    "endOffset": 179,
+    "poolRef": 2
   },
   {
     "ref": 878,
@@ -8777,7 +9654,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 180,
-    "endOffset": 185
+    "endOffset": 185,
+    "poolRef": null
   },
   {
     "ref": 879,
@@ -8787,7 +9665,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": 185,
-    "endOffset": 193
+    "endOffset": 193,
+    "poolRef": null
   },
   {
     "ref": 880,
@@ -8797,7 +9676,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 0.75,
     "startOffset": 224,
-    "endOffset": 224
+    "endOffset": 224,
+    "poolRef": null
   },
   {
     "ref": 881,
@@ -8807,7 +9687,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 225,
-    "endOffset": 228
+    "endOffset": 228,
+    "poolRef": null
   },
   {
     "ref": 882,
@@ -8817,7 +9698,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 228,
-    "endOffset": 233
+    "endOffset": 233,
+    "poolRef": null
   },
   {
     "ref": 883,
@@ -8827,7 +9709,8 @@
     "description": null,
     "estimateMd": 15.25,
     "startOffset": 234,
-    "endOffset": 252
+    "endOffset": 252,
+    "poolRef": null
   },
   {
     "ref": 884,
@@ -8837,7 +9720,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 255,
-    "endOffset": 256
+    "endOffset": 256,
+    "poolRef": null
   },
   {
     "ref": 885,
@@ -8847,7 +9731,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 260,
-    "endOffset": 263
+    "endOffset": 263,
+    "poolRef": null
   },
   {
     "ref": 886,
@@ -8857,7 +9742,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 0.5,
     "startOffset": 267,
-    "endOffset": 267
+    "endOffset": 267,
+    "poolRef": null
   },
   {
     "ref": 887,
@@ -8867,7 +9753,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 888,
@@ -8877,7 +9764,8 @@
     "description": null,
     "estimateMd": 4.5,
     "startOffset": 282,
-    "endOffset": 289
+    "endOffset": 289,
+    "poolRef": null
   },
   {
     "ref": 889,
@@ -8887,7 +9775,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 8,
     "startOffset": 140,
-    "endOffset": 147
+    "endOffset": 147,
+    "poolRef": null
   },
   {
     "ref": 890,
@@ -8897,7 +9786,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": 147,
-    "endOffset": 154
+    "endOffset": 154,
+    "poolRef": null
   },
   {
     "ref": 891,
@@ -8907,7 +9797,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 892,
@@ -8917,7 +9808,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 15.5,
     "startOffset": 162,
-    "endOffset": 189
+    "endOffset": 189,
+    "poolRef": null
   },
   {
     "ref": 893,
@@ -8927,7 +9819,8 @@
     "description": null,
     "estimateMd": 5.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 894,
@@ -8937,7 +9830,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 189,
-    "endOffset": 191
+    "endOffset": 191,
+    "poolRef": null
   },
   {
     "ref": 895,
@@ -8947,7 +9841,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 192,
-    "endOffset": 196
+    "endOffset": 196,
+    "poolRef": null
   },
   {
     "ref": 896,
@@ -8957,7 +9852,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 196,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 897,
@@ -8967,7 +9863,8 @@
     "description": null,
     "estimateMd": 0.75,
     "startOffset": 207,
-    "endOffset": 207
+    "endOffset": 207,
+    "poolRef": null
   },
   {
     "ref": 898,
@@ -8977,7 +9874,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": -70,
-    "endOffset": -67
+    "endOffset": -67,
+    "poolRef": null
   },
   {
     "ref": 899,
@@ -8987,7 +9885,8 @@
     "description": null,
     "estimateMd": 4.25,
     "startOffset": -63,
-    "endOffset": -61
+    "endOffset": -61,
+    "poolRef": null
   },
   {
     "ref": 900,
@@ -8997,7 +9896,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": -61,
-    "endOffset": -45
+    "endOffset": -45,
+    "poolRef": null
   },
   {
     "ref": 901,
@@ -9007,7 +9907,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": -40,
-    "endOffset": -32
+    "endOffset": -32,
+    "poolRef": null
   },
   {
     "ref": 902,
@@ -9017,7 +9918,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 1,
     "startOffset": -33,
-    "endOffset": -32
+    "endOffset": -32,
+    "poolRef": null
   },
   {
     "ref": 903,
@@ -9027,7 +9929,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": -32,
-    "endOffset": -28
+    "endOffset": -28,
+    "poolRef": null
   },
   {
     "ref": 904,
@@ -9037,7 +9940,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": -28,
-    "endOffset": -21
+    "endOffset": -21,
+    "poolRef": null
   },
   {
     "ref": 905,
@@ -9047,7 +9951,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": -20,
-    "endOffset": -11
+    "endOffset": -11,
+    "poolRef": null
   },
   {
     "ref": 906,
@@ -9057,7 +9962,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": -10,
-    "endOffset": -4
+    "endOffset": -4,
+    "poolRef": null
   },
   {
     "ref": 907,
@@ -9067,7 +9973,8 @@
     "description": null,
     "estimateMd": 6.5,
     "startOffset": 1,
-    "endOffset": 7
+    "endOffset": 7,
+    "poolRef": 1
   },
   {
     "ref": 908,
@@ -9077,7 +9984,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 6,
-    "endOffset": 7
+    "endOffset": 7,
+    "poolRef": null
   },
   {
     "ref": 909,
@@ -9087,7 +9995,8 @@
     "description": null,
     "estimateMd": 6.25,
     "startOffset": 8,
-    "endOffset": 17
+    "endOffset": 17,
+    "poolRef": null
   },
   {
     "ref": 910,
@@ -9097,7 +10006,8 @@
     "description": null,
     "estimateMd": 2,
     "startOffset": 16,
-    "endOffset": 17
+    "endOffset": 17,
+    "poolRef": null
   },
   {
     "ref": 911,
@@ -9107,7 +10017,8 @@
     "description": null,
     "estimateMd": 25.5,
     "startOffset": 18,
-    "endOffset": 46
+    "endOffset": 46,
+    "poolRef": null
   },
   {
     "ref": 912,
@@ -9117,7 +10028,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 0.5,
     "startOffset": 182,
-    "endOffset": 182
+    "endOffset": 182,
+    "poolRef": null
   },
   {
     "ref": 913,
@@ -9127,7 +10039,8 @@
     "description": "Needs a security review.",
     "estimateMd": 10,
     "startOffset": 183,
-    "endOffset": 189
+    "endOffset": 189,
+    "poolRef": null
   },
   {
     "ref": 914,
@@ -9137,7 +10050,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 188,
-    "endOffset": 189
+    "endOffset": 189,
+    "poolRef": null
   },
   {
     "ref": 915,
@@ -9147,7 +10061,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 190,
-    "endOffset": 197
+    "endOffset": 197,
+    "poolRef": null
   },
   {
     "ref": 916,
@@ -9157,7 +10072,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 192,
-    "endOffset": 192
+    "endOffset": 192,
+    "poolRef": null
   },
   {
     "ref": 917,
@@ -9167,7 +10083,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 193,
-    "endOffset": 203
+    "endOffset": 203,
+    "poolRef": null
   },
   {
     "ref": 918,
@@ -9177,7 +10094,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 197,
-    "endOffset": 203
+    "endOffset": 203,
+    "poolRef": null
   },
   {
     "ref": 919,
@@ -9187,7 +10105,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 204,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 920,
@@ -9197,7 +10116,8 @@
     "description": null,
     "estimateMd": 2.5,
     "startOffset": 205,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 921,
@@ -9207,7 +10127,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 206,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 922,
@@ -9217,7 +10138,8 @@
     "description": null,
     "estimateMd": 15.5,
     "startOffset": 168,
-    "endOffset": 177
+    "endOffset": 177,
+    "poolRef": null
   },
   {
     "ref": 923,
@@ -9227,7 +10149,8 @@
     "description": null,
     "estimateMd": 5.5,
     "startOffset": 182,
-    "endOffset": 184
+    "endOffset": 184,
+    "poolRef": null
   },
   {
     "ref": 924,
@@ -9237,7 +10160,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 13,
     "startOffset": 183,
-    "endOffset": 193
+    "endOffset": 193,
+    "poolRef": null
   },
   {
     "ref": 925,
@@ -9247,7 +10171,8 @@
     "description": "Needs a security review.",
     "estimateMd": 8,
     "startOffset": 192,
-    "endOffset": 200
+    "endOffset": 200,
+    "poolRef": null
   },
   {
     "ref": 926,
@@ -9257,7 +10182,8 @@
     "description": null,
     "estimateMd": 2.5,
     "startOffset": 197,
-    "endOffset": 198
+    "endOffset": 198,
+    "poolRef": null
   },
   {
     "ref": 927,
@@ -9267,7 +10193,8 @@
     "description": "Needs a security review.",
     "estimateMd": 10,
     "startOffset": 200,
-    "endOffset": 210
+    "endOffset": 210,
+    "poolRef": null
   },
   {
     "ref": 928,
@@ -9277,7 +10204,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 211,
-    "endOffset": 214
+    "endOffset": 214,
+    "poolRef": null
   },
   {
     "ref": 929,
@@ -9287,7 +10215,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 213,
-    "endOffset": 214
+    "endOffset": 214,
+    "poolRef": null
   },
   {
     "ref": 930,
@@ -9297,7 +10226,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 6,
     "startOffset": 214,
-    "endOffset": 220
+    "endOffset": 220,
+    "poolRef": null
   },
   {
     "ref": 931,
@@ -9307,7 +10237,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 8.5,
     "startOffset": 140,
-    "endOffset": 147
+    "endOffset": 147,
+    "poolRef": null
   },
   {
     "ref": 932,
@@ -9317,7 +10248,8 @@
     "description": null,
     "estimateMd": 9.75,
     "startOffset": 142,
-    "endOffset": 153
+    "endOffset": 153,
+    "poolRef": null
   },
   {
     "ref": 933,
@@ -9327,7 +10259,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 147,
-    "endOffset": 150
+    "endOffset": 150,
+    "poolRef": null
   },
   {
     "ref": 934,
@@ -9337,7 +10270,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 151,
-    "endOffset": 151
+    "endOffset": 151,
+    "poolRef": null
   },
   {
     "ref": 935,
@@ -9347,7 +10281,8 @@
     "description": null,
     "estimateMd": 1.75,
     "startOffset": 154,
-    "endOffset": 155
+    "endOffset": 155,
+    "poolRef": null
   },
   {
     "ref": 936,
@@ -9357,7 +10292,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 156,
-    "endOffset": 158
+    "endOffset": 158,
+    "poolRef": null
   },
   {
     "ref": 937,
@@ -9367,7 +10303,8 @@
     "description": null,
     "estimateMd": 15,
     "startOffset": 161,
-    "endOffset": 172
+    "endOffset": 172,
+    "poolRef": null
   },
   {
     "ref": 938,
@@ -9377,7 +10314,8 @@
     "description": "Needs a security review.",
     "estimateMd": 6,
     "startOffset": 175,
-    "endOffset": 179
+    "endOffset": 179,
+    "poolRef": null
   },
   {
     "ref": 939,
@@ -9387,7 +10325,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 1.25,
     "startOffset": 56,
-    "endOffset": 56
+    "endOffset": 56,
+    "poolRef": null
   },
   {
     "ref": 940,
@@ -9397,7 +10336,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 59,
-    "endOffset": 67
+    "endOffset": 67,
+    "poolRef": null
   },
   {
     "ref": 941,
@@ -9407,7 +10347,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 67,
-    "endOffset": 72
+    "endOffset": 72,
+    "poolRef": null
   },
   {
     "ref": 942,
@@ -9417,7 +10358,8 @@
     "description": null,
     "estimateMd": 10.5,
     "startOffset": 74,
-    "endOffset": 88
+    "endOffset": 88,
+    "poolRef": null
   },
   {
     "ref": 943,
@@ -9427,7 +10369,8 @@
     "description": null,
     "estimateMd": 15.25,
     "startOffset": 87,
-    "endOffset": 108
+    "endOffset": 108,
+    "poolRef": null
   },
   {
     "ref": 944,
@@ -9437,7 +10380,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 105,
-    "endOffset": 116
+    "endOffset": 116,
+    "poolRef": null
   },
   {
     "ref": 945,
@@ -9447,7 +10391,8 @@
     "description": null,
     "estimateMd": 29.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 946,
@@ -9457,7 +10402,8 @@
     "description": null,
     "estimateMd": 7.75,
     "startOffset": 134,
-    "endOffset": 141
+    "endOffset": 141,
+    "poolRef": null
   },
   {
     "ref": 947,
@@ -9467,7 +10413,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 140,
-    "endOffset": 150
+    "endOffset": 150,
+    "poolRef": null
   },
   {
     "ref": 948,
@@ -9477,7 +10424,8 @@
     "description": null,
     "estimateMd": 9.75,
     "startOffset": 149,
-    "endOffset": 158
+    "endOffset": 158,
+    "poolRef": null
   },
   {
     "ref": 949,
@@ -9487,7 +10435,8 @@
     "description": null,
     "estimateMd": 3.5,
     "startOffset": 162,
-    "endOffset": 168
+    "endOffset": 168,
+    "poolRef": null
   },
   {
     "ref": 950,
@@ -9497,7 +10446,8 @@
     "description": "Reuses the shared component library.",
     "estimateMd": 13,
     "startOffset": 168,
-    "endOffset": 184
+    "endOffset": 184,
+    "poolRef": null
   },
   {
     "ref": 951,
@@ -9507,7 +10457,8 @@
     "description": "Needs a security review.",
     "estimateMd": 10.25,
     "startOffset": 177,
-    "endOffset": 185
+    "endOffset": 185,
+    "poolRef": null
   },
   {
     "ref": 952,
@@ -9517,7 +10468,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 4.5,
     "startOffset": 28,
-    "endOffset": 30
+    "endOffset": 30,
+    "poolRef": null
   },
   {
     "ref": 953,
@@ -9527,7 +10479,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 29,
-    "endOffset": 31
+    "endOffset": 31,
+    "poolRef": null
   },
   {
     "ref": 954,
@@ -9537,7 +10490,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 3.5,
     "startOffset": 32,
-    "endOffset": 37
+    "endOffset": 37,
+    "poolRef": null
   },
   {
     "ref": 955,
@@ -9547,7 +10501,8 @@
     "description": null,
     "estimateMd": 19.75,
     "startOffset": 37,
-    "endOffset": 58
+    "endOffset": 58,
+    "poolRef": null
   },
   {
     "ref": 956,
@@ -9557,7 +10512,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": 50,
-    "endOffset": 51
+    "endOffset": 51,
+    "poolRef": null
   },
   {
     "ref": 957,
@@ -9567,7 +10523,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 52,
-    "endOffset": 52
+    "endOffset": 52,
+    "poolRef": null
   },
   {
     "ref": 958,
@@ -9577,7 +10534,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 53,
-    "endOffset": 66
+    "endOffset": 66,
+    "poolRef": null
   },
   {
     "ref": 959,
@@ -9587,7 +10545,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 13.5,
     "startOffset": 189,
-    "endOffset": 206
+    "endOffset": 206,
+    "poolRef": null
   },
   {
     "ref": 960,
@@ -9597,7 +10556,8 @@
     "description": null,
     "estimateMd": 40,
     "startOffset": 207,
-    "endOffset": 276
+    "endOffset": 276,
+    "poolRef": null
   },
   {
     "ref": 961,
@@ -9607,7 +10567,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 277,
-    "endOffset": 287
+    "endOffset": 287,
+    "poolRef": null
   },
   {
     "ref": 962,
@@ -9617,7 +10578,8 @@
     "description": null,
     "estimateMd": 1,
     "startOffset": 283,
-    "endOffset": 283
+    "endOffset": 283,
+    "poolRef": null
   },
   {
     "ref": 963,
@@ -9627,7 +10589,8 @@
     "description": null,
     "estimateMd": 3.75,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 964,
@@ -9637,7 +10600,8 @@
     "description": null,
     "estimateMd": 4.75,
     "startOffset": 291,
-    "endOffset": 298
+    "endOffset": 298,
+    "poolRef": null
   },
   {
     "ref": 965,
@@ -9647,7 +10611,8 @@
     "description": null,
     "estimateMd": 14.75,
     "startOffset": 302,
-    "endOffset": 311
+    "endOffset": 311,
+    "poolRef": null
   },
   {
     "ref": 966,
@@ -9657,7 +10622,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 310,
-    "endOffset": 315
+    "endOffset": 315,
+    "poolRef": null
   },
   {
     "ref": 967,
@@ -9667,7 +10633,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 316,
-    "endOffset": 332
+    "endOffset": 332,
+    "poolRef": null
   },
   {
     "ref": 968,
@@ -9677,7 +10644,8 @@
     "description": "Needs a security review.",
     "estimateMd": 8.5,
     "startOffset": 332,
-    "endOffset": 344
+    "endOffset": 344,
+    "poolRef": null
   },
   {
     "ref": 969,
@@ -9687,7 +10655,8 @@
     "description": null,
     "estimateMd": 3.25,
     "startOffset": 344,
-    "endOffset": 347
+    "endOffset": 347,
+    "poolRef": null
   },
   {
     "ref": 970,
@@ -9697,7 +10666,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 13,
     "startOffset": 345,
-    "endOffset": 357
+    "endOffset": 357,
+    "poolRef": null
   },
   {
     "ref": 971,
@@ -9707,7 +10677,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 238,
-    "endOffset": 245
+    "endOffset": 245,
+    "poolRef": null
   },
   {
     "ref": 972,
@@ -9717,7 +10688,8 @@
     "description": "Rehearsed in the staging environment first.",
     "estimateMd": 7.75,
     "startOffset": 247,
-    "endOffset": 256
+    "endOffset": 256,
+    "poolRef": null
   },
   {
     "ref": 973,
@@ -9727,7 +10699,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 256,
-    "endOffset": 268
+    "endOffset": 268,
+    "poolRef": 2
   },
   {
     "ref": 974,
@@ -9737,7 +10710,8 @@
     "description": null,
     "estimateMd": 0.5,
     "startOffset": 266,
-    "endOffset": 266
+    "endOffset": 266,
+    "poolRef": null
   },
   {
     "ref": 975,
@@ -9747,7 +10721,8 @@
     "description": null,
     "estimateMd": 2.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 976,
@@ -9757,7 +10732,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 977,
@@ -9767,7 +10743,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 280,
-    "endOffset": 288
+    "endOffset": 288,
+    "poolRef": null
   },
   {
     "ref": 978,
@@ -9777,7 +10754,8 @@
     "description": null,
     "estimateMd": 2.75,
     "startOffset": 291,
-    "endOffset": 294
+    "endOffset": 294,
+    "poolRef": null
   },
   {
     "ref": 979,
@@ -9787,7 +10765,8 @@
     "description": null,
     "estimateMd": 10,
     "startOffset": 294,
-    "endOffset": 303
+    "endOffset": 303,
+    "poolRef": null
   },
   {
     "ref": 980,
@@ -9797,7 +10776,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 981,
@@ -9807,7 +10787,8 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 4.5,
     "startOffset": 170,
-    "endOffset": 175
+    "endOffset": 175,
+    "poolRef": null
   },
   {
     "ref": 982,
@@ -9817,7 +10798,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 176,
-    "endOffset": 182
+    "endOffset": 182,
+    "poolRef": null
   },
   {
     "ref": 983,
@@ -9827,7 +10809,8 @@
     "description": null,
     "estimateMd": 25,
     "startOffset": 180,
-    "endOffset": 225
+    "endOffset": 225,
+    "poolRef": null
   },
   {
     "ref": 984,
@@ -9837,7 +10820,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 6.25,
     "startOffset": 217,
-    "endOffset": 220
+    "endOffset": 220,
+    "poolRef": null
   },
   {
     "ref": 985,
@@ -9847,7 +10831,8 @@
     "description": "Cut-over happens out of hours.",
     "estimateMd": 2,
     "startOffset": 221,
-    "endOffset": 221
+    "endOffset": 221,
+    "poolRef": null
   },
   {
     "ref": 986,
@@ -9857,7 +10842,8 @@
     "description": null,
     "estimateMd": 1.5,
     "startOffset": 224,
-    "endOffset": 224
+    "endOffset": 224,
+    "poolRef": null
   },
   {
     "ref": 987,
@@ -9867,7 +10853,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 189,
-    "endOffset": 191
+    "endOffset": 191,
+    "poolRef": null
   },
   {
     "ref": 988,
@@ -9877,7 +10864,8 @@
     "description": null,
     "estimateMd": 3,
     "startOffset": 192,
-    "endOffset": 197
+    "endOffset": 197,
+    "poolRef": null
   },
   {
     "ref": 989,
@@ -9887,7 +10875,8 @@
     "description": null,
     "estimateMd": 13,
     "startOffset": 198,
-    "endOffset": 212
+    "endOffset": 212,
+    "poolRef": null
   },
   {
     "ref": 990,
@@ -9897,7 +10886,8 @@
     "description": null,
     "estimateMd": 15.25,
     "startOffset": 213,
-    "endOffset": 240
+    "endOffset": 240,
+    "poolRef": null
   },
   {
     "ref": 991,
@@ -9907,7 +10897,8 @@
     "description": null,
     "estimateMd": 10.25,
     "startOffset": 231,
-    "endOffset": 247
+    "endOffset": 247,
+    "poolRef": null
   },
   {
     "ref": 992,
@@ -9917,7 +10908,8 @@
     "description": null,
     "estimateMd": 20.25,
     "startOffset": 236,
-    "endOffset": 273
+    "endOffset": 273,
+    "poolRef": null
   },
   {
     "ref": 993,
@@ -9927,7 +10919,8 @@
     "description": null,
     "estimateMd": 8.5,
     "startOffset": 274,
-    "endOffset": 280
+    "endOffset": 280,
+    "poolRef": null
   },
   {
     "ref": 994,
@@ -9937,7 +10930,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 9.75,
     "startOffset": 282,
-    "endOffset": 295
+    "endOffset": 295,
+    "poolRef": null
   },
   {
     "ref": 995,
@@ -9947,7 +10941,8 @@
     "description": null,
     "estimateMd": 8,
     "startOffset": 297,
-    "endOffset": 304
+    "endOffset": 304,
+    "poolRef": null
   },
   {
     "ref": 996,
@@ -9957,7 +10952,8 @@
     "description": null,
     "estimateMd": 1.25,
     "startOffset": 303,
-    "endOffset": 304
+    "endOffset": 304,
+    "poolRef": null
   },
   {
     "ref": 997,
@@ -9967,7 +10963,8 @@
     "description": null,
     "estimateMd": 6,
     "startOffset": 304,
-    "endOffset": 310
+    "endOffset": 310,
+    "poolRef": null
   },
   {
     "ref": 998,
@@ -9977,7 +10974,8 @@
     "description": "Blocked on an external vendor.",
     "estimateMd": 10.25,
     "startOffset": null,
-    "endOffset": null
+    "endOffset": null,
+    "poolRef": null
   },
   {
     "ref": 999,
@@ -9987,7 +10985,8 @@
     "description": null,
     "estimateMd": 5,
     "startOffset": 317,
-    "endOffset": 323
+    "endOffset": 323,
+    "poolRef": null
   },
   {
     "ref": 1000,
@@ -9997,6 +10996,7 @@
     "description": "Scope agreed with the stakeholders.",
     "estimateMd": 8,
     "startOffset": 324,
-    "endOffset": 329
+    "endOffset": 329,
+    "poolRef": null
   }
 ]

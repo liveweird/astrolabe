@@ -91,6 +91,7 @@ Filled by the slice that makes a baseline freeze and compare the split and the p
   otherwise it inherits the split in force just before its date, chained in date order (`chainedSplits`: the periods that remain after the deletes, and the creates before it), else 100 % to the default.
   ONE `requireActivePools` call names exactly the pools handed out, with the default. An UPDATE keeps the split as it keeps the WIP limit, and its `team.capacity_period_updated` audits `poolsFrom` = `poolsTo`. Flow's preview, apply and deviation DTOs and kernels, and the fingerprints, are untouched. Pinned by `CapacityImportApplyTest`.
 - The Jira import's created projects: filled by the project and milestone pool slice.
+- **The sample plan** (`sample-data/plan/README.md`, `scripts/sample-plan/`): a second pool "Maintenance" beside the default, a quarter of the projects in it, 32 milestone overrides, a split on every period (the largest team changes it mid-span). The loader checks the registry read-only before a reset or any write (a default is present, the default is not itself named "Maintenance", room under the 20-pool limit), then creates "Maintenance" if missing, before the people; the dataset's default is the stack's default whatever its name. It never deletes a pool.
 
 ## Web
 

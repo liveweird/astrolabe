@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { COUNTS, DEFAULT_SEED, FILES, SAMPLE_EMAIL_DOMAIN, buildDataset, periodsOf, render, zipfSizes } from "./generate.mjs";
+import { COUNTS, DEFAULT_SEED, FILES, POOLS, SAMPLE_EMAIL_DOMAIN, buildDataset, periodsOf, poolStats, render, zipfSizes } from "./generate.mjs";
 import { containsWorkingDay, dayOfWorkIndex, isMonday, isoDateAt, mondayOfWeek, weekday, workIndex, workingDaysBetween } from "./days.mjs";
 import { linkShortfall, overallRates, weekCapacity, weeklyRows } from "./stats.mjs";
 import { TimePointGraph } from "./graph.mjs";
@@ -46,7 +46,8 @@ test("the headline counts", () => {
   assert.equal(projects.filter((p) => p.targetStartOffset !== null).length, COUNTS.targetWindows);
   assert.equal(ds.milestones.filter((m) => m.startOffset === null).length, COUNTS.unscheduled);
   assert.deepEqual(ds.summary.counts.workStreams, 5);
-  assert.ok(Object.keys(FILES).length === 9);
+  assert.ok(Object.keys(FILES).length === 10);
+  assert.equal(ds.summary.counts.pools, COUNTS.pools);
 });
 
 test("team sizes are Zipf-distributed and two or more teams exceed the 80-row virtualisation threshold", () => {
@@ -369,4 +370,35 @@ test("the tuning port reproduces the plan's worked capacity rows (week of 2027-0
   assert.equal(cap([[5, 20]]), null);
   assert.equal(cap([[5, 20]], 7), 20);
   assert.equal(cap([[0, 1.33], [3, 0]]), 0.8);
+});
+
+test("capacity pools: the default and one more, a quarter of the projects in the second, a few overrides, every period split to 100", () => {
+  assert.deepEqual(ds.pools, POOLS);
+  assert.equal(ds.pools.length, COUNTS.pools);
+  assert.deepEqual(ds.pools.map((p) => p.ref), [1, 2]);
+  assert.deepEqual(ds.pools.map((p) => p.isDefault), [true, false], "ref 1 is the default");
+  assert.ok(unique(ds.pools.map((p) => p.name.toLowerCase())) && ds.pools.every((p) => p.name.length >= 1 && p.name.length <= 100 && p.description.length <= 500));
+
+  assert.ok(projects.every((p) => p.poolRef === 1 || p.poolRef === 2));
+  assert.equal(projects.filter((p) => p.poolRef === 2).length, COUNTS.secondPoolProjects, "about one in four");
+  assert.ok(projects.filter((p) => p.poolRef === 1).length > projects.length / 2, "most are in the default pool");
+
+  const poolOfProject = new Map(projects.map((p) => [p.ref, p.poolRef]));
+  const overrides = ds.milestones.filter((m) => m.poolRef !== null);
+  assert.ok(ds.milestones.every((m) => m.poolRef === null || m.poolRef === 1 || m.poolRef === 2));
+  assert.ok(overrides.every((m) => m.startOffset !== null && m.poolRef !== poolOfProject.get(m.projectRef)), "an override is scheduled and names the OTHER pool");
+  assert.deepEqual([overrides.filter((m) => m.poolRef === 2).length, overrides.filter((m) => m.poolRef === 1).length], [COUNTS.overridesToSecond, COUNTS.overridesToDefault]);
+
+  for (const c of ds.capacity) {
+    assert.ok(c.pools.length >= 1 && c.pools.length <= ds.pools.length && unique(c.pools.map((x) => x.poolRef)));
+    assert.ok(c.pools.every((x) => Number.isInteger(x.percent) && x.percent >= 1 && x.percent <= 100 && (x.poolRef === 1 || x.poolRef === 2)));
+    assert.equal(c.pools.reduce((n, x) => n + x.percent, 0), 100, "a split totals exactly 100");
+  }
+  const splitOf = (c) => c.pools.map((x) => `${x.poolRef}:${x.percent}`).join(",");
+  const platform = ds.capacity.filter((c) => c.teamRef === 1).map(splitOf);
+  assert.equal(platform.length, 4);
+  assert.deepEqual([platform[0], platform[1], platform[2], platform[3]], ["1:75,2:25", "1:75,2:25", "1:50,2:50", "1:50,2:50"], "the largest team changes its split mid-span");
+  assert.equal(ds.summary.poolStats.teamsWithChangingSplit, 3, "two more teams change theirs at their last period");
+  assert.deepEqual(ds.summary.poolStats, poolStats(projects, ds.milestones, ds.capacity));
+  assert.deepEqual(ds.summary.poolStats.projectsByPool, { General: 75, Maintenance: 25 });
 });
