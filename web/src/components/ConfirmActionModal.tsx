@@ -20,6 +20,7 @@ export default function ConfirmActionModal({
   onConfirm,
   loading = false,
   confirmColor = "red",
+  onClosed,
 }: {
   opened: boolean;
   onClose: () => void;
@@ -31,6 +32,8 @@ export default function ConfirmActionModal({
   onConfirm: () => void;
   loading?: boolean;
   confirmColor?: MantineColor;
+  /** Called when the dialog has FINISHED leaving (its exit transition is over): the point from which a focus moved by the caller is not taken back by the dialog's focus return. */
+  onClosed?: () => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -41,6 +44,7 @@ export default function ConfirmActionModal({
       }}
       title={title}
       centered
+      onExitTransitionEnd={onClosed}
     >
       <Stack gap="md">
         <Text>{message}</Text>

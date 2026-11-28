@@ -1,22 +1,28 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
-import { Stack, Text } from "@mantine/core";
+import { Stack, Text, VisuallyHidden } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { getProjectOutline, outlineKey, type ProjectOutline as ProjectOutlineDocument } from "../api/outline";
 import { ApiError } from "../api/http";
+import { listEveryTeam } from "../api/teams";
+import ConfirmActionModal from "../components/ConfirmActionModal";
 import EditPageLoadState from "../components/EditPageLoadState";
 import EntityLink from "../components/EntityLink";
 import EntitySentence from "../components/EntitySentence";
 import OutlineMilestones from "../components/OutlineMilestones";
 import OutlineMissing from "../components/OutlineMissing";
+import OutlineToolbar from "../components/OutlineToolbar";
 import OutlineTree from "../components/OutlineTree";
 import PageHeader from "../components/PageHeader";
+import { useOutlineDraft } from "../hooks/useOutlineDraft";
+import { useOutlineEditor } from "../hooks/useOutlineEditor";
+import { useOutlineEntries } from "../hooks/useOutlineEntries";
 import { useOutlineFolds } from "../hooks/useOutlineFolds";
 import { refOf } from "../utils/entityLinks";
 import { formatDateTime } from "../utils/formatDate";
 import { projectPath } from "../utils/planLinks";
-import { outlineRows, type OutlineFocusRequest } from "../utils/outlineTree";
+import { outlineRows } from "../utils/outlineTree";
 import { loadErrorMessage } from "../utils/saveError";
 
 /** The newest apply, and whether the draft has moved since: the header's facts line. */
@@ -41,19 +47,45 @@ function AppliedFacts({ outline }: { outline: ProjectOutlineDocument }) {
   );
 }
 
+const NO_TEAMS: readonly { id: number; name: string }[] = [];
+
 /**
- * A loaded outline: the tree, the milestones the leaves go to and what is missing. Read-only for now; the page's folds and its one focus request (the missing list's
- * "Show" buttons) live here, so the tree and the list stay independent of each other.
+ * A loaded outline: the tree, the milestones the leaves go to and what is missing. The owner chain edits (`can.edit`): the draft saves itself
+ * (`useOutlineDraft`), the editor runs the tree's commands (`useOutlineEditor`) and the list's (`useOutlineEntries`), and the page owns what they share: the
+ * folds, the one polite announcement, the delete confirmation. A reader gets the same page without the editing.
  */
-function OutlineBody({ id, outline }: { id: number; outline: ProjectOutlineDocument }) {
+function OutlineBody({ id, outline: server }: { id: number; outline: ProjectOutlineDocument }) {
   const { t } = useTranslation();
+  const canEdit = server.can.edit;
+  const teams = useQuery({ queryKey: ["teams", "options"], queryFn: listEveryTeam, enabled: canEdit }).data ?? NO_TEAMS;
+  const teamNames = useMemo(() => new Map(teams.map((team) => [team.id, team.name])), [teams]);
+  const draft = useOutlineDraft(id, server, teamNames);
+  const outline = draft.view;
   const rows = useMemo(() => outlineRows(outline.nodes), [outline.nodes]);
   const folds = useOutlineFolds(rows);
-  const [request, setRequest] = useState<OutlineFocusRequest | null>(null);
-  const show = ({ kind, key }: Pick<OutlineFocusRequest, "kind" | "key">) => {
-    if (kind === "node") folds.reveal(key);
-    setRequest({ kind, key, n: (request?.n ?? 0) + 1 });
-  };
+  const editor = useOutlineEditor({ draft, folds });
+  const entries = useOutlineEntries({ doc: draft.doc, commit: draft.commit, say: editor.say });
+  const { say } = editor;
+
+  // The save state's changes are said once, in the page's one status region: "Saved" when a save came back (not when an undo returned to the saved document,
+  // and not on top of a command's own announcement a moment ago), "Not saved, trying again" once per run of retries, and the two stops.
+  const said = useRef({ state: draft.state, spoke: draft.state });
+  const lastCommandAt = editor.announcement.at;
+  useEffect(() => {
+    const before = said.current;
+    if (before.state === draft.state) return;
+    said.current = { state: draft.state, spoke: before.spoke };
+    const spoke = (state: "saved" | "retrying" | "stale" | "failed") => {
+      said.current.spoke = state;
+      say(t(`outline.save.${state}Say`));
+    };
+    if (draft.state === "saved" && before.state === "saving" && Date.now() - lastCommandAt > 1000) spoke("saved");
+    else if (draft.state === "retrying" && before.spoke !== "retrying") spoke("retrying");
+    else if (draft.state === "failed" || draft.state === "stale") spoke(draft.state);
+    else if (draft.state === "saved") said.current.spoke = "saved";
+  }, [draft.state, say, t, lastCommandAt]);
+
+  const pending = editor.pendingDelete;
   return (
     <Stack gap="md">
       <PageHeader
@@ -67,14 +99,35 @@ function OutlineBody({ id, outline }: { id: number; outline: ProjectOutlineDocum
           {t("outline.notSaved")}
         </Text>
       )}
-      {!outline.can.edit && (
+      {!canEdit && (
         <Text size="sm" c="dimmed" role="note">
           {t("outline.readOnly")}
         </Text>
       )}
-      <OutlineTree nodes={outline.nodes} entries={outline.entries} folds={folds} focusRequest={request} />
-      <OutlineMilestones outline={outline} focusRequest={request} />
-      <OutlineMissing outline={outline} onShow={show} />
+      {canEdit && <OutlineToolbar editor={editor} draft={draft} onReload={() => void draft.reload().catch(() => undefined)} />}
+      <OutlineTree nodes={outline.nodes} entries={outline.entries} folds={folds} focusRequest={editor.focusRequest} editor={canEdit ? editor : null} />
+      <OutlineMilestones
+        outline={outline}
+        focusRequest={editor.focusRequest}
+        entries={canEdit ? entries : null}
+        teams={teams}
+        focusEntry={(key) => (key === null ? document.querySelector<HTMLElement>("[data-outline-new-entry]")?.focus() : editor.show({ kind: "entry", key }))}
+      />
+      <OutlineMissing outline={outline} onShow={editor.show} />
+      <ConfirmActionModal
+        opened={pending !== null}
+        onClose={editor.cancelDelete}
+        title={t("outline.delete.title")}
+        message={t("outline.delete.message", { name: pending?.name ?? "", count: pending?.count ?? 0 })}
+        cancelLabel={t("common.action.cancel")}
+        confirmLabel={t("common.action.delete")}
+        onConfirm={editor.confirmDelete}
+        onClosed={editor.dialogClosed}
+      />
+      <VisuallyHidden role="status" aria-live="polite">
+        {editor.announcement.text}
+        {editor.announcement.n % 2 === 0 ? "" : "\u00a0"}
+      </VisuallyHidden>
     </Stack>
   );
 }

@@ -17,6 +17,8 @@ export function useOutlineFolds(rows: readonly OutlineRow[]) {
       }),
     expandAll: () => setCollapsed(new Set()),
     collapseAll: () => setCollapsed(new Set(outlineParentKeys(rows))),
+    /** Opens exactly these nodes (the ancestors of a row the editor is about to focus). */
+    open: (keys: readonly string[]) => setCollapsed((prev) => (keys.some((key) => prev.has(key)) ? new Set([...prev].filter((folded) => !keys.includes(folded))) : prev)),
     reveal: (key: string) => setCollapsed((prev) => new Set([...prev].filter((folded) => !outlineAncestorKeys(rows, key).includes(folded)))),
   };
 }

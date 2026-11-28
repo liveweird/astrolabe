@@ -6,44 +6,12 @@ import ProjectOutline from "./ProjectOutline";
 import type { ProjectOutline as ProjectOutlineDocument } from "../api/outline";
 import { headingOutline } from "../test/headings";
 import { jsonResponse, routeFetch } from "../test/http";
-import { emptyOutlinePreview, outlineDocument, outlineEntry, outlineNode, outlineNodeKey } from "../test/outline";
+import { emptyOutlinePreview, outlineDocument, outlineEntry } from "../test/outline";
+import { E1, E2, E3, milestone, vectorOne as editableVectorOne } from "../test/outlinePage";
 import { renderWithProviders } from "../test/render";
 
-const E1 = outlineNodeKey(901);
-const E2 = outlineNodeKey(902);
-const E3 = outlineNodeKey(903);
-
-const milestone = (id: number, name: string, estimateMd: number) => ({ id, name, teamId: 4, teamName: "Delivery", estimateMd, startDate: null, endDate: null });
-
-/** The plan's first vector in a document: A > A1 3.00 Must, A2 1.50 Should -> e1 "Design" (linked, 5 in the plan); B 2.25 Could -> e2 "Build" (new); C > C1 4.00 won't do, C2 unassigned. */
-function vectorOne(over: Partial<ProjectOutlineDocument> = {}): ProjectOutlineDocument {
-  return outlineDocument({
-    nodes: [
-      outlineNode(1, 1, "A"),
-      outlineNode(2, 2, "A1", { estimateMd: 3, priority: "MUST", entryKey: E1 }),
-      outlineNode(3, 2, "A2", { estimateMd: 1.5, priority: "SHOULD", entryKey: E1 }),
-      outlineNode(4, 1, "B", { estimateMd: 2.25, priority: "COULD", entryKey: E2 }),
-      outlineNode(5, 1, "C"),
-      outlineNode(6, 2, "C1", { estimateMd: 4, wontDo: true }),
-      outlineNode(7, 2, "C2"),
-    ],
-    entries: [
-      outlineEntry(901, { milestoneId: 11, milestone: milestone(11, "Design", 5), byPriority: { must: 3, should: 1.5, could: 0, none: 0 } }),
-      outlineEntry(902, { name: "Build", teamId: 4, byPriority: { must: 0, should: 0, could: 2.25, none: 0 } }),
-    ],
-    unlisted: [milestone(12, "Legacy", 2)],
-    preview: {
-      ...emptyOutlinePreview,
-      ready: false,
-      blockers: [{ kind: "LEAF_UNASSIGNED", nodeKey: outlineNodeKey(7) }],
-      blockerCounts: [{ kind: "LEAF_UNASSIGNED", count: 1 }],
-      creates: [{ entryKey: E2, name: "Build", teamId: 4, teamName: "Delivery", estimateMd: 2.25 }],
-      updates: [{ entryKey: E1, milestoneId: 11, nameFrom: "Design", nameTo: null, estimateFrom: 5, estimateTo: 4.5 }],
-      totals: { leafCount: 4, assignedMd: 6.75, wontDoMd: 4, unassignedMd: 0, unassignedCount: 1, byPriority: { must: 3, should: 1.5, could: 2.25, none: 0 } },
-    },
-    ...over,
-  });
-}
+/** The page as a reader sees it: the shared first vector, with no right to edit. */
+const vectorOne = (over: Partial<ProjectOutlineDocument> = {}) => editableVectorOne({ can: { edit: false, apply: false }, ...over });
 
 function renderPage(body: unknown, id = 7) {
   const fetchMock = routeFetch({ [`GET /api/v1/projects/${id}/outline`]: body as never });
@@ -76,6 +44,7 @@ describe("ProjectOutline", () => {
     const outline = outlineDocument({
       exists: false,
       revision: 0,
+      can: { edit: false, apply: false },
       entries: [outlineEntry(901, { milestoneId: 11, milestone: milestone(11, "Design", 5) })],
       preview: { ...emptyOutlinePreview, ready: false, blockers: [{ kind: "OUTLINE_EMPTY" }], blockerCounts: [{ kind: "OUTLINE_EMPTY", count: 1 }] },
     });

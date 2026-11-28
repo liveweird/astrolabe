@@ -62,7 +62,7 @@ export function outlineAncestorKeys(rows: readonly OutlineRow[], key: string): s
 }
 
 /** The columns of the tree grid, the roving stop's `c`. */
-export const OUTLINE_COLUMNS = { name: 0, estimate: 1, priority: 2, milestone: 3 } as const;
+export const OUTLINE_COLUMNS = { name: 0, estimate: 1, priority: 2, milestone: 3, menu: 4 } as const;
 
 /** The label a list entry carries wherever a leaf names it: its pending rename or new name, else the milestone's own, else `deleted` (a link whose milestone is gone). */
 export const outlineEntryLabel = (entry: OutlineEntry, deleted: string): string => entry.name ?? entry.milestone?.name ?? deleted;
@@ -72,4 +72,7 @@ export interface OutlineFocusRequest {
   kind: "node" | "entry";
   key: string;
   n: number;
+  /** The column to focus (the name by default); `edit` says an editor opens there and takes the focus itself. */
+  c?: number;
+  edit?: boolean;
 }

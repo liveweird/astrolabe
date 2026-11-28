@@ -821,7 +821,7 @@ pointer drag, the resize handle, the tray drop under scroll, the keyboard sensor
 
 ## Project outline
 
-`/projects/:id/outline` (`pages/ProjectOutline.tsx`; the "Outline" link in `ProjectPageHeader`; `outlinePath` in `utils/outlineLinks.ts`): a project's breakdown tree, its milestone list and what is missing. The page, the treegrid, the folds, the focus request and the arithmetic twin of the server's kernel: `outlines.md` "Web". It is no Timeline page and the Plan tree's table is not reused.
+`/projects/:id/outline` (`pages/ProjectOutline.tsx`; the "Outline" link in `ProjectPageHeader`; `outlinePath` in `utils/outlineLinks.ts`): a project's breakdown tree, its milestone list and what is missing. The page, the treegrid, the folds, the focus request and the arithmetic twin of the server's kernel: `outlines.md` "Web". Editing (the keys, the row menu, the list) and the autosave: `outlines.md` "The editor", "The save loop". It is no Timeline page and the Plan tree's table is not reused.
 
 ## Roadmap
 
