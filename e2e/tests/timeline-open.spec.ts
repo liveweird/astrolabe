@@ -1,8 +1,9 @@
-// Where the Gantts open (1.37): every Gantt opens with today about a quarter of the visible grid from its left edge, or at its first bar when no bar falls in that first
-// screen, so the grid is never empty and the header's "Today" pill is never cut at an edge. The project page (work starting more than a year after today, and work around
+// Where the Gantts open (1.37): every Gantt opens with today about a quarter of the visible grid from its left edge, or at its first bar when most of the first screen's rows
+// would show no bar (2.2.0; before, when no bar fell on it), so the grid is never mostly empty and the header's "Today" pill is never cut at an edge. The project page (work starting more than a year after today, and work around
 // today), the team page, and the Roadmap in both modes. Read-only: the world (below) is seeded once through the API and only navigated. Owns: its throwaway person, team,
 // work stream, program and TWO projects, `e2e-to-*`: "far" has one milestone scheduled a Monday-to-Friday about 14 months after today, "near" one scheduled the week
-// after today; both are the team's, none is ranked. The dates are relative to the day the suite runs (no calendar year is pinned, no holiday, capacity or ranking figure is
+// after today; both are the team's, none is ranked. A THIRD project, "mixed", has a program and a team of its own (so the Roadmap and the team page keep their two-project world): four milestones about a year ahead and one next week;
+// it feeds the first-bar open of a page whose rows mostly have bars only far ahead. The team page's zoom test (Week to Month keeps the centre date) reads the today line against the visible track. The dates are relative to the day the suite runs (no calendar year is pinned, no holiday, capacity or ranking figure is
 // read), seeded in the beforeAll and removed in the afterAll through the API, children first. The browser state (`astrolabe.viewSettings.timeline.*`) is cleared by `login`.
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { addDays, apiAsAdmin, deleteViaApi, expect, login, test, uniqueText } from "./helpers";
@@ -15,6 +16,8 @@ interface Project {
 interface World {
   far: Project;
   near: Project;
+  /** Five milestones of one team, four of them about a year ahead and one next week (`milestone` is that one), in a program and a team of their own. */
+  mixed: Project;
   program: string;
   programId: number;
   team: string;
@@ -49,16 +52,21 @@ function localToday(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
-async function seedProject(api: APIRequestContext, programId: number, personId: number, teamId: number, label: string, start: string): Promise<Project> {
-  const name = uniqueText(`e2e-to-${label}`);
-  const id = await seed(api, `/api/v1/programs/${programId}/projects`, { name, ownerPersonId: personId }, "/api/v1/projects");
+/** One milestone of the project, scheduled Monday to Friday from `start`; answers its name. */
+async function seedScheduled(api: APIRequestContext, projectId: number, teamId: number, label: string, start: string): Promise<string> {
   const milestone = uniqueText(`e2e-to-ms-${label}`);
-  const milestoneId = await seed(api, `/api/v1/projects/${id}/milestones`, { name: milestone, teamId, estimateMd: 3 }, null);
-  const view = await api.get(`/api/v1/views/project/${id}`);
+  const milestoneId = await seed(api, `/api/v1/projects/${projectId}/milestones`, { name: milestone, teamId, estimateMd: 3 }, null);
+  const view = await api.get(`/api/v1/views/project/${projectId}`);
   const { revision } = (await view.json()) as { revision: number };
   const response = await api.put(`/api/v1/milestones/${milestoneId}/schedule`, { data: { expectedRevision: revision, startDate: start, endDate: addDays(start, 4) } });
   expect(response.status(), await response.text()).toBe(200);
-  return { id, name, milestone };
+  return milestone;
+}
+
+async function seedProject(api: APIRequestContext, programId: number, personId: number, teamId: number, label: string, start: string): Promise<Project> {
+  const name = uniqueText(`e2e-to-${label}`);
+  const id = await seed(api, `/api/v1/programs/${programId}/projects`, { name, ownerPersonId: personId }, "/api/v1/projects");
+  return { id, name, milestone: await seedScheduled(api, id, teamId, label, start) };
 }
 
 async function seedWorld(): Promise<World> {
@@ -71,9 +79,16 @@ async function seedWorld(): Promise<World> {
     const streamId = await seed(api, "/api/v1/work-streams", { name: uniqueText("e2e-to-stream"), ownerPersonId: personId, startDate: "2026-01-05" }, "/api/v1/work-streams");
     const program = uniqueText("e2e-to-program");
     const programId = await seed(api, `/api/v1/work-streams/${streamId}/programs`, { name: program, ownerPersonId: personId }, "/api/v1/programs");
+    // The mixed project has a program and a team of its own, so the Roadmap pages (narrowed to `programId`) and the team page keep their two-project world.
+    const mixedProgramId = await seed(api, `/api/v1/work-streams/${streamId}/programs`, { name: uniqueText("e2e-to-program-mixed"), ownerPersonId: personId }, "/api/v1/programs");
+    const mixedTeamId = await seed(api, "/api/v1/teams", { name: uniqueText("e2e-to-team-mixed") }, "/api/v1/teams");
+    const mixedName = uniqueText("e2e-to-mixed");
+    const mixedId = await seed(api, `/api/v1/programs/${mixedProgramId}/projects`, { name: mixedName, ownerPersonId: personId }, "/api/v1/projects");
+    for (let i = 0; i < 4; i += 1) await seedScheduled(api, mixedId, mixedTeamId, `mixed-far-${i}`, mondayAfter(today, 60 + i));
+    const mixed = { id: mixedId, name: mixedName, milestone: await seedScheduled(api, mixedId, mixedTeamId, "mixed-near", mondayAfter(today, 0)) };
     const far = await seedProject(api, programId, personId, teamId, "far", mondayAfter(today, 60));
     const near = await seedProject(api, programId, personId, teamId, "near", mondayAfter(today, 0));
-    return { far, near, program, programId, team, teamId };
+    return { far, near, mixed, program, programId, team, teamId };
   } finally {
     await api.dispose();
   }
@@ -116,6 +131,22 @@ async function todayShare(page: Page, grid: Locator, label: string): Promise<num
   const track = await visibleTrack(page, grid, label);
   const line = await boxOf(grid.locator('[class*="timelineToday_"]'));
   return (line.x + line.width / 2 - track.left) / (track.right - track.left);
+}
+
+/** The header's "Today" pill is never cut: wholly in the visible track, or wholly off it (left of the sticky columns). */
+async function expectTodayPillNotCut(page: Page, grid: Locator, label: string): Promise<void> {
+  const box = await boxOf(grid.getByText("Today", { exact: true }));
+  const track = await visibleTrack(page, grid, label);
+  const whole = box.x >= track.left - 0.5 && box.x + box.width <= track.right + 0.5;
+  const offLeft = box.x + box.width <= track.left + 0.5;
+  expect(whole || offLeft, `the pill (${box.x}, ${box.width}) is whole in the track (${track.left}..${track.right}) or off it`).toBe(true);
+}
+
+/** The date at the centre of the visible track, in days from today (the today line's centre is today), at `dayWidth` px a day. */
+async function centreDaysFromToday(page: Page, grid: Locator, label: string, dayWidth: number): Promise<number> {
+  const track = await visibleTrack(page, grid, label);
+  const line = await boxOf(grid.locator('[class*="timelineToday_"]'));
+  return ((track.left + track.right) / 2 - (line.x + line.width / 2)) / dayWidth;
 }
 
 async function openProject(page: Page, project: Project): Promise<Locator> {
@@ -182,4 +213,32 @@ test("Scroll to today still centres today after the grid has opened", async ({ p
   await page.getByRole("button", { name: "Scroll to today" }).click();
   await expect.poll(async () => Math.abs((await todayShare(page, grid, "Milestone timeline")) - 0.5)).toBeLessThan(0.05);
   expect(await region.evaluate((element) => element.scrollLeft), "the button moved the grid from where it opened").not.toBe(opened);
+});
+
+test("a project whose rows mostly have bars only far ahead opens at its one near bar, the Today pill never cut", async ({ page }) => {
+  await login(page);
+  const grid = await openProject(page, world.mixed);
+  const bar = grid.getByRole("button", { name: new RegExp(`^${world.mixed.milestone}, `) });
+  const track = await visibleTrack(page, grid, "Milestone timeline");
+  await expect.poll(() => scroller(page, "Milestone timeline").evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  const box = await boxOf(bar);
+  expect(box.x, "the near bar starts in the visible track").toBeGreaterThanOrEqual(track.left - 0.5);
+  expect(box.x - track.left, "a small lead (not today's quarter of the grid, ~200 px)").toBeLessThan(120);
+  await expectTodayPillNotCut(page, grid, "Milestone timeline");
+});
+
+test("a zoom change on the team page keeps the date at the centre of the visible chart", async ({ page }) => {
+  await login(page);
+  await page.goto(`/teams/${world.teamId}`);
+  await expect(heading(page, world.team)).toBeVisible();
+  const team = timeline(page, "Team milestone timeline");
+  await expect(team.getByRole("link", { name: `Open milestone ${world.near.milestone}`, exact: true })).toBeVisible();
+  // Away from the opening, so that keeping the pixel offset instead of the date would land months off.
+  await scroller(page, "Team milestone timeline").evaluate((element) => {
+    element.scrollLeft += 900;
+  });
+  const before = await centreDaysFromToday(page, team, "Team milestone timeline", 28);
+  expect(Math.abs(before), "the centre is a few weeks from today").toBeGreaterThan(20);
+  await page.getByRole("radiogroup", { name: "Zoom" }).getByText("Month", { exact: true }).click();
+  await expect.poll(async () => Math.abs((await centreDaysFromToday(page, team, "Team milestone timeline", 8)) - before)).toBeLessThan(2);
 });

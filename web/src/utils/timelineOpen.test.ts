@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { OPEN_LEAD_PX, OPEN_ROWS, OPEN_TODAY_SHARE, openScrollLeft, openSpans, TODAY_PILL_HALF_PX, type OpenSpan } from "./timelineOpen";
+import { OPEN_LEAD_PX, OPEN_ROWS, OPEN_TODAY_SHARE, openRowCount, openScrollLeft, openSpans, TODAY_PILL_HALF_PX, type OpenSpan } from "./timelineOpen";
 import type { TimelineRowData } from "./timelineModel";
 import { makeScale, toEpochDay } from "./timelineScale";
 
@@ -10,8 +10,8 @@ const TODAY = toEpochDay("2026-06-10");
 const VIEWPORT = 1000;
 const PANE = 200;
 const VISIBLE = VIEWPORT - PANE;
-const span = (start: string, end: string): OpenSpan => ({ start: toEpochDay(start), end: toEpochDay(end) });
-const open = (spans: readonly OpenSpan[], viewport = VIEWPORT, pane = PANE) => openScrollLeft(WEEK, TODAY, spans, viewport, pane);
+const span = (start: string, end: string, row = 0): OpenSpan => ({ start: toEpochDay(start), end: toEpochDay(end), row });
+const open = (spans: readonly OpenSpan[], viewport = VIEWPORT, pane = PANE, rowCount?: number) => openScrollLeft(WEEK, TODAY, spans, viewport, pane, rowCount);
 const todayX = WEEK.xOf(TODAY) + WEEK.dayWidth / 2;
 
 /** Where the Today pill's centre falls in the visible grid for a `scrollLeft`. */
@@ -34,7 +34,7 @@ describe("openScrollLeft", () => {
     // Ends the day before the screen starts + 1: its last day is the screen's first pixel column.
     const screenStart = todayX - 200;
     const endDay = WEEK.dayAt(screenStart);
-    expect(open([{ start: endDay - 20, end: endDay }])).toBe(screenStart);
+    expect(open([{ start: endDay - 20, end: endDay, row: 0 }])).toBe(screenStart);
   });
 
   test("no bars at all: the today rule", () => {
@@ -56,9 +56,52 @@ describe("openScrollLeft", () => {
     expect(left).toBe(WEEK.xOf(toEpochDay("2026-09-07")) - OPEN_LEAD_PX);
   });
 
+  describe("most rows empty on the first screen (2.2.0)", () => {
+    const screenStart = todayX - OPEN_TODAY_SHARE * VISIBLE;
+    // A bar wholly inside the screen's right part, and the day its row starts on.
+    const insideDay = WEEK.dayAt(screenStart + 700);
+    const inside = (row: number): OpenSpan => ({ start: insideDay, end: insideDay + 4, row });
+    const opensAtInside = WEEK.xOf(insideDay) - OPEN_LEAD_PX;
+
+    test("one row of eleven with a bar on the screen: the grid opens at that bar, not on today", () => {
+      expect(open([inside(3)], VIEWPORT, PANE, 11)).toBe(opensAtInside);
+    });
+
+    test("exactly half of the rows with a bar on the screen keeps today", () => {
+      expect(open([inside(0), inside(1)], VIEWPORT, PANE, 4)).toBe(screenStart);
+      expect(open([inside(0), inside(1)], VIEWPORT, PANE, 5)).toBe(opensAtInside);
+    });
+
+    test("two bars in one row count as one row", () => {
+      expect(open([inside(0), { ...inside(0), start: insideDay + 6, end: insideDay + 8 }], VIEWPORT, PANE, 5)).toBe(opensAtInside);
+    });
+
+    test("without a row count the rows are the bars' own: every row has a bar, so today stays", () => {
+      expect(open([inside(0), inside(1), inside(2)])).toBe(screenStart);
+    });
+
+    test("a bar already covering the screen's left edge is the first bar there: the grid stays on today", () => {
+      const covering: OpenSpan = { start: WEEK.dayAt(screenStart) - 10, end: WEEK.dayAt(screenStart) + 10, row: 0 };
+      expect(open([covering], VIEWPORT, PANE, 11)).toBe(screenStart);
+      // ... and with a later bar too: the earliest bar that is not past is the covering one.
+      expect(open([covering, inside(5)], VIEWPORT, PANE, 11)).toBe(screenStart);
+    });
+
+    test("the first bar is the earliest one not wholly past, whatever its row; past bars are ignored", () => {
+      const past: OpenSpan = { start: insideDay - 200, end: insideDay - 190, row: 1 };
+      const later: OpenSpan = { start: insideDay + 5, end: insideDay + 9, row: 2 };
+      expect(open([past, later, inside(4)], VIEWPORT, PANE, 11)).toBe(opensAtInside);
+    });
+
+    test("a bar ahead of the screen and one on it: the screen's own bar, the earliest, is the first", () => {
+      const ahead: OpenSpan = { start: insideDay + 200, end: insideDay + 205, row: 1 };
+      expect(open([ahead, inside(2)], VIEWPORT, PANE, 11)).toBe(opensAtInside);
+    });
+  });
+
   test("a bar that starts just after the first screen is not in it", () => {
     const afterScreen = WEEK.dayAt(todayX - 200 + VISIBLE) + 1;
-    expect(open([{ start: afterScreen, end: afterScreen + 3 }])).toBe(WEEK.xOf(afterScreen) - OPEN_LEAD_PX);
+    expect(open([{ start: afterScreen, end: afterScreen + 3, row: 0 }])).toBe(WEEK.xOf(afterScreen) - OPEN_LEAD_PX);
   });
 
   test("the result stays inside the track: a first bar at the very start opens at 0, one near the end at the last full screen", () => {
@@ -84,17 +127,29 @@ describe("openScrollLeft", () => {
   test("a Today pill straddling the right edge after a first-bar open is brought into the screen", () => {
     // The bar lies 26 days before today: the pill's centre lands 782 px into the 800 px grid, 14 px short of whole.
     const bar = TODAY - 26;
-    const left = open([{ start: bar, end: bar + 2 }]);
+    const left = open([{ start: bar, end: bar + 2, row: 0 }]);
     expect(left).toBe(WEEK.xOf(bar) - OPEN_LEAD_PX + (782 + TODAY_PILL_HALF_PX - VISIBLE));
     expectPillWhole(left);
   });
 
+  test("a bar a day or two after today opens a lead before the bar, and the Today pill, which would straddle the left edge, is brought whole into the screen", () => {
+    const bar = TODAY + 2;
+    // Nine of ten rows own a bar far ahead, one a bar 2 days after today: most rows are empty on the first screen, the first bar is the near one.
+    const spans = [{ start: bar, end: bar + 3, row: 0 }, ...Array.from({ length: 9 }, (_, i) => ({ start: TODAY + 400, end: TODAY + 410, row: i + 1 }))];
+    const left = open(spans, VIEWPORT, PANE, 10);
+    expect(left).toBe(WEEK.xOf(bar) - OPEN_LEAD_PX - (TODAY_PILL_HALF_PX - (todayX - (WEEK.xOf(bar) - OPEN_LEAD_PX))));
+    expect(pillAt(left).at).toBe(TODAY_PILL_HALF_PX);
+    expectPillWhole(left);
+  });
+
   test("the Today pill is never cut, whatever the data and the width", () => {
-    for (const bar of [-200, -120, -80, -60, -45, -30, -27, -26, -25, -10, 0, 10, 25, 26, 27, 28, 40, 60, 90, 150]) {
+    for (const bar of [-200, -120, -80, -60, -45, -30, -27, -26, -25, -10, 0, 1, 2, 3, 5, 10, 25, 26, 27, 28, 40, 60, 90, 150]) {
       for (const [viewport, pane] of [[1000, 200], [1400, 390], [700, 250], [400, 190], [360, 158]] as const) {
         const day = TODAY + bar;
-        const left = openScrollLeft(WEEK, TODAY, [{ start: day, end: day + 1 }], viewport, pane);
+        const left = openScrollLeft(WEEK, TODAY, [{ start: day, end: day + 1, row: 0 }], viewport, pane);
         expectPillWhole(left, viewport - pane);
+        // The same with most rows empty on the screen (rowCount above the filled rows): the first-bar jump runs, and the pill is still whole.
+        for (const rowCount of [2, 5, 11]) expectPillWhole(openScrollLeft(WEEK, TODAY, [{ start: day, end: day + 1, row: 0 }], viewport, pane, rowCount), viewport - pane);
       }
     }
   });
@@ -107,9 +162,10 @@ describe("openSpans", () => {
     bars: bars.map(([start, end, tone], index) => ({ id: `${id}:${index}`, start, end, label: "b", describe: "b", editable: false, tone })),
   });
 
-  test("every bar of a row counts, whatever its tone, as epoch days", () => {
+  test("every bar of a row counts, whatever its tone, as epoch days, with the row's index", () => {
     const spans = openSpans([row(1, ["2026-06-01", "2026-06-05"], ["2026-06-02", "2026-06-03", "baseline"], ["2026-05-01", "2026-07-01", "window"])]);
     expect(spans).toEqual([span("2026-06-01", "2026-06-05"), span("2026-06-02", "2026-06-03"), span("2026-05-01", "2026-07-01")]);
+    expect(openSpans([row(1), row(2, ["2026-06-01", "2026-06-05"])]).map((one) => one.row)).toEqual([1]);
   });
 
   test("only the rows of the first screen count", () => {
@@ -119,5 +175,22 @@ describe("openSpans", () => {
 
   test("rows without bars add nothing", () => {
     expect(openSpans([row(1), row(2)])).toEqual([]);
+  });
+
+  test("only the first screen's rows that own a bar count: a row with no bar anywhere can never be filled by scrolling", () => {
+    expect(openRowCount([row(1), row(2)])).toBe(0);
+    expect(openRowCount([row(1, ["2026-06-01", "2026-06-02"]), row(2), row(3, ["2027-06-01", "2027-06-02"])])).toBe(2);
+    expect(openRowCount(Array.from({ length: OPEN_ROWS + 9 }, (_, i) => row(i, ["2026-06-01", "2026-06-02"])))).toBe(OPEN_ROWS);
+    expect(openRowCount([])).toBe(0);
+  });
+
+  test("ten rows with no bar and one with a bar on the screen: the page is not mostly empty (nothing to scroll to), today stays; ten rows with bars far ahead: the first bar", () => {
+    const screen = ["2026-06-22", "2026-07-03"] as const;
+    const far = ["2027-03-01", "2027-03-12"] as const;
+    const bare = Array.from({ length: 10 }, (_, i) => row(i));
+    const withBars = (rows: TimelineRowData[]) => openScrollLeft(WEEK, TODAY, openSpans(rows), VIEWPORT, PANE, openRowCount(rows));
+    expect(withBars([...bare, row(10, [...screen])])).toBe(todayX - 200);
+    const farRows = Array.from({ length: 10 }, (_, i) => row(i, [...far]));
+    expect(withBars([...farRows, row(10, [...screen])])).toBe(WEEK.xOf(toEpochDay(screen[0])) - OPEN_LEAD_PX);
   });
 });

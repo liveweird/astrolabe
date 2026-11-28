@@ -34,6 +34,13 @@ describe("BaselinePicker", () => {
     expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["None", "Q3 (latest)", "Q2", "Q1"]);
   });
 
+  test("the select's title carries the whole name of the pick (the select is narrow on a phone)", async () => {
+    answer([item(3, "Q3 freeze of the whole plan"), item(2, "Q2")]);
+    renderWithProviders(<BaselinePicker pick={2} onPick={vi.fn()} />);
+    await screen.findByText("Baseline");
+    expect(await screen.findByRole("combobox", { name: "Baseline" })).toHaveAttribute("title", "Q2");
+  });
+
   test("choosing a baseline picks its id, choosing None clears the pick", async () => {
     const user = userEvent.setup();
     answer([item(3, "Q3"), item(2, "Q2")]);

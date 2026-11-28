@@ -44,10 +44,12 @@ export default function BaselinePicker({
       <Select
         id={id}
         size={TOOLBAR_CONTROL_SIZE}
-        w={220}
+        w={{ base: 130, xs: 220 }}
         searchable
         allowDeselect={false}
         data={options}
+        // The select is 130 px below the `xs` breakpoint: the title keeps the whole name of the pick readable.
+        title={options.find((option) => option.value === (pick === null ? NONE : String(pick)))?.label}
         value={pick === null ? NONE : String(pick)}
         onChange={(value) => onPick(value === null || value === NONE ? null : Number(value))}
         disabled={failed || disabled}

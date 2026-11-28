@@ -17,13 +17,14 @@ export default function TeamLoadSeries({ state }: { state: LoadSeriesState }) {
   const id = useId();
   if (!involvesPools(state.choices)) return null;
   const options = [{ value: TOTAL, label: t("pools.load.total") }, ...state.choices.map((poolId) => ({ value: String(poolId), label: state.nameOf(poolId) }))];
+  const shown = state.series === TOTAL ? TOTAL : String(state.series);
   const pick = (value: string | null) => state.setSeries(value === null || value === TOTAL ? TOTAL : Number(value));
   return (
     <Group gap={6} wrap="nowrap" data-print="hide">
       <Text component="label" htmlFor={id} size={TOOLBAR_CONTROL_SIZE} fw={500}>
         {t("pools.load.pickerLabel")}
       </Text>
-      <Select id={id} size={TOOLBAR_CONTROL_SIZE} w={200} allowDeselect={false} data={options} value={state.series === TOTAL ? TOTAL : String(state.series)} onChange={pick} />
+      <Select id={id} size={TOOLBAR_CONTROL_SIZE} w={{ base: 130, xs: 200 }} allowDeselect={false} data={options} value={shown} title={options.find((option) => option.value === shown)?.label} onChange={pick} />
     </Group>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { DEFAULT_COLUMN_PREFS, hiddenColumnIds, isColumnPrefs, pickedColumns, toggledAll, type ColumnPrefs } from "./timelineColumns";
+import { DEFAULT_COLUMN_PREFS, defaultColumnPrefs, hiddenColumnIds, isColumnPrefs, pickedColumns, toggledAll, type ColumnPrefs } from "./timelineColumns";
 import type { TimelineColumn } from "./timelineModel";
 
 const col = (id: string): TimelineColumn => ({ id, header: id, width: 100, hideable: true });
@@ -89,5 +89,21 @@ describe("pickedColumns", () => {
     expect(next).toEqual(prefs(false, "slack"));
     // Slack comes back (Critical path on): still hidden
     expect(ids(hiddenColumnIds(next, [...OFFERED, col("slack")]))).toEqual(["slack"]);
+  });
+});
+
+describe("defaultColumnPrefs (a first visit)", () => {
+  test("the team page starts without Estimate and Pool; every other page shows every column", () => {
+    expect(defaultColumnPrefs("team")).toEqual({ collapsed: false, hidden: ["estimate", "pool"] });
+    for (const page of ["project", "roadmap", "programs"] as const) expect(defaultColumnPrefs(page)).toBe(DEFAULT_COLUMN_PREFS);
+  });
+
+  test("the team default is a valid stored choice, stable between calls, and hides only what the page offers", () => {
+    expect(isColumnPrefs(defaultColumnPrefs("team"))).toBe(true);
+    expect(defaultColumnPrefs("team")).toBe(defaultColumnPrefs("team"));
+    const offered = ["project", "estimate", "pool", "flags"].map((id) => ({ id, header: id, width: 100, hideable: true }));
+    expect([...hiddenColumnIds(defaultColumnPrefs("team"), offered)]).toEqual(["estimate", "pool"]);
+    // A team with one pool offers no Pool column: the id is simply ignored.
+    expect([...hiddenColumnIds(defaultColumnPrefs("team"), offered.filter((column) => column.id !== "pool"))]).toEqual(["estimate"]);
   });
 });

@@ -753,11 +753,22 @@ table.table {
 .timelineStripCell {
   position: absolute;
   top: 0;
-  bottom: 0;
+  /* One pixel above the track's end: a column can never paint into the row's own 1 px rule below it (the stray orange hairline under the left columns). */
+  bottom: 1px;
   box-sizing: border-box;
-  /* A week cut by the range edge is a narrow cell (3-28 px): its figure and chip must not overprint the next week's. */
-  overflow: hidden;
+  /* The figure is a flex item at the bottom, sticky (below). */
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 3px 4px;
+  /* A week cut by the range edge is a narrow cell (3-28 px): its figure and chip must not overprint the next week's. `clip`, not `hidden`: a scroll container
+     would bind the figure's `sticky` to itself instead of the grid's scroller. */
+  overflow: clip;
   border-left: 1px solid var(--timeline-line);
+}
+
+/* The strip's track part clips too (`clip`: the cells' sticky figures follow the grid's scroll, `.timelineStripText`). */
+.timelineStripTrack {
+  overflow: clip;
 }
 
 /* The only "100 %" cue: the SOLID dimmed ink (gray-6 on the light body about 3.3:1, dark-2 on the dark body above 6:1; >= 3:1 non-text), no opacity. */
@@ -784,10 +795,11 @@ table.table {
   border-top-color: var(--timeline-overload);
 }
 
+/* The figure stays in view while its week is cut by the left columns: sticky at their edge (`--timeline-left`, set on the grid), held inside its own cell by it. */
 .timelineStripText {
-  position: absolute;
-  left: 4px;
-  bottom: 3px;
+  position: sticky;
+  left: calc(var(--timeline-left, 0px) + 5px);
+  flex: none;
   font-size: var(--mantine-font-size-xs);
   line-height: 14px;
   white-space: nowrap;

@@ -207,9 +207,9 @@ test("the keyboard steps over the hidden columns", async ({ page }) => {
 test("the team page and the Roadmap's two modes each keep their own choice", async ({ page }) => {
   await login(page);
 
-  // Every page starts with everything shown; hiding on one page leaves the others alone. Headers only: four workers share the plan.
+  // Every page starts with everything shown, except the team page (2.2.0), which starts without Estimate and Pool; hiding on one page leaves the others alone. Headers only: four workers share the plan.
   let grid = await openTeam(page);
-  await expect(headers(grid)).toHaveText(["Milestone", "Project", "Estimate", "Operations"]);
+  await expect(headers(grid)).toHaveText(["Milestone", "Project", "Operations"]);
   await hideColumns(page).click();
   await expect(headers(grid)).toHaveText(["Milestone", "Operations"]);
 

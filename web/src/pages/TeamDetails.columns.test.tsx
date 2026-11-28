@@ -12,6 +12,7 @@ import { renderWithProviders } from "../test/render";
 // milestone name and Operations stay. A hidden column is a hole: the critical chain's rows, the baseline's, a proposal's and the arrows are drawn as before.
 
 const KEY = "astrolabe.viewSettings.timeline.columns.team";
+const SHOW_ALL = JSON.stringify({ collapsed: false, hidden: [] });
 const CRITICAL_KEY = "astrolabe.viewSettings.timeline.criticalPath";
 const BASELINE_KEY = "astrolabe.viewSettings.timeline.baseline";
 
@@ -148,6 +149,9 @@ beforeEach(() => {
   );
   localStorage.setItem("astrolabe.auth.token", "fake-token");
   localStorage.setItem("astrolabe.auth.roles", JSON.stringify(["ADMIN"]));
+  // Since 2.2.0 a first visit hides Estimate and Pool: these tests exercise every column, so they start from the viewer who showed them all
+  // (the first-visit default has its own test below).
+  localStorage.setItem(KEY, SHOW_ALL);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -169,13 +173,29 @@ async function menuItems(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("the team page's hideable columns", () => {
-  test("the menu offers Project, Estimate and Flags (a linked milestone), never the milestone or Operations; a first visit writes nothing", async () => {
+  test("the menu offers Project, Estimate and Flags (a linked milestone), never the milestone or Operations; opening it writes nothing", async () => {
     const user = userEvent.setup();
     renderPage();
     const grid = await timeline();
     expect(headers(grid)).toEqual(["Milestone", "Project", "Estimate", "Flags", "Operations"]);
     expect((await menuItems(user)).map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([["Project", "true"], ["Estimate", "true"], ["Flags", "true"]]);
+    expect(localStorage.getItem(KEY)).toBe(SHOW_ALL);
+  });
+
+  test("a first visit (2.2.0) opens without Estimate and Pool, writes nothing, and a tick brings Estimate back and is remembered", async () => {
+    const user = userEvent.setup();
+    pools = TWO_POOLS;
+    server = { ...plainView(), scheduled: [TV_A, { ...TV_B, poolId: 2, effectivePoolId: 2 }] };
+    localStorage.removeItem(KEY);
+    renderPage();
+    const grid = await timeline();
+    expect(headers(grid)).toEqual(["Milestone", "Project", "Flags", "Operations"]);
     expect(localStorage.getItem(KEY)).toBeNull();
+    const items = await menuItems(user);
+    expect(items.map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([["Project", "true"], ["Estimate", "false"], ["Pool", "false"], ["Flags", "true"]]);
+    await user.click(items[1]);
+    expect(headers(grid)).toEqual(["Milestone", "Project", "Estimate", "Flags", "Operations"]);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "null")).toEqual({ collapsed: false, hidden: ["pool"] });
   });
 
   test("without a linked or flagged milestone there is no Flags to offer, and Slack joins while Critical path is on", async () => {

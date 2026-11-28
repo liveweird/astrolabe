@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import { ActionIcon, Group, Text } from "@mantine/core";
+import { ActionIcon, Group } from "@mantine/core";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -15,7 +15,7 @@ import { conflictsByProject, conflictsByRow, countFlags, pendingTeamNames, rolle
 import type { BarId, RovingTarget, TimelineBarData, TimelineColumn, TimelineRowData } from "../utils/timelineModel";
 import { PLAN_ZOOMS, type TimelineScale, type Zoom } from "../utils/timelineScale";
 import { BaselineRowName } from "./BaselineParts";
-import { CriticalPathItem, DependenciesItem, FlagCountsCell, OpenProjectItem, ProjectLink, TargetWindowItems, type WindowActions } from "./PlanProjectCells";
+import { CriticalPathItem, DependenciesItem, FlagCountsCell, OpenProjectItem, ProjectLink, SecondLine, TargetWindowItems, TwoLineName, type WindowActions } from "./PlanProjectCells";
 import EntityLink from "./EntityLink";
 import OpenEntityItem from "./OpenEntityItem";
 import RowActionsMenu from "./RowActionsMenu";
@@ -25,13 +25,6 @@ import TimelineColumnsControl from "./TimelineColumnsControl";
 
 /** The sticky left columns: 448 px in all (the roll-up counts of a work stream run to three digits - found on the sample plan - hence the much wider Flags column than the roadmap's 64 px). */
 const COLUMN_WIDTHS = { name: 272, flags: 120, actions: 56 } as const;
-
-/**
- * A name cell's links sit in their own flex items (never one run of text beside other text: axe `link-in-text-block` would ask the theme's underline-on-hover
- * links for an underline); the whitespace between the items keeps the cell's text reading "Name Owner". The owner shrinks first.
- */
-const FLEX_FIRST = { minWidth: 0 } as const;
-const FLEX_LAST = { minWidth: 0, flexShrink: 1000 } as const;
 
 /** The indent per tree level, and the width of the chevron's slot (a row with nothing to expand keeps the slot, so the names line up). */
 const INDENT = 16;
@@ -67,20 +60,17 @@ function NodeLabel({ row, own, onToggle, stop }: { row: NodeRow; own: OwnNode | 
       ) : (
         <span aria-hidden="true" style={{ width: CHEVRON_SLOT, flex: "none" }} />
       )}
-      <Text component="span" size="sm" truncate style={FLEX_FIRST}>
-        {chevron ? <EntityLink {...name} secondary /> : <EntityLink {...name} stop={stop} />}
-      </Text>
-      {row.kind === "workStream" && row.closed && (
-        <>
-          {" "}
-          <Text component="span" size="sm" c="dimmed" style={{ flex: "none" }}>
-            ({t("programs.closed")})
-          </Text>
-        </>
-      )}{" "}
-      <Text component="span" size="sm" truncate style={FLEX_LAST}>
-        <EntityLink entity={{ kind: "person", id: row.ownerPersonId }} name={row.ownerName} c="dimmed" secondary />
-      </Text>
+      <TwoLineName
+        first={chevron ? <EntityLink {...name} secondary /> : <EntityLink {...name} stop={stop} />}
+        second={
+          <>
+            {row.kind === "workStream" && row.closed && <SecondLine fixed>({t("programs.closed")})</SecondLine>}
+            <SecondLine>
+              <EntityLink entity={{ kind: "person", id: row.ownerPersonId }} name={row.ownerName} c="dimmed" secondary />
+            </SecondLine>
+          </>
+        }
+      />
     </Group>
   );
 }
@@ -102,12 +92,14 @@ function ProjectLabel({ project, stop }: { project: RoadmapProject; stop: Roving
   return (
     <Group gap={4} wrap="nowrap" style={{ minWidth: 0, paddingLeft: 2 * INDENT }}>
       <span aria-hidden="true" style={{ width: CHEVRON_SLOT, flex: "none" }} />
-      <Text component="span" size="sm" truncate style={FLEX_FIRST}>
-        <ProjectLink project={project} stop={stop} />
-      </Text>{" "}
-      <Text component="span" size="sm" truncate style={FLEX_LAST}>
-        <EntityLink entity={{ kind: "person", id: project.ownerPersonId }} name={project.ownerName} c="dimmed" secondary />
-      </Text>
+      <TwoLineName
+        first={<ProjectLink project={project} stop={stop} />}
+        second={
+          <SecondLine>
+            <EntityLink entity={{ kind: "person", id: project.ownerPersonId }} name={project.ownerName} c="dimmed" secondary />
+          </SecondLine>
+        }
+      />
     </Group>
   );
 }

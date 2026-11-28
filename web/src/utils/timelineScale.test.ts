@@ -13,6 +13,8 @@ import {
   makeScale,
   MILESTONE_ZOOMS,
   PLAN_ZOOMS,
+  centreDayOf,
+  scrollLeftToCentreDay,
   scrollLeftToCenter,
   toEpochDay,
   toIsoDate,
@@ -338,5 +340,44 @@ describe("scrollLeftToCenter", () => {
     const target = day("2026-06-15");
     expect(scrollLeftToCenter(scale, target, 1000, 400)).toBe(scale.xOf(target) + 14 - 300);
     expect(scrollLeftToCenter(scale, scale.from, 1000, 400)).toBe(0);
+  });
+});
+
+describe("the zoom anchor: the date at the centre of the visible track", () => {
+  const range = rangeOf("2025-10-01", "2027-03-31");
+  const week = makeScale("week", range);
+  const month = makeScale("month", range);
+  const quarter = makeScale("quarter", range);
+
+  test("centreDayOf is the fractional day under the middle of the visible track (the sticky columns excluded)", () => {
+    // 1,000 px scroller, 200 px pane: 800 px of track, its middle 400 px in.
+    expect(centreDayOf(week, 0, 1000, 200)).toBeCloseTo(week.from + 400 / 28, 9);
+    expect(centreDayOf(week, 2800, 1000, 200)).toBeCloseTo(week.from + 3200 / 28, 9);
+  });
+
+  test("scrollLeftToCentreDay inverts it on the same scale", () => {
+    for (const scale of [week, month, quarter]) {
+      expect(scrollLeftToCentreDay(scale, centreDayOf(scale, 5000, 1000, 200), 1000, 200)).toBeCloseTo(5000, 6);
+    }
+  });
+
+  test("a zoom change keeps the centre date: week to month to quarter and back", () => {
+    const centre = centreDayOf(week, 4200, 1400, 400);
+    for (const to of [month, quarter]) {
+      const left = scrollLeftToCentreDay(to, centre, 1400, 400);
+      expect(centreDayOf(to, left, 1400, 400)).toBeCloseTo(centre, 6);
+    }
+  });
+
+  test("never negative: a centre near the range start (or before it) scrolls to 0", () => {
+    expect(scrollLeftToCentreDay(week, week.from + 3, 1000, 200)).toBe(0);
+    expect(scrollLeftToCentreDay(week, week.from - 100, 1000, 200)).toBe(0);
+  });
+
+  test("a different range under the new zoom: the same DATE, not the same pixels", () => {
+    const narrower = makeScale("month", rangeOf("2026-01-01", "2026-12-31"));
+    const centre = centreDayOf(week, 6000, 1000, 200);
+    const left = scrollLeftToCentreDay(narrower, centre, 1000, 200);
+    expect(narrower.from + (left + 400) / 8).toBeCloseTo(centre, 6);
   });
 });

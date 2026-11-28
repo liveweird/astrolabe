@@ -88,6 +88,8 @@ describe("the team page's Jira markers", () => {
     vi.stubGlobal("fetch", mockFetch);
     localStorage.setItem("astrolabe.auth.token", "fake-token");
     localStorage.setItem("astrolabe.auth.roles", JSON.stringify(["USER"]));
+    // Since 2.2.0 a first visit hides Estimate and Pool: these tests read the cells, so they start from the viewer who showed every column.
+    localStorage.setItem("astrolabe.viewSettings.timeline.columns.team", JSON.stringify({ collapsed: false, hidden: [] }));
     teamView = TEAM_VIEW;
     afterSchedule = null;
   });

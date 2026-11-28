@@ -20,6 +20,7 @@ export default function RunTeamsPicker({
   placeholder,
   resetLabel,
   excludeId,
+  basis = "16rem",
 }: {
   value: readonly number[];
   onChange: (ids: number[]) => void;
@@ -30,6 +31,8 @@ export default function RunTeamsPicker({
   placeholder?: string;
   resetLabel?: string;
   excludeId?: number;
+  /** The width the picker asks for before it grows (a CSS length): a page with a neighbour to keep on its row (the team page's "Add linked teams") asks for less. */
+  basis?: string;
 }) {
   const { t } = useTranslation();
   const { teams, settled, failed } = useTeamOptions();
@@ -39,10 +42,10 @@ export default function RunTeamsPicker({
   }
   const differs = value.length !== defaultIds.length || value.some((id) => !defaultIds.includes(id));
   return (
-    <Group gap="xs" align="center" wrap="wrap" style={{ flex: "1 1 16rem", minWidth: 0, maxWidth: "36rem" }}>
+    <Group gap="xs" align="center" wrap="wrap" style={{ flex: `1 1 ${basis}`, minWidth: 0, maxWidth: "36rem" }}>
       <MultiSelect
         size={TOOLBAR_CONTROL_SIZE}
-        style={{ flex: "1 1 14rem", minWidth: 0 }}
+        style={{ flex: `1 1 calc(${basis} - 2rem)`, minWidth: 0 }}
         label={label}
         aria-label={label === undefined ? (ariaLabel ?? t("common.runTeams.label")) : undefined}
         placeholder={value.length === 0 ? (placeholder ?? t("common.runTeams.placeholder")) : undefined}

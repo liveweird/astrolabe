@@ -39,7 +39,7 @@ Read the page's section before changing the page; a new how-it-works paragraph g
 - **Page chrome**: every page is a `Stack gap="md"` starting with `components/PageHeader.tsx` (`title` is the `order={2}` heading tests locate; `actions?` is
   the ONE place a page's primary "New …" button lives; `facts?` stays visible under the title; `description?` (free text) is never on the page: it opens from the "About this page" info button, tests read it with `test/pageInfo.ts` `openPageInfo`). No `Container`, no page-wrapping `Paper`; widths come from `utils/layout.ts`: full-bleed lists,
   `Box maw={CONTENT_MAX_WIDTH}` for registry tables and the changelog, `Paper withBorder p="xl" maw={FORM_MAX_WIDTH}` (left-aligned) for simple field forms. The
-  one spinner is `components/LoadingBlock.tsx`; `EditPageLoadState` is the edit pages' load-failure triage; `EmptyState` takes the Tabler icon COMPONENT (mechanics: web-internals "Page chrome"). **Every page toolbar is size `xs`, from ONE shared constant**, never a per-page literal.
+  one spinner is `components/LoadingBlock.tsx`; `EditPageLoadState` is the edit pages' load-failure triage; `EmptyState` takes the Tabler icon COMPONENT (mechanics: web-internals "Page chrome"). **Every page toolbar is size `xs`, from ONE shared constant** (`TOOLBAR_CONTROL_SIZE`, `utils/toolbarSize.ts`), never a per-page literal.
 - **One heading outline everywhere**: the `PageHeader` title is the h2, a page's cards/sections are h3 (`<Title order={3} size="h4">`), their inner blocks h4;
   every `Table` has an accessible name (`aria-label`, the words of the heading above it or a `<area>.tableAria` key); page tests pin the outline with
   `headingOutline()`. **Tab titles**: `PageHeader` (and `AuthCard` outside the shell) is the ONE owner of `document.title` via `hooks/usePageTitle.ts`; a detail
@@ -144,7 +144,7 @@ Everything is lazy under `RequireAuth` unless noted.
 - **Charts**: only in lazy chunks, each importing `@mantine/charts/styles.css` itself; a legend for two or more series, one axis (never dual), the numbers in a
   table beside the chart (`TableDisclosure`), colour never the only carrier of identity, colours from `utils/chartColors.ts` (no new hue for meaningful series;
   arbitrary-name series draw from `CATEGORY_PALETTE`; every mark ≥ 3:1, WCAG 1.4.11). Tests mock `@mantine/charts`.
-- **Man-days** render trimmed ("14", "8.5") through the ONE number-format util, never `.toFixed(` outside the util (the telemetry units excepted); two decimals only on the Flow capacity-comparison rows, where the server flags that exact figure; units use a plural family (`{{count}}`), right for 1 and for fractions, in EN and PL.
+- **Man-days** render trimmed ("14", "8.5") through `utils/formatNumber.ts`, never `.toFixed(` outside it (`sourceConventions.test.ts`); two decimals only on the Flow capacity-comparison rows, where the server flags that exact figure; units use a plural family (`{{count}}`), right for 1 and for fractions, in EN and PL.
 - **Dates** render deterministically (`YYYY-MM-DD` / `YYYY-MM-DD HH:mm` via `utils/formatDate.ts`), never `toLocaleString()`; date inputs are `PlanDateInput` over ISO strings.
 - **Planning views are read, not recomputed.** What a row offers comes from the view's `can:{…}` flags, never the session's roles; the server's figures (`span`,
   `drift`, `flags`, dependency `check`, `slackDays`, `idleGaps`, the critical path, baseline movement) are shown as they arrive, never recomputed; show only the

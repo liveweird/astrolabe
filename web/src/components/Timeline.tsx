@@ -6,6 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRovingGrid } from "../hooks/useRovingGrid";
 import { useTimelineDropZones } from "../hooks/useTimelineDropZones";
 import { useTimelineOpen } from "../hooks/useTimelineOpen";
+import { useTimelineZoomAnchor } from "../hooks/useTimelineZoomAnchor";
 import { useTimelinePendingFocus } from "../hooks/useTimelinePendingFocus";
 import {
   DEFAULT_MAX_HEIGHT,
@@ -203,6 +204,7 @@ export default function Timeline({
   const reveal = (target: HTMLElement, force = false) => revealFocused(scrollRef.current, target, head, leftWidth, force);
 
   const settleOpen = useTimelineOpen(scrollRef, scale, today, leftWidth, rows);
+  const changeZoom = useTimelineZoomAnchor(scrollRef, scale, leftWidth, onZoomChange, settleOpen);
 
   const scrollToDay = (iso: string) => {
     settleOpen();
@@ -250,7 +252,7 @@ export default function Timeline({
 
   return (
     <Stack gap="xs">
-      <TimelineToolbar zoom={scale.zoom} zooms={zooms} onZoomChange={onZoomChange} onToday={scrollToToday} todayDisabled={!todayInRange}>
+      <TimelineToolbar zoom={scale.zoom} zooms={zooms} onZoomChange={changeZoom} onToday={scrollToToday} todayDisabled={!todayInRange}>
         {toolbar}
       </TimelineToolbar>
       {holidaysFailed && (

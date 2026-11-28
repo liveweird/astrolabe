@@ -33,7 +33,7 @@
 ## Scenario: the team page and the Roadmap's two modes each keep their own choice
 
 1. The administrator opens the team page, the Roadmap in Prioritization mode and in overview mode (both narrowed to the world's program), one after another, and presses "Hide columns" on each.
-   - *Expected*: each starts with everything shown (team page: Milestone, Project, Estimate, Operations; Prioritization: #, Project, Flags, Operations; overview: Work stream, program, project, Flags, Operations), and after the press only the page's fixed columns stay: Milestone and Operations; #, Project and Operations (the rank and the project name are never hidden); the name and Operations. The pages opened later are unaffected by the earlier presses.
+   - *Expected*: each starts with everything shown, except the team page, which starts without Estimate and Pool (team page: Milestone, Project, Operations; Prioritization: #, Project, Flags, Operations; overview: Work stream, program, project, Flags, Operations), and after the press only the page's fixed columns stay: Milestone and Operations; #, Project and Operations (the rank and the project name are never hidden); the name and Operations. The pages opened later are unaffected by the earlier presses.
 2. They open the project page.
    - *Expected*: all four headers are shown (its own key was never written).
 3. They open the three hidden pages again.

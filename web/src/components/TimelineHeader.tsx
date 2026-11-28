@@ -118,7 +118,7 @@ export default function TimelineHeader({
               {strip.label}
             </div>
           </div>
-          <div className={classes.timelineTrack} style={{ width: scale.totalWidth, height: STRIP_HEIGHT }}>
+          <div className={`${classes.timelineTrack} ${classes.timelineStripTrack}`} style={{ width: scale.totalWidth, height: STRIP_HEIGHT }}>
             {strip.render(scale)}
           </div>
         </div>

@@ -1,4 +1,5 @@
-import { Badge, Group, Menu, VisuallyHidden } from "@mantine/core";
+import type { ReactNode } from "react";
+import { Badge, Group, Menu, Stack, Text, VisuallyHidden } from "@mantine/core";
 import { IconAlertTriangle, IconCalendarEvent, IconCalendarOff, IconExternalLink, IconHourglass, IconInfoCircle, IconLink, IconRoute } from "@tabler/icons-react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -46,6 +47,34 @@ export function FlagCountsCell({ counts, label, flowPending = false, pendingTeam
       {flowPending && <IconHourglass size={14} aria-hidden="true" color="var(--mantine-color-dimmed)" data-flow-pending="true" />}
       <VisuallyHidden>{sentence}</VisuallyHidden>
     </Group>
+  );
+}
+
+/**
+ * A plan row's name cell in two lines (2.2.0): the name on the first, what belongs to it (the project's program, a node's or a project's owner, a work stream's
+ * "(closed)") smaller on the second, so the two never run together into one string. Each line is its own flex item (never one run of text beside other text: axe
+ * `link-in-text-block`); the second takes the items it is given (`SecondLine`) and both truncate. A row is 36 px: the lines are 1.2 of 14 px and 12 px (31 px).
+ */
+export function TwoLineName({ first, second }: { first: ReactNode; second: ReactNode }) {
+  return (
+    <Stack gap={0} style={{ minWidth: 0 }} data-part="two-line-name">
+      <Text component="span" size="sm" truncate lh={1.2} style={{ minWidth: 0 }}>
+        {first}
+      </Text>{" "}
+      {/* (the space keeps the cell's text reading "Name Owner" for assistive technology and for tests; a flex container drops it from the layout) */}
+      <Group gap={4} wrap="nowrap" style={{ minWidth: 0 }}>
+        {second}
+      </Group>
+    </Stack>
+  );
+}
+
+/** One item of `TwoLineName`'s second line (the link keeps the theme's link ink: `EntityLink` never dims a link). */
+export function SecondLine({ children, fixed = false }: { children: ReactNode; fixed?: boolean }) {
+  return (
+    <Text component="span" size="xs" c="dimmed" truncate={!fixed} lh={1.2} style={fixed ? { flex: "none" } : { minWidth: 0 }}>
+      {children}
+    </Text>
   );
 }
 

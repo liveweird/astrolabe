@@ -354,3 +354,13 @@ export function defaultRange(dates: readonly string[], today: string, zoom: Zoom
 export function scrollLeftToCenter(scale: TimelineScale, day: number, viewport: number, left: number): number {
   return Math.max(0, scale.xOf(day) + scale.dayWidth / 2 - (viewport - left) / 2);
 }
+
+/** The (fractional) epoch day at the centre of the visible track of a scroller `viewport` wide, its first `left` px being the sticky columns, scrolled to `scrollLeft`. */
+export function centreDayOf(scale: TimelineScale, scrollLeft: number, viewport: number, left: number): number {
+  return scale.from + (scrollLeft + (viewport - left) / 2) / scale.dayWidth;
+}
+
+/** The `scrollLeft` that puts the (fractional) epoch day `centre` at the centre of the visible track: the inverse of `centreDayOf` on another scale. */
+export function scrollLeftToCentreDay(scale: TimelineScale, centre: number, viewport: number, left: number): number {
+  return Math.max(0, (centre - scale.from) * scale.dayWidth - (viewport - left) / 2);
+}

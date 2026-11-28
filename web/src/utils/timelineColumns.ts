@@ -16,6 +16,14 @@ export interface ColumnPrefs {
 /** A first visit: every column shown, and nothing written until the viewer acts. */
 export const DEFAULT_COLUMN_PREFS: ColumnPrefs = { collapsed: false, hidden: [] };
 
+/** The team page's first visit (2.2.0): Estimate and Pool start hidden, so the chart keeps its room (the viewer's tick brings them back and is remembered). */
+const TEAM_COLUMN_PREFS: ColumnPrefs = { collapsed: false, hidden: ["estimate", "pool"] };
+
+/** What a page shows on a first visit, before the viewer has chosen: every column, except where the page says otherwise. Stable objects (a stored-state default). */
+export function defaultColumnPrefs(page: TimelineColumnsPage): ColumnPrefs {
+  return page === "team" ? TEAM_COLUMN_PREFS : DEFAULT_COLUMN_PREFS;
+}
+
 /** More ids than any page has columns; a stored list beyond it is not ours. */
 const MAX_HIDDEN_IDS = 16;
 

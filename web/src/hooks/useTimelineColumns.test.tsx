@@ -40,7 +40,7 @@ describe("useTimelineColumns", () => {
 
   test("the toggle collapses and expands, and each page type keeps its own key", () => {
     const project = renderHook(() => useTimelineColumns("project", COLUMNS));
-    const team = renderHook(() => useTimelineColumns("team", COLUMNS));
+    const team = renderHook(() => useTimelineColumns("roadmap", COLUMNS));
     act(() => project.result.current.toggleAll());
     expect(hiddenOf(project.result.current)).toEqual(["estimate", "team"]);
     expect(project.result.current.allHidden).toBe(true);
@@ -66,8 +66,22 @@ describe("useTimelineColumns", () => {
   });
 
   test.each(["{not json", "42", "{\"collapsed\":\"yes\",\"hidden\":[]}", "{\"collapsed\":true}"])("a stored value that is no choice (%s) is ignored", (raw) => {
-    localStorage.setItem(KEY("team"), raw);
-    expect(hiddenOf(renderHook(() => useTimelineColumns("team", COLUMNS)).result.current)).toEqual([]);
+    localStorage.setItem(KEY("roadmap"), raw);
+    expect(hiddenOf(renderHook(() => useTimelineColumns("roadmap", COLUMNS)).result.current)).toEqual([]);
+  });
+
+  test("the team page's first visit hides Estimate (its default) and writes nothing; a stored value that is no choice falls back to that default", () => {
+    expect(hiddenOf(renderHook(() => useTimelineColumns("team", COLUMNS)).result.current)).toEqual(["estimate"]);
+    expect(localStorage).toHaveLength(0);
+    localStorage.setItem(KEY("team"), "42");
+    expect(hiddenOf(renderHook(() => useTimelineColumns("team", COLUMNS)).result.current)).toEqual(["estimate"]);
+  });
+
+  test("on the team page a tick on the hidden Estimate shows it, and the default's Pool (not offered here) keeps its choice", () => {
+    const { result } = renderHook(() => useTimelineColumns("team", COLUMNS));
+    act(() => result.current.setShown(["team", "estimate"]));
+    expect(hiddenOf(result.current)).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(KEY("team")) ?? "null")).toEqual({ collapsed: false, hidden: ["pool"] });
   });
 
   test("without a usable localStorage the choice still works for the page", () => {

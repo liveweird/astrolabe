@@ -119,6 +119,8 @@ const proposalBars = () => [...document.querySelectorAll('[data-tone="proposal"]
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(jsonResponse(200, { items: [] }))));
   localStorage.setItem("astrolabe.auth.token", "fake-token");
+  // Since 2.2.0 a first visit hides Estimate and Pool: these tests read the cells, so they start from the viewer who showed every column.
+  localStorage.setItem("astrolabe.viewSettings.timeline.columns.team", JSON.stringify({ collapsed: false, hidden: [] }));
 });
 
 afterEach(() => {
