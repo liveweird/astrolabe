@@ -1966,6 +1966,34 @@ Files: `pages/CapacityPools.tsx`, `components/CapacityPoolEditorModal.tsx`; the 
 
 The co-located `CapacityPools.test.tsx`, `PoolName.test.tsx`, `PoolSelect.test.tsx`, `usePools.test.tsx`, `api/capacityPools.test.ts`; the real browser is `e2e/tests/capacity-pools.spec.ts` (the one spec that writes pools).
 
+### Pools across the app
+
+The pool UI per screen (the feature: `capacity-pools.md`).
+
+**The page** (`/capacity-pools`, above): everyone reads the registry, ADMIN writes (New pool, Edit, Make default, Delete); the name is plain text, the default carries a gray badge. The shared pieces for the other web slices: `api/capacityPools.ts`, `hooks/usePools.ts` (`["capacity-pools","list"]`: `byId`, `defaultId`, `multiple`), `components/PoolName.tsx`, `components/PoolSelect.tsx`. A dialog shows its pool fields only while `multiple` is true; the e2e rule: only `capacity-pools.spec.ts` writes pools.
+
+**The forms and the Gantt rows** :
+- **Project editor:** a "Pool" select while the registry holds two or more pools, the default preselected on a create (the saved body names it, so what the viewer saw is what is stored); an edit sends `poolId` only when it differs from the project's pool as the editor opened (a PUT without it keeps the stored one), and the field is read-only without `can.edit`. The project page's facts line reads "Pool: X" under the same rule.
+- **Milestone editor:** the same select, its first option "Same as the project (X)" (null = inherit); an edit sends the stored override back (a full replace), choosing the first option clears it.
+- **Gantts:** the project and team Gantts get a hideable "Pool" column after Estimate while their scheduled rows name two or more EFFECTIVE pools (a registry of two pools with one in play draws nothing); the cell is the effective pool's name and, on a milestone with its own `poolId`, the word "own" (text, not colour; the title explains it). It hides through the 1.34 column menu like the others; the bars keep the team tint.
+
+**The split in the capacity editor** ("Capacity"):
+
+- `components/PoolSplitFields.tsx` (percent per active pool, "Total: N %", "must add up to 100 %"), the block in `CapacityPeriodModal` (a new period prefills from the period before its date, an edit shows its own; `pools` is sent only when changed; a Flow period whose split alone changed is saved through the split write and stays Flow's).
+- The table's "Split" column (only when a listed period has two or more pools, the man-days are the server's) and `CapacitySplitModal` behind the row item "Change split…" (`PUT /capacity-periods/{id}/pool-split`, "Also apply to the N later periods", a Flow period stays Flow's).
+
+**The Prioritization filter** ("Filters"): a "Pool" select as the eighth filter key (`poolId` in the address, `roadmap.filter.pool` in the memory, `RoadmapFilters.poolId`), drawn only while the registry holds two or more pools.
+It matches the PROJECT's own pool: a milestone override into the chosen pool does not make a project match, and the field's description says so.
+It narrows like the other filters: the badge, Prioritization's proposal over the shown projects' teams and its "Clear the filters" (`clear()`).
+The page reads the registry (`knownPoolIds`), so a deleted pool, a single-pool registry or a failed read filters nothing. The overview Roadmap has no filter panel and no pool filter.
+
+**Per-pool load** (`timeline.md` "The load strip", "Teams and the team page"). Pool detail shows only while THE PAGE's weeks, or a proposal block's rows, name two or more pools (`involvesPools` over `poolsInPlay`, `utils/poolLoad.ts`); with one pool every screen is as before.
+- **`utils/poolLoad.ts`** (pure): `weekPools` reads the wire's `poolId` / `pools[]` as one list; `seriesWeek(week, series)` is the total plus its `overPools`, or one pool's own figures against its own share (the peak WIP and the Flow note stay the team's; a pool not in play reads 0 against a zero share).
+- **The strip's picker** (`TeamLoadSeries.tsx`, `useLoadSeries.ts`): a labelled "Load" select in the Timeline's toolbar (the strip row is `aria-hidden`), over the weeks the strip draws (the view's or a previewed proposal's), offering the pools of both, so unticking moves never hides it. One remembered choice (`team.loadSeries`, written by a pick only); a pool not on offer reads Total. Nothing pool-specific is drawn, and no line says "Pool:" or an empty name, until the registry has answered.
+- **The weekly table** (and the cross-team "Proposed load" tables): a "Pools" column, one line per pool in play ("Product 8.00 / 7.50, over its share by 1.00"), beside the status cell's orange "Pool over its share" (one wording). `TeamFacts` and `weeklyLoadAddress` count `warnsOverload`; no per-pool line.
+- **Proposals:** `ProposalTable` adds "Pool: X" to a move and names the pool in an unplaced reason (`…_POOL` keys). A preview's weeks use the same picker and column, no second chart.
+- **Pinned by:** `poolLoad.test.ts`, `TimelineLoadStrip.test.tsx`, `TeamDetails.poolLoad.test.tsx`, `TeamDetails.proposal.test.tsx`, `ProposalTable.test.tsx`, `CrossTeamProposalSection.test.tsx`.
+
 ## People
 
 Files: `pages/People.tsx`, `PersonDetails.tsx`; `components/PersonEditorModal.tsx`, `PersonResponsibilities.tsx`, `PersonSelect.tsx`, `UserSelect.tsx`, `SearchPicker.tsx`; `utils/peopleLinks.ts`, `personResponsibilities.ts`; `api/people.ts`.
