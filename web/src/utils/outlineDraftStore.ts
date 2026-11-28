@@ -2,7 +2,7 @@ import { ApiError } from "../api/http";
 import type { OutlineDoc } from "./outlineEdit";
 
 /**
- * The outline's draft and its save loop, framework-free (`outlines.md` "The save loop"): the local document with a bounded undo history, and the
+ * The outline's draft and its save loop, framework-free (`outlines-web.md` "The save loop"): the local document with a bounded undo history, and the
  * autosave that sends the WHOLE document (`PUT /projects/{id}/outline`, `expectedRevision`). The page reads it through `hooks/useOutlineDraft.ts`.
  *
  * - **Debounce:** a save starts `DEBOUNCE_MS` after the last change, at most `MAX_WAIT_MS` after the first unsaved one.

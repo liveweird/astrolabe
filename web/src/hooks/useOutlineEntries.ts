@@ -4,7 +4,7 @@ import { addEntry, linkMilestone, moveEntry, removeEntry, renameEntry, setEntryT
 import { newUuid } from "../utils/uuid";
 
 /**
- * The list of milestones' edits (`outlines.md` "The keys"): add a new milestone (a name; the team may follow), link one the list did not name, rename, choose a
+ * The list of milestones' edits (`outlines-web.md` "The keys"): add a new milestone (a name; the team may follow), link one the list did not name, rename, choose a
  * new entry's team, reorder and remove. Each is a pure edit of the document (`utils/outlineEdit.ts`) committed to the draft and said in the page's one
  * announcement; one that does not apply (a cap, a duplicate link) changes nothing and says so. Removing an entry unassigns the leaves that pointed at it.
  */

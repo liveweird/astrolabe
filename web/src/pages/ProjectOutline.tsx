@@ -10,10 +10,12 @@ import ConfirmActionModal from "../components/ConfirmActionModal";
 import EditPageLoadState from "../components/EditPageLoadState";
 import EntityLink from "../components/EntityLink";
 import EntitySentence from "../components/EntitySentence";
+import OutlineApply from "../components/OutlineApply";
 import OutlineMilestones from "../components/OutlineMilestones";
 import OutlineMissing from "../components/OutlineMissing";
 import OutlineToolbar from "../components/OutlineToolbar";
 import OutlineTree from "../components/OutlineTree";
+import OutlineVersions from "../components/OutlineVersions";
 import PageHeader from "../components/PageHeader";
 import { useOutlineDraft } from "../hooks/useOutlineDraft";
 import { useOutlineEditor } from "../hooks/useOutlineEditor";
@@ -93,6 +95,7 @@ function OutlineBody({ id, outline: server }: { id: number; outline: ProjectOutl
         description={t("outline.intro")}
         backTo={{ to: projectPath(id), label: t("outline.backToProject") }}
         facts={<AppliedFacts outline={outline} />}
+        actions={outline.can.apply ? <OutlineApply projectId={id} draft={draft} /> : undefined}
       />
       {!outline.exists && (
         <Text size="sm" c="dimmed" role="note">
@@ -114,6 +117,7 @@ function OutlineBody({ id, outline: server }: { id: number; outline: ProjectOutl
         focusEntry={(key) => (key === null ? document.querySelector<HTMLElement>("[data-outline-new-entry]")?.focus() : editor.show({ kind: "entry", key }))}
       />
       <OutlineMissing outline={outline} onShow={editor.show} />
+      <OutlineVersions projectId={id} />
       <ConfirmActionModal
         opened={pending !== null}
         onClose={editor.cancelDelete}
@@ -152,7 +156,7 @@ function OutlinePage({ id }: { id: number }) {
 }
 
 /**
- * A project's outline (`/projects/:id/outline`, 2.1.0; `outlines.md` "Web"): its breakdown tree with roll-ups, the list of milestones with the leaves' totals by priority
+ * A project's outline (`/projects/:id/outline`, 2.1.0; `outlines-web.md` "Web"): its breakdown tree with roll-ups, the list of milestones with the leaves' totals by priority
  * and the won't-do stash, and the server's missing list. The page reads `GET /projects/{id}/outline` under `["plan","outline",id]`; everyone reads it.
  */
 export default function ProjectOutline() {

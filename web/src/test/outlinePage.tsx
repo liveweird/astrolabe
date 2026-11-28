@@ -49,8 +49,8 @@ export interface SavedBody {
   nodes: OutlineNode[];
 }
 
-/** What a server does with the page: answers the draft, takes the PUTs (recording each body, answering the next revision) and reads the teams. */
-export function renderOutlinePage(outline: ProjectOutlineDocument, options: { put?: (body: SavedBody, call: number) => unknown; id?: number } = {}) {
+/** What a server does with the page: answers the draft, takes the PUTs (recording each body, answering the next revision), reads the teams and the (empty) versions; `routes` adds or replaces any route. */
+export function renderOutlinePage(outline: ProjectOutlineDocument, options: { put?: (body: SavedBody, call: number) => unknown; id?: number; routes?: Parameters<typeof routeFetch>[0] } = {}) {
   const id = options.id ?? 7;
   const bodies: SavedBody[] = [];
   let stored = outline;
@@ -81,6 +81,8 @@ export function renderOutlinePage(outline: ProjectOutlineDocument, options: { pu
       };
       return { revision };
     },
+    [`GET /api/v1/projects/${id}/outline/versions`]: { items: [], page: 1, pageSize: 20, total: 0 },
+    ...options.routes,
     "GET /api/v1/teams": { items: [{ id: 4, name: "Delivery" }, { id: 5, name: "Platform" }], page: 1, pageSize: 100, total: 2 },
   });
   vi.stubGlobal("fetch", fetchMock);

@@ -13,7 +13,7 @@ import OutlineKeyHelp from "./OutlineKeyHelp";
 const SAVE_ERRORS = { forbidden: "outline.save.error.forbidden", notFound: "outline.save.error.gone", invalid: "outline.save.error.invalid", failed: "outline.save.error.generic" } as const;
 
 /**
- * The editing toolbar (`outlines.md` "The keys"): add an item or a sub-item, indent, outdent, move, undo and redo, the keys' help and the save state. The buttons act on
+ * The editing toolbar (`outlines-web.md` "The keys"): add an item or a sub-item, indent, outdent, move, undo and redo, the keys' help and the save state. The buttons act on
  * the row the focus last sat in (`editor.current`); the key help and every command are also on the keyboard. `data-save-state` is what tests wait on, never time.
  */
 export default function OutlineToolbar({ editor, draft, onReload }: { editor: OutlineEditor; draft: OutlineDraft; onReload: () => void }) {

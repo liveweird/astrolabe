@@ -41,6 +41,7 @@ const PersonDetails = lazy(() => import("./pages/PersonDetails"));
 const Plan = lazy(() => import("./pages/Plan"));
 const ProjectView = lazy(() => import("./pages/ProjectView"));
 const ProjectOutline = lazy(() => import("./pages/ProjectOutline"));
+const OutlineVersion = lazy(() => import("./pages/OutlineVersion"));
 const RoadmapModes = lazy(() => import("./pages/RoadmapModes"));
 const Baselines = lazy(() => import("./pages/Baselines"));
 const Deviations = lazy(() => import("./pages/Deviations"));
@@ -261,6 +262,7 @@ export default function App() {
             <Route path="projects" element={<ProjectView />} />
             <Route path="projects/:id" element={<ProjectView />} />
             <Route path="projects/:id/outline" element={<ProjectOutline />} />
+            <Route path="projects/:id/outline/versions/:versionId" element={<OutlineVersion />} />
             <Route path="roadmap" element={<RoadmapModes />} />
             {/* 1.29: the Programs page is the Roadmap's overview mode; an old link or bookmark keeps its program pick. */}
             <Route path="programs" element={<LegacyRedirect to={roadmapPath} params={{ mode: "overview" }} />} />

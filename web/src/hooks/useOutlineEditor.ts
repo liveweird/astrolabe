@@ -53,7 +53,7 @@ const focusAddButton = () => document.querySelector<HTMLElement>("[data-outline-
 const COLUMN_ORDER = [OUTLINE_COLUMNS.name, OUTLINE_COLUMNS.estimate, OUTLINE_COLUMNS.priority, OUTLINE_COLUMNS.milestone];
 
 /**
- * The tree's commands and the state around them (`outlines.md` "The keys"): which cell is being edited, the one focus request the tree obeys, the page's
+ * The tree's commands and the state around them (`outlines-web.md` "The keys"): which cell is being edited, the one focus request the tree obeys, the page's
  * one polite announcement and the pending delete. Every command is a pure edit of the document (`utils/outlineEdit.ts`) committed to the draft; the focus
  * follows the node by key, and a move, an indent or a delete says what happened in the page's own words. The row, the menu, the toolbar and the keys all
  * call the same functions.

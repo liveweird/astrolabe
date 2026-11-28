@@ -3,7 +3,7 @@ import { Box, Button, Popover, Stack, Text } from "@mantine/core";
 import { IconKeyboard } from "@tabler/icons-react";
 import { OUTLINE_KEY_HELP } from "../utils/outlineKeys";
 
-/** The keys of the outline's tree as a popover (`outlines.md` "The keys"): one line each, the keys and what they do. */
+/** The keys of the outline's tree as a popover (`outlines-web.md` "The keys"): one line each, the keys and what they do. */
 export default function OutlineKeyHelp() {
   const { t } = useTranslation();
   return (

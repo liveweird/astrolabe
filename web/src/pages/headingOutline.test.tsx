@@ -43,6 +43,7 @@ function emptyApi() {
     "GET /api/v1/users/:id": notFound,
     "GET /api/v1/people/:id": notFound,
     "GET /api/v1/projects/:id/outline": notFound,
+    "GET /api/v1/outline-versions/:id": notFound,
     "GET /api/v1/public-holidays": notFound,
     "GET /api/v1/capacity-pools": { items: [] },
     "GET /api/v1/schedule-proposals/teams": notFound,

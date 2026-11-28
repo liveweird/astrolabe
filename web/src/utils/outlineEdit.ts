@@ -1,7 +1,7 @@
 import type { OutlineEntry, OutlineMilestone, OutlineNode } from "../api/outline";
 
 /**
- * The outline editor's operations on the document (`outlines.md` "Web"): PURE functions from a document to a document, so undo is a stack of documents and
+ * The outline editor's operations on the document (`outlines-web.md` "Web"): PURE functions from a document to a document, so undo is a stack of documents and
  * every command is testable without a DOM. The document is the server's flat list (nodes in order, each with a `level`; the first is 1, each at most the
  * previous plus 1), so indent, outdent and "move with the subtree" are splices of one contiguous run and no operation can make a cycle or an orphan.
  * An operation answers the edit (the new document and the node that should hold the focus afterwards), or `null` when it does not apply (nothing to

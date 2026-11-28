@@ -43,7 +43,7 @@ function useEditKeys(value: string, { onDone, onCancel }: Finish, valid: boolean
 }
 
 /**
- * The inline editor of a name or an estimate (`outlines.md` "The keys"): it takes the focus when it opens (all selected, or at the end after a typed first
+ * The inline editor of a name or an estimate (`outlines-web.md` "The keys"): it takes the focus when it opens (all selected, or at the end after a typed first
  * character), Enter or Tab commit, Escape cancels. `validate` false (an estimate that is not a number) keeps it open and marks it.
  */
 export function TextCellEditor({

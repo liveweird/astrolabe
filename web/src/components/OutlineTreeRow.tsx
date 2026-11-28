@@ -17,7 +17,7 @@ const INDENT_PX = 16;
 const INDENT_LEVELS = 12;
 
 /**
- * One node of the outline as a `treegrid` row (`outlines.md` "Web"): its level, place among the siblings and fold state are the row's ARIA, each cell is a
+ * One node of the outline as a `treegrid` row (`outlines-web.md` "Web"): its level, place among the siblings and fold state are the row's ARIA, each cell is a
  * roving stop of the page's one grid (`useRovingGrid`, `r` = the row's place among the VISIBLE rows). A parent's estimate is the dimmed, read-only sum of its
  * leaves; a leaf shows its own estimate, priority and where it is assigned. With an `editor` (the owner chain) a cell opens its inline editor
  * (`OutlineCellEditors.tsx`) and the last cell is the row's menu; a reader gets neither.

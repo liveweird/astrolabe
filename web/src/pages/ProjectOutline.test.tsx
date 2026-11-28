@@ -14,7 +14,10 @@ import { renderWithProviders } from "../test/render";
 const vectorOne = (over: Partial<ProjectOutlineDocument> = {}) => editableVectorOne({ can: { edit: false, apply: false }, ...over });
 
 function renderPage(body: unknown, id = 7) {
-  const fetchMock = routeFetch({ [`GET /api/v1/projects/${id}/outline`]: body as never });
+  const fetchMock = routeFetch({
+    [`GET /api/v1/projects/${id}/outline`]: body as never,
+    [`GET /api/v1/projects/${id}/outline/versions`]: { items: [], page: 1, pageSize: 20, total: 0 },
+  });
   vi.stubGlobal("fetch", fetchMock);
   return renderWithProviders(
     <Routes>
@@ -62,6 +65,7 @@ describe("ProjectOutline", () => {
       [3, "Breakdown"],
       [3, "Milestones"],
       [3, "What's missing"],
+      [3, "Versions"],
     ]);
   });
 

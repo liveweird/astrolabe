@@ -1,7 +1,7 @@
 import type { ParseKeys } from "i18next";
 import type { OutlineNode } from "../api/outline";
 
-/** What a key press asks of the outline's tree (`outlines.md` "The keys"). */
+/** What a key press asks of the outline's tree (`outlines-web.md` "The keys"). */
 export type OutlineCommand =
   | { kind: "edit" }
   | { kind: "type"; text: string }

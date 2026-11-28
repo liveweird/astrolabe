@@ -9,7 +9,7 @@ import type { OutlineChoice } from "./OutlineTreeCells";
 import RowActionsMenu from "./RowActionsMenu";
 
 /**
- * Every command of the keyboard, in a row's menu (`outlines.md` "The keys"): add below or inside, rename, indent, outdent, move, assign (a leaf, or everything
+ * Every command of the keyboard, in a row's menu (`outlines-web.md` "The keys"): add below or inside, rename, indent, outdent, move, assign (a leaf, or everything
  * under a parent: "Assign all below") and delete. The trigger is the row's last roving stop. An item that opens an editor or deletes a row waits for the menu to
  * finish closing (`onClosed`): Mantine's focus return to the kebab would otherwise blur the editor (which commits it) or leave the focus on a removed row.
  * When the menu has closed without such an item the focus goes back to the kebab.

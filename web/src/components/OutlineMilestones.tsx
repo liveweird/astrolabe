@@ -11,7 +11,7 @@ import OutlineUnlisted from "./OutlineUnlisted";
 import ScrollRegion from "./ScrollRegion";
 
 /**
- * The list of milestones the leaves are assigned to (`outlines.md` "Web"): per entry its team, its figures by priority ("M 10 · S 4 · C 2", the server's `byPriority`) and
+ * The list of milestones the leaves are assigned to (`outlines-web.md` "Web"): per entry its team, its figures by priority ("M 10 · S 4 · C 2", the server's `byPriority`) and
  * the outline's total with the plan's figure beside it where they differ, then the fixed Won't do row, the orange Not assigned line and the project's milestones the
  * list does not name. A row is focusable by key (`focusRequest`) so the missing list can lead here. With `entries` (the owner chain) the list is editable: names,
  * a new entry's team, order, removal, a new milestone and linking one the list did not name (`OutlineEntryRow.tsx`).

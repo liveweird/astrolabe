@@ -67,6 +67,7 @@ describe("editing the tree with the keyboard", () => {
       [3, "Milestones"],
       [4, "Not in the outline"],
       [3, "What's missing"],
+      [3, "Versions"],
     ]);
   });
 

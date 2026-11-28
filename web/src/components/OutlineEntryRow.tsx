@@ -19,36 +19,9 @@ import { outlineEntryLabel } from "../utils/outlineTree";
 import { formatMd } from "../utils/timelineLoad";
 import DestructiveMenuItem from "./DestructiveMenuItem";
 import EntityLink from "./EntityLink";
+import OutlineFigures from "./OutlineFigures";
 import RowActionsMenu from "./RowActionsMenu";
 import classes from "../theme.module.css";
-
-const SHRINK = { whiteSpace: "nowrap" } as const;
-
-/** "M 10 · S 4 · C 2" (and "no priority 0.75" when some leaves have none): the parts are abbreviations that name themselves. */
-function Figures({ entry }: { entry: OutlineEntry }) {
-  const { t } = useTranslation();
-  const { must, should, could, none } = entry.byPriority;
-  const parts = [
-    { key: "MUST", md: must },
-    { key: "SHOULD", md: should },
-    { key: "COULD", md: could },
-  ] as const;
-  return (
-    <Text size="sm" style={SHRINK}>
-      {parts.map((part, index) => (
-        <span key={part.key}>
-          {index > 0 && " · "}
-          <abbr title={t(`outline.priority.${part.key}`)}>
-            {t(`outline.priority.${part.key}Short`)}
-          </abbr>{" "}
-          {formatMd(part.md)}
-        </span>
-      ))}
-      {none > 0 &&
-        ` · ${t("outline.priority.none").toLowerCase()} ${formatMd(none)}`}
-    </Text>
-  );
-}
 
 /** The entry's team: a linked milestone's own, else (a new entry) the team its create names. */
 function teamOf(
@@ -264,7 +237,7 @@ export default function OutlineEntryRow({
         )}
       </Table.Td>
       <Table.Td>
-        <Figures entry={entry} />
+        <OutlineFigures figures={entry.byPriority} />
       </Table.Td>
       <Table.Td ta="right">
         <Text size="sm">{formatMd(fromCenti(total))}</Text>

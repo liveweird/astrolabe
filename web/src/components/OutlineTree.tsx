@@ -15,7 +15,7 @@ import type { OutlineChoice } from "./OutlineTreeCells";
 import ScrollRegion from "./ScrollRegion";
 
 /**
- * The outline's tree as the WAI-ARIA `treegrid` (`outlines.md` "Web"): one Tab stop for the whole grid (`useRovingGrid`, unchanged), arrows between cells, and on
+ * The outline's tree as the WAI-ARIA `treegrid` (`outlines-web.md` "Web"): one Tab stop for the whole grid (`useRovingGrid`, unchanged), arrows between cells, and on
  * the name cell Left/Right fold: Right opens a closed parent, Left closes an open one or steps to the parent. The nodes arrive as the flat document; rows,
  * parents and sums are derived here (`utils/outlineTree.ts`, `outlineTotals.ts`), nothing is stored. With an `editor` (the owner chain) the grid is editable:
  * the keys of `utils/outlineKeys.ts` run its commands, a cell being edited keeps its own keys, and a focus request names the cell to focus by key.

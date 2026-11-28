@@ -28,7 +28,7 @@ export function forgetKeptOutlineDrafts(): void {
 const docOf = (outline: ProjectOutline): OutlineDoc => ({ entries: outline.entries, nodes: outline.nodes });
 
 /**
- * A project's outline draft (`outlines.md` "The save loop"): the local document, its undo history and the autosave of `utils/outlineDraftStore.ts`, on top of
+ * A project's outline draft (`outlines-web.md` "The save loop"): the local document, its undo history and the autosave of `utils/outlineDraftStore.ts`, on top of
  * the page's query. A save that is out or queued when the page goes away is finished by the same store (`kept`). `view` is what the page shows: the server's document while nothing is unsaved, the server's document with the local draft laid over it
  * (`utils/outlineLocal.ts`) while edits are queued or saved but not yet read back. A saved draft refetches the server's verdict once it is clean; a
  * newer revision read while clean (another tab saved) is adopted. The draft is flushed when the page unmounts and when the tab is hidden, and a reload

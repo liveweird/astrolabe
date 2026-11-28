@@ -59,6 +59,7 @@ const CEILINGS = [
   { files: [".claude/docs/proposals-preview.md"], bytes: 15_000 },
   { files: [".claude/docs/capacity-pools.md"], bytes: 24_000 },
   { files: [".claude/docs/outlines.md"], bytes: 24_000 },
+  { files: [".claude/docs/outlines-web.md"], bytes: 20_000 },
   { files: [".claude/docs/ci.md"], bytes: 22_000 },
   { files: [".claude/docs/conventions.md"], bytes: 12_000 },
 ];
