@@ -6,6 +6,7 @@
   "empty": "Nie ma jeszcze połączeń z Flow",
   "loadFailed": "Nie udało się wczytać połączeń z Flow",
   "backToConnections": "Wróć do połączeń z Flow",
+  "detailIntro": "Jedno połączenie z Flow: jego ustawienia i status, ostatnie synchronizacje oraz zespoły Flow, które odczytało, do powiązania z zespołami Astrolabe. Astrolabe tylko czyta z Flow; niczego tam nie zapisuje. Połączenie edytują administratorzy/rki.",
   "column": {
     "baseUrl": "Adres bazowy",
     "timeZone": "Strefa czasowa"

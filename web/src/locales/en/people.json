@@ -7,6 +7,7 @@
   "empty": "No people yet",
   "loadFailed": "Could not load the people",
   "backToPeople": "Back to people",
+  "detailIntro": "One person in the plan: their email and login, the teams they manage, and the work streams, programs and projects they own. Everyone can see this page; administrators edit the person.",
   "column": {
     "login": "Login"
   },

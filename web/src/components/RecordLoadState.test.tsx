@@ -18,10 +18,11 @@ const KINDS: [RecordKind, string, string][] = [
 const BACK = { to: "/somewhere", label: "Back to somewhere" };
 
 describe("RecordLoadState", () => {
-  test.each(KINDS)("%s: the h2 is the record kind and a 404 says one thing, 'no longer exists'", (kind, heading, noun) => {
+  test.each(KINDS)("%s: the h2 is the record kind and a 404 covers a deleted AND a never-existing id", (kind, heading, noun) => {
     renderWithProviders(<RecordLoadState kind={kind} isLoading={false} notFound error={new ApiError(404, null)} backTo={BACK} />);
     expect(headingOutline()).toEqual([[2, heading]]);
-    expect(screen.getByRole("alert")).toHaveTextContent(`This ${noun} no longer exists.`);
+    expect(screen.getByRole("alert")).toHaveTextContent(`There is no ${noun} with this id — it may have been deleted.`);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("no longer exists");
     expect(screen.getByRole("link", { name: "Back to somewhere" })).toHaveAttribute("href", "/somewhere");
   });
 
@@ -50,7 +51,7 @@ describe("RecordLoadState", () => {
 
   test("without backTo (a page with its own header) only the alert renders: no heading, no link", () => {
     renderWithProviders(<RecordLoadState kind="user" isLoading={false} notFound error={undefined} />);
-    expect(screen.getByRole("alert")).toHaveTextContent("This user no longer exists.");
+    expect(screen.getByRole("alert")).toHaveTextContent("There is no user with this id — it may have been deleted.");
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
   });

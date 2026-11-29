@@ -6,6 +6,7 @@
   "empty": "No Flow connections yet",
   "loadFailed": "Could not load the Flow connections",
   "backToConnections": "Back to Flow connections",
+  "detailIntro": "One Flow connection: its settings and status, its recent synchronisation runs, and the Flow teams it read, to link with Astrolabe teams. Astrolabe only reads from Flow; nothing is written back. Administrators edit the connection.",
   "column": {
     "baseUrl": "Base URL",
     "timeZone": "Time zone"

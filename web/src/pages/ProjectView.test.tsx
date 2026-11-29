@@ -927,7 +927,7 @@ describe("Project view page: schedule write outcomes", () => {
     localStorage.setItem("astrolabe.viewSettings.projects.last", "99");
     mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(404, { title: "Not found", status: 404 })));
     renderPage();
-    expect(await screen.findByText("This project no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no project with this id — it may have been deleted.")).toBeInTheDocument();
     expect(localStorage.getItem("astrolabe.viewSettings.projects.last")).toBe("99");
   });
 
@@ -1003,14 +1003,14 @@ describe("Project view page: rows, rights and edge cases", () => {
       </Routes>,
       { route: "/projects/abc" },
     );
-    expect(await screen.findByText("This project no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no project with this id — it may have been deleted.")).toBeInTheDocument();
     expect(mockFetch).not.toHaveBeenCalledWith(expect.stringContaining("/views/project/"), expect.anything());
   });
 
   test("an unknown project reads as gone, with the way back", async () => {
     mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(404, { title: "Not found", status: 404 })));
     renderPage();
-    expect(await screen.findByText("This project no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no project with this id — it may have been deleted.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Project" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to projects" })).toHaveAttribute("href", "/projects");
     // The picker is the way to another project; nothing is picked for a project that is gone.

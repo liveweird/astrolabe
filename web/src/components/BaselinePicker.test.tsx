@@ -79,4 +79,12 @@ describe("BaselinePicker", () => {
     expect(await screen.findByText("Baselines could not be loaded.")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Baseline" })).toBeDisabled();
   });
+
+  test("the select is compact (130 px at every width) so the team page's toolbar fits one row at 1440 px", async () => {
+    answer([item(3, "Q3")]);
+    renderWithProviders(<BaselinePicker pick={null} onPick={vi.fn()} />);
+    await screen.findByText("Baseline");
+    const root = screen.getByRole("combobox", { name: "Baseline" }).closest(".mantine-Select-root") as HTMLElement;
+    expect(root.getAttribute("style")).toContain("8.125rem");
+  });
 });

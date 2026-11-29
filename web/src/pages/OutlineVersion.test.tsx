@@ -77,14 +77,14 @@ describe("OutlineVersion", () => {
 
   test("a version of another project, or one that is gone, is not found and keeps the h2 and the way back", async () => {
     renderVersion({ "GET /api/v1/outline-versions/31": frozenVersion({ version: versionSummary({ projectId: 99 }) }) });
-    expect(await screen.findByText("This outline version no longer exists.")).toBeTruthy();
+    expect(await screen.findByText("There is no outline version with this id — it may have been deleted.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Outline version" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to the outline" })).toBeTruthy();
   });
 
   test("a 404 says it is gone; another failure says it could not be loaded", async () => {
     const view = renderVersion({ "GET /api/v1/outline-versions/31": jsonResponse(404, { title: "Not found", status: 404 }) });
-    expect(await screen.findByText("This outline version no longer exists.")).toBeTruthy();
+    expect(await screen.findByText("There is no outline version with this id — it may have been deleted.")).toBeTruthy();
     view.unmount();
     renderVersion({ "GET /api/v1/outline-versions/31": jsonResponse(500, { title: "Boom", status: 500 }) });
     expect(await screen.findByText(/Could not load the outline version/)).toBeTruthy();
@@ -94,7 +94,7 @@ describe("OutlineVersion", () => {
     "an address that is no positive number (%s) asks nothing and is not found",
     async (path) => {
       renderVersion({}, path);
-      expect(await screen.findByText("This outline version no longer exists.")).toBeTruthy();
+      expect(await screen.findByText("There is no outline version with this id — it may have been deleted.")).toBeTruthy();
     },
   );
 

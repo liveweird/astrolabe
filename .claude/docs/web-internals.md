@@ -95,7 +95,7 @@ The rules (the `Stack`, the widths, the one spinner, the heading outline, the ta
 - `TableLoadingRow` wraps `LoadingBlock`.
 - **`RecordLoadState`** (`components/RecordLoadState.tsx`, 2.2.0) is the ONE not-found / load-failed state of a detail page. `kind` (`project`, `outline`, `outlineVersion`, `team`, `person`,
   `baseline`, `user`, `jiraConnection`, `flowConnection`) picks `common.record.<kind>.{heading,notFound,loadFailed}`.
-  - The h2 is the record kind (never the list's name); a 404 is one alert ("This team no longer exists."), any other failure a titled alert ("Could not load the team") over the status-mapped `loadErrorMessage`; the loader sits under the same h2.
+  - The h2 is the record kind (never the list's name); a 404 is one alert ("There is no team with this id — it may have been deleted."), any other failure a titled alert ("Could not load the team") over the status-mapped `loadErrorMessage`; the loader sits under the same h2.
   - `backTo` renders the header's "← Back to …" above the title (`switcher` passes through). Without it (the user edit pages, whose own header already has the way back) only the loader or the alert renders.
   - `PickedLoadState` adds the baseline/chain escape hatches. The global `NotFound` page uses the same header, its `backTo` being Home.
 - `EmptyState` sizes the Tabler icon itself, and an

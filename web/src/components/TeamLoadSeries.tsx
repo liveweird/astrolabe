@@ -27,7 +27,8 @@ export default function TeamLoadSeries({ state }: { state: LoadSeriesState }) {
       <Select
         id={id}
         size={TOOLBAR_CONTROL_SIZE}
-        w={{ base: 130, xs: 200 }}
+        w={120}
+        comboboxProps={{ width: "max-content" }}
         allowDeselect={false}
         data={options}
         value={shown}

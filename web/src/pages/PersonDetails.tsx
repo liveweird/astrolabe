@@ -60,6 +60,7 @@ export default function PersonDetails() {
             {data.userEmail ? t("people.loginLine", { email: data.userEmail }) : t("people.noLogin")}
           </>
         }
+        description={t("people.detailIntro")}
         backTo={{ to: peoplePath, label: t("people.backToPeople") }}
         actions={
           admin && (

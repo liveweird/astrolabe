@@ -6,6 +6,7 @@
   "empty": "Nie ma jeszcze połączeń z Jirą",
   "loadFailed": "Nie udało się wczytać połączeń z Jirą",
   "backToConnections": "Wróć do połączeń z Jirą",
+  "detailIntro": "Jedno połączenie z Jirą: jego ustawienia i status, ostatnie synchronizacje oraz elementy planu powiązane przez nie z elementami Jiry. Astrolabe tylko czyta z Jiry; niczego tam nie zapisuje. Połączenie edytują administratorzy/rki.",
   "stub": {
     "badge": "Atrapa deweloperska",
     "title": "Wywołania tego połączenia trafiają do wbudowanej deweloperskiej atrapy Jiry, a nie do Atlassian"

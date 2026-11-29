@@ -241,13 +241,13 @@ describe("ProjectOutline", () => {
       </Routes>,
       { route: "/projects/abc/outline" },
     );
-    expect(await screen.findByText("This project no longer exists.")).toBeTruthy();
+    expect(await screen.findByText("There is no project with this id — it may have been deleted.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Outline" })).toBeTruthy();
   });
 
   test("a project that is gone answers 404 in words", async () => {
     renderPage(jsonResponse(404, { title: "gone" }));
-    expect(await screen.findByText("This project no longer exists.")).toBeTruthy();
+    expect(await screen.findByText("There is no project with this id — it may have been deleted.")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Outline" })).toBeTruthy();
   });
 });

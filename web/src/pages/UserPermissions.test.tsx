@@ -145,7 +145,7 @@ describe("UserPermissions page", () => {
   test("a 404 user shows the not-found state", async () => {
     mockApi({ userStatus: 404 });
     renderPage(7);
-    expect(await screen.findByText("This user no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no user with this id — it may have been deleted.")).toBeInTheDocument();
   });
 
   test("a non-numeric id redirects without fetching the user", () => {

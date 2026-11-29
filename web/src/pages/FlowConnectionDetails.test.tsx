@@ -5,6 +5,7 @@ import { Link, Route, Routes } from "react-router-dom";
 import { renderWithProviders, screen, waitFor, within } from "../test/render";
 import { jsonResponse } from "../test/http";
 import { headingOutline } from "../test/headings";
+import { openPageInfo } from "../test/pageInfo";
 import { clientWithKeptHome, homeReadIsStale } from "../test/home";
 import { CONNECTION, TEAMS, run } from "../test/flow";
 import FlowConnectionDetails from "./FlowConnectionDetails";
@@ -75,6 +76,14 @@ describe("Flow connection page", () => {
     expect(mockFetch.mock.calls.some(([url]) => url === "/api/v1/integrations/flow/teams?connectionId=1")).toBe(true);
   });
 
+  test("the page has its ⓘ \"About this page\" with the connection's description", async () => {
+    serve(mockFetch);
+    renderPage();
+    await screen.findByRole("heading", { level: 2 });
+    const dialog = await openPageInfo(userEvent.setup());
+    expect(dialog).toHaveTextContent("One Flow connection");
+  });
+
   test("before the first run the Teams section says to refresh first", async () => {
     serve(mockFetch, { ...CONNECTION, teamsAt: null }, { connectionId: 1, teamsAt: null, items: [] });
     renderPage();
@@ -122,19 +131,19 @@ describe("Flow connection page", () => {
   test("an unknown connection (404) and a malformed id are the not-found alert under the page's title", async () => {
     serve(mockFetch, null);
     const { unmount } = renderPage();
-    expect(await screen.findByText("This Flow connection no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no Flow connection with this id — it may have been deleted.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Flow connection" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Flow connections" })).toBeInTheDocument();
     unmount();
     serve(mockFetch);
     renderPage("/integrations/flow/abc");
-    expect(await screen.findByText("This Flow connection no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no Flow connection with this id — it may have been deleted.")).toBeInTheDocument();
   });
 
   test("a failing load (500) is a status-mapped alert, not the not-found sentence", async () => {
     mockFetch.mockResolvedValue(jsonResponse(500, { title: "x", status: 500 }));
     renderPage();
     expect(await screen.findByText(/500/)).toBeInTheDocument();
-    expect(screen.queryByText("This Flow connection no longer exists.")).not.toBeInTheDocument();
+    expect(screen.queryByText("There is no Flow connection with this id — it may have been deleted.")).not.toBeInTheDocument();
   });
 });

@@ -25,7 +25,7 @@ export default function TimelineToolbar({
 }) {
   const { t } = useTranslation();
   return (
-    <Group gap="sm" role="group" aria-label={t("timeline.toolbarAria")}>
+    <Group gap="xs" role="group" aria-label={t("timeline.toolbarAria")}>
       <SegmentedControl
         size={TOOLBAR_CONTROL_SIZE}
         // Mantine eases the labels' colour and the indicator over 200 ms; with 0 a light/dark switch recolours them in the same frame as the

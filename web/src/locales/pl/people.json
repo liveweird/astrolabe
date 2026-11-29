@@ -7,6 +7,7 @@
   "empty": "Nie ma jeszcze osób",
   "loadFailed": "Nie udało się wczytać osób",
   "backToPeople": "Wróć do osób",
+  "detailIntro": "Jedna osoba z planu: jej adres e-mail i login, zarządzane przez nią zespoły oraz strumienie pracy, programy i projekty, których jest właścicielem/ką. Każdy widzi tę stronę; administratorzy/rki edytują osobę.",
   "column": {
     "login": "Login"
   },

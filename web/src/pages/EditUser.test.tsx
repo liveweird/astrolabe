@@ -185,7 +185,7 @@ describe("EditUser page", () => {
     mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(404, { title: "nf", status: 404 })));
     renderEdit();
 
-    expect(await screen.findByText("This user no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no user with this id — it may have been deleted.")).toBeInTheDocument();
     // The page's own header carries the way back (no second button under the alert).
     expect(screen.getByRole("link", { name: "Users" })).toHaveAttribute("href", "/users");
   });

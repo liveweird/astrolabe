@@ -44,11 +44,13 @@ export default function BaselinePicker({
       <Select
         id={id}
         size={TOOLBAR_CONTROL_SIZE}
-        w={{ base: 130, xs: 220 }}
+        w={130}
+        comboboxProps={{ width: "max-content" }}
         searchable
         allowDeselect={false}
         data={options}
-        // The select is 130 px below the `xs` breakpoint: the title keeps the whole name of the pick readable.
+        // A compact 130 px (the team page's toolbar fits one row at 1440 px, EN and PL): the title keeps the whole name of the pick readable,
+        // and the list opens as wide as its longest name.
         title={options.find((option) => option.value === (pick === null ? NONE : String(pick)))?.label}
         value={pick === null ? NONE : String(pick)}
         onChange={(value) => onPick(value === null || value === NONE ? null : Number(value))}

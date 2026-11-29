@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { screen } from "@testing-library/react";
 import TimelineLoadStrip from "./TimelineLoadStrip";
@@ -146,5 +149,17 @@ describe("TimelineLoadStrip", () => {
     unmount();
     renderWithProviders(<TimelineLoadStrip weeks={weeks} scale={scaleOf("week")} pools={{ series: "Maintenance", nameOf: (id) => `#${id}` }} />);
     expect(cell("2027-02-08")).toHaveAttribute("title", expect.stringContaining("the Maintenance pool's share"));
+  });
+
+  test("the figure sits on a body-coloured plate, so the fill's 2 px top edge never strikes it through (every zoom, both schemes: the plate is the page body's own colour)", () => {
+    for (const zoom of ["week", "month"] as const) {
+      const { unmount } = renderStrip(zoom);
+      expect(part("2027-02-01", "figure")?.className).toContain("timelineStripText");
+      unmount();
+    }
+    // A CSS module imported with `?raw` is a class-name proxy, so the stylesheet is read from disk (vitest runs from web/).
+    const css = readFileSync(resolve(process.cwd(), "src/theme.module.css"), "utf8");
+    const block = /\.timelineStripText \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(block).toContain("background: var(--mantine-color-body)");
   });
 });

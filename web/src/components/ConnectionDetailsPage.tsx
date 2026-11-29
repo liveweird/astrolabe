@@ -74,6 +74,7 @@ function ConnectionPage<C extends { name: string }>({
     <Stack gap="md">
       <PageHeader
         title={data.name}
+        description={t(`${kind}.detailIntro`)}
         backTo={{ to: connectionsPath, label: t(`${kind}.backToConnections`) }}
         actions={
           <Button variant="default" leftSection={<IconPencil size={16} />} onClick={() => setEditing(true)}>

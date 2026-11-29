@@ -816,6 +816,11 @@ table.table {
   line-height: 14px;
   white-space: nowrap;
   color: var(--mantine-color-text);
+  /* A body-coloured plate: on a low-load week the fill's 2 px top edge runs at the figure's height and would strike it through. */
+  padding: 0 2px;
+  margin-left: -2px;
+  background: var(--mantine-color-body);
+  border-radius: 2px;
 }
 
 .timelineStripTextDim {

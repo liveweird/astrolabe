@@ -5,6 +5,7 @@ import { act, renderWithProviders, screen, waitFor, within } from "../test/rende
 import { deferred } from "../test/deferred";
 import { jsonResponse } from "../test/http";
 import { headingOutline } from "../test/headings";
+import { openPageInfo } from "../test/pageInfo";
 import { clientWithKeptHome, homeReadIsStale, homeView } from "../test/home";
 import { HOME_VIEW_KEY } from "../api/home";
 import { CONNECTION, DISCOVERY, FAILING_TEST, MAPPING_DEFAULTS_ONLY, PASSING_TEST, run } from "../test/jira";
@@ -107,6 +108,14 @@ describe("Jira connection page", () => {
     expect(within(screen.getByRole("table", { name: "Recent runs" })).getByText("Succeeded")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "What the defaults rest on" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Peek" })).toBeInTheDocument();
+  });
+
+  test("the page has its ⓘ \"About this page\" with the connection's description", async () => {
+    serve(mockFetch);
+    renderPage();
+    await screen.findByRole("heading", { level: 2 });
+    const dialog = await openPageInfo(userEvent.setup());
+    expect(dialog).toHaveTextContent("One Jira connection");
   });
 
   test("a stub-served connection wears the Development stub badge in its facts; a genuine one does not", async () => {
@@ -449,7 +458,7 @@ describe("Jira connection page", () => {
   test("an unknown connection (404) and a malformed id are the not-found alert under the page's title", async () => {
     serve(mockFetch, { connection: undefined });
     renderPage();
-    expect(await screen.findByRole("alert")).toHaveTextContent("This Jira connection no longer exists");
+    expect(await screen.findByRole("alert")).toHaveTextContent("There is no Jira connection with this id — it may have been deleted.");
     expect(screen.getByRole("heading", { level: 2, name: "Jira connection" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Jira connections" })).toBeInTheDocument();
   });

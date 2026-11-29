@@ -477,7 +477,7 @@ describe("Team view page", () => {
   test("a missing team shows the not-found message with a way back", async () => {
     mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(404, { title: "Not Found", status: 404 })));
     renderPage();
-    expect(await screen.findByText("This team no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no team with this id — it may have been deleted.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to teams" })).toHaveAttribute("href", "/teams");
     // The heading is the record kind, not the list's name.
     expect(screen.getByRole("heading", { level: 2, name: "Team" })).toBeInTheDocument();

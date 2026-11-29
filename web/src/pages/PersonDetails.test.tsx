@@ -8,6 +8,7 @@ import { renderWithProviders } from "../test/render";
 import { clientWithKeptHome, homeReadIsStale } from "../test/home";
 import { deferred } from "../test/deferred";
 import { headingOutline } from "../test/headings";
+import { openPageInfo } from "../test/pageInfo";
 import { planOf } from "../test/planView";
 import { forgetRevalidated } from "../api/revalidate";
 import type { QueryClient } from "@tanstack/react-query";
@@ -84,7 +85,6 @@ describe("PersonDetails page", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Anna Nowak" })).toBeInTheDocument();
     expect(screen.getByText(/Email: anna@example\.com/)).toBeInTheDocument();
     expect(screen.getByText(/Login: anna\.login@example\.com/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^About this page/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^edit$/i })).not.toBeInTheDocument();
   });
 
@@ -104,6 +104,15 @@ describe("PersonDetails page", () => {
     expect(body).toEqual({ name: "Anna Nowak Jr", email: "anna@example.com", userId: 7 });
   });
 
+  test("the page has its ⓘ \"About this page\" with the description", async () => {
+    serve();
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Anna Nowak" });
+    const dialog = await openPageInfo(userEvent.setup());
+    expect(dialog).toHaveTextContent("One person in the plan");
+    expect(dialog).toHaveTextContent("administrators edit the person");
+  });
+
   test("a person without an email or a login says so", async () => {
     serve({}, { ...PERSON, email: null, userId: null, userEmail: null });
     renderPage();
@@ -114,7 +123,7 @@ describe("PersonDetails page", () => {
   test("a missing person shows the not-found message with a way back", async () => {
     stub({ "GET /api/v1/people/1": jsonResponse(404, { title: "Not Found", status: 404 }) });
     renderPage();
-    expect(await screen.findByText("This person no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no person with this id — it may have been deleted.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to people" })).toHaveAttribute("href", "/people");
     expect(screen.getByRole("heading", { level: 2, name: "Person" })).toBeInTheDocument();
   });

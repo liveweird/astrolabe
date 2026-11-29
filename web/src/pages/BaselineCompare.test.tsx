@@ -255,7 +255,7 @@ describe("Baseline comparison page", () => {
 
   test("an unknown baseline is a not-found alert with the way back, under the page's h2", async () => {
     renderPage("/baselines/77");
-    expect(await screen.findByText("This baseline no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no baseline with this id — it may have been deleted.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to baselines" })).toHaveAttribute("href", "/baselines");
     expect(headingOutline()).toEqual([[2, "Baseline"]]);
   });
@@ -264,7 +264,7 @@ describe("Baseline comparison page", () => {
     mockFetch.mockResolvedValue(jsonResponse(500, { title: "x", status: 500 }));
     renderPage();
     expect(await screen.findByText(/500/)).toBeInTheDocument();
-    expect(screen.queryByText("This baseline no longer exists.")).not.toBeInTheDocument();
+    expect(screen.queryByText("There is no baseline with this id — it may have been deleted.")).not.toBeInTheDocument();
   });
   test("each project is its own rowgroup with the project as the row header; milestone rows say which project they are in", async () => {
     renderPage();
@@ -314,13 +314,13 @@ describe("Baseline comparison page", () => {
 
   test.each(["1abc", "0", "-3", "5.0", "007", "2147483648", "99999999999"])("the id %s is malformed: not found, and no request", async (raw) => {
     renderPage(`/baselines/${raw}`);
-    expect(await screen.findByText("This baseline no longer exists.")).toBeInTheDocument();
+    expect(await screen.findByText("There is no baseline with this id — it may have been deleted.")).toBeInTheDocument();
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
   test("the largest int32 id is well-formed and asked for", async () => {
     renderPage("/baselines/2147483647");
-    await screen.findByText("This baseline no longer exists.");
+    await screen.findByText("There is no baseline with this id — it may have been deleted.");
     expect(mockFetch).toHaveBeenCalledWith("/api/v1/views/baseline/2147483647", expect.anything());
   });
 });

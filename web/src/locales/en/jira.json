@@ -6,6 +6,7 @@
   "empty": "No Jira connections yet",
   "loadFailed": "Could not load the Jira connections",
   "backToConnections": "Back to Jira connections",
+  "detailIntro": "One Jira connection: its settings and status, its recent synchronisation runs, and the plan items linked to Jira items through it. Astrolabe only reads from Jira; nothing is written back. Administrators edit the connection.",
   "stub": {
     "badge": "Development stub",
     "title": "This connection's calls go to the built-in development Jira stub, not to Atlassian"
