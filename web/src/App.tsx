@@ -29,6 +29,7 @@ import classes from "./theme.module.css";
 // The ADMIN telemetry panel: a lazy chunk a non-admin never downloads (it is only mounted for an ADMIN with the panel open).
 const TelemetryPanel = lazy(() => import("./components/TelemetryPanel"));
 const Login = lazy(() => import("./pages/Login"));
+const SsoCallback = lazy(() => import("./pages/SsoCallback"));
 const Home = lazy(() => import("./pages/Home"));
 const People = lazy(() => import("./pages/People"));
 const FlowConnectionDetails = lazy(() => import("./pages/FlowConnectionDetails"));
@@ -244,6 +245,8 @@ export default function App() {
             </RedirectIfAuthed>
           }
         />
+        {/* The callback exchanges a one-time fragment even if this browser already has a session. */}
+        <Route path="/login/sso" element={<SsoCallback />} />
         <Route
           path="/reset-password"
           element={

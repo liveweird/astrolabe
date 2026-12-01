@@ -74,6 +74,13 @@ services:
       MAIL_FROM: astrolabe@localhost
       # The password-reset link's origin; the isolated e2e stack points it at its own port.
       MAIL_APP_URL: ${MAIL_APP_URL:-http://localhost:8086}
+      SSO_ENABLED: ${SSO_ENABLED:-false}
+      SSO_ISSUER: ${SSO_ISSUER:-}
+      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-}
+      SSO_CLIENT_SECRET: ${SSO_CLIENT_SECRET:-}
+      SSO_REDIRECT_URI: ${SSO_REDIRECT_URI:-}
+      SSO_LABEL: ${SSO_LABEL:-Okta}
+      SSO_SCOPES: ${SSO_SCOPES:-openid}
       # The Jira stub (below) stands in for BOTH the tenant_info host and the Atlassian gateway of a `stub-` site, so a connection to
       # `https://stub-sample.atlassian.net` tests green offline (any other site reaches Atlassian). Development mode ONLY: production startup refuses a non-blank value
       # (KTOR_DEVELOPMENT above is "true" for exactly this demo). There is deliberately NO depends_on the stub: the app boots without it.

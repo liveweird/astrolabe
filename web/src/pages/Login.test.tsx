@@ -22,8 +22,17 @@ const SESSION = {
 };
 
 describe("Login", () => {
+  let queued: Array<Response | Error>;
+
   beforeEach(() => {
-    vi.stubGlobal("fetch", vi.fn());
+    queued = [];
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      if (String(input) === "/api/v1/login/options") return Promise.resolve(jsonResponse(200, { sso: null }));
+      const next = queued.shift();
+      if (next instanceof Error) return Promise.reject(next);
+      if (next) return Promise.resolve(next);
+      return Promise.reject(new Error(`unexpected fetch: ${String(input)}`));
+    }));
     vi.stubGlobal("__APP_COMMIT__", "unknown"); // the deploy check (AuthCard) is off: it would fetch index.html
   });
 
@@ -34,6 +43,7 @@ describe("Login", () => {
   });
 
   const fetchMock = () => fetch as unknown as ReturnType<typeof vi.fn>;
+  const respond = (...responses: Array<Response | Error>) => queued.push(...responses);
 
   async function submit(email = "user@test.example", password = "correct-horse") {
     const user = userEvent.setup();
@@ -47,17 +57,39 @@ describe("Login", () => {
     expect(document.title).toBe("Sign in · Astrolabe");
   });
 
+  test("shows the configured provider while leaving password sign-in available", async () => {
+    fetchMock().mockImplementation((input: RequestInfo | URL) => {
+      if (String(input) === "/api/v1/login/options") return Promise.resolve(jsonResponse(200, { sso: { label: "Okta" } }));
+      return Promise.reject(new Error(`unexpected fetch: ${String(input)}`));
+    });
+    renderWithProviders(<Login />, { route: "/login" });
+    expect(await screen.findByRole("button", { name: "Sign in with Okta" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+  });
+
+  test("shows and strips a provider error fragment", async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<><Login /><DestinationProbe /></>} />
+      </Routes>,
+      { route: "/login#sso_error=cancelled" },
+    );
+    expect(screen.getByText("Single sign-on was cancelled.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("/login")).toBeInTheDocument());
+  });
+
   test("client-side validation blocks an empty submit without a request", async () => {
     renderWithProviders(<Login />, { route: "/login" });
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("Enter a valid email")).toBeInTheDocument();
     expect(screen.getByText("Password is required")).toBeInTheDocument();
-    expect(fetchMock()).not.toHaveBeenCalled();
+    expect(fetchMock()).toHaveBeenCalledTimes(1);
+    expect(fetchMock()).toHaveBeenCalledWith("/api/v1/login/options", expect.any(Object));
   });
 
   test("a successful login persists the session", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(200, SESSION));
+    respond(jsonResponse(200, SESSION));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     await waitFor(() => expect(localStorage.getItem("astrolabe.auth.token")).toBe("access-1"));
@@ -103,7 +135,7 @@ describe("Login", () => {
   });
 
   test("a successful login restores the deep link's query string and hash", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(200, SESSION));
+    respond(jsonResponse(200, SESSION));
     renderWithProviders(
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -116,28 +148,28 @@ describe("Login", () => {
   });
 
   test("401 shows the invalid-credentials message", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }));
+    respond(jsonResponse(401, { title: "Unauthorized", status: 401 }));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     expect(await screen.findByText("Invalid email or password")).toBeInTheDocument();
   });
 
   test("429 shows a neutral temporary sign-in limit", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(429, { title: "Too Many Requests", status: 429 }));
+    respond(jsonResponse(429, { title: "Too Many Requests", status: 429 }));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     expect(await screen.findByText(/Sign-in is temporarily limited/)).toBeInTheDocument();
   });
 
   test("an unexpected status shows the generic status message", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(500, { title: "Internal Server Error", status: 500 }));
+    respond(jsonResponse(500, { title: "Internal Server Error", status: 500 }));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     expect(await screen.findByText("Login failed (500)")).toBeInTheDocument();
   });
 
   test("a network failure shows the generic connectivity message", async () => {
-    fetchMock().mockRejectedValueOnce(new Error("offline"));
+    respond(new Error("offline"));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     expect(
@@ -146,16 +178,13 @@ describe("Login", () => {
   });
 
   test("an MFA challenge switches to the code step; the verified code signs in", async () => {
-    fetchMock()
-      .mockResolvedValueOnce(
+    respond(
         jsonResponse(200, { mfaRequired: true, challengeId: "ch-9", expiresAt: 99 }),
-      )
-      .mockResolvedValueOnce(
         jsonResponse(200, {
           token: "t", expiresAt: 1, refreshToken: "r", refreshExpiresAt: 2, userId: 7,
           roles: [], disabledFeatures: [], language: "en",
         }),
-      );
+    );
     const user = userEvent.setup();
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
@@ -178,11 +207,10 @@ describe("Login", () => {
   });
 
   test("a wrong code shows the invalid-code message and stays on the PIN step", async () => {
-    fetchMock()
-      .mockResolvedValueOnce(
+    respond(
         jsonResponse(200, { mfaRequired: true, challengeId: "ch-9", expiresAt: 99 }),
-      )
-      .mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }));
+        jsonResponse(401, { title: "Unauthorized", status: 401 }),
+    );
     const user = userEvent.setup();
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
@@ -209,7 +237,10 @@ describe("Login", () => {
   describe("the deploy check", () => {
     function stubServed(body: Response | Error) {
       vi.stubGlobal("__APP_COMMIT__", "bundle1");
-      fetchMock().mockImplementation(() => (body instanceof Error ? Promise.reject(body) : Promise.resolve(body.clone())));
+      fetchMock().mockImplementation((input: RequestInfo | URL) => {
+        if (String(input) === "/api/v1/login/options") return Promise.resolve(jsonResponse(200, { sso: null }));
+        return body instanceof Error ? Promise.reject(body) : Promise.resolve(body.clone());
+      });
     }
     const served = (commit: string) => new Response(`<meta name="astrolabe-build" content="${commit}">`, { status: 200 });
 

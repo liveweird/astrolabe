@@ -72,6 +72,92 @@ describe("EditUser page", () => {
     expect(screen.queryByRole("switch", { name: /^Also create a linked person/ })).not.toBeInTheDocument();
   });
 
+  test("saves an exact provider subject in a separate SSO form", async () => {
+    mockFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if (url === "/api/v1/users/7" && !init?.method) return Promise.resolve(jsonResponse(200, STORED_USER));
+      if (url === "/api/v1/users/7/sso" && !init?.method) {
+        return Promise.resolve(jsonResponse(200, { configuredIssuer: "https://example.okta.com", linkedIssuer: null, subject: null }));
+      }
+      if (url === "/api/v1/users/7/sso" && init?.method === "PUT") return Promise.resolve(new Response(null, { status: 204 }));
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    const user = userEvent.setup();
+    renderEdit();
+
+    const subject = await screen.findByLabelText("Provider subject");
+    await user.type(subject, "00uExactCase_9");
+    await user.click(screen.getByRole("button", { name: "Save SSO link" }));
+
+    await waitFor(() => expect(mockFetch.mock.calls.some(([url, init]) =>
+      url === "/api/v1/users/7/sso"
+      && (init as RequestInit | undefined)?.method === "PUT"
+      && (init as RequestInit).body === JSON.stringify({ subject: "00uExactCase_9" }),
+    )).toBe(true));
+  });
+
+  test("rejects spaces in a provider subject instead of treating an empty value as unlink", async () => {
+    mockFetch.mockImplementation((url: string) => {
+      if (url === "/api/v1/users/7") return Promise.resolve(jsonResponse(200, STORED_USER));
+      if (url === "/api/v1/users/7/sso") {
+        return Promise.resolve(jsonResponse(200, { configuredIssuer: "https://example.okta.com", linkedIssuer: null, subject: null }));
+      }
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    const user = userEvent.setup();
+    renderEdit();
+
+    const subject = await screen.findByLabelText("Provider subject");
+    await user.type(subject, "00u has-space");
+    await user.click(screen.getByRole("button", { name: "Save SSO link" }));
+
+    expect(await screen.findByText(/visible ASCII characters only, without spaces/i)).toBeInTheDocument();
+    expect(mockFetch.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === "PUT")).toBe(false);
+  });
+
+  test("keeps the SSO form open with guidance when the binding cannot be saved", async () => {
+    mockFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if (url === "/api/v1/users/7" && !init?.method) return Promise.resolve(jsonResponse(200, STORED_USER));
+      if (url === "/api/v1/users/7/sso" && !init?.method) {
+        return Promise.resolve(jsonResponse(200, { configuredIssuer: "https://example.okta.com", linkedIssuer: null, subject: null }));
+      }
+      if (url === "/api/v1/users/7/sso" && init?.method === "PUT") {
+        return Promise.resolve(jsonResponse(409, { title: "Conflict", status: 409 }));
+      }
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    const user = userEvent.setup();
+    renderEdit();
+
+    await user.type(await screen.findByLabelText("Provider subject"), "00u-conflict");
+    await user.click(screen.getByRole("button", { name: "Save SSO link" }));
+
+    expect(await screen.findByText(/SSO link could not be saved/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Provider subject")).toHaveValue("00u-conflict");
+  });
+
+  test("offers unlink when SSO is disabled but a binding remains", async () => {
+    mockFetch.mockImplementation((url: string, init?: RequestInit) => {
+      if (url === "/api/v1/users/7" && !init?.method) return Promise.resolve(jsonResponse(200, STORED_USER));
+      if (url === "/api/v1/users/7/sso" && !init?.method) {
+        return Promise.resolve(jsonResponse(200, {
+          configuredIssuer: null, linkedIssuer: "https://old.okta.com", subject: "00u-old",
+        }));
+      }
+      if (url === "/api/v1/users/7/sso" && init?.method === "PUT") return Promise.resolve(new Response(null, { status: 204 }));
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    const user = userEvent.setup();
+    renderEdit();
+
+    expect(await screen.findByLabelText("Provider subject")).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Remove SSO link" }));
+    await waitFor(() => expect(mockFetch.mock.calls.some(([url, init]) =>
+      url === "/api/v1/users/7/sso"
+      && (init as RequestInit | undefined)?.method === "PUT"
+      && (init as RequestInit).body === JSON.stringify({ subject: null }),
+    )).toBe(true));
+  });
+
   test("pre-fills the form, PUTs the edited user with roles, and navigates back", async () => {
     mockGetAndPut(mockFetch);
     const user = userEvent.setup();

@@ -1,8 +1,11 @@
 package ch.nokillswit.plugins
 
 import ch.nokillswit.getOpenTelemetry
+import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.request.path
+import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
 import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender
 import io.opentelemetry.sdk.OpenTelemetrySdk
@@ -65,7 +68,10 @@ fun Application.configureOpenTelemetry() {
     Runtime.getRuntime().addShutdownHook(Thread(shutdown::closeAfterStop, "otel-flush-after-stop"))
     // Wire the Logback OTel appender to this SDK; flushes the pre-install buffer of boot logs.
     OpenTelemetryAppender.install(openTelemetry)
+    installRequestTelemetry(openTelemetry)
+}
 
+internal fun Application.installRequestTelemetry(openTelemetry: OpenTelemetry) {
     install(KtorServerTelemetry) {
         setOpenTelemetry(openTelemetry)
         capturedRequestHeaders(HttpHeaders.UserAgent)
@@ -75,6 +81,13 @@ fun Application.configureOpenTelemetry() {
         attributesExtractor {
             onStart {
                 attributes.put("start-time", System.currentTimeMillis())
+                val rawPath = request.path()
+                val path = if ('%' in rawPath) runCatching { rawPath.decodeURLPart() }.getOrNull() else rawPath
+                if (path?.trimEnd('/') == SSO_CALLBACK_PATH) {
+                    // The instrumenter's attribute builder supports replacement but not removal.
+                    // Keep the route and status in traces without the provider's code or state.
+                    attributes.put("url.query", "[redacted]")
+                }
             }
             onEnd {
                 attributes.put("end-time", System.currentTimeMillis())

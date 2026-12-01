@@ -2,10 +2,12 @@ package ch.nokillswit.users
 
 import ch.nokillswit.auth.MAX_PASSWORD_BYTES
 import ch.nokillswit.auth.exceedsBcryptLimit
+import ch.nokillswit.auth.sso.MAX_SSO_ISSUER_LENGTH
 import io.ktor.server.plugins.BadRequestException
 
 internal const val MAX_NAME_LENGTH = 50
 internal const val MAX_EMAIL_LENGTH = 254
+internal const val MAX_SSO_SUBJECT_LENGTH = 255
 
 internal fun validateEmail(email: String) {
     if (email.isBlank()) throw BadRequestException("Email must not be blank")
@@ -32,6 +34,19 @@ internal fun validateNameAndEmail(name: String, email: String) {
     }
     validateEmail(email)
 }
+
+/** Exact OIDC identity storage rules: no trimming or Unicode normalization of the opaque subject. */
+internal fun validateSsoIdentity(issuer: String, subject: String) {
+    if (issuer.isEmpty() || issuer.length > MAX_SSO_ISSUER_LENGTH) {
+        throw BadRequestException("SSO issuer must be between 1 and $MAX_SSO_ISSUER_LENGTH characters")
+    }
+    if (!isValidSsoSubject(subject)) {
+        throw BadRequestException("SSO subject must be 1 to $MAX_SSO_SUBJECT_LENGTH printable ASCII characters without spaces")
+    }
+}
+
+internal fun isValidSsoSubject(subject: String): Boolean =
+    subject.isNotEmpty() && subject.length <= MAX_SSO_SUBJECT_LENGTH && subject.all { it.code in 0x21..0x7e }
 
 /** Shared password rule for create, change, reset and bootstrap: the minimum plus bcrypt's byte ceiling. */
 internal fun validatePassword(password: String) {

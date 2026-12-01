@@ -18,6 +18,7 @@ import PageHeader from "../components/PageHeader";
 import { FORM_MAX_WIDTH } from "../utils/layout";
 import { usersPath } from "../utils/userLinks";
 import FormErrorAlert from "../components/FormErrorAlert";
+import UserSsoLinkForm from "../components/UserSsoLinkForm";
 
 export default function EditUser() {
   const { t } = useTranslation();
@@ -123,6 +124,7 @@ export default function EditUser() {
           )}
         </Stack>
       </Paper>
+      {data && <UserSsoLinkForm userId={id} />}
     </Stack>
   );
 }

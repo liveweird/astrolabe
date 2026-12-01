@@ -13,6 +13,10 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.3.0 — optional Okta sign-in
+
+Astrolabe adds the authorization-code flow with PKCE from the Lettuce and Toadie OpenID Connect integrations. An administrator links the configured issuer's exact subject to an existing regular user. Email MFA and administrator accounts use password sign-in. V39 stores the link. Astrolabe issues and revokes its ordinary sessions. The provider flow ships disabled and sign-out is local.
+
 ### v2.2.0 — the checkup: shared building blocks, one wording, one chrome, the timelines' behaviour, the guardrails
 
 The user's request of 2026-11-28, after a checkup of v2.1.0 (code, ten dimensions, plus a visual pass on a throwaway stack): "Do both batches as 2.2.0, all recommendations accepted". Built on `rel/2.2`, local only; the plan lives outside the repository. A minor, not a patch: the outline's wire names change (Q4), a breaking change for the web only.

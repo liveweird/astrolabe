@@ -23,12 +23,13 @@ const ROUTE_PATTERNS = [...appSource.matchAll(/<Route\s+(?:index|path="([^"]+)")
   .filter((p) => p !== "*");
 
 // Pages outside the shell (the auth cards) render signed OUT; the rest need a session.
-const SIGNED_OUT = new Set(["/login", "/reset-password", "/reset-password/confirm"]);
+const SIGNED_OUT = new Set(["/login", "/login/sso", "/reset-password", "/reset-password/confirm"]);
 
 function emptyApi() {
   const notFound = () => jsonResponse(404, { title: "Not found", status: 404 });
   const emptyPage = { items: [], page: 1, pageSize: 20, total: 0 };
   return routeFetch({
+    "GET /api/v1/login/options": { sso: null },
     "GET /api/v1/views/plan": planView({ revision: 0 }),
     "GET /api/v1/views/roadmap": roadmapView({ revision: 0 }),
     "GET /api/v1/views/programs": { revision: 0, teams: [], links: [], workStreams: [] },

@@ -80,6 +80,7 @@ internal fun Throwable.isQueryCanceled(): Boolean = hasSqlState(PG_QUERY_CANCELE
 // migrations define; an unmapped constraint (a future migration) falls back to the generic.
 private val UNIQUE_CONSTRAINT_DETAILS = mapOf(
     "uq_users_email_active" to "A user with this email already exists",
+    "uq_users_sso_identity" to "This single sign-on identity is already linked to another user",
     "uq_teams_name_active" to "A team with this name already exists",
     "uq_people_email_active" to "A person with this email already exists",
     "uq_people_user_id_active" to "Another person is already linked to this user",

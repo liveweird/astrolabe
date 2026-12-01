@@ -1,6 +1,5 @@
 package ch.nokillswit.users
 
-import ch.nokillswit.infra.db.active
 import ch.nokillswit.infra.db.lockActiveForWrite
 import ch.nokillswit.users.UserService.UserDisabledFeatures
 import ch.nokillswit.users.UserService.UserPermissions
@@ -18,16 +17,13 @@ import org.jetbrains.exposed.v1.r2dbc.*
  */
 internal object UserGrants {
     /**
-     * Wholesale-replace the user's disabled-feature set (V5). Returns 1, or 0 when the id is
-     * unknown or soft-deleted (the route 404s). Idempotent — a same-set re-PUT is a no-op
-     * replace, not a transition.
+     * Wholesale-replace the user's disabled-feature set (V5). Returns the exact previous set,
+     * or null when the id is unknown or soft-deleted (the route 404s). Idempotent — a same-set
+     * re-PUT is a no-op transition. The user lock serializes this with SSO linking.
      */
-    suspend fun replaceDisabledFeatures(id: UInt, features: Set<Feature>): Int {
-        val exists = Users.select(Users.id)
-            .where { (Users.id eq id) and Users.active() }
-            .toList()
-            .isNotEmpty()
-        if (!exists) return 0
+    suspend fun replaceDisabledFeatures(id: UInt, features: Set<Feature>): Set<Feature>? {
+        if (!Users.lockActiveForWrite(id)) return null
+        val previous = featuresOf(id)
         UserDisabledFeatures.deleteWhere { UserDisabledFeatures.userId eq id }
         features.forEach { f ->
             UserDisabledFeatures.insert {
@@ -35,7 +31,7 @@ internal object UserGrants {
                 it[feature] = f.name
             }
         }
-        return 1
+        return previous
     }
 
     /**
