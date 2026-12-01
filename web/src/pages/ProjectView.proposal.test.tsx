@@ -546,6 +546,7 @@ describe("the rest of the run's life", () => {
       "GET /api/v1/baselines": { items: [], can: { manage: false } },
       "GET /api/v1/schedule-proposals/teams": { items: TEAMS, truncated: false },
       "POST /api/v1/schedule-proposals": RUN,
+      "POST /api/v1/schedule-proposals/check": { teams: [] },
       "POST /api/v1/schedule-proposals/accept": () => jsonResponse(409, STALE_REVISION),
     });
     vi.stubGlobal("fetch", mockFetch);
