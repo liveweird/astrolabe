@@ -13,3 +13,18 @@
    - *Expected* Astrolabe refuses the identity and returns to a usable login page.
 4. The user signs in with the local password.
    - *Expected* The original account still works.
+
+## Run against the disposable provider
+
+The provider and app share a network namespace so the app and browser can both reach the issuer at `http://127.0.0.1:18098`.
+From the repository root, start the isolated development stack and run the test.
+
+```bash
+docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml up -d --build --wait
+cd e2e
+E2E_SSO=1 E2E_BASE_URL=http://localhost:18086 E2E_MAILPIT_URL=http://localhost:18029 \
+  E2E_JIRA_STUB_URL=http://localhost:18096 E2E_FLOW_STUB_URL=http://localhost:18097 \
+  npm test -- sso.spec.ts
+```
+
+From the repository root, remove the disposable stack with `docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml down --volumes`.

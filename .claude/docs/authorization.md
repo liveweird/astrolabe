@@ -37,7 +37,11 @@ Layered RBAC in `server/src/main/kotlin/authz/`.
 
 Mechanics (claims, the access check and its `401` reasons, refresh rotation and replay grace, logout, the reset link): `security.md` "JWT model", "Refresh replay grace" and "Self-service password reset by confirm link". Defaults: access token 900 s (`jwt.accessExpiresInSeconds`), refresh token 3600 s (`jwt.refreshExpiresInSeconds`).
 
-- **A delete, a role change or a credential change takes effect on the account's very next request:** `401` with `user_gone`, `roles_changed`, `credential_changed` or (a logged-out `jti`) `revoked`. An ordinary role change lets the SPA refresh with the new roles. Account deletion or a credential revision change also rejects the refresh and signs the user out. Promoting an SSO-linked user advances the revision. `caller()` reads `roles`/`disabledFeatures` off verified claims, so the `ADMIN` guards never use a stale role and ordinary feature flag changes take effect at the next refresh (`FeatureFlagsTest`).
+- **A delete, a role change or a credential change takes effect on the account's very next request:** `401` with `user_gone`,
+  `roles_changed`, `credential_changed` or (a logged-out `jti`) `revoked`. An ordinary role change lets the SPA refresh with the
+  new roles. Account deletion or a credential revision change also rejects the refresh and signs the user out. Promoting an
+  SSO-linked user advances the revision. `caller()` reads `roles`/`disabledFeatures` off verified claims, so the `ADMIN` guards
+  never use a stale role and ordinary feature flag changes take effect at the next refresh (`FeatureFlagsTest`).
 - **A reset token authorizes exactly one thing:** replacing that account's password through `POST /password-reset/confirm`, never a bearer-authenticated call. The confirm checks the grant before validating the password (a uniform `401` for an unknown, expired, used or stale grant, so `401` wins over `400`) and invalidates every session of the account; the ADMIN password `PUT` is unchanged.
 - The SPA side (`authedFetch`, the single-flighted refresh, logout): `web/CLAUDE.md`, `web-internals.md`.
 

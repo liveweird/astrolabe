@@ -253,11 +253,7 @@ The rules (no saved return destination after an explicit sign-out, a protected l
 Login + the MFA exchange, self-service password reset, and `logout()`: best-effort, local credentials are cleared immediately, before awaiting the revoke
 POST for the captured token pair; a delayed completion never clears a later login, and the function never throws.
 
-### Okta sign-in
-
-The login page reads `GET /login/options` and offers the configured provider when enabled. The password form can be used as soon as the page renders. The provider button starts a top-level navigation and remembers an internal return URL for the round trip. The public `/login/sso` route removes the handoff fragment, exchanges its one-time code and publishes the usual Astrolabe session at the session boundary. The original internal URL, including its query and fragment, is restored after sign-in. Provider errors return to the sign-in form with localized text.
-
-The administrator's Edit User page saves the single sign-on binding through a separate endpoint, so it can be changed without saving ordinary profile fields. See `security.md` for the server flow and account rules.
+SSO in `security.md`.
 
 ## Error boundaries, chunk reload and toasts
 

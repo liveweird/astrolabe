@@ -283,9 +283,9 @@ Files: `auth/PasswordResetRoutes.kt`, `auth/PasswordResetService.kt`, V8. SPA: "
   the nuisance of the unauthenticated form to at most 5 live links per lifetime per account, on top of the one-request-per-minute
   throttle. The async task that finds the account moved between its lookup and the grant insert audits
   `password_reset.stale_account` (userId) and sends nothing.
-- A grant dies on **use** (confirming deletes every grant of that user), a **password change** (the captured `credential_revision`
-  no longer matches), an **email change** (the captured `email` no longer matches; the credential revision moves only on password
-  changes and must stay that way), an account **soft delete** and **expiry**. Ordinary role changes preserve the grant. Promotion of an SSO-linked user advances the credential revision and invalidates it.
+- A grant dies on **use** (confirming deletes every grant of that user), a **credential revision change** (for example a password
+  change), an **email change** (the captured `email` no longer matches), an account **soft delete** and **expiry**. Ordinary role
+  changes preserve the grant. Promotion of an SSO-linked user advances the credential revision and invalidates it.
 - The email renders through `LocalizedText` in the RECIPIENT'S stored language (V1 `users.language`, EN fallback); no email carries
   a password.
 
@@ -482,11 +482,21 @@ store) + `MfaLoginTest` (route matrix); e2e `mfa.spec.ts` drives the emailed cod
 
 Single sign-on is off by default. When enabled, the server uses the configured issuer, client ID and secret, and callback URI. The issuer and callback require HTTPS in production. Discovery, authorization, token exchange and signing keys share the exact configured issuer origin. Outbound calls use the shared guarded client. An explicitly configured development issuer may use a development fixture address.
 
-The browser starts a top-level authorization code flow with PKCE S256. An HttpOnly, SameSite=Lax attempt cookie binds state, nonce and the eventual one-time handoff to that browser. The callback validates the provider's signed ID token and issuer, audience, expiry and nonce. It resolves the exact issuer and subject against an active regular user with email MFA disabled. The browser receives a short-lived handoff in the URL fragment. The same browser must exchange it once for an ordinary Astrolabe token pair. The exchange rechecks the linked user and credential revision. Access tokens, refresh tokens and provider tokens never travel in the redirect, and provider tokens are discarded after verification.
+The browser starts a top-level authorization code flow with PKCE S256. An HttpOnly, SameSite=Lax attempt cookie binds state,
+nonce and the eventual one-time handoff to that browser. The callback validates the provider's signed ID token and issuer,
+audience, expiry and nonce. It resolves the exact issuer and subject against an active regular user with email MFA disabled.
+The browser receives a short-lived handoff in the URL fragment. The same browser must exchange it once for an ordinary Astrolabe
+token pair. The exchange rechecks the linked user and credential revision. Access tokens, refresh tokens and provider tokens
+never travel in the redirect, and provider tokens are discarded after verification.
 
 The SSO start, callback and exchange share a per-IP rate bucket (30/min in production, 1000/min in development). The options endpoint is unbucketed and credential-free. All four responses use `Cache-Control: no-store`. Pending attempts and handoffs are bounded, instance-local and expire. Restarting the instance discards in-flight sign-ins.
 
 Only administrators can change a user's binding. User association uses the exact issuer and subject. An email claim never grants access. Unlinking, replacing a binding, promotion to administrator, or enabling email MFA on a linked user advances the account's credential revision in the same transaction. Both password and SSO sessions for that account end. Repeated identical writes leave the revision alone. Sign-out uses Astrolabe's normal local revocation. Disabling the issuer blocks new SSO sign-ins. Previously issued Astrolabe tokens retain their ordinary lifetime and revocation rules.
+
+The login page gets enabled providers from `GET /login/options` while the password form stays available. It remembers an
+internal return URL before starting SSO. The public `/login/sso` route removes the fragment before exchanging the handoff and
+publishing the session. After sign-in it restores the internal URL with its query and fragment. Provider errors return to the
+sign-in form with localized text. Edit User saves the binding independently of ordinary profile fields.
 
 ## Swagger gate
 
