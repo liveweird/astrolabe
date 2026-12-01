@@ -18,7 +18,7 @@ Layered RBAC in `server/src/main/kotlin/authz/`.
   the proposal save re-runs its guard under its table lock.
 - **A state rule comes after the guard and the body.** The `409`s for a stale revision or scope and `stale-deviations` are decided against what is stored, under the lock. The others keep their own place: the bind's no-discovery and `jira-mapping-invalid` `409`s before its transaction, the preview's `409`s without a lock, a name clash from a unique index.
 - **A 403 is thrown, never hand-rolled** (`ForbiddenException` emits `authz.denied`); a 404 is `throw NotFoundException("<Resource> not found")`. Every error body is RFC 7807 through `respondProblem` ("Exceptions and the problem mapping").
-- **The public surface is exactly seven operations**, each `security: []`; `AnonymousAccessTest` sweeps everything else for a 401 from the spec.
+- **The public surface is exactly eleven operations**, each `security: []`; `AnonymousAccessTest` sweeps everything else for a 401 from the spec.
 - **A `can` flag is a hint, the write's guard decides.** The flags come from the pure `planning/PlanPermissions.kt` with the SAME arithmetic as the guards, pinned against them table-driven (`PlanPermissionsTest`) and against the real writes by the view tests.
 - **Reads of the plan are open to every authenticated user.** A view discloses nothing a login cannot read elsewhere, or states the new disclosure and why.
 - **A connection registry is ADMIN only on every operation, reads included;** its token is write-only (accepted on create and update, never returned, never in an audit line, a log line or a problem body).
@@ -26,7 +26,7 @@ Layered RBAC in `server/src/main/kotlin/authz/`.
 
 ## Roles vs permissions
 
-- USER is the baseline, never transmitted: the API carries the additional roles as a `roles` array (`[]` = regular user); `isAdmin()` = `ADMIN ∈ roles`. **Roles** (`ADMIN`) ride the JWT and are verified against `users.role` on every request, so a role change is a `401 roles_changed` on the very next request.
+- USER is the baseline, never transmitted: the API carries the additional roles as a `roles` array (`[]` = regular user); `isAdmin()` = `ADMIN ∈ roles`. **Roles** (`ADMIN`) ride the JWT and are verified against `users.role` on every request, so a role change invalidates the current access token on the very next request.
 - Storage is a single `users.role` column with a CHECK (V1); the wire shape is already the set (`roles` claim, `LoginResponse.roles`), so a second additional role is a new `UserRole` value and breaks no issued token or client.
 - **Permissions** (`Permission` in `users/User.kt`, today `ROADMAP_EDITOR`) are **rows of `user_permissions` read per request** (`UserService.hasPermission`), never a claim, never cached: a grant or a revoke takes effect on the next request with no refresh, no re-login and no `401`.
 - They are not the V5 feature flags (a DISABLED set, default-on, riding the token): a permission is an additive GRANT, default-off. `CallerPrincipal` carries no permissions; a guard that needs one takes the lookup as an injected `suspend (userId, Permission) -> Boolean` (the `requireTeamManagerOrAdmin` shape), keeping `GuardsTest` pure.
@@ -37,13 +37,15 @@ Layered RBAC in `server/src/main/kotlin/authz/`.
 
 Mechanics (claims, the access check and its `401` reasons, refresh rotation and replay grace, logout, the reset link): `security.md` "JWT model", "Refresh replay grace" and "Self-service password reset by confirm link". Defaults: access token 900 s (`jwt.accessExpiresInSeconds`), refresh token 3600 s (`jwt.refreshExpiresInSeconds`).
 
-- **A delete, a role change or a password change takes effect on the account's very next request:** `401` with `user_gone`, `roles_changed`, `credential_changed` or (a logged-out `jti`) `revoked`. The SPA's `401` → `/refresh` then succeeds with the NEW roles; a delete or a password change makes the refresh fail too, which signs the user out. `caller()` reads `roles`/`disabledFeatures` off the verified claims, so the `ADMIN` guards never run on a stale role and `disabledFeatures` alone lags to the next refresh (`FeatureFlagsTest`).
+- **A delete, a role change or a credential change takes effect on the account's very next request:** `401` with `user_gone`, `roles_changed`, `credential_changed` or (a logged-out `jti`) `revoked`. An ordinary role change lets the SPA refresh with the new roles. Account deletion or a credential revision change also rejects the refresh and signs the user out. Promoting an SSO-linked user advances the revision. `caller()` reads `roles`/`disabledFeatures` off verified claims, so the `ADMIN` guards never use a stale role and ordinary feature flag changes take effect at the next refresh (`FeatureFlagsTest`).
 - **A reset token authorizes exactly one thing:** replacing that account's password through `POST /password-reset/confirm`, never a bearer-authenticated call. The confirm checks the grant before validating the password (a uniform `401` for an unknown, expired, used or stale grant, so `401` wins over `400`) and invalidates every session of the account; the ADMIN password `PUT` is unchanged.
 - The SPA side (`authedFetch`, the single-flighted refresh, logout): `web/CLAUDE.md`, `web-internals.md`.
 
 ## The public surface
 
-Exactly seven operations, each declaring `security: []` in the spec: `POST /login`, `/login/mfa`, `/refresh`, `/password-reset`, `/password-reset/confirm`, and the probes `GET /api/v1/health` (liveness) and `GET /api/v1/ready` (readiness: a database round trip within a short budget, else `503`; `plugins/Health.kt`). Probes disclose nothing but `{status: ok}`.
+Exactly eleven operations, each declaring `security: []` in the spec: `POST /login`, `/login/mfa`, `/refresh`, `/password-reset`, `/password-reset/confirm`, the four login options and single sign-on operations below, and the probes `GET /api/v1/health` (liveness) and `GET /api/v1/ready` (readiness: a database round trip within a short budget, else `503`; `plugins/Health.kt`). Probes disclose nothing but `{status: ok}`.
+
+The single sign-on entry points are `GET /login/options`, `GET /login/sso/start`, `GET /login/sso/callback`, and `POST /login/sso/exchange`. The latter three answer `404` when disabled.
 
 Everything else sits inside `authenticate {}`; the 401 sweep covers a new route the moment its spec entry lands.
 
@@ -95,6 +97,7 @@ One `###` a family; paths are under `/api/v1`. Each table gives the operation, w
 |---|---|---|
 | `GET /users`, `POST /users`, `PUT`/`DELETE /users/{id}` | ADMIN only (the list included; regular users keep only the self password change) | `requireAdmin` first |
 | `GET /users/{id}` | the target user or ADMIN (`requireSelfOrAdmin`) | **guard-before-read**: an unauthorized caller 403s uniformly whether or not the id exists |
+| `GET /users/{id}/sso`, `PUT /users/{id}/sso` | ADMIN only | Guard before reading the id or body. Read the current issuer and binding, or replace the binding with the exact subject at the configured issuer. Null clears it even when single sign-on is disabled. Active regular users with email MFA disabled are eligible. |
 | `PUT /users/{id}/features` | ADMIN; self allowed | `requireAdmin` first; unknown feature name 400 (enum decode, before the lookup) → unknown or soft-deleted target 404; wholesale replace, idempotent (same-set re-PUT is 204); audited `user.features_changed` only on a change |
 | `PUT /users/{id}/permissions` | ADMIN; self allowed | `requireAdmin` BEFORE the body (a non-admin's probe, unknown id and malformed body are a uniform 403); unknown permission 400 (enum decode, before the lookup) → unknown target 404; wholesale replace of the GRANTED set, idempotent (a same-set re-PUT is 204 and audits nothing; `[]` revokes everything); audited `user.permissions_changed` only on a change |
 | `PUT /users/{id}/language` | the target user or ADMIN (`requireSelfOrAdmin`) | unsupported code 400 after the guard (403 wins); idempotent; audited `user.language_changed` on an actual change |

@@ -2,7 +2,7 @@
 // Thin endpoint wrappers: transport (authedFetch/ApiError) in ./http, types from ./schema.
 
 import { ApiError, buildQuery, jsonRequest, voidRequest } from "./http";
-import type { paths } from "./schema";
+import type { components, paths } from "./schema";
 import { PROBLEM_TYPE } from "./problemTypes";
 
 export type UserPage =
@@ -21,6 +21,8 @@ export type Feature = FeaturesUpdateBody["disabledFeatures"][number];
 type PermissionsUpdateBody =
   paths["/api/v1/users/{id}/permissions"]["put"]["requestBody"]["content"]["application/json"];
 export type Permission = PermissionsUpdateBody["permissions"][number];
+type UserSsoBinding = components["schemas"]["UserSsoBinding"];
+type UserSsoBindingRequest = components["schemas"]["UserSsoBindingRequest"];
 /**
  * The i18n keys of every permission the server knows. `satisfies Record<Permission, …>` makes it exhaustive: a new
  * spec `Permission` value is a compile error here until it has its label and hint.
@@ -73,6 +75,15 @@ export async function listUsers(q: UserListQuery): Promise<UserPage> {
 
 export async function getUser(id: number): Promise<UserResponse> {
   return jsonRequest<UserResponse>(`/api/v1/users/${id}`);
+}
+
+export async function getUserSso(id: number): Promise<UserSsoBinding> {
+  return jsonRequest<UserSsoBinding>(`/api/v1/users/${id}/sso`);
+}
+
+export async function setUserSso(id: number, subject: string | null): Promise<void> {
+  const body: UserSsoBindingRequest = { subject };
+  await voidRequest(`/api/v1/users/${id}/sso`, { method: "PUT", body: JSON.stringify(body) });
 }
 
 export async function createUser(req: UserCreateBody): Promise<UserResponse> {

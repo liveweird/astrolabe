@@ -1,6 +1,7 @@
 package ch.nokillswit.users
 
 import ch.nokillswit.infra.db.active
+import ch.nokillswit.infra.db.lockActiveForWrite
 import ch.nokillswit.infra.validation.canonicalEmail
 import ch.nokillswit.users.UserService.GuardedMutation
 import ch.nokillswit.users.UserService.Users
@@ -22,7 +23,15 @@ internal object UserAdminGuard {
      */
     suspend fun update(id: UInt, name: String, email: String, role: UserRole): GuardedMutation {
         validateNameAndEmail(name, email) // re-checked service-side so direct callers stay guarded
-        val existingRole = activeRole(id) ?: return GuardedMutation.NOT_FOUND
+        // A desired ADMIN write first locks its one target, then reads the role. This closes
+        // the demote/link/re-promote race without disturbing the global, stable lock order
+        // used below for ADMIN -> USER last-admin protection.
+        val existingRole = if (role == UserRole.ADMIN) {
+            if (!Users.lockActiveForWrite(id)) return GuardedMutation.NOT_FOUND
+            checkNotNull(activeRole(id))
+        } else {
+            activeRole(id) ?: return GuardedMutation.NOT_FOUND
+        }
         if (existingRole == UserRole.ADMIN && role != UserRole.ADMIN && lockedActiveAdminCount() <= 1) {
             return GuardedMutation.LAST_ADMIN
         }
@@ -31,6 +40,14 @@ internal object UserAdminGuard {
             // Canonical identity, folded here too (defense-in-depth like findWithIdByEmail).
             it[Users.email] = canonicalEmail(email)
             it[Users.role] = role.name
+        }
+        // A linked regular user's refresh tokens must not survive promotion. The first
+        // UPDATE serializes with identity linking; the conditional second write therefore
+        // observes whichever link state actually won without changing unlinked accounts.
+        if (rows != 0 && existingRole != UserRole.ADMIN && role == UserRole.ADMIN) {
+            Users.update({ (Users.id eq id) and Users.active() and Users.ssoIssuer.isNotNull() }) {
+                it[credentialRevision] = credentialRevision + 1
+            }
         }
         return if (rows == 0) GuardedMutation.NOT_FOUND else GuardedMutation.DONE
     }

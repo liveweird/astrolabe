@@ -1,5 +1,6 @@
 package ch.nokillswit.users
 
+import ch.nokillswit.auth.sso.MAX_SSO_ISSUER_LENGTH
 import ch.nokillswit.infra.db.containsNormalized
 import ch.nokillswit.infra.paging.PageRequest
 import ch.nokillswit.infra.paging.applyPaging
@@ -9,6 +10,7 @@ import io.ktor.util.AttributeKey
 import kotlinx.coroutines.flow.toList
 import ch.nokillswit.infra.db.SoftDeletable
 import ch.nokillswit.infra.db.active
+import ch.nokillswit.infra.db.lockActiveForWrite
 import ch.nokillswit.infra.db.nowMillis
 import org.jetbrains.exposed.v1.core.*
 import org.jetbrains.exposed.v1.core.dao.id.UIntIdTable
@@ -61,6 +63,8 @@ class UserService(private val database: R2dbcDatabase) {
         // Per-user language (V1): sign-in UI language + the language of every email sent
         // to the user. No CHECK — SUPPORTED_LANGUAGES is the whitelist.
         val language = varchar("language", length = 10).default("en")
+        val ssoIssuer = varchar("sso_issuer", length = 512).nullable()
+        val ssoSubject = varchar("sso_subject", length = 255).nullable()
     }
 
     // Per-user feature flags (V5) — the DISABLED set; no row = enabled.
@@ -150,6 +154,68 @@ class UserService(private val database: R2dbcDatabase) {
             }
     }
 
+    /** Resolves an active, baseline-role, email-MFA-disabled account by its explicit OIDC identity. */
+    suspend fun findSsoUser(issuer: String, subject: String): Pair<UInt, User>? = suspendTransaction(database) {
+        // Provider claims are untrusted lookup input, not an admin request: an unstoreable
+        // subject simply cannot match instead of leaking a route-layer 400 into the callback.
+        if (issuer.isEmpty() || issuer.length > MAX_SSO_ISSUER_LENGTH || !isValidSsoSubject(subject)) {
+            return@suspendTransaction null
+        }
+        Users.selectAll()
+            .where {
+                (Users.ssoIssuer eq issuer) and (Users.ssoSubject eq subject) and
+                    (Users.role eq UserRole.USER.name) and Users.active()
+            }
+            .toList()
+            .singleOrNull()
+            ?.let { row ->
+                val id = row[Users.id].value
+                val disabled = UserGrants.featuresOf(id)
+                if (Feature.MFA in disabled) id to row.toUser(disabled) else null
+            }
+    }
+
+    /** Outcome of an administrator-managed OIDC identity replacement. */
+    enum class SsoLinkMutation { CHANGED, UNCHANGED, NOT_FOUND, INELIGIBLE, LINKED_ELSEWHERE }
+
+    /**
+     * Replaces one account's OIDC identity under a row lock. Every actual change advances the
+     * credential generation in the same statement; clearing is allowed regardless of current eligibility.
+     */
+    suspend fun setSsoIdentity(id: UInt, issuer: String?, subject: String?): SsoLinkMutation = suspendTransaction(database) {
+        require((issuer == null) == (subject == null)) { "SSO issuer and subject must be supplied together" }
+        if (issuer != null && subject != null) validateSsoIdentity(issuer, subject)
+        if (!Users.lockActiveForWrite(id)) return@suspendTransaction SsoLinkMutation.NOT_FOUND
+        val row = Users.selectAll()
+            .where { (Users.id eq id) and Users.active() }
+            .toList()
+            .single()
+        val currentIssuer = row[Users.ssoIssuer]
+        val currentSubject = row[Users.ssoSubject]
+        if (currentIssuer == issuer && currentSubject == subject) return@suspendTransaction SsoLinkMutation.UNCHANGED
+        if (issuer != null && subject != null) {
+            val disabled = UserGrants.featuresOf(id)
+            if (row[Users.role] != UserRole.USER.name || Feature.MFA !in disabled) {
+                return@suspendTransaction SsoLinkMutation.INELIGIBLE
+            }
+            val ownedElsewhere = Users.select(Users.id)
+                .where {
+                    (Users.ssoIssuer eq issuer) and (Users.ssoSubject eq subject) and
+                        (Users.id neq id) and Users.active()
+                }
+                .limit(1)
+                .toList()
+                .isNotEmpty()
+            if (ownedElsewhere) return@suspendTransaction SsoLinkMutation.LINKED_ELSEWHERE
+        }
+        Users.update({ (Users.id eq id) and Users.active() }) {
+            it[ssoIssuer] = issuer
+            it[ssoSubject] = subject
+            it[credentialRevision] = credentialRevision + 1
+        }
+        SsoLinkMutation.CHANGED
+    }
+
     // The plaintext rules (min length, bcrypt byte ceiling) are route-side by necessity:
     // only the bcrypt hash ever reaches the service.
     suspend fun updatePassword(id: UInt, passwordHash: String): Int = suspendTransaction(database) {
@@ -193,7 +259,13 @@ class UserService(private val database: R2dbcDatabase) {
      * unknown or soft-deleted (the route 404s). Idempotent. The work is [UserGrants.replaceDisabledFeatures].
      */
     suspend fun setDisabledFeatures(id: UInt, features: Set<Feature>): Int = suspendTransaction(database) {
-        UserGrants.replaceDisabledFeatures(id, features)
+        val previous = UserGrants.replaceDisabledFeatures(id, features) ?: return@suspendTransaction 0
+        if (Feature.MFA in previous && Feature.MFA !in features) {
+            Users.update({ (Users.id eq id) and Users.active() and Users.ssoIssuer.isNotNull() }) {
+                it[credentialRevision] = credentialRevision + 1
+            }
+        }
+        1
     }
 
     /**
@@ -287,6 +359,8 @@ class UserService(private val database: R2dbcDatabase) {
         language = this[Users.language],
         permissions = permissions,
         personId = personId,
+        ssoIssuer = this[Users.ssoIssuer],
+        ssoSubject = this[Users.ssoSubject],
     )
 }
 

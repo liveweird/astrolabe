@@ -86,6 +86,10 @@ class Users {
         @Serializable
         @Resource("permissions")
         class Permissions(val parent: Id)
+
+        @Serializable
+        @Resource("sso")
+        class Sso(val parent: Id)
     }
 }
 
@@ -102,6 +106,7 @@ fun Application.configureUserRoutes() {
             userPassword(userService)
             userFeaturesAndLanguage(userService)
             userPermissions(userService)
+            userSsoIdentity(userService)
         }
     }
 }

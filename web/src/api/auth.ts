@@ -9,6 +9,7 @@ type LoginBody = paths["/api/v1/login"]["post"]["requestBody"]["content"]["appli
 type LoginOk = paths["/api/v1/login"]["post"]["responses"]["200"]["content"]["application/json"];
 type LoginSuccess = components["schemas"]["LoginResponse"];
 export type MfaChallenge = components["schemas"]["MfaChallengeResponse"];
+type LoginOptions = components["schemas"]["LoginOptionsResponse"];
 
 export function isMfaChallenge(data: LoginOk): data is MfaChallenge {
   return "mfaRequired" in data;
@@ -50,6 +51,49 @@ export async function verifyMfa(challengeId: string, code: string): Promise<Logi
   const data = (await res.json()) as LoginSuccess;
   if (isSessionCurrent(requestSession)) persistSession(data);
   return data;
+}
+
+export async function loginOptions(): Promise<LoginOptions> {
+  const res = await fetch(`${API_BASE}/api/v1/login/options`, { signal: timeoutSignal() });
+  if (!res.ok) throw new ApiError(res.status, await safeJson(res));
+  return (await res.json()) as LoginOptions;
+}
+
+export async function exchangeSsoCode(code: string): Promise<LoginSuccess> {
+  const body: components["schemas"]["SsoExchangeRequest"] = { code };
+  const res = await fetch(`${API_BASE}/api/v1/login/sso/exchange`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: timeoutSignal(),
+  });
+  if (!res.ok) {
+    const problem = await safeJson(res);
+    throw new ApiError(res.status, problem);
+  }
+  return (await res.json()) as LoginSuccess;
+}
+
+const SSO_RETURN_KEY = "astrolabe.sso.returnTo";
+
+export function startSsoLogin(from?: { pathname?: unknown; search?: unknown; hash?: unknown } | null): void {
+  try {
+    if (from) sessionStorage.setItem(SSO_RETURN_KEY, JSON.stringify({ pathname: from.pathname, search: from.search, hash: from.hash }));
+    else sessionStorage.removeItem(SSO_RETURN_KEY);
+  } catch {
+    // Storage restrictions only lose the optional post-login destination.
+  }
+  window.location.assign(`${API_BASE}/api/v1/login/sso/start`);
+}
+
+export function ssoReturnState(consume: boolean): unknown {
+  try {
+    const raw = sessionStorage.getItem(SSO_RETURN_KEY);
+    if (consume) sessionStorage.removeItem(SSO_RETURN_KEY);
+    return raw === null ? null : { from: JSON.parse(raw) as unknown };
+  } catch {
+    return null;
+  }
 }
 
 type PasswordResetBody =

@@ -61,6 +61,9 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
   `login.mfa_unavailable` (MFA enabled on a mail-less deployment → 503) /
   `login.mfa_capacity_rejected` (the pending challenge store is full → 429, no code sent) /
   `login.mfa_send_failed` (email/errorType).
+- `login.sso_success` identifies the linked `userId` when the one-time exchange issues a session. `login.sso_failure` records a fixed failure reason. The events never carry a subject, token, code, state, nonce or full URL.
+- The OIDC callback's OpenTelemetry server span retains the route and status. Query attributes are redacted before the span is exported because the provider sends its authorization code and state there.
+- `user.sso_link_changed` records the affected `userId`, acting `byUserId` and whether the identity remains `linked`. Only actual binding changes emit it.
 - `logout`.
 - `refresh.rejected` (with `reason`: invalid_or_expired/wrong_token_type/revoked/malformed/
   user_gone/credential_changed/replayed — `replayed` is a rotated refresh token presented again after the replay grace,

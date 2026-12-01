@@ -1,14 +1,14 @@
 openapi: 3.0.3
 info:
   title: astrolabe-api
-  version: 2.2.0
+  version: 2.3.0
   description: |
     REST API of Astrolabe, a planning and roadmapping app: the plan (work streams, programs, projects, milestones, dependencies, baselines),
     the views over it, teams, people, users with their permissions and the Jira and Flow syncs. It serves the Astrolabe web app and is
     versioned by its `/api/v1` path prefix.
 
-    Every operation requires a bearer JWT access token except the seven that declare `security: []` (`/login`, `/login/mfa`, `/refresh`,
-    `/password-reset`, `/password-reset/confirm` and the two health probes). Global roles (`ADMIN`) only add privileges to the baseline of an
+    Every operation requires a bearer JWT access token except the eleven that declare `security: []` (`/login`, `/login/mfa`, `/refresh`,
+    `/password-reset`, `/password-reset/confirm`, the four single sign-on operations and the two health probes). Global roles (`ADMIN`) only add privileges to the baseline of an
     authenticated user; each operation states who may call it, and a caller without the right gets a `403`.
 
     Errors are RFC 7807 `application/problem+json` documents; the problem types are listed in `ProblemDetail.type`. A `429` from a rate
@@ -161,6 +161,132 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /api/v1/login/options:
+    get:
+      tags: [auth]
+      operationId: getLoginOptions
+      summary: What the sign-in page may offer besides the password form
+      description: |
+        Public. Always registered, so a deployment with single sign-on disabled
+        (`SSO_ENABLED=false`, the default) answers `{"sso": null}` instead of `404`. With SSO
+        enabled, `sso.label` is the provider name for the "Sign in with ..." button
+        (`SSO_LABEL`, default `Okta`). Never cached (`Cache-Control: no-store`); deliberately
+        outside the SSO rate-limit bucket, since the answer is a constant.
+      security: []
+      responses:
+        '200':
+          description: The sign-in options
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginOptionsResponse'
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /api/v1/login/sso/start:
+    get:
+      tags: [auth]
+      operationId: startSsoLogin
+      summary: Begin an OIDC sign-in (browser navigation)
+      description: |
+        Available when `SSO_ENABLED=true` (otherwise `404`). A top-level browser
+        navigation, not an XHR: it sets the signed, HttpOnly, `SameSite=Lax` attempt cookie
+        (`__Host-astrolabe_sso`, `Secure`, `Path=/`, no `Domain` in production; `astrolabe_sso` over
+        plain http in development; ten minutes) and answers `302` to the identity
+        provider's authorization endpoint (authorization code flow with PKCE S256). A failure
+        before the redirect (the provider is unreachable) answers `302` to
+        `/login#sso_error=failed`. Never cached; rate-limited per client IP with the SSO bucket
+        (a throttled start answers `429`).
+      security: []
+      responses:
+        '302':
+          description: Redirect to the identity provider (or to `/login#sso_error=failed`)
+          headers:
+            Location:
+              schema: { type: string }
+              description: The authorization URL, or the login page's error location
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /api/v1/login/sso/callback:
+    get:
+      tags: [auth]
+      operationId: completeSsoLogin
+      summary: The identity provider's redirect target (browser navigation)
+      description: |
+        Available when `SSO_ENABLED=true` (otherwise `404`). The registered redirect URI.
+        The browser is redirected with `302`: success redirects to
+        `/login/sso#code=<one-time code>` (the code travels in the fragment, so it reaches
+        neither server logs nor a Referer), and every failure redirects to
+        `/login#sso_error=<cancelled|expired|failed|not_allowed>`; the precise reason goes to
+        the audit trail only. The attempt cookie is kept on success (the exchange needs it) and
+        cleared when a failed request proves it owns the attempt. Rate-limited per client IP.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          description: The authorization code (success redirect from the provider).
+          schema: { type: string }
+        - name: state
+          in: query
+          required: false
+          description: The opaque state echoed by the provider; must match the attempt cookie.
+          schema: { type: string }
+        - name: error
+          in: query
+          required: false
+          description: The provider's error code (for example `access_denied` when the user cancels).
+          schema: { type: string }
+      responses:
+        '302':
+          description: Redirect to `/login/sso#code=...` on success, or to `/login#sso_error=...`
+          headers:
+            Location:
+              schema: { type: string }
+              description: A relative login-page location
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /api/v1/login/sso/exchange:
+    post:
+      tags: [auth]
+      operationId: exchangeSsoCode
+      summary: Exchange the one-time sign-in code for a JWT pair
+      description: |
+        Available when `SSO_ENABLED=true` (otherwise `404`). The second step of an SSO
+        sign-in: the SPA posts the code it read from the redirect fragment. The code is
+        single-use, expires after 60 seconds and is bound to the browser that started the
+        attempt: the request must carry that attempt's cookie (`__Host-astrolabe_sso` in
+        production, `astrolabe_sso` in development), so a code planted
+        into another browser is useless. Answers the ordinary `LoginResponse`. SSO requires an existing active user with an
+        administrator-approved identity, a regular user role, and email MFA disabled. Every failure (unknown, expired, replayed,
+        wrong browser, account changed or deleted since the callback) is the uniform `401`; a
+        code longer than any issued one (43 characters) is a plain `400` that never reaches the
+        hand-off. Never cached; rate-limited per client IP with the SSO bucket.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SsoExchangeRequest'
+      responses:
+        '200':
+          description: Token issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
 
@@ -440,6 +566,55 @@ paths:
               schema: { $ref: '#/components/schemas/ProblemDetail' }
         '500': { $ref: '#/components/responses/InternalServerError' }
 
+  /api/v1/users/{id}/sso:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    get:
+      tags: [users]
+      operationId: getUserSsoBinding
+      summary: Read a user's single sign-on binding (ADMIN only)
+      description: Returns the configured issuer and the user's explicitly linked issuer and subject, if any.
+      responses:
+        '200':
+          description: The user's single sign-on binding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSsoBinding'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    put:
+      tags: [users]
+      operationId: setUserSsoBinding
+      summary: Replace a user's single sign-on binding (ADMIN only)
+      description: >-
+        Associates an exact OIDC subject from the configured issuer with an existing active regular user who has email MFA disabled.
+        Pass null to remove a binding, including when SSO is disabled. A changed binding invalidates the user's existing sessions.
+        An identical replacement has no effect.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSsoBindingRequest'
+      responses:
+        '204': { description: Binding replaced }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Single sign-on is disabled, the account is ineligible, or the identity is already linked to another active user
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
   /api/v1/users/{id}/features:
     parameters:
       - $ref: '#/components/parameters/ResourceId'
@@ -451,7 +626,7 @@ paths:
         Replaces the user's disabled-feature set wholesale; an empty array re-enables everything. ADMIN only; changing your own flags is
         allowed. Idempotent (a same-set PUT is `204` again). `MFA` is the inverted-default flag: users start with it disabled, and a set
         that omits it, the empty array included, ENABLES the login second factor. The set rides the JWT, so a change reaches the target
-        at their next token refresh (within 15 minutes) or login.
+        at their next token refresh (within 15 minutes) or login. Enabling email MFA for an SSO-linked account invalidates its current sessions.
       requestBody:
         required: true
         content:
@@ -4840,6 +5015,29 @@ components:
         email: { type: string }
         password: { type: string }
 
+    LoginOptionsResponse:
+      type: object
+      required: [sso]
+      properties:
+        sso:
+          type: object
+          nullable: true
+          required: [label]
+          description: The single sign-on option; null when SSO is disabled on this deployment.
+          properties:
+            label:
+              type: string
+              description: The provider name for the "Sign in with ..." button.
+
+    SsoExchangeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          maxLength: 43
+          description: The one-time code from the `/login/sso#code=` redirect fragment.
+
     LoginResponse:
       type: object
       required: [token, expiresAt, refreshToken, refreshExpiresAt, userId, roles, disabledFeatures, language]
@@ -4904,6 +5102,35 @@ components:
       properties:
         language:
           $ref: '#/components/schemas/Language'
+
+    UserSsoBinding:
+      type: object
+      required: [configuredIssuer, linkedIssuer, subject]
+      properties:
+        configuredIssuer:
+          type: string
+          nullable: true
+          description: Exact issuer configured for new links, or null when SSO is disabled.
+        linkedIssuer:
+          type: string
+          nullable: true
+          description: Issuer of the user's existing binding, or null for an unlinked user.
+        subject:
+          type: string
+          nullable: true
+          description: Opaque subject of the user's existing binding, or null for an unlinked user.
+
+    UserSsoBindingRequest:
+      type: object
+      required: [subject]
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '^[!-~]+$'
+          nullable: true
+          description: Exact printable ASCII subject from the configured issuer, excluding spaces, or null to remove the binding.
 
     UserFeaturesUpdateRequest:
       type: object

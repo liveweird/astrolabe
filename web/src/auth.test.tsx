@@ -4,7 +4,7 @@ import { act, renderWithProviders, screen } from "./test/render";
 import { authedFetch } from "./api/http";
 import { persistSession } from "./api/session";
 import { jsonResponse } from "./test/http";
-import { RedirectIfAuthed, RequireAdmin, RequireAuth, consumeSignedOut, flagSignedOut, pendingSignedOut, useAdmin } from "./auth";
+import { RedirectIfAuthed, RequireAdmin, RequireAuth, consumeSignedOut, flagSignedOut, internalReturnLocation, pendingSignedOut, useAdmin } from "./auth";
 
 const TOKEN_KEY = "astrolabe.auth.token";
 
@@ -96,6 +96,24 @@ describe("route guards", () => {
     expect(destination).toHaveAttribute("data-pathname", "/contracts/5/diff");
     expect(destination).toHaveAttribute("data-search", "?from=10&to=11");
     expect(destination).toHaveAttribute("data-hash", "#compatibility");
+  });
+
+  test.each([
+    "https://evil.example/steal",
+    "//evil.example/steal",
+    "/\\evil.example/steal",
+    "javascript:alert(1)",
+    "/%2e%2e//evil.example/steal",
+    "https://astrolabe.example//evil.example/steal",
+  ])("rejects an off-origin or ambiguous return pathname: %s", (pathname) => {
+    expect(internalReturnLocation({ from: { pathname } }, "https://astrolabe.example/login")).toBe("/");
+  });
+
+  test("normalizes a safe root-relative return URL", () => {
+    expect(internalReturnLocation(
+      { from: { pathname: "/safe/../contracts", search: "?page=2", hash: "#row" } },
+      "https://astrolabe.example/login",
+    )).toBe("/contracts?page=2#row");
   });
 
   test("RequireAdmin sends a regular user home and renders the outlet for an admin", () => {

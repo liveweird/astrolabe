@@ -92,8 +92,8 @@ Files: `auth/Tokens.kt`, `plugins/Security.kt`.
   token is no longer valid - refresh or sign in again"); the audit event is coalesced to one per user and reason per minute with a
   `suppressed` count, like `rate_limit.exceeded`. Structural rejections (junk, expired, wrong audience/`typ`, no `jti`) stay
   unaudited and never reach the database.
-- Nothing is cached: the price is one primary-key read per request (about 1 ms). A role change does NOT bump the credential
-  revision, so the SPA's `401` -> `/refresh` succeeds with the new roles. Not compared: the MFA flag and other feature flags (they
+- Nothing is cached: the price is one primary-key read per request (about 1 ms). An ordinary role change keeps the credential
+  revision so the SPA's `401` -> `/refresh` succeeds with the new roles. Promotion of an SSO-linked user advances the revision. Not compared: the MFA flag and other feature flags (they
   ride the token until the next refresh), lockout, name/email/language. Pinned by `StaleAccessTokenTest`.
 - **A lookup that THROWS inside the JWT `validate` block (database unreachable, pool acquire timeout) is an outage, not a bad
   token:** `validate` runs the lookup through `catchingFailures` (`infra/Failures.kt`) and stashes the cause on the call
@@ -285,7 +285,7 @@ Files: `auth/PasswordResetRoutes.kt`, `auth/PasswordResetService.kt`, V8. SPA: "
   `password_reset.stale_account` (userId) and sends nothing.
 - A grant dies on **use** (confirming deletes every grant of that user), a **password change** (the captured `credential_revision`
   no longer matches), an **email change** (the captured `email` no longer matches; the credential revision moves only on password
-  changes and must stay that way), an account **soft delete** and **expiry**; a role change does not invalidate it.
+  changes and must stay that way), an account **soft delete** and **expiry**. Ordinary role changes preserve the grant. Promotion of an SSO-linked user advances the credential revision and invalidates it.
 - The email renders through `LocalizedText` in the RECIPIENT'S stored language (V1 `users.language`, EN fallback); no email carries
   a password.
 
@@ -477,6 +477,16 @@ step; a subsequent password change/reset invalidates the pending challenge. **Ma
 `MAIL_TRANSPORT=disabled` an MFA-enabled login answers `503` (`login.mfa_unavailable`) - don't enable MFA flags on the k8s default
 `disabled` transport; the features PUT keeps working, so an admin can always flip the flag back. Tests: `MfaChallengesTest` (pure
 store) + `MfaLoginTest` (route matrix); e2e `mfa.spec.ts` drives the emailed code through Mailpit.
+
+## Single sign-on (OIDC)
+
+Single sign-on is off by default. When enabled, the server uses the configured issuer, client ID and secret, and callback URI. The issuer and callback require HTTPS in production. Discovery, authorization, token exchange and signing keys share the exact configured issuer origin. Outbound calls use the shared guarded client. An explicitly configured development issuer may use a development fixture address.
+
+The browser starts a top-level authorization code flow with PKCE S256. An HttpOnly, SameSite=Lax attempt cookie binds state, nonce and the eventual one-time handoff to that browser. The callback validates the provider's signed ID token and issuer, audience, expiry and nonce. It resolves the exact issuer and subject against an active regular user with email MFA disabled. The browser receives a short-lived handoff in the URL fragment. The same browser must exchange it once for an ordinary Astrolabe token pair. The exchange rechecks the linked user and credential revision. Access tokens, refresh tokens and provider tokens never travel in the redirect, and provider tokens are discarded after verification.
+
+The SSO start, callback and exchange share a per-IP rate bucket (30/min in production, 1000/min in development). The options endpoint is unbucketed and credential-free. All four responses use `Cache-Control: no-store`. Pending attempts and handoffs are bounded, instance-local and expire. Restarting the instance discards in-flight sign-ins.
+
+Only administrators can change a user's binding. User association uses the exact issuer and subject. An email claim never grants access. Unlinking, replacing a binding, promotion to administrator, or enabling email MFA on a linked user advances the account's credential revision in the same transaction. Both password and SSO sessions for that account end. Repeated identical writes leave the revision alone. Sign-out uses Astrolabe's normal local revocation. Disabling the issuer blocks new SSO sign-ins. Previously issued Astrolabe tokens retain their ordinary lifetime and revocation rules.
 
 ## Swagger gate
 

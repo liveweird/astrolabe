@@ -52,11 +52,30 @@ export function useAdmin(): boolean {
   return useSyncExternalStore(subscribe, isAdmin, () => false);
 }
 
-type LocationStateWithFrom = { from?: { pathname?: string; search?: string; hash?: string } } | null;
+type LocationStateWithFrom = { from?: { pathname?: unknown; search?: unknown; hash?: unknown } } | null;
 
-function destination(state: LocationStateWithFrom): string {
-  const from = state?.from;
-  return from?.pathname ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}` : "/";
+/** Restore a return target only when URL parsing proves it belongs to this app's origin. */
+export function internalReturnLocation(state: unknown, trustedLocation = window.location.href): string {
+  const from = (state as LocationStateWithFrom)?.from;
+  if (typeof from?.pathname !== "string") return "/";
+  // React Router hands us root-relative pathnames. Refuse absolute and protocol-relative
+  // spellings before parsing, then also reject a leading double slash produced by URL
+  // normalization (for example through backslashes or encoded dot segments).
+  if (!from.pathname.startsWith("/") || from.pathname.startsWith("//")) return "/";
+  const search = typeof from.search === "string" && (from.search === "" || from.search.startsWith("?")) ? from.search : "";
+  const hash = typeof from.hash === "string" && (from.hash === "" || from.hash.startsWith("#")) ? from.hash : "";
+  try {
+    const trustedUrl = new URL(trustedLocation);
+    const candidateUrl = new URL(`${from.pathname}${search}${hash}`, trustedUrl);
+    if (
+      trustedUrl.origin === "null"
+      || candidateUrl.origin !== trustedUrl.origin
+      || candidateUrl.pathname.startsWith("//")
+    ) return "/";
+    return `${candidateUrl.pathname}${candidateUrl.search}${candidateUrl.hash}`;
+  } catch {
+    return "/";
+  }
 }
 
 export function RequireAuth(): ReactElement {
@@ -85,7 +104,7 @@ export function RedirectIfAuthed({ children }: { children: ReactElement }): Reac
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   if (isAuthenticated) {
-    return <Navigate to={destination(location.state as LocationStateWithFrom)} replace />;
+    return <Navigate to={internalReturnLocation(location.state)} replace />;
   }
   return children;
 }

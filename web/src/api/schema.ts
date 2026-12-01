@@ -84,6 +84,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/login/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the sign-in page may offer besides the password form
+         * @description Public. Always registered, so a deployment with single sign-on disabled
+         *     (`SSO_ENABLED=false`, the default) answers `{"sso": null}` instead of `404`. With SSO
+         *     enabled, `sso.label` is the provider name for the "Sign in with ..." button
+         *     (`SSO_LABEL`, default `Okta`). Never cached (`Cache-Control: no-store`); deliberately
+         *     outside the SSO rate-limit bucket, since the answer is a constant.
+         */
+        get: operations["getLoginOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Begin an OIDC sign-in (browser navigation)
+         * @description Available when `SSO_ENABLED=true` (otherwise `404`). A top-level browser
+         *     navigation, not an XHR: it sets the signed, HttpOnly, `SameSite=Lax` attempt cookie
+         *     (`__Host-astrolabe_sso`, `Secure`, `Path=/`, no `Domain` in production; `astrolabe_sso` over
+         *     plain http in development; ten minutes) and answers `302` to the identity
+         *     provider's authorization endpoint (authorization code flow with PKCE S256). A failure
+         *     before the redirect (the provider is unreachable) answers `302` to
+         *     `/login#sso_error=failed`. Never cached; rate-limited per client IP with the SSO bucket
+         *     (a throttled start answers `429`).
+         */
+        get: operations["startSsoLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The identity provider's redirect target (browser navigation)
+         * @description Available when `SSO_ENABLED=true` (otherwise `404`). The registered redirect URI.
+         *     The browser is redirected with `302`: success redirects to
+         *     `/login/sso#code=<one-time code>` (the code travels in the fragment, so it reaches
+         *     neither server logs nor a Referer), and every failure redirects to
+         *     `/login#sso_error=<cancelled|expired|failed|not_allowed>`; the precise reason goes to
+         *     the audit trail only. The attempt cookie is kept on success (the exchange needs it) and
+         *     cleared when a failed request proves it owns the attempt. Rate-limited per client IP.
+         */
+        get: operations["completeSsoLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange the one-time sign-in code for a JWT pair
+         * @description Available when `SSO_ENABLED=true` (otherwise `404`). The second step of an SSO
+         *     sign-in: the SPA posts the code it read from the redirect fragment. The code is
+         *     single-use, expires after 60 seconds and is bound to the browser that started the
+         *     attempt: the request must carry that attempt's cookie (`__Host-astrolabe_sso` in
+         *     production, `astrolabe_sso` in development), so a code planted
+         *     into another browser is useless. Answers the ordinary `LoginResponse`. SSO requires an existing active user with an
+         *     administrator-approved identity, a regular user role, and email MFA disabled. Every failure (unknown, expired, replayed,
+         *     wrong browser, account changed or deleted since the callback) is the uniform `401`; a
+         *     code longer than any issued one (43 characters) is a plain `400` that never reaches the
+         *     hand-off. Never cached; rate-limited per client IP with the SSO bucket.
+         */
+        post: operations["exchangeSsoCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/refresh": {
         parameters: {
             query?: never;
@@ -218,6 +324,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{id}/sso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a user's single sign-on binding (ADMIN only)
+         * @description Returns the configured issuer and the user's explicitly linked issuer and subject, if any.
+         */
+        get: operations["getUserSsoBinding"];
+        /**
+         * Replace a user's single sign-on binding (ADMIN only)
+         * @description Associates an exact OIDC subject from the configured issuer with an existing active regular user who has email MFA disabled. Pass null to remove a binding, including when SSO is disabled. A changed binding invalidates the user's existing sessions. An identical replacement has no effect.
+         */
+        put: operations["setUserSsoBinding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{id}/features": {
         parameters: {
             query?: never;
@@ -230,7 +362,7 @@ export interface paths {
         get?: never;
         /**
          * Replace a user's disabled-feature set (ADMIN only)
-         * @description Replaces the user's disabled-feature set wholesale; an empty array re-enables everything. ADMIN only; changing your own flags is allowed. Idempotent (a same-set PUT is `204` again). `MFA` is the inverted-default flag: users start with it disabled, and a set that omits it, the empty array included, ENABLES the login second factor. The set rides the JWT, so a change reaches the target at their next token refresh (within 15 minutes) or login.
+         * @description Replaces the user's disabled-feature set wholesale; an empty array re-enables everything. ADMIN only; changing your own flags is allowed. Idempotent (a same-set PUT is `204` again). `MFA` is the inverted-default flag: users start with it disabled, and a set that omits it, the empty array included, ENABLES the login second factor. The set rides the JWT, so a change reaches the target at their next token refresh (within 15 minutes) or login. Enabling email MFA for an SSO-linked account invalidates its current sessions.
          */
         put: operations["setUserDisabledFeatures"];
         post?: never;
@@ -2574,6 +2706,17 @@ export interface components {
             email: string;
             password: string;
         };
+        LoginOptionsResponse: {
+            /** @description The single sign-on option; null when SSO is disabled on this deployment. */
+            sso: {
+                /** @description The provider name for the "Sign in with ..." button. */
+                label: string;
+            } | null;
+        };
+        SsoExchangeRequest: {
+            /** @description The one-time code from the `/login/sso#code=` redirect fragment. */
+            code: string;
+        };
         LoginResponse: {
             /** @description Short-lived access token; send as the `Authorization: Bearer` value. */
             token: string;
@@ -2619,6 +2762,18 @@ export interface components {
         Language: "en" | "pl";
         UserLanguageUpdateRequest: {
             language: components["schemas"]["Language"];
+        };
+        UserSsoBinding: {
+            /** @description Exact issuer configured for new links, or null when SSO is disabled. */
+            configuredIssuer: string | null;
+            /** @description Issuer of the user's existing binding, or null for an unlinked user. */
+            linkedIssuer: string | null;
+            /** @description Opaque subject of the user's existing binding, or null for an unlinked user. */
+            subject: string | null;
+        };
+        UserSsoBindingRequest: {
+            /** @description Exact printable ASCII subject from the configured issuer, excluding spaces, or null to remove the binding. */
+            subject: string | null;
         };
         UserFeaturesUpdateRequest: {
             /** @description The complete new DISABLED set — an empty array enables everything. */
@@ -8470,6 +8625,111 @@ export interface operations {
             500: components["responses"]["InternalServerError"];
         };
     };
+    getLoginOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sign-in options */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOptionsResponse"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    startSsoLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the identity provider (or to `/login#sso_error=failed`) */
+            302: {
+                headers: {
+                    /** @description The authorization URL, or the login page's error location */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    completeSsoLogin: {
+        parameters: {
+            query?: {
+                /** @description The authorization code (success redirect from the provider). */
+                code?: string;
+                /** @description The opaque state echoed by the provider; must match the attempt cookie. */
+                state?: string;
+                /** @description The provider's error code (for example `access_denied` when the user cancels). */
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to `/login/sso#code=...` on success, or to `/login#sso_error=...` */
+            302: {
+                headers: {
+                    /** @description A relative login-page location */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    exchangeSsoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SsoExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Token issued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -8788,6 +9048,73 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    getUserSsoBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The user's single sign-on binding */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSsoBinding"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    setUserSsoBinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ResourceId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserSsoBindingRequest"];
+            };
+        };
+        responses: {
+            /** @description Binding replaced */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Single sign-on is disabled, the account is ineligible, or the identity is already linked to another active user */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
             500: components["responses"]["InternalServerError"];
         };
     };

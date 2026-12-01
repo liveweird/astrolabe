@@ -64,12 +64,17 @@ data class User(
     val permissions: Set<Permission> = emptySet(),
     // The id of the ACTIVE person linked to this login (people.user_id), read with the account; null = none. Informational only.
     val personId: UInt? = null,
+    // Administrator-managed OIDC identity. The pair is all-or-nothing in storage; the
+    // opaque subject must never be rendered in logs or exposed outside its admin route.
+    val ssoIssuer: String? = null,
+    val ssoSubject: String? = null,
 ) {
     // The bcrypt hash is a credential in its own right (offline cracking), so it never renders.
     override fun toString(): String =
         "User(name=$name, email=$email, passwordHash=${maskedSecret(passwordHash)}, role=$role, " +
             "disabledFeatures=$disabledFeatures, passwordChangedAt=$passwordChangedAt, " +
-            "credentialRevision=$credentialRevision, language=$language, permissions=$permissions)"
+            "credentialRevision=$credentialRevision, language=$language, permissions=$permissions, " +
+            "ssoLinked=${ssoIssuer != null})"
 
 }
 
@@ -148,6 +153,18 @@ data class UserFeaturesUpdateRequest(val disabledFeatures: List<Feature>)
 /** Wholesale replacement of a user's granted-permission set (PUT /users/{id}/permissions). */
 @Serializable
 data class UserPermissionsUpdateRequest(val permissions: List<Permission>)
+
+/** Administrator view of one account's explicit OIDC identity binding. */
+@Serializable
+data class SsoIdentityResponse(
+    val configuredIssuer: String?,
+    val linkedIssuer: String?,
+    val subject: String?,
+)
+
+/** A non-null subject links to the configured provider; null explicitly clears the binding. */
+@Serializable
+data class SsoIdentityUpdateRequest(val subject: String?)
 
 typealias UserPageResponse = ch.nokillswit.infra.paging.PageResponse<UserResponse>
 

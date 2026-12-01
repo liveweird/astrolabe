@@ -73,6 +73,20 @@ carve-out in [`scenarios/README.md`](scenarios/README.md).
 
 Reports/artifacts land in `playwright-report/` and `test-results/` (git-ignored). In CI the config also writes `test-results/results.json`, which `scripts/flaky-summary.mjs` turns into the nightly's list of tests that needed a retry.
 
+### Okta browser test
+
+Run the SSO journey against an isolated development stack with a disposable OIDC provider. The provider and app share a network namespace so both the app and browser reach the same issuer at `http://127.0.0.1:18098`.
+
+```bash
+docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml up -d --build --wait
+cd e2e
+E2E_SSO=1 E2E_BASE_URL=http://localhost:18086 E2E_MAILPIT_URL=http://localhost:18029 \
+  E2E_JIRA_STUB_URL=http://localhost:18096 E2E_FLOW_STUB_URL=http://localhost:18097 \
+  npm test -- sso.spec.ts
+```
+
+Stop the isolated project with `docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml down` from the repository root.
+
 ## Parallel execution
 
 The suite runs on **4 workers by default** (`E2E_WORKERS` overrides; the `e2e.yml` `workflow_dispatch` form has a `workers` input for A/B runs; `E2E_WORKERS=1` restores
@@ -161,6 +175,7 @@ One line a spec: what it proves. The design (actors, owned state, numbered steps
 
 - [`accessibility.spec.ts`](scenarios/accessibility.md) — axe WCAG A/AA scans (`color-contrast` included) of the login screen and every authenticated list, form and detail page, the open menus, dialogs and page descriptions, the person page's lists, the timeline overlays (proposal, baseline, critical path, the team page's critical chain) and the Jira and Flow pages and the capacity pools (the registry with two pools, the period editor's split, the team page's Load picker on a pool) and the outline, in light and dark and at a mobile width; each describe on an API-seeded world of its own.
 - [`auth.spec.ts`](scenarios/auth.md) — login, logout, invalid credentials and a guarded deep link with query and hash; an explicit sign-out from a non-home protected page returns the next sign-in to Home, also while server revocation is delayed.
+- [`sso.spec.ts`](scenarios/sso.md) — an admin-approved Okta identity restores a protected deep link, unlinking refuses the next Okta sign-in, and the password still works. Runs against the opt-in SSO stack.
 - [`shell.spec.ts`](scenarios/shell.md) — the icon rail collapses and expands the navbar and remembers it across a reload; the account menu's theme items switch and persist the color scheme; the tab title names the page and a navigation moves the focus to `#main-content`; Tab closes the open account menu; Home's three links reach their pages; a page's description opens from its info button and Escape closes it, the focus back on the button; the deploy notice shows once a newer build is served, survives a navigation and goes after Reload.
 - [`changelog.spec.ts`](scenarios/changelog.md) — the what's-new dot on a fresh device leads to the changelog via the version stamp and clears once read.
 - [`i18n.spec.ts`](scenarios/i18n.md) — the synced per-user language: a throwaway user switches to Polish, the choice survives a reload and a wiped-device re-login (the tab title follows), and the admin's English flips it back.

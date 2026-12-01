@@ -1,0 +1,41 @@
+# Isolated browser-test stack. Combine with the repository's docker-compose.yaml.
+services:
+  postgres:
+    container_name: astrolabe-sso-postgres
+    ports: !override
+      - "127.0.0.1:15437:5432"
+  mailpit:
+    container_name: astrolabe-sso-mailpit
+    ports: !override
+      - "127.0.0.1:18029:8025"
+  jira-stub:
+    container_name: astrolabe-sso-jira-stub
+    ports: !override
+      - "127.0.0.1:18096:8080"
+  flow-stub:
+    container_name: astrolabe-sso-flow-stub
+    ports: !override
+      - "127.0.0.1:18097:8080"
+  app:
+    container_name: astrolabe-sso-app
+    environment:
+      SSO_ENABLED: "true"
+      SSO_ISSUER: "http://127.0.0.1:18098"
+      SSO_CLIENT_ID: astrolabe-e2e
+      SSO_CLIENT_SECRET: e2e-only-not-a-secret
+      SSO_REDIRECT_URI: "http://localhost:18086/api/v1/login/sso/callback"
+    ports: !override
+      - "127.0.0.1:18086:8086"
+      - "127.0.0.1:18098:18098"
+  sso-stub:
+    image: node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+    # The browser and app use an identical loopback issuer; the app publishes the stub's port.
+    network_mode: "service:app"
+    command: ["node", "/stub/server.mjs"]
+    volumes:
+      - ./e2e/stub-idp:/stub:ro
+    mem_limit: 64m
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

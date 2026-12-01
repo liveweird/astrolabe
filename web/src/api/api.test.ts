@@ -13,7 +13,7 @@ import {
   timeoutSignal,
   voidRequest,
 } from "./http";
-import { login, logout, isMfaChallenge, verifyMfa } from "./auth";
+import { login, logout, isMfaChallenge, ssoReturnState, verifyMfa } from "./auth";
 import {
   TOKEN_KEY,
   clearSession,
@@ -453,5 +453,17 @@ describe("auth flows", () => {
     clearSession();
     await logout();
     expect(fetchMock()).not.toHaveBeenCalled();
+  });
+
+  test("the SSO return handoff can be inspected, consumed, and fails closed when corrupted", () => {
+    expect(ssoReturnState(false)).toBeNull();
+
+    sessionStorage.setItem("astrolabe.sso.returnTo", JSON.stringify({ pathname: "/teams", search: "?mine=true" }));
+    expect(ssoReturnState(false)).toEqual({ from: { pathname: "/teams", search: "?mine=true" } });
+    expect(ssoReturnState(true)).toEqual({ from: { pathname: "/teams", search: "?mine=true" } });
+    expect(sessionStorage.getItem("astrolabe.sso.returnTo")).toBeNull();
+
+    sessionStorage.setItem("astrolabe.sso.returnTo", "not-json");
+    expect(ssoReturnState(true)).toBeNull();
   });
 });

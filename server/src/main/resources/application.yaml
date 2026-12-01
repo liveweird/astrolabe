@@ -49,6 +49,7 @@ ktor:
       # the database/monitoring seams it reads.
       - ch.nokillswit.telemetry.TelemetryKt.configureTelemetry
       # — features
+      - ch.nokillswit.auth.sso.SsoRoutesKt.configureSso
       - ch.nokillswit.users.UserRoutesKt.configureUserRoutes
       - ch.nokillswit.people.PersonRoutesKt.configurePersonRoutes
       - ch.nokillswit.teams.TeamRoutesKt.configureTeamRoutes
@@ -75,6 +76,15 @@ ktor:
       - ch.nokillswit.telemetry.TelemetryRoutesKt.configureTelemetryRoutes
       # — catch-all router
       - ch.nokillswit.plugins.RoutingKt.configureRouting
+
+sso:
+  enabled: "$SSO_ENABLED:false"
+  issuer: "$SSO_ISSUER:"
+  clientId: "$SSO_CLIENT_ID:"
+  clientSecret: "$SSO_CLIENT_SECRET:"
+  redirectUri: "$SSO_REDIRECT_URI:"
+  label: "$SSO_LABEL:Okta"
+  scopes: "$SSO_SCOPES:openid"
 
 security:
   # Per-account login lockout (complements the per-IP rate limit): after `threshold`
