@@ -57,6 +57,14 @@ class FlowConnectionService(
     /** The operator's origin rule (`FlowOrigins.baseUrlVerdict`): a registry write can never widen it. */
     private val baseUrlVerdict: (String) -> FlowBaseUrlVerdict,
 ) : EncryptedAtRest {
+    /**
+     * Prunes the capacity acknowledgements a zone edit brought in line ([CapacityAcknowledgeService.pruneAfterComparisonChange], one
+     * connection), INSIDE [update]'s transaction. Set once by the composition root: the acknowledgement service is built after this one.
+     * Unwired, a zone edit FAILS (never a silent skip that would leave a stale acknowledgement); a registry-only test wires an empty one.
+     */
+    @Volatile
+    internal var pruneAfterZoneChange: (suspend (connectionId: UInt) -> List<CapacityWritePruneOutcome>)? = null
+
     object Connections : UIntIdTable("flow_connections"), ConnectionColumns {
         // Case-folded name uniqueness rides the partial unique index uq_flow_connections_name_active (V24, active rows only).
         override val name = varchar("name", length = MAX_FLOW_CONNECTION_NAME_LENGTH)
@@ -163,7 +171,16 @@ class FlowConnectionService(
             it[pollIntervalMinutes] = request.pollIntervalMinutes // a full replace: a PUT without the member resets it to the default
             it[updatedAt] = nowMillis()
         }
-        FlowConnectionUpdateOutcome(affected, tokenRotated = request.apiToken != null, host = flowHostOf(request.baseUrl))
+        // The comparison reads the zone (the sprints' dates, "today"): a zone edit can bring a row in line, so what it clears goes with
+        // the write (the connection row is held; the bindings follow in id order).
+        val cleared = if (affected > 0 && before[Connections.timeZone] != request.timeZone) {
+            checkNotNull(pruneAfterZoneChange) { "pruneAfterZoneChange is not wired (infra/db/Database.kt sets it)" }(id)
+        } else {
+            emptyList()
+        }
+        FlowConnectionUpdateOutcome(
+            affected, tokenRotated = request.apiToken != null, host = flowHostOf(request.baseUrl), cleared = cleared,
+        )
     }
 
     /**

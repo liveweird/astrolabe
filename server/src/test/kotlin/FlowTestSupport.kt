@@ -30,7 +30,7 @@ fun newFlowConnectionService(extraOrigins: Set<String> = emptySet()): FlowConnec
     val database = sharedDatabaseForTests()
     return FlowConnectionService(database, flowTestCipher, SyncRunService(database, maxRunMinutes = 10)) {
         if (it == FLOW_TEST_ORIGIN || it in extraOrigins) FlowBaseUrlVerdict.ALLOWED else FlowBaseUrlVerdict.NOT_LISTED
-    }
+    }.also { it.pruneAfterZoneChange = { emptyList() } } // a registry-only service: no acknowledgements to prune
 }
 
 /** The origin rule of a service test that is not about origins: every base URL is allowed. */

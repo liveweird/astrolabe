@@ -262,6 +262,32 @@ class CapacityDeviationService(
         return BindingCapacityFacts(computed.deviations, mirrored)
     }
 
+    /**
+     * [computeBindingInTransaction] for many [rows] in three statements (the connections' zones, the teams' periods, the mirrored teams
+     * with their sprints), for a writer that holds a lock meanwhile. A binding with nothing to compare has no entry.
+     */
+    internal suspend fun computeBindingsInTransaction(
+        rows: List<FlowTeamBindingRow>,
+        calendar: WorkingCalendar,
+        at: Long = now(),
+    ): Map<UInt, BindingCapacityFacts> {
+        if (rows.isEmpty()) return emptyMap()
+        val registry = FlowConnectionService.Connections
+        val connections = registry.select(registry.id, registry.timeZone, registry.teamsAt)
+            .where { (registry.id inList rows.map { it.connectionId }.distinct()) and registry.active() }
+            .toList().associateBy { it[registry.id].value }
+        val periods = capacity.importRowsOfTeams(rows.map { it.teamId }.distinct())
+        val teams = mirror.teamsSprintsOf(rows.map { it.connectionId to it.flowTeamId })
+        return rows.mapNotNull { binding ->
+            val connection = connections[binding.connectionId] ?: return@mapNotNull null
+            val mirrored = teams[binding.connectionId to binding.flowTeamId]
+            val computed = computeFrom(
+                mirrored, connection[registry.timeZone], connection[registry.teamsAt], periods[binding.teamId].orEmpty(), calendar, at,
+            ) ?: return@mapNotNull null
+            binding.id to BindingCapacityFacts(computed.deviations, mirrored)
+        }.toMap()
+    }
+
     /** The rows of [binding] and when the mirror last saw its Flow team; null = nothing to compare (no document was ever mirrored). */
     private suspend fun computeOf(
         binding: FlowTeamBindingRow,

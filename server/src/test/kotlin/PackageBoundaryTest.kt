@@ -242,10 +242,13 @@ class PackageBoundaryTest {
         // `jira/JiraFlagSource` does (the team view's Flow capacity flag and marked days): the interface, its request and answer
         // (`ExternalFlagSource`, `ExternalFlagRequest`, `ExternalFlags`, `TeamExternal`, `FlaggedRange`) and the flag vocabulary
         // (`PlanFlag`, `FlagKind`, `FlagSeverity`). Still no plan node, no `readPlanRevision`.
+        // 2.3.1 adds the holiday write's seam, the twin of `teams/`'s capacity-write one: `configureFlow` registers a
+        // `HolidayWriteListener` (and queues its audit line on the `HolidayWriteTrail`) so a holiday ends the acknowledgements it
+        // brings in line.
         val allowed = setOf(
             "loadWorkingCalendar", "validateManDays", "isValidManDays", "CapacityPeriod", "capacityOn", "DeviationSeverity", "creatorsOf",
             "ExternalFlagSource", "ExternalFlagRequest", "ExternalFlags", "TeamExternal", "FlaggedRange",
-            "PlanFlag", "FlagKind", "FlagSeverity",
+            "PlanFlag", "FlagKind", "FlagSeverity", "HolidayWriteListener", "HolidayWriteListenersKey", "HolidayWriteTrail",
         )
         assertEquals(emptySet(), used - allowed, "flow may import only these planning symbols")
     }

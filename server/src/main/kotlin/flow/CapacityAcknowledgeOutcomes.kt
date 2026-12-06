@@ -37,7 +37,7 @@ class CapacityAcknowledgeAllOutcome(
 /** What a prune removed from ONE binding: the Flow sprint ids of the deleted rows, `null` standing for the team's own `TEAM_GONE` row. */
 class ClearedCapacityAcks(val bindingId: UInt, val sprintIds: List<Long?>)
 
-/** What [CapacityAcknowledgeService.pruneInCapacityWrite] removed (null when nothing went): the binding, its connection and the rows. */
+/** What a capacity, holiday or zone write pruned from ONE binding (null when nothing went): the binding, its connection, the rows. */
 class CapacityWritePruneOutcome(val bindingId: UInt, val connectionId: UInt, val sprintIds: List<Long?>)
 
 /** What a committed un-acknowledge leaves for the audit line: the binding and the fingerprint that was cleared. */
@@ -59,8 +59,9 @@ class CapacityUnacknowledgeAllOutcome(
 /**
  * `flow.capacity_acknowledgements_cleared` (after the commit): the stored rows of binding [bindingId] that lost their acknowledgement
  * because they are no longer listed. [via] = `run` (the mirror replace: [byUserId] is the login that asked for the run, null for a
- * scheduled one, and [runId] the run), `acknowledge` (the caller) or `capacity` (the login whose capacity write brought the rows in
- * line). `sprintIds` is ascending, `none` for the team's own row.
+ * scheduled one, and [runId] the run), `acknowledge` (the caller), `capacity` (the login whose capacity write brought the rows in line),
+ * `holiday` (the ADMIN whose public-holiday write did) or `time_zone` (the ADMIN whose zone edit did). `sprintIds` is ascending, `none`
+ * for the team's own row.
  */
 internal fun auditCapacityAcksCleared(
     bindingId: UInt,

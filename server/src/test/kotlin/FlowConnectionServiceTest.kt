@@ -163,6 +163,17 @@ class FlowConnectionServiceTest {
         }
 
     @Test
+    fun `a zone edit on a service whose acknowledgement prune is not wired fails loudly, a rename does not`() = runBlocking {
+        PostgresTestSupport.ensureMigrated()
+        val id = service.create(flowRequest(name = name()))
+        val database = sharedDatabaseForTests()
+        val unwired = FlowConnectionService(database, flowTestCipher, SyncRunService(database, maxRunMinutes = 10), anyFlowOrigin)
+        assertEquals(1, unwired.update(id, flowRequest(name = name(), token = null, pollIntervalMinutes = 15)).affected)
+        assertFailsWith<IllegalStateException> { unwired.update(id, flowRequest(name = name(), token = null, timeZone = "UTC")) }
+        Unit
+    }
+
+    @Test
     fun `bindingsOf lists the active bindings of active teams only`() = runBlocking {
         PostgresTestSupport.ensureMigrated()
         val id = service.create(flowRequest(name = name()))

@@ -43,7 +43,11 @@ suspend fun loadWorkingCalendar(): WorkingCalendar {
  * 404) throws inside the block and rolls the whole transaction back, bump included. The writes answer the [PlanWrite] so the route can
  * audit the revision they left behind.
  */
-class PublicHolidayService(private val database: R2dbcDatabase) {
+class PublicHolidayService(
+    private val database: R2dbcDatabase,
+    /** Told inside every write that changed the dictionary (2.3.1: `flow/` ends the acknowledgements the calendar brought in line). */
+    private val listeners: HolidayWriteListeners = HolidayWriteListeners(),
+) {
     object PublicHolidays : UIntIdTable("public_holidays") {
         val holidayDate = localDate("holiday_date")
         val name = varchar("name", MAX_PUBLIC_HOLIDAY_NAME_LENGTH)
@@ -59,7 +63,10 @@ class PublicHolidayService(private val database: R2dbcDatabase) {
      * Inserts a holiday (sanitized and its shape re-checked here, before the lock — both idempotent after the route's pass); a duplicate
      * date is the unique index's 23505 -> the central 409.
      */
-    suspend fun create(request: PublicHolidayCreateRequest): PlanWrite<PublicHolidayResponse> {
+    suspend fun create(
+        request: PublicHolidayCreateRequest,
+        trail: HolidayWriteTrail = HolidayWriteTrail(),
+    ): PlanWrite<PublicHolidayResponse> {
         val values = validatePublicHoliday(sanitizedPublicHoliday(request))
         return database.withPlanWrite {
             val id = PublicHolidays.insert {
@@ -67,15 +74,20 @@ class PublicHolidayService(private val database: R2dbcDatabase) {
                 it[name] = values.name
                 it[createdAt] = nowMillis()
             }[PublicHolidays.id].value
+            listeners.settle(trail)
             PublicHolidayResponse(id, values.date.toString(), values.name)
         }
     }
 
     /** Hard-deletes a holiday; a missing id is the 404 (rolled back, so no bump). The answer is the removed row. */
-    suspend fun delete(id: UInt): PlanWrite<PublicHolidayResponse> = database.withPlanWrite {
+    suspend fun delete(
+        id: UInt,
+        trail: HolidayWriteTrail = HolidayWriteTrail(),
+    ): PlanWrite<PublicHolidayResponse> = database.withPlanWrite {
         val existing = PublicHolidays.selectAll().where { PublicHolidays.id eq id }.toList().singleOrNull()?.toResponse()
             .orNotFound("Public holiday")
         PublicHolidays.deleteWhere { PublicHolidays.id eq id }
+        listeners.settle(trail)
         existing
     }
 
@@ -84,7 +96,11 @@ class PublicHolidayService(private val database: R2dbcDatabase) {
      * interleaves) it reads which of the set's dates exist, inserts the rest in one multi-row statement and reads them back with their
      * ids. An existing row keeps its name; re-applying adds nothing — and still bumps the revision, the conservative rule.
      */
-    suspend fun applyPreset(preset: HolidayPreset, year: Int): PlanWrite<HolidayPresetResponse> {
+    suspend fun applyPreset(
+        preset: HolidayPreset,
+        year: Int,
+        trail: HolidayWriteTrail = HolidayWriteTrail(),
+    ): PlanWrite<HolidayPresetResponse> {
         val wanted = presetHolidays(preset, year)
         val dates = wanted.map { it.first }
         return database.withPlanWrite {
@@ -96,6 +112,7 @@ class PublicHolidayService(private val database: R2dbcDatabase) {
                 this[PublicHolidays.name] = holidayName
                 this[PublicHolidays.createdAt] = nowMillis()
             }
+            if (missing.isNotEmpty()) listeners.settle(trail)
             val added = if (missing.isEmpty()) {
                 emptyList()
             } else {

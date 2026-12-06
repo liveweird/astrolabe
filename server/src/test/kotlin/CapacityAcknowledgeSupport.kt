@@ -133,7 +133,7 @@ private suspend fun ScriptedFlowMirror.capAckRefresh(flowName: String, dayTwo: B
 class CapAckWorld(
     val w: PlanWorld,
     val mirror: ScriptedFlowMirror,
-    private val flowName: String,
+    val flowName: String,
     val bindingId: UInt,
     val billingBindingId: UInt,
 ) {

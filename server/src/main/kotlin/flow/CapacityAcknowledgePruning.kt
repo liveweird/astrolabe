@@ -142,19 +142,68 @@ internal class CapacityAcknowledgePruning(
                 .where { (owned.teamId eq teamId) and owned.active() and (owned.id inList locked) }.limit(1).toList().singleOrNull()
                 ?.get(Acknowledgements.bindingId)?.value
             val binding = bound?.let { bindings.bindingOf(it) }
-            val computed = binding?.let { listedOrNull(it) }
-            val cleared = when {
-                binding == null -> emptyList()
-                computed?.mirror?.sprintsComplete == false ->
-                    pruneUnlistedCapacityAcks(binding, emptyList(), computed.mirroredSprintIds(), sprintsJudgeable = false)
-                computed == null -> emptyList()
-                else -> pruneUnlistedCapacityAcks(binding, computed.deviations, computed.mirroredSprintIds(), sprintsJudgeable = true)
-            }
+            val cleared = if (binding == null) emptyList() else pruneBindingUnderLock(binding, null)
             if (binding == null || cleared.isEmpty()) null else CapacityWritePruneOutcome(binding.id, binding.connectionId, cleared)
         } ?: return
         trail.afterCommit { byUserId ->
             auditCapacityAcksCleared(outcome.bindingId, outcome.sprintIds, outcome.connectionId, byUserId, via = "capacity")
         }
+    }
+
+    /**
+     * The prune of a change to what the comparison reads besides the plan's periods (2.3.1): a public holiday written, or a connection's
+     * time zone edited ([connectionId] null = every connection, the holiday's; the zone's names its own). INSIDE the write's
+     * transaction, after its statements. **Every ACTIVE binding (of that connection) is locked `FOR NO KEY UPDATE` in id order FIRST,
+     * whether or not it has stored rows** (an acknowledge in flight could be about to store one: it queues behind this write and then
+     * recomputes against the new calendar, [lockBindingsBeforeCapacityWrite]'s rule); only then are the stored rows read, under those
+     * locks. The bindings that hold rows are computed together ([CapacityDeviationService.computeBindingsInTransaction]: the plan lock
+     * of a holiday is held meanwhile, so a handful of statements, not five per binding) and judged by the capacity write's rule
+     * ([pruneByFacts]: a sprint still in the mirror but unlisted, a returned team's own row; "gone from the document" stays the run's
+     * call), so an "in line and back" through a holiday or a zone ends the acknowledgement at the first write. Lock order: the zone edit
+     * already holds its connection row (connection first, then the bindings, the run's order); the holiday write holds the plan lock and
+     * takes no connection or team row - the bindings are taken in id order, which cannot cycle with the run's (also id order) or with a
+     * capacity write (binding, then the team row; this takes no team row).
+     */
+    suspend fun pruneAfterComparisonChange(connectionId: UInt?): List<CapacityWritePruneOutcome> {
+        val owned = FlowTeamBindingService.Bindings
+        val locked = owned.select(owned.id, owned.connectionId)
+            .where { owned.active() and (if (connectionId == null) Op.TRUE else owned.connectionId eq connectionId) }
+            .orderBy(owned.id to SortOrder.ASC).forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate).toList()
+        if (locked.isEmpty()) return emptyList()
+        val holding = Acknowledgements.select(Acknowledgements.bindingId)
+            .where { Acknowledgements.bindingId inList locked.map { it[owned.id].value } }
+            .toList().map { it[Acknowledgements.bindingId].value }.toSet()
+        if (holding.isEmpty()) return emptyList()
+        val candidates = bindings.activeBindingsWithTeams(locked.map { it[owned.connectionId].value }.distinct(), null)
+            .map { it.binding }.filter { it.id in holding }
+        if (candidates.isEmpty()) return emptyList()
+        val calendar = loadWorkingCalendar()
+        val facts = catchingFailures({ deviations.computeBindingsInTransaction(candidates, calendar) }) { failure ->
+            if (isDatabaseFailure(failure)) throw failure
+            null // judged binding by binding below, each with its own WARN
+        }
+        val cleared = ArrayList<CapacityWritePruneOutcome>()
+        for (binding in candidates) {
+            val gone = if (facts == null) pruneBindingUnderLock(binding, calendar) else pruneByFacts(binding, facts[binding.id])
+            if (gone.isNotEmpty()) cleared += CapacityWritePruneOutcome(binding.id, binding.connectionId, gone)
+        }
+        return cleared
+    }
+
+    /** [pruneByFacts] over one binding's own computation (the capacity write's: its row lock is already held). */
+    private suspend fun pruneBindingUnderLock(binding: FlowTeamBindingRow, calendar: WorkingCalendar?): List<Long?> =
+        pruneByFacts(binding, listedOrNull(binding, calendar))
+
+    /**
+     * What [pruneInCapacityWrite] does for one binding whose row lock the caller holds, given its [computed] rows: a complete snapshot
+     * loses a sprint still in the mirror but unlisted and a present team's own row; an incomplete one only that own row (no sprint
+     * result is judgeable); a null computation keeps everything. Answers the sprint ids that went.
+     */
+    private suspend fun pruneByFacts(binding: FlowTeamBindingRow, computed: BindingCapacityFacts?): List<Long?> = when {
+        computed?.mirror?.sprintsComplete == false ->
+            pruneUnlistedCapacityAcks(binding, emptyList(), computed.mirroredSprintIds(), sprintsJudgeable = false)
+        computed == null -> emptyList()
+        else -> pruneUnlistedCapacityAcks(binding, computed.deviations, computed.mirroredSprintIds(), sprintsJudgeable = true)
     }
 
     /**
@@ -165,8 +214,12 @@ internal class CapacityAcknowledgePruning(
      */
     private suspend fun listedOrNull(binding: FlowTeamBindingRow, calendar: WorkingCalendar? = null): BindingCapacityFacts? =
         catchingFailures({ deviations.computeBindingInTransaction(binding, calendar) }) { failure ->
-            if (generateSequence<Throwable>(failure) { it.cause }.any { it is R2dbcException || it is ExposedSQLException }) throw failure
+            if (isDatabaseFailure(failure)) throw failure
             log.warn("Capacity acknowledgements of binding {} kept: not computable ({})", binding.id, failure.javaClass.simpleName)
             null
         }
 }
+
+/** A failure with an R2dbcException/ExposedSQLException in its cause chain aborted the Postgres transaction: never swallow it. */
+private fun isDatabaseFailure(failure: Throwable) =
+    generateSequence(failure) { it.cause }.any { it is R2dbcException || it is ExposedSQLException }

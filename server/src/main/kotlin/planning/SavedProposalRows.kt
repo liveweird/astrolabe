@@ -61,16 +61,20 @@ internal fun ResultRow.toSavedHeader() = SavedHeader(
     settled = this[Rows.settled],
 )
 
+/** [state] of a stored proposal and, when its teams are all active, the [snapshot] of the CURRENT plan it was derived from. */
+internal class SavedScope(val state: SavedProposalState, val snapshot: CrossTeamSnapshot?)
+
 /**
  * Whether the proposal stored with [scopeHash] at [planRevision] still describes the plan, inside the caller's snapshot: CHANGED when a
  * team is gone (or not active), when either digest of the CURRENT scope differs from the stored token's (the structure, with the
  * teams' current names, or the holidays) or when a milestone of a run team was rescheduled after [planRevision]; else CURRENT. The
  * very loader and digests the run and the save use, so "the scope the save compared" and "the scope this compares" are one function.
+ * The loaded snapshot comes back with it, so a CURRENT run's project spans are re-derived without a second load.
  */
-internal suspend fun savedProposalState(teamIds: List<UInt>, scopeHash: String, planRevision: Long): SavedProposalState {
+internal suspend fun savedProposalScope(teamIds: List<UInt>, scopeHash: String, planRevision: Long): SavedScope {
     val names = activeTeamNames(teamIds)
-    if (names.size != teamIds.size) return SavedProposalState.CHANGED
-    val current = loadCrossTeamSnapshot(names).scopeDigests()
-    val unchanged = current == ScopeToken(scopeHash).digests && !reschedulesOutsideBatch(teamIds, planRevision, emptyList())
-    return if (unchanged) SavedProposalState.CURRENT else SavedProposalState.CHANGED
+    if (names.size != teamIds.size) return SavedScope(SavedProposalState.CHANGED, null)
+    val snapshot = loadCrossTeamSnapshot(names)
+    val unchanged = snapshot.scopeDigests() == ScopeToken(scopeHash).digests && !reschedulesOutsideBatch(teamIds, planRevision, emptyList())
+    return SavedScope(if (unchanged) SavedProposalState.CURRENT else SavedProposalState.CHANGED, snapshot)
 }

@@ -116,7 +116,7 @@ Every login previews a run; only the teams of `GET /schedule-proposals/teams` ha
 
 ### Saved proposals
 
-A saved run is the SERVER's own re-computation (`scheduling.md` "Saved proposals"): no document is sent, none recomputed. `SAVED_PROPOSALS_KEY`: an accept, a stale refusal and a delete refresh it; a delete or a 404 drops the record's copy.
+A saved run is the SERVER's own re-computation (`scheduling.md` "Saved proposals"): no document is sent, none recomputed. A CURRENT record's project spans (`projects`, and the stored check's) are re-derived by the server at every read (2.3.1), so the saved bars show the plan as it is now. `SAVED_PROPOSALS_KEY`: an accept, a stale refusal and a delete refresh it; a delete or a 404 drops the record's copy.
 
 - **Save proposal** (beside Accept, one move ticked, only when every run team is acceptable): `SaveProposalModal` posts the name, `asOf`, teams, `revision`, `scopeHash` and the ticks. A `409` is inline (focus on **Propose again**) = `proposeAgain(teamIds, ticks, rescoped?)`. `open(run, ticks)` takes a stored run, no request.
 - **`SavedProposalsPanel`**, an h3 "Saved proposals (N)" under the overview's timeline: the count is the list's own (read always, ≤ 20, no documents), the table (`SavedProposalsTable`: Delete by the row's `can.delete`) sits in a controlled `TableDisclosure`, hidden by default, remembered under `roadmap.savedProposalsOpen`. A name links to the CURRENT address with `proposal=<id>` set (`withProposal`: the pick and the narrowing stay).

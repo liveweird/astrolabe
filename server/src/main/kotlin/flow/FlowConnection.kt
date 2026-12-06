@@ -75,8 +75,16 @@ typealias FlowConnectionPageResponse = PageResponse<FlowConnectionResponse>
 
 data class FlowConnectionListResult(val items: List<FlowConnectionResponse>, val total: Long)
 
-/** `affected` is the updated-row count (0 -> 404); `tokenRotated` whether the PUT carried a token; `host` the origin's host (audit). */
-data class FlowConnectionUpdateOutcome(val affected: Int, val tokenRotated: Boolean, val host: String)
+/**
+ * `affected` is the updated-row count (0 -> 404); `tokenRotated` whether the PUT carried a token; `host` the origin's host (audit);
+ * `cleared` the acknowledgements a changed time zone ended, per binding (the route's `via=time_zone` lines, after the commit).
+ */
+data class FlowConnectionUpdateOutcome(
+    val affected: Int,
+    val tokenRotated: Boolean,
+    val host: String,
+    val cleared: List<CapacityWritePruneOutcome> = emptyList(),
+)
 
 /**
  * `affected` is the soft-deleted row count (0 -> 404); `name` and `host` are the row as STORED (the audit fields); `bindingsUnbound` the

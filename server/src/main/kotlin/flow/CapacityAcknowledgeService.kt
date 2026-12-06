@@ -39,8 +39,9 @@ internal class StoredCapacityAck(val fingerprint: String, val at: Long, val byUs
  * The connection delete removes every row ([Acknowledgements.deleteForConnectionInTransaction]).
  * The capacity write's prune runs in the write's own transaction (1.13.3), after the write's statements and under the binding row lock
  * [lockBindingsBeforeCapacityWrite] took BEFORE the team row (the acknowledge's order): two capacity writes of one team are serialised
- * by it and the second prune sees the first's periods, so an "in line and back" cannot stay acknowledged. A holiday or time-zone edit
- * still prunes nobody (`flow-sync.md` "Acknowledge"). A team ABSENT from Flow's document keeps its sprint rows (nothing can be judged
+ * by it and the second prune sees the first's periods, so an "in line and back" cannot stay acknowledged. A holiday write and a
+ * connection's time-zone edit prune the same way (2.3.1, [pruneAfterComparisonChange]; `flow-sync.md` "The capacity write's prune").
+ * A team ABSENT from Flow's document keeps its sprint rows (nothing can be judged
  * while it is gone) and a sprints-truncated document judges no sprint key (it still clears a returned team's own row, an unlinked
  * binding's rows and a dead team's).
  *
@@ -257,6 +258,13 @@ class CapacityAcknowledgeService(
     /** The capacity write's last step, the prune inside the write's transaction ([CapacityAcknowledgePruning]). */
     suspend fun pruneInCapacityWrite(teamId: UInt, locked: List<UInt>, trail: CapacityWriteTrail) =
         pruning.pruneInCapacityWrite(teamId, locked, trail)
+
+    /**
+     * The prune of a holiday write (every connection, [connectionId] null) or a connection's time-zone edit (its own), INSIDE that write's
+     * transaction ([CapacityAcknowledgePruning.pruneAfterComparisonChange]).
+     */
+    suspend fun pruneAfterComparisonChange(connectionId: UInt?): List<CapacityWritePruneOutcome> =
+        pruning.pruneAfterComparisonChange(connectionId)
 
     /** Locks binding [bindingId] (`404` once gone), re-reads it with its ACTIVE team (`404` when dead) and runs [guard] on that team. */
     private suspend fun lockedBinding(bindingId: UInt, guard: TeamGuard): FlowTeamBindingRow {

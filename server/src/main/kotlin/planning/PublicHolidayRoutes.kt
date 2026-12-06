@@ -47,7 +47,8 @@ internal fun Route.publicHolidayRoutes(service: PublicHolidayService) {
         val request = sanitizedPublicHoliday(call.receive())
         validatePublicHoliday(request)
         // A duplicate date is the database's unique index -> 23505 -> the central 409 mapping (rolled back before any bump).
-        val created = service.create(request)
+        val trail = HolidayWriteTrail()
+        val created = service.create(request, trail)
         audit(
             "public_holiday.created",
             "byUserId" to caller.userId.toLong(),
@@ -56,6 +57,7 @@ internal fun Route.publicHolidayRoutes(service: PublicHolidayService) {
             "name" to created.value.name,
             "revisionTo" to created.revision,
         )
+        trail.told(caller.userId)
         call.response.header(HttpHeaders.Location, call.application.href(PublicHolidaysRoute.Id(id = created.value.id)))
         call.respond(HttpStatusCode.Created, created.value)
     }
@@ -64,7 +66,8 @@ internal fun Route.publicHolidayRoutes(service: PublicHolidayService) {
         requireAdmin(caller)
         val request = call.receive<HolidayPresetRequest>()
         validatePresetYear(request.year)
-        val applied = service.applyPreset(request.preset, request.year)
+        val trail = HolidayWriteTrail()
+        val applied = service.applyPreset(request.preset, request.year, trail)
         audit(
             "public_holiday.preset_applied",
             "byUserId" to caller.userId.toLong(),
@@ -74,12 +77,14 @@ internal fun Route.publicHolidayRoutes(service: PublicHolidayService) {
             "addedDates" to applied.value.added.joinToString(",") { it.date },
             "revisionTo" to applied.revision,
         )
+        trail.told(caller.userId)
         call.respond(HttpStatusCode.OK, applied.value)
     }
     delete<PublicHolidaysRoute.Id> { route ->
         val caller = call.caller()
         requireAdmin(caller)
-        val removed = service.delete(route.id)
+        val trail = HolidayWriteTrail()
+        val removed = service.delete(route.id, trail)
         audit(
             "public_holiday.deleted",
             "byUserId" to caller.userId.toLong(),
@@ -88,6 +93,7 @@ internal fun Route.publicHolidayRoutes(service: PublicHolidayService) {
             "name" to removed.value.name,
             "revisionTo" to removed.revision,
         )
+        trail.told(caller.userId)
         call.respond(HttpStatusCode.NoContent)
     }
 }

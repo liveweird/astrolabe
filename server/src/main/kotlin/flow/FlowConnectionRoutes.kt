@@ -112,6 +112,9 @@ fun Application.configureFlowRoutes() {
                     "tokenRotated" to outcome.tokenRotated,
                     "pollIntervalMinutes" to request.pollIntervalMinutes,
                 )
+                for (cleared in outcome.cleared) {
+                    auditCapacityAcksCleared(cleared.bindingId, cleared.sprintIds, cleared.connectionId, caller.userId, via = "time_zone")
+                }
                 call.respond(HttpStatusCode.NoContent)
             }
             delete<FlowConnectionsRoute.Id> { route ->

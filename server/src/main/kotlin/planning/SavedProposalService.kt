@@ -151,10 +151,14 @@ class SavedProposalService(private val database: R2dbcDatabase, private val kern
         val header = row.toSavedHeader()
         // Another format, or a document this build cannot decode, is UNREADABLE (never a 500): the row stays listable and deletable.
         val stored = if (row[SavedProposals.format] == STORED_PROPOSAL_FORMAT) decodeStored(row) else null
-        val state = if (stored != null) {
-            savedProposalState(header.teamIds, row[SavedProposals.scopeHash], header.planRevision)
+        val scope = stored?.let { savedProposalScope(header.teamIds, row[SavedProposals.scopeHash], header.planRevision) }
+        val state = scope?.state ?: SavedProposalState.UNREADABLE
+        val selected = ApiJson.decodeFromString<List<UInt>>(row[SavedProposals.selected])
+        // A CURRENT run's project spans are re-derived over the plan as it is now (another team may have moved one since the save).
+        val shown = if (stored != null && scope?.snapshot != null && state == SavedProposalState.CURRENT) {
+            refreshSavedProjects(scope.snapshot, stored.first, stored.second, selected)
         } else {
-            SavedProposalState.UNREADABLE
+            stored
         }
         SavedProposalRecord(
             id = header.id,
@@ -169,9 +173,9 @@ class SavedProposalService(private val database: R2dbcDatabase, private val kern
             passes = header.passes,
             settled = header.settled,
             state = state,
-            selectedMilestoneIds = ApiJson.decodeFromString<List<UInt>>(row[SavedProposals.selected]),
-            proposal = stored?.first,
-            check = stored?.second,
+            selectedMilestoneIds = selected,
+            proposal = shown?.first,
+            check = shown?.second,
             can = SavedProposalCan(
                 accept = PlanPermissions.canAcceptSavedProposal(actor, header.teamIds, state),
                 delete = PlanPermissions.canDeleteSavedProposal(actor, header.teamIds),

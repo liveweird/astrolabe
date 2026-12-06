@@ -13,6 +13,9 @@ import ch.nokillswit.infra.outbound.parseFlowInsecureOrigins
 import ch.nokillswit.infra.outbound.parseSelfManagedHosts
 import ch.nokillswit.infra.time.MILLIS_PER_SECOND
 import ch.nokillswit.sync.SyncConnectorsKey
+import ch.nokillswit.planning.HolidayWriteListener
+import ch.nokillswit.planning.HolidayWriteListenersKey
+import ch.nokillswit.planning.HolidayWriteTrail
 import ch.nokillswit.teams.CapacityWriteListener
 import ch.nokillswit.teams.CapacityWriteListenersKey
 import ch.nokillswit.teams.CapacityWriteTrail
@@ -99,6 +102,21 @@ fun Application.configureFlow() {
 
             override suspend fun settle(teamId: UInt, locked: List<UInt>, trail: CapacityWriteTrail) =
                 acknowledgements.pruneInCapacityWrite(teamId, locked, trail)
+        },
+    )
+    // A holiday write feeds the same comparison: it ends the acknowledgements it brought in line, connection-wide, inside its own
+    // transaction (`planning/` names nothing of `flow/`; the audit lines go after the commit, `via=holiday`).
+    attributes[HolidayWriteListenersKey].register(
+        object : HolidayWriteListener {
+            override suspend fun settle(trail: HolidayWriteTrail) {
+                val cleared = acknowledgements.pruneAfterComparisonChange(null)
+                if (cleared.isEmpty()) return
+                trail.afterCommit { byUserId ->
+                    for (row in cleared) {
+                        auditCapacityAcksCleared(row.bindingId, row.sprintIds, row.connectionId, byUserId, via = "holiday")
+                    }
+                }
+            }
         },
     )
     // Counts only: never a host, an origin or a path.

@@ -2,6 +2,8 @@ package ch.nokillswit
 
 import ch.nokillswit.planning.CrossTeamAcceptRequest
 import ch.nokillswit.planning.STORED_PROPOSAL_FORMAT
+import ch.nokillswit.planning.ScheduleCheckRequest
+import ch.nokillswit.planning.ScheduleCheckResponse
 import ch.nokillswit.planning.SavedProposalList
 import ch.nokillswit.planning.SavedProposalRecord
 import ch.nokillswit.planning.SavedProposalState
@@ -9,6 +11,7 @@ import ch.nokillswit.planning.SavedProposalState.CHANGED
 import ch.nokillswit.planning.SavedProposalState.CURRENT
 import ch.nokillswit.planning.SavedProposalSummary
 import ch.nokillswit.planning.TeamScheduleBatchItem
+import ch.nokillswit.planning.UnplacedReason
 import ch.nokillswit.planning.TeamScheduleBatchResponse
 import ch.nokillswit.teams.TeamUpdateRequest
 import io.ktor.client.HttpClient
@@ -20,6 +23,7 @@ import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -66,6 +70,69 @@ class SavedProposalStateTest {
             assertFalse(dragged.can.accept)
             assertTrue(dragged.can.delete, "a changed proposal can still be deleted")
             assertEquals(dragged.proposal, client.record(id).proposal, "the stored run is not rewritten")
+        }
+
+    @Test
+    fun `a CURRENT run's project spans follow a milestone another team moved after the save - the run and its ticked check`() =
+        testApplication {
+            val s = savedWorld("ssj")
+            val client = s.both.client
+            val run = client.savedRun(s.pair)
+            val whole = client.saveProposal(run, s.pair).body<SavedProposalSummary>().id
+            val ticked = listOf(s.a1, s.b1)
+            val partial = client.saveProposal(run, s.pair, selected = ticked).body<SavedProposalSummary>().id
+            assertTrue(run.projects.any { it.projectId == s.w.projectId }, "the run moves the project's span")
+
+            // The outside team's milestone (off every link of the run, so the state stays CURRENT) is dragged far later.
+            TestPlan.schedule(s.c1, "2027-09-06", "2027-09-07")
+            val record = client.record(whole)
+            assertEquals(CURRENT, record.state)
+            assertEquals(CURRENT, client.record(partial).state)
+
+            val fresh = client.savedRun(s.pair).projects
+            assertNotEquals(run.projects, fresh, "the project's span changed under the stored run")
+            assertEquals(fresh, record.proposal?.projects, "the whole run's bars are the plan's as it is now")
+            assertEquals("2027-09-07", record.proposal?.projects?.single { it.projectId == s.w.projectId }?.after?.end)
+            assertEquals(run.copy(projects = fresh), record.proposal, "only the project spans are re-derived")
+
+            val items = run.teams.flatMap { it.moves }.filter { it.milestoneId in ticked }
+                .map { TeamScheduleBatchItem(it.milestoneId, it.to.start, it.to.end) }
+            val check = client.postJson("/api/v1/schedule-proposals/check", ScheduleCheckRequest(s.pair, items))
+                .body<ScheduleCheckResponse>()
+            assertEquals(check, client.record(partial).check, "the ticked subset's bars are the check's answer over the plan now")
+        }
+
+    @Test
+    fun `an unchanged CURRENT run reads its own project spans - a scheduled milestone the run could not place keeps its dates`() =
+        testApplication {
+            val s = savedWorld("ssn")
+            // Team 2's capacity ends on 02-08: a 40 MD milestone stored in May has no room before then, so it is unplaced (NO_ROOM) and,
+            // being scheduled, keeps its stored dates - which is what holds the project's end at 05-28 after the run too.
+            TestPlan.capacityPeriod(s.t2, "2027-02-08", 0.0)
+            val stuck = TestPlan.milestone(s.w.projectId, s.t2, planName("n1"), 40.0)
+            TestPlan.schedule(stuck, "2027-05-03", "2027-05-28")
+            val (id, client) = s.saved()
+            val run = client.savedRun(s.pair)
+            assertEquals(
+                listOf(UnplacedReason.NO_ROOM),
+                run.teams.flatMap { it.unplaced }.filter { it.milestoneId == stuck }.map { it.reason },
+                "the stuck milestone is unplaced",
+            )
+            val record = client.record(id)
+            assertEquals(CURRENT, record.state)
+            assertEquals(run.projects, record.proposal?.projects, "nothing changed since the save: the re-derived spans are the run's")
+            assertNull(record.check, "every move ticked: no check document")
+        }
+
+    @Test
+    fun `a milestone of another team unscheduled after the save leaves the project's spans - the CURRENT run reads the plan as it is`() =
+        testApplication {
+            val s = savedWorld("ssl")
+            val (id, client) = s.saved()
+            TestPlan.schedule(s.c1, null, null)
+            val record = client.record(id)
+            assertEquals(CURRENT, record.state)
+            assertEquals(client.savedRun(s.pair).projects, record.proposal?.projects)
         }
 
     @Test

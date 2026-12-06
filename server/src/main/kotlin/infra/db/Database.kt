@@ -73,6 +73,8 @@ import ch.nokillswit.planning.ProjectServiceKey
 import ch.nokillswit.planning.ProjectViewService
 import ch.nokillswit.planning.ProjectViewServiceKey
 import ch.nokillswit.planning.RoadmapService
+import ch.nokillswit.planning.HolidayWriteListeners
+import ch.nokillswit.planning.HolidayWriteListenersKey
 import ch.nokillswit.planning.PublicHolidayService
 import ch.nokillswit.planning.PublicHolidayServiceKey
 import ch.nokillswit.planning.RoadmapServiceKey
@@ -169,7 +171,9 @@ private fun Application.wirePlan(database: R2dbcDatabase) {
     attributes.put(TeamScheduleServiceKey, TeamScheduleService(database, kernelGate))
     attributes.put(ScheduleProposalServiceKey, ScheduleProposalService(database))
     attributes.put(CrossTeamProposalServiceKey, CrossTeamProposalService(database, kernelGate))
-    attributes.put(PublicHolidayServiceKey, PublicHolidayService(database))
+    val holidayListeners = HolidayWriteListeners()
+    attributes.put(HolidayWriteListenersKey, holidayListeners)
+    attributes.put(PublicHolidayServiceKey, PublicHolidayService(database, holidayListeners))
     attributes.put(BaselineServiceKey, BaselineService(database))
     attributes.put(BaselineViewServiceKey, BaselineViewService(database))
     attributes.put(SavedProposalServiceKey, SavedProposalService(database, kernelGate))
@@ -214,8 +218,8 @@ private fun Application.wireFlow(
     // the operator's origin rule (`FlowOrigins.baseUrlVerdict`), which `configureFlow` builds from `flow.*` AFTER this module: the lookup
     // is per call, and an absent rule refuses (fail closed), so a connection can never name an origin the transport would refuse.
     val flowBaseUrlVerdict = { url: String -> attributes.getOrNull(FlowOriginsKey)?.baseUrlVerdict(url) ?: FlowBaseUrlVerdict.NOT_LISTED }
-    attributes.put(FlowConnectionServiceKey, FlowConnectionService(database, attributes[FieldCipherKey], syncRuns, flowBaseUrlVerdict))
-    val flowConnections = attributes[FlowConnectionServiceKey]
+    val flowConnections = FlowConnectionService(database, attributes[FieldCipherKey], syncRuns, flowBaseUrlVerdict)
+    attributes.put(FlowConnectionServiceKey, flowConnections)
     val flowMirror = FlowMirrorStore(database)
     attributes.put(FlowMirrorStoreKey, flowMirror)
     val flowBindings = FlowTeamBindingService(database)
@@ -224,7 +228,10 @@ private fun Application.wireFlow(
     attributes.put(CapacityImportServiceKey, CapacityImportService(database, flowBindings, flowMirror, teamCapacity))
     val capacityDeviations = CapacityDeviationService(database, flowBindings, flowMirror, teamCapacity, syncRuns)
     attributes.put(CapacityDeviationServiceKey, capacityDeviations)
-    attributes.put(CapacityAcknowledgeServiceKey, CapacityAcknowledgeService(database, capacityDeviations, flowBindings))
+    val acknowledgements = CapacityAcknowledgeService(database, capacityDeviations, flowBindings)
+    attributes.put(CapacityAcknowledgeServiceKey, acknowledgements)
+    // A zone edit prunes the acknowledgements it brought in line inside its own transaction (built after the registry, so set here).
+    flowConnections.pruneAfterZoneChange = { connectionId -> acknowledgements.pruneAfterComparisonChange(connectionId) }
     return capacityDeviations
 }
 
