@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.3.2",
+    date: "2026-12-06",
+    en: `**Fixes: large text sizes in the Gantt headers, one link per name, updated foundations**
+
+- **Large text sizes:** the Gantts' header rows, the week strip, the Today marker and the card of a dragged bar now grow with the browser's text size, so nothing is cut off. A month or quarter column too narrow for its full label shows a short one ("02", "Q1"), the full label on hover.
+- **One link per name:** on the Roadmap and Programs Gantts, the program or owner under a name is plain text, so the name's link is easier to hit; open the program or owner from the row's menu.
+- **Updated foundations:** Java 21.0.13.1, Kotlin 2.5, Ktor 3.6.2, Reactor 2026.0, Gradle 9.9.3 and the web libraries (Mantine 9.8.3, i18next 27). Nothing changes in how you use Astrolabe.`,
+    pl: `**Poprawki: duże rozmiary tekstu w nagłówkach wykresów Gantta, jeden link na nazwę, zaktualizowane podstawy**
+
+- **Duże rozmiary tekstu:** wiersze nagłówka wykresów Gantta, pasek tygodni, znacznik dnia dzisiejszego i karta przeciąganego paska rosną teraz razem z rozmiarem tekstu w przeglądarce, więc nic nie jest ucinane. Kolumna miesiąca lub kwartału za wąska na pełną etykietę pokazuje krótką („02”, „Q1”), a pełną po najechaniu.
+- **Jeden link na nazwę:** na wykresach Gantta Roadmapy i Programów program lub właściciel/ka pod nazwą jest zwykłym tekstem, więc w link nazwy łatwiej trafić; program lub właściciela/kę otworzysz z menu wiersza.
+- **Zaktualizowane podstawy:** Java 21.0.13.1, Kotlin 2.5, Ktor 3.6.2, Reactor 2026.0, Gradle 9.9.3 oraz biblioteki webowe (Mantine 9.8.3, i18next 27). Sposób korzystania z Astrolabe się nie zmienia.`,
+  },
+  {
     version: "2.3.1",
     date: "2026-12-06",
     en: `**Fixes: Okta sign-in tightened, large text sizes, and a server that stays responsive**

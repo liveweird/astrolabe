@@ -13,6 +13,19 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.3.2 — large-text Gantt headers, one link per name cell, the dependency rounds
+
+The user's request of 2026-12-06 ("1 & 3" of the next-step list): ship the two Dependabot rounds already on master, plus the small leftovers of 2.3.1. Built on `rel/2.3.2` in two slices, each reviewed. No migration (schema 39).
+
+The user's answer:
+
+- **WCAG 2.5.8 in a two-line Gantt name cell:** the second line (the Roadmap's program, the Programs view's owner) is plain text, so each name cell holds one link; the target stays in the row menu ("Open program", "Open person"). This narrows 1.31's "every name is a link" inside Gantt name cells only (`web-internals.md` "Entity links", where not to link).
+
+- **Built:** the header rows, the load strip, the Today tag and the drag ghost grow with the root text size (identical at 100%); a month or quarter header label too wide for its column shows a short form ("02", "Q1") (pure arithmetic from the text size, shared with the Today placement), the full label as its title. `cds-classlist.mjs` builds its stubs under its own project names and removes only the images it built (`down --rmi local` had deleted the main stack's stub images).
+- **Dependencies (`dependencies.md` "Dependency history"):** Temurin 21.0.13.1+2, Kotlin 2.5.0, Ktor 3.6.2, Reactor 2026.0.0, Gradle 9.9.3, pgjdbc 42.7.15; the npm groups with Mantine 9.8.3, i18next 27 with react-i18next 18, jest-dom 8, vitest 5.1.2; `setup-node` 7.2.0, Mailpit 1.34.1. No code change.
+- **API:** none (`info.version` only).
+- **Not built (BACKLOG):** PostgreSQL 19 (held: the PG18 data volumes need a planned upgrade); a two-digit day number at week zoom can still clip at 200%.
+
 ### v2.3.1 — fixes: Okta-only accounts, the Okta session cap, the post-release review, large text sizes, resilience
 
 The user's request of 2026-12-06 ("any bugs, gaps, performance issues, inconsistencies worth doing now?", then "1-5"): a red CI, an independent security audit and an Opus review of the 2.3.0 Okta sign-in (merged unreviewed), the open bugs, the accessibility gaps and the performance and resilience items; plus a WHY for the breached gate times. Built on `rel/2.3.1` in ten slices, each reviewed (the auth ones by Opus). No migration (schema 39, as since 2.3.0).
