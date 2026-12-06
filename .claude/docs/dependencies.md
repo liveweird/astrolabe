@@ -7,6 +7,13 @@ Gradle lock/checksum mechanism itself (what is covered, the hard empty-`GRADLE_U
 regenerating verification metadata, and how to review a regenerated file) — this doc stays focused
 on the maintenance workflow: grouping, compatibility pins, and acceptance checks.
 
+## Rules
+
+- **Locks and `gradle/verification-metadata.xml` are the source of truth.** Regenerate them per `dependency-reproducibility.md` (from an empty `GRADLE_USER_HOME`, then a strict cold build); never hand-edit a lock, except the documented `commons-lang3` restore.
+- **A Dependabot PR is superseded by a hand-assembled change** on current master; its own checks are evidence for its commit only. A major is taken only after reading its breaking changes, else held with the concrete reason.
+- **Pins that travel together move together:** the PostgreSQL image pins, the JDK pins, the Node pins (the table below); every image digest equals the registry's.
+- **Every round adds one dated entry** at the top of "Dependency history": what was taken and held, the lock and metadata diff, the provenance.
+
 ## Update automation
 
 `.github/dependabot.yml` checks Gradle, each npm workspace, GitHub Actions, Dockerfiles,
@@ -186,6 +193,9 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
+- 2026-12-06 (after 2.3.1; PR #67 superseded). **Taken:** the web-minor-patch group, all 23 updates at the PR's versions: every `@mantine/*` on 9.8.3 (the lockfile holds one Mantine version,
+  `@mantine/store` too), `@tabler/icons-react` 3.55.0, `@tanstack/react-query` 5.108.4, `@tanstack/react-virtual` 3.14.31, `i18next` 27.2.10, `react-router-dom` 7.18.7, `recharts` 3.11.3,
+  `vite` 8.4.1 and the dev-tool patches. **Held:** nothing. **Our code:** none, no test changed. **Audit:** `web` 0 runtime, 4 moderate in the full tree (the `glob` chain below); `e2e` 0.
 - 2026-12-06 (PR #68 superseded): Kotlin 2.5.0 (three plugins); detekt 1.23.8, Kover, Ktor, Exposed and `core` unchanged, no code change. Metadata: 38 components added, 36 dropped, no checksum changed; the 74 new artifacts equal Central's `.sha1`. AppCDS list kept.
 - 2026-12-06 (after 2.3.1; PRs #63, #58, #50 superseded). **Taken:** Ktor 3.6.2 (catalog and plugin; moves `java-jwt` 4.6.2, `jwks-rsa` 0.24.2, `config` 1.4.10, `kotlinx-io` 0.9.3,
   `slf4j-api` 2.0.20, test-only `httpclient5` 5.6.5/`httpcore5` 5.4.4), `postgresql` 42.7.15, Gradle 9.9.3 (both checksums equal the official files), the **Reactor train 2026.0.0** (a major: core 3.9.0,
