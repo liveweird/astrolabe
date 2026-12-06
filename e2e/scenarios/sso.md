@@ -7,12 +7,13 @@
 ## Scenario: an explicitly linked Okta identity signs in at the requested page
 
 1. The administrator creates a regular password account and binds its exact test identity provider subject.
+   - *Expected* The account's correct password is now refused at sign-in (`401`, like an unknown email): a linked account is Okta-only.
 2. The user opens a protected Teams URL with a query and fragment, chooses Okta, and enters the bound subject at the stub provider.
    - *Expected* Astrolabe signs in as the linked user and restores the entire Teams URL.
 3. The user signs out of Astrolabe. The administrator removes the binding. The user tries the same Okta identity again.
    - *Expected* Astrolabe refuses the identity and returns to a usable login page.
 4. The user signs in with the local password.
-   - *Expected* The original account still works.
+   - *Expected* Unlinking restored the password door, and the original account works.
 
 ## Run against the disposable provider
 

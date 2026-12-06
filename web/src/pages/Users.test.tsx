@@ -25,8 +25,8 @@ function deferred<T>() {
 }
 
 const SEED_USERS = [
-  { id: 1, name: "Alice Admin", email: "alice@example.com", roles: ["ADMIN"] },
-  { id: 2, name: "Bob Basic", email: "bob@example.com", roles: [] },
+  { id: 1, name: "Alice Admin", email: "alice@example.com", roles: ["ADMIN"], ssoLinked: false },
+  { id: 2, name: "Bob Basic", email: "bob@example.com", roles: [], ssoLinked: true },
 ];
 
 function usersPage(items: Array<(typeof SEED_USERS)[number] & { personId?: number | null }>, total = items.length) {
@@ -164,6 +164,25 @@ describe("Users page", () => {
       );
       expect(called).toBe(true);
     });
+  });
+
+  test("the Okta column flags a linked account and the filter refetches with ssoLinked=", async () => {
+    setupMocks(mockFetch, () => usersPage(SEED_USERS));
+    const user = userEvent.setup();
+    renderPage();
+
+    const bob = (await screen.findByText("Bob Basic")).closest("tr")!;
+    expect(screen.getByRole("columnheader", { name: "Okta" })).toBeInTheDocument();
+    expect(within(bob).getByText("Linked to Okta")).toBeInTheDocument();
+    expect(within(screen.getByText("Alice Admin").closest("tr")!).queryByText("Linked to Okta")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /filters/i }));
+    fireEvent.click(screen.getByLabelText("Okta sign-in", { selector: "input" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Not linked" }));
+    await waitFor(() => {
+      expect(mockFetch.mock.calls.some(([url]) => typeof url === "string" && url.includes("ssoLinked=false"))).toBe(true);
+    });
+    expect(mockFetch.mock.calls.some(([url]) => typeof url === "string" && url.includes("ssoLinked=true"))).toBe(false);
   });
 
   test("deleting a user confirms, DELETEs, refetches, and toasts", async () => {

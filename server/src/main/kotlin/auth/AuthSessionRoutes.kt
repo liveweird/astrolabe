@@ -68,6 +68,17 @@ internal fun Route.refresh(deps: AuthDeps) {
         if (credentialRevision != user.credentialRevision) {
             reject("credential_changed", rawUserId)
         }
+        // A session an SSO sign-in started carries that sign-in's time and ends an absolute lifetime after it, however active the
+        // user is. The marking is copied unchanged into every pair, so a refresh can neither extend nor shed it. A marking that is
+        // present but not an integral number is malformed (the claim is signed; only a bug or an older build could write it).
+        val ssoSignedInAt: Long? = if (decoded.getClaim(CLAIM_SSO_SIGNED_IN_AT).isMissing) {
+            null
+        } else {
+            decoded.strictLongClaim(CLAIM_SSO_SIGNED_IN_AT)?.takeIf { it >= 0 } ?: reject("malformed", rawUserId)
+        }
+        if (ssoSignedInAt != null && nowMillis() - ssoSignedInAt >= jwtConfig.ssoSessionMaxMillis) {
+            reject("sso_session_expired", rawUserId)
+        }
         // Rotation: claim the presented token LAST, after every other check passed, with one atomic
         // insert. Two concurrent refreshes with the same token both pass the fast path above; only the
         // insert's winner is CLAIMED, the other is answered by the grace (its own pair) or rejected.
@@ -78,7 +89,7 @@ internal fun Route.refresh(deps: AuthDeps) {
             RefreshClaim.REPLAYED -> reject("replayed", rawUserId)
             RefreshClaim.REVOKED -> reject("revoked", rawUserId)
         }
-        call.respond(HttpStatusCode.OK, jwtConfig.authResponse(userId, user))
+        call.respond(HttpStatusCode.OK, jwtConfig.authResponse(userId, user, ssoSignedInAt))
     }
 }
 

@@ -85,6 +85,9 @@ sso:
   redirectUri: "$SSO_REDIRECT_URI:"
   label: "$SSO_LABEL:Okta"
   scopes: "$SSO_SCOPES:openid"
+  # The ABSOLUTE lifetime (hours, 1..720) of a session an SSO sign-in started: refresh stops working that long after the sign-in,
+  # however active the user is, and they sign in through the provider again. Password sessions are unaffected.
+  sessionMaxHours: "$SSO_SESSION_MAX_HOURS:12"
 
 security:
   # Per-account login lockout (complements the per-IP rate limit): after `threshold`

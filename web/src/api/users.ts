@@ -43,6 +43,8 @@ type UserListQuery = {
   /** Feature-flag state filter — the pair must travel together (the server 400s a lone half). */
   feature?: Feature;
   featureEnabled?: boolean;
+  /** Equality filter on the single sign-on link (`true` = linked, `false` = not); omitted = no filter. */
+  ssoLinked?: boolean;
 };
 
 
@@ -57,6 +59,20 @@ export function isLastAdminConflict(err: unknown): boolean {
   return err instanceof ApiError && err.status === 409 && err.type === PROBLEM_TYPE.lastAdmin;
 }
 
+/** The i18n key wording one `409` of `PUT /users/{id}/sso`, by its problem `type` (never the prose); the generic one for any other 409. */
+export function ssoLinkConflictKey(err: unknown) {
+  switch (err instanceof ApiError ? err.type : undefined) {
+    case PROBLEM_TYPE.ssoDisabled:
+      return "users.ssoDisabledConflict";
+    case PROBLEM_TYPE.ssoIneligible:
+      return "users.ssoIneligibleConflict";
+    case PROBLEM_TYPE.ssoIdentityTaken:
+      return "users.ssoIdentityTakenConflict";
+    default:
+      return "users.ssoSaveConflict";
+  }
+}
+
 export async function listUsers(q: UserListQuery): Promise<UserPage> {
   const params = buildQuery({
     page: q.page,
@@ -69,6 +85,7 @@ export async function listUsers(q: UserListQuery): Promise<UserPage> {
     // buildQuery would keep `false` (deliberately) — but here false must be SENT too, and
     // undefined omitted, which is exactly its default behavior.
     featureEnabled: q.featureEnabled,
+    ssoLinked: q.ssoLinked,
   });
   return jsonRequest<UserPage>(`/api/v1/users?${params}`);
 }

@@ -6,7 +6,7 @@ import { jsonResponse } from "../test/http";
 
 type FetchMock = ReturnType<typeof vi.fn>;
 
-const TARGET: UserResponse = { id: 2, name: "Bob Basic", email: "bob@example.com", roles: [], disabledFeatures: [], language: "en" as const, permissions: [] };
+const TARGET: UserResponse = { id: 2, name: "Bob Basic", email: "bob@example.com", roles: [], disabledFeatures: [], language: "en" as const, permissions: [], ssoLinked: false };
 
 describe("useResetPassword", () => {
   let mockFetch: FetchMock;

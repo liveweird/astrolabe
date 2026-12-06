@@ -1,6 +1,8 @@
 package ch.nokillswit.auth
 
 import ch.nokillswit.users.UserService.Users
+import ch.nokillswit.users.notOktaOnlyOp
+import ch.nokillswit.users.oktaOnlyOp
 import ch.nokillswit.users.updatePasswordInTransaction
 import ch.nokillswit.infra.db.active
 import ch.nokillswit.infra.time.MILLIS_PER_HOUR
@@ -59,14 +61,18 @@ class PasswordResetService(
         data object Capped : IssueOutcome
     }
 
-    /** Mints a grant for the account as it is NOW (revision and email); [IssueOutcome.Stale] when the account moved or is gone. */
-    suspend fun issue(userId: UInt, credentialRevision: Long, email: String): IssueOutcome {
+    /**
+     * Mints a grant for the account as it is NOW (revision and email); [IssueOutcome.Stale] when the account moved or is gone.
+     * [oktaIssuer] is the enabled provider's issuer (null = SSO off): an Okta-only account (`isOktaOnly`) has no password to reset, so
+     * it is stale here, in [isUsable] and in [complete] alike (the same argument everywhere).
+     */
+    suspend fun issue(userId: UInt, credentialRevision: Long, email: String, oktaIssuer: String? = null): IssueOutcome {
         // A separate cleanup transaction preserves the user-before-grant lock ordering.
         suspendTransaction(database) { Grants.deleteWhere { expiresAt lessEq clock() } }
         val bytes = ByteArray(RESET_TOKEN_BYTES).also(resetRandom::nextBytes)
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
         return suspendTransaction(database) {
-            if (!lockUser(userId, credentialRevision, email)) return@suspendTransaction IssueOutcome.Stale
+            if (!lockUser(userId, credentialRevision, email, oktaIssuer)) return@suspendTransaction IssueOutcome.Stale
             // Grants minted for an older email or revision can never be redeemed: drop them so they hold no slot under the cap.
             Grants.deleteWhere {
                 (Grants.userId eq userId) and ((Grants.email neq email) or (Grants.credentialRevision neq credentialRevision))
@@ -86,18 +92,29 @@ class PasswordResetService(
     }
 
     /** Cheap precheck before bcrypt; [complete] rechecks everything inside its transaction. */
-    suspend fun isUsable(token: String): Boolean {
+    suspend fun isUsable(token: String, oktaIssuer: String? = null): Boolean {
         if (!RESET_TOKEN_PATTERN.matches(token)) return false
         return suspendTransaction(database) {
             (Grants innerJoin Users).select(Grants.tokenHash).where {
                 (Grants.tokenHash eq digest(token)) and (Grants.expiresAt greater clock()) and Users.active() and
-                    (Grants.credentialRevision eq Users.credentialRevision) and (Grants.email eq Users.email)
+                    (Grants.credentialRevision eq Users.credentialRevision) and (Grants.email eq Users.email) and
+                    notOktaOnlyOp(oktaIssuer)
+            }.count() == 1L
+        }
+    }
+
+    /** Whether [token] names a grant of an account that is Okta-only now (the audit reason of a refused completion). */
+    suspend fun isOktaOnlyGrant(token: String, oktaIssuer: String?): Boolean {
+        if (!RESET_TOKEN_PATTERN.matches(token)) return false
+        return suspendTransaction(database) {
+            (Grants innerJoin Users).select(Grants.tokenHash).where {
+                (Grants.tokenHash eq digest(token)) and Users.active() and oktaOnlyOp(oktaIssuer)
             }.count() == 1L
         }
     }
 
     /** Consumption, password replacement and sibling revocation are ONE transaction, across instances. */
-    suspend fun complete(token: String, passwordHash: String): UInt? {
+    suspend fun complete(token: String, passwordHash: String, oktaIssuer: String? = null): UInt? {
         if (!RESET_TOKEN_PATTERN.matches(token)) return null
         val hash = digest(token)
         return suspendTransaction(database) {
@@ -105,7 +122,7 @@ class PasswordResetService(
                 ?: return@suspendTransaction null
             val userId = grant[Grants.userId].value
             val revision = grant[Grants.credentialRevision]
-            if (!lockUser(userId, revision, grant[Grants.email])) return@suspendTransaction null
+            if (!lockUser(userId, revision, grant[Grants.email], oktaIssuer)) return@suspendTransaction null
             // A competing completion or a delivery-failure cleanup may have removed the row.
             if (Grants.deleteWhere { (tokenHash eq hash) and (expiresAt greater clock()) } != 1) {
                 return@suspendTransaction null
@@ -124,10 +141,10 @@ class PasswordResetService(
     // conflict with the FOR KEY SHARE an FK check takes, so a long inserter into a child of `users` cannot stall it. It still
     // conflicts with itself and with UPDATE/DELETE, which serializes issue/complete against a concurrent password or email
     // write on the same account (those are plain UPDATEs of non-key columns).
-    private suspend fun lockUser(userId: UInt, credentialRevision: Long, email: String): Boolean =
+    private suspend fun lockUser(userId: UInt, credentialRevision: Long, email: String, oktaIssuer: String?): Boolean =
         Users.select(Users.id).where {
             (Users.id eq userId) and Users.active() and
-                (Users.credentialRevision eq credentialRevision) and (Users.email eq email)
+                (Users.credentialRevision eq credentialRevision) and (Users.email eq email) and notOktaOnlyOp(oktaIssuer)
         }.forUpdate(ForUpdateOption.PostgreSQL.ForNoKeyUpdate).toList().isNotEmpty()
 
     private fun digest(token: String): String =

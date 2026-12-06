@@ -3,6 +3,8 @@ package ch.nokillswit.users
 import ch.nokillswit.audit.audit
 import ch.nokillswit.auth.hashPassword
 import ch.nokillswit.auth.verifyPassword
+import ch.nokillswit.auth.sso.configuredSsoIssuer
+import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.NotFoundException
 import ch.nokillswit.authz.caller
 import ch.nokillswit.authz.orNotFound
@@ -50,6 +52,15 @@ private fun Route.userPasswordPut(userService: UserService) {
         // never mutates anything.
         if (isSelf) {
             val existing = userService.read(route.parent.id).orNotFound("User")
+            // An Okta-only account (`isOktaOnly`) has no password door, so there is nothing to change. Refused BEFORE the current
+            // password is verified (no oracle, no hash, no counter touched); only the account's own owner reaches this answer.
+            if (existing.isOktaOnly(call.application.configuredSsoIssuer())) {
+                audit("password.change_refused", "targetUserId" to caller.userId.toLong(), "reason" to "sso_linked")
+                throw ConflictException(
+                    "This account signs in through single sign-on and has no password",
+                    SSO_PASSWORD_UNAVAILABLE_PROBLEM,
+                )
+            }
             if (req.currentPassword == null || !verifyPassword(req.currentPassword, existing.passwordHash)) {
                 throttle.denyWrongCurrent(caller.userId)
             }

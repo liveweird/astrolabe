@@ -38,6 +38,7 @@ const SORT_FIELDS = ["name", "email"] as const;
 type SortField = (typeof SORT_FIELDS)[number];
 
 const SETTINGS_KEY = "users";
+const isSsoFilter = (v: unknown): v is string => v === "" || v === "true" || v === "false";
 /** Below this the table scrolls in its own region (390 px phones), never the page. */
 const USERS_MIN_WIDTH = 640;
 
@@ -49,22 +50,24 @@ export default function Users() {
   const [nameFilter, setNameFilter] = useStoredState(`${SETTINGS_KEY}.filter.name`, "", isString);
   const [emailFilter, setEmailFilter] = useStoredState(`${SETTINGS_KEY}.filter.email`, "", isString);
   const [roleFilter, setRoleFilter] = useStoredState(`${SETTINGS_KEY}.filter.role`, "", isString);
+  // "" = any, "true" = linked to Okta, "false" = not linked (the server's `ssoLinked` equality filter).
+  const [ssoFilter, setSsoFilter] = useStoredState(`${SETTINGS_KEY}.filter.ssoLinked`, "", isSsoFilter);
   const activeFilterCount =
-    (nameFilter.trim() ? 1 : 0) + (emailFilter.trim() ? 1 : 0) + (roleFilter ? 1 : 0);
+    (nameFilter.trim() ? 1 : 0) + (emailFilter.trim() ? 1 : 0) + (roleFilter ? 1 : 0) + (ssoFilter ? 1 : 0);
 
   const [debouncedName] = useDebouncedValue(nameFilter, FILTER_DEBOUNCE_MS);
   const [debouncedEmail] = useDebouncedValue(emailFilter, FILTER_DEBOUNCE_MS);
   // The empty body speaks for the slice the table shows (the debounced filters), never for a keystroke not yet applied.
-  const filtered = debouncedName.trim() !== "" || debouncedEmail.trim() !== "" || roleFilter !== "";
+  const filtered = debouncedName.trim() !== "" || debouncedEmail.trim() !== "" || roleFilter !== "" || ssoFilter !== "";
 
   const { page, setPage, pageSize, setPageSize, sortField, sortDir, sortParam, toggleSort } =
-    usePagedSort<SortField>("name", [debouncedName, debouncedEmail, roleFilter], {
+    usePagedSort<SortField>("name", [debouncedName, debouncedEmail, roleFilter, ssoFilter], {
       key: SETTINGS_KEY,
       sortFields: SORT_FIELDS,
     });
 
   const { data, isLoading, isError, error, isPlaceholderData } = useQuery({
-    queryKey: ["users", page, pageSize, sortParam, debouncedName, debouncedEmail, roleFilter],
+    queryKey: ["users", page, pageSize, sortParam, debouncedName, debouncedEmail, roleFilter, ssoFilter],
     queryFn: () =>
       listUsers({
         page,
@@ -73,6 +76,7 @@ export default function Users() {
         name: debouncedName || undefined,
         email: debouncedEmail || undefined,
         role: roleFilter || undefined,
+        ssoLinked: ssoFilter === "" ? undefined : ssoFilter === "true",
       }),
     placeholderData: keepPreviousData,
     enabled: admin,
@@ -84,7 +88,7 @@ export default function Users() {
   // "Create a person" is offered for a login whose row says no ACTIVE person links to it (`personId`, read with the list).
   // The failure is inline, tied to the view it happened in (a filter, sort or page change drops it) and cleared when
   // another row action starts.
-  const viewKey = JSON.stringify([page, pageSize, sortParam, debouncedName, debouncedEmail, roleFilter]);
+  const viewKey = JSON.stringify([page, pageSize, sortParam, debouncedName, debouncedEmail, roleFilter, ssoFilter]);
   const [personFailure, setPersonFailure] = useState<{ message: string; viewKey: string } | null>(null);
   const personError = personFailure?.viewKey === viewKey ? personFailure.message : null;
   const [creatingPersonFor, setCreatingPersonFor] = useState<number | null>(null);
@@ -126,7 +130,7 @@ export default function Users() {
 
 
   const total = data?.total ?? 0;
-  const columnCount = 4;
+  const columnCount = 5;
 
   return (
     <Stack gap="md">
@@ -168,6 +172,18 @@ export default function Users() {
           clearable
           clearButtonProps={{ "aria-label": t("users.clearRoleFilter") }}
         />
+        <Select
+          label={t("users.ssoFilterLabel")}
+          placeholder={t("common.state.any")}
+          data={[
+            { value: "true", label: t("users.ssoLinkedBadge") },
+            { value: "false", label: t("users.ssoNotLinked") },
+          ]}
+          value={ssoFilter || null}
+          onChange={(v) => setSsoFilter(v ?? "")}
+          clearable
+          clearButtonProps={{ "aria-label": t("users.clearSsoFilter") }}
+        />
       </FilterPanel>
 
       {isError && <ErrorAlert error={error} title={t("users.loadFailed")} />}
@@ -192,6 +208,7 @@ export default function Users() {
                 onToggle={toggleSort}
               />
               <Table.Th>{t("common.field.role")}</Table.Th>
+              <Table.Th>{t("users.ssoColumn")}</Table.Th>
               <Table.Th aria-label={t("common.table.operations")} style={{ width: 1 }} />
             </Table.Tr>
           </Table.Thead>

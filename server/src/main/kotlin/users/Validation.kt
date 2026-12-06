@@ -40,6 +40,10 @@ internal fun validateSsoIdentity(issuer: String, subject: String) {
     if (issuer.isEmpty() || issuer.length > MAX_SSO_ISSUER_LENGTH) {
         throw BadRequestException("SSO issuer must be between 1 and $MAX_SSO_ISSUER_LENGTH characters")
     }
+    validateSsoSubject(subject)
+}
+
+internal fun validateSsoSubject(subject: String) {
     if (!isValidSsoSubject(subject)) {
         throw BadRequestException("SSO subject must be 1 to $MAX_SSO_SUBJECT_LENGTH printable ASCII characters without spaces")
     }

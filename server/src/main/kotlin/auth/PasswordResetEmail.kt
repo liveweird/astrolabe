@@ -1,7 +1,9 @@
 package ch.nokillswit.auth
 
 import ch.nokillswit.audit.audit
+import ch.nokillswit.auth.sso.configuredSsoIssuer
 import ch.nokillswit.users.UserService
+import ch.nokillswit.users.isOktaOnly
 import ch.nokillswit.infra.mail.LocalizedText
 import ch.nokillswit.infra.mail.Mailer
 import io.ktor.server.application.Application
@@ -66,7 +68,14 @@ internal suspend fun processPasswordReset(
             audit("password_reset.unknown_email", "email" to email)
             return
         }
-        token = when (val issued = resets.issue(userId, user.credentialRevision, user.email)) {
+        val oktaIssuer = app.configuredSsoIssuer()
+        if (user.isOktaOnly(oktaIssuer)) {
+            // An Okta-only account (`isOktaOnly`) has no password to reset: no link is minted or mailed.
+            // The request already answered its uniform 202.
+            audit("password_reset.refused", "userId" to userId.toLong(), "reason" to "sso_linked")
+            return
+        }
+        token = when (val issued = resets.issue(userId, user.credentialRevision, user.email, oktaIssuer)) {
             is PasswordResetService.IssueOutcome.Issued -> issued.token
             PasswordResetService.IssueOutcome.Capped -> {
                 // The account already holds the maximum of live links: nothing minted, nothing sent (the route answered 202 regardless).

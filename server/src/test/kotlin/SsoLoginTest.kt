@@ -92,8 +92,29 @@ class SsoLoginTest {
         assertTrue(response.roles.isEmpty())
         assertFalse(response.token.isBlank())
         assertFalse(response.refreshToken.isBlank())
+        // The Okta sign-in marks both tokens with its time (the absolute session lifetime starts here); refresh keeps it.
+        val signedInAt = JWT.decode(response.token).getClaim("ssoAt").asLong()
+        assertNotNull(signedInAt)
+        assertEquals(signedInAt, JWT.decode(response.refreshToken).getClaim("ssoAt").asLong())
+        val renewed = browser.postJson("/api/v1/refresh", ch.nokillswit.auth.RefreshRequest(response.refreshToken)).body<LoginResponse>()
+        assertEquals(signedInAt, JWT.decode(renewed.token).getClaim("ssoAt").asLong())
         assertEquals(HttpStatusCode.Unauthorized, browser.exchange(handoff, attempt).status)
         assertEquals("/login#sso_error=failed", browser.finish(attempt).headers[HttpHeaders.Location])
+    }
+
+    @Test
+    fun `a linked user with email MFA enabled still signs in through the provider`() = testApplication {
+        val subject = "subject-${UUID.randomUUID()}"
+        val userId = linkedUser(subject)
+        // MFA gates the password door only; a linked account has none, so it no longer blocks (nor revokes) the link.
+        TestUsers.service.setDisabledFeatures(userId, emptySet())
+        val provider = configureProvider(subject)
+        val browser = browser()
+        val attempt = browser.start(provider)
+        val handoff = browser.finish(attempt).handoffCode()
+        val exchange = browser.exchange(handoff, attempt)
+        assertEquals(HttpStatusCode.OK, exchange.status)
+        assertEquals(userId, exchange.body<LoginResponse>().userId)
     }
 
     @Test

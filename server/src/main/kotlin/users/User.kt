@@ -129,9 +129,15 @@ data class UserResponse(
     val permissions: List<Permission>,
     /** The id of the ACTIVE person linked to this login (`people.user_id`); null when there is none. */
     val personId: UInt? = null,
+    /**
+     * Whether the account is Okta-only right now (`isOktaOnly`: single sign-on enabled, the binding at the configured issuer, a regular
+     * user): only the fact, never the issuer or the subject. A stored binding that is not in effect reads false.
+     */
+    val ssoLinked: Boolean = false,
 )
 
-fun User.toResponse(id: UInt) = UserResponse(
+/** [configuredIssuer]: the enabled provider's issuer (null = single sign-on is off); it decides `ssoLinked` ([isOktaOnly]). */
+fun User.toResponse(id: UInt, configuredIssuer: String? = null) = UserResponse(
     id = id,
     name = name,
     email = email,
@@ -140,6 +146,7 @@ fun User.toResponse(id: UInt) = UserResponse(
     language = language,
     permissions = permissions.sortedBy { it.name },
     personId = personId,
+    ssoLinked = isOktaOnly(configuredIssuer),
 )
 
 /** Body of PUT /users/{id}/language (target user or ADMIN — the switcher's save). */
@@ -160,11 +167,17 @@ data class SsoIdentityResponse(
     val configuredIssuer: String?,
     val linkedIssuer: String?,
     val subject: String?,
-)
+) {
+    // The opaque subject identifies a person at the provider: it never renders (the issuers are configuration, not secrets).
+    override fun toString(): String =
+        "SsoIdentityResponse(configuredIssuer=$configuredIssuer, linkedIssuer=$linkedIssuer, subject=${maskedSecret(subject)})"
+}
 
 /** A non-null subject links to the configured provider; null explicitly clears the binding. */
 @Serializable
-data class SsoIdentityUpdateRequest(val subject: String?)
+data class SsoIdentityUpdateRequest(val subject: String?) {
+    override fun toString(): String = "SsoIdentityUpdateRequest(subject=${maskedSecret(subject)})"
+}
 
 typealias UserPageResponse = ch.nokillswit.infra.paging.PageResponse<UserResponse>
 
@@ -173,6 +186,17 @@ typealias UserPageResponse = ch.nokillswit.infra.paging.PageResponse<UserRespons
  * tells it from a user-email clash on this, never on the prose.
  */
 const val LAST_ADMIN_PROBLEM = "urn:astrolabe:problem:last-admin"
+
+/**
+ * The `type`s of the three `409`s of `PUT /users/{id}/sso`, so the SPA words each without parsing prose: single sign-on is not enabled on
+ * this deployment, the account cannot be linked (not a regular user), the identity is already linked to another account.
+ */
+const val SSO_DISABLED_PROBLEM = "urn:astrolabe:problem:sso-disabled"
+const val SSO_INELIGIBLE_PROBLEM = "urn:astrolabe:problem:sso-ineligible"
+const val SSO_IDENTITY_TAKEN_PROBLEM = "urn:astrolabe:problem:sso-identity-taken"
+
+/** The `type` of the `409` that refuses a password change on an account linked to single sign-on (it has no password door). */
+const val SSO_PASSWORD_UNAVAILABLE_PROBLEM = "urn:astrolabe:problem:sso-password-unavailable"
 
 /** The single stored role from a wire roles set: ADMIN present wins, else the baseline. */
 fun rolesToStored(roles: Collection<UserRole>?): UserRole =

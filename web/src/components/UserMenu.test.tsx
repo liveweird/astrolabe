@@ -7,7 +7,7 @@ import { consumeSignedOut, RedirectIfAuthed, RequireAuth } from "../auth";
 import Login from "../pages/Login";
 import UserMenu from "./UserMenu";
 
-const ME = { id: 7, name: "Alice Admin", email: "alice@astrolabe.local", roles: ["ADMIN"], disabledFeatures: [], language: "en" };
+const ME = { id: 7, name: "Alice Admin", email: "alice@astrolabe.local", roles: ["ADMIN"], disabledFeatures: [], language: "en", ssoLinked: false };
 
 const deferred = <T,>() => {
   let resolve!: (value: T) => void;
@@ -71,6 +71,16 @@ describe("UserMenu", () => {
     expect(screen.getByText("Admin")).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Change password" })).toHaveAttribute("href", "/change-password");
     expect(screen.getByRole("menuitem", { name: /Changelog/ })).toHaveAttribute("href", "/changelog");
+  });
+
+  test("an account linked to single sign-on is not offered Change password", async () => {
+    stubFetch((url) => (url === "/api/v1/users/7" ? Response.json({ ...ME, roles: [], ssoLinked: true }) : undefined));
+    const user = userEvent.setup();
+    renderMenu();
+    await user.click(screen.getByRole("button", { name: /account menu/i }));
+    expect(await screen.findByText("alice@astrolabe.local")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Changelog/ })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Change password" })).not.toBeInTheDocument();
   });
 
   test("an admin's menu has the Telemetry panel toggle: a check mark and aria-current while it is on, off again on the next pick", async () => {

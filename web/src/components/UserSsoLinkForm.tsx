@@ -3,14 +3,15 @@ import { useTranslation } from "react-i18next";
 import { Button, Group, Paper, Stack, Text, TextInput, Title } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getUserSso, setUserSso } from "../api/users";
+import { getUserSso, setUserSso, ssoLinkConflictKey } from "../api/users";
 import ErrorAlert from "./ErrorAlert";
 import FormErrorAlert from "./FormErrorAlert";
 import { saveErrorMessage } from "../utils/saveError";
 import { showSuccessToast } from "../utils/toast";
 import { FORM_MAX_WIDTH } from "../utils/layout";
 
-export default function UserSsoLinkForm({ userId }: { userId: number }) {
+/** [isAdmin]: an administrator's stored binding is never in effect (only regular users sign in through single sign-on). */
+export default function UserSsoLinkForm({ userId, isAdmin = false }: { userId: number; isAdmin?: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [submitting, setSubmitting] = useState(false);
@@ -32,7 +33,15 @@ export default function UserSsoLinkForm({ userId }: { userId: number }) {
   });
 
   if (query.data && !form.initialized) form.initialize({ subject: query.data.subject ?? "" });
+  // Nothing to show until the binding is known (or its read failed): an empty card never flashes while the query is pending.
+  if (!query.data && !query.isError) return null;
   if (query.data && !query.data.configuredIssuer && !query.data.subject) return null;
+  // A binding at another issuer than the configured one (the provider changed): the same subject can be re-linked to the configured one
+  // without being edited, so the form need not be dirty.
+  const issuerChanged = !!query.data?.subject && !!query.data.configuredIssuer && query.data.linkedIssuer !== query.data.configuredIssuer;
+
+  // A stored binding that does not close the password door (the password door is closed exactly while the Okta door is open).
+  const inert = !!query.data?.subject && (!query.data.configuredIssuer || issuerChanged || isAdmin);
 
   async function save(subject: string | null) {
     setError(null);
@@ -46,7 +55,7 @@ export default function UserSsoLinkForm({ userId }: { userId: number }) {
     } catch (reason) {
       setError(saveErrorMessage(reason, t, {
         notFound: "users.userGone",
-        conflict: "users.ssoSaveConflict",
+        conflict: ssoLinkConflictKey(reason),
         failedStatus: "common.error.saveFailedStatus",
         failed: "common.error.saveFailedNetwork",
       }));
@@ -62,6 +71,8 @@ export default function UserSsoLinkForm({ userId }: { userId: number }) {
         {query.isError ? <ErrorAlert error={query.error} /> : query.data && (
           <>
             <Text size="sm" c="dimmed">{t("users.ssoIntro")}</Text>
+            <Text size="sm" c="dimmed">{t("users.ssoLinkEffect")}</Text>
+            {inert && <Text size="sm">{t("users.ssoLinkInert")}</Text>}
             {query.data.configuredIssuer && (
               <Text size="sm">{t("users.ssoConfiguredIssuer")}: {query.data.configuredIssuer}</Text>
             )}
@@ -85,7 +96,7 @@ export default function UserSsoLinkForm({ userId }: { userId: number }) {
                     </Button>
                   )}
                   {query.data.configuredIssuer && (
-                    <Button type="submit" loading={submitting} disabled={!form.isDirty()}>
+                    <Button type="submit" loading={submitting} disabled={!form.isDirty() && !issuerChanged}>
                       {t("users.ssoSave")}
                     </Button>
                   )}

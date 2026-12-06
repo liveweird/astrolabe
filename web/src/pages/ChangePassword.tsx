@@ -52,6 +52,8 @@ export default function ChangePassword() {
       setError(
         saveErrorMessage(err, t, {
           forbidden: "users.wrongCurrentPassword",
+          // The only 409: the account signs in through single sign-on and has no password to change.
+          conflict: "users.passwordUnavailableSso",
           // Two different 429s: the lock (wrong current passwords) is the only one carrying this problem `type`; the rate
           // bucket's (`password-change`, 10/min) is `about:blank`. The type, never the prose, tells them apart.
           tooManyRequests:

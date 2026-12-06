@@ -124,7 +124,7 @@ export default function EditUser() {
           )}
         </Stack>
       </Paper>
-      {data && <UserSsoLinkForm userId={id} />}
+      {data && <UserSsoLinkForm userId={id} isAdmin={data.roles.includes("ADMIN")} />}
     </Stack>
   );
 }

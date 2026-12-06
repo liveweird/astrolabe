@@ -20,9 +20,9 @@ The rules that bind every change in this area. The sections below hold the mecha
 
 `plugins/Monitoring.kt` installs Dropwizard metrics and the `CallId` plugin using `X-Request-Id`.
 
-- A `Slf4jReporter` dumps the metrics to the `metrics` logger every `monitoring.reporterIntervalSeconds` (env `METRICS_REPORT_INTERVAL_SECONDS`: default **300**, `0` = reporter off with the meters still collected, otherwise 30..3600, anything else fails startup via `requireConfigInt`). A short interval is a main source of idle allocation and log volume, since each dump formats the whole registry into dozens of lines the console logs exporter re-emits. Nothing in the repo (docs, e2e, tests) reads those lines, they are a look-back aid; pinned by `MonitoringReporterConfigTest`.
-- The registry is a `TelemetryRegistry`: timers on a true sliding window of `telemetry.sampleIntervalSeconds`, capped at 300 s (the reservoir keeps ~16 bytes per timer update until it ages out of the window, so the cap bounds the memory cost per request). It is published as `MetricRegistryKey`. Ktor's JVM metric sets are OFF (`registerJvmMetricSets = false`: its thread-states gauge dumped every thread on each reporter run; the telemetry sampler reads the MXBeans itself), see "Telemetry".
-- `CallId` honors a client-supplied `X-Request-Id` only when it is at most 64 URL-safe characters: ids reach logs and OTel attributes, so junk is ignored rather than propagated.
+- A `Slf4jReporter` dumps the metrics to the `metrics` logger every `monitoring.reporterIntervalSeconds` (env `METRICS_REPORT_INTERVAL_SECONDS`: default **300**, `0` = reporter off with the meters still collected, otherwise 30..3600, anything else fails startup via `requireConfigInt`). A short interval is a main source of idle allocation and log volume (each dump formats the whole registry into dozens of lines the console logs exporter re-emits). Nothing in the repo (docs, e2e, tests) reads those lines; they are a look-back aid; pinned by `MonitoringReporterConfigTest`.
+- The registry is a `TelemetryRegistry`: timers on a true sliding window of `telemetry.sampleIntervalSeconds`, capped at 300 s (the reservoir keeps ~16 bytes per timer update until it ages out, so the cap bounds the memory cost per request). It is published as `MetricRegistryKey`. Ktor's JVM metric sets are OFF (`registerJvmMetricSets = false`: its thread-states gauge dumped every thread on each reporter run; the telemetry sampler reads the MXBeans itself; "Telemetry").
+- `CallId` honors a client-supplied `X-Request-Id` only when it is at most 64 URL-safe characters: ids reach logs and OTel attributes, so junk is ignored, not propagated.
 - The sync runner's and the scheduler's log lines, all on `ch.nokillswit.sync`, are `sync.md` "Log lines".
 
 ### Database connection guards
@@ -34,7 +34,7 @@ Logger `ch.nokillswit.infra.db.LeakedSocketGuard`: `closed the socket of a broke
 1.1.3 driver bug; it follows the driver's own `Connection Error` ERROR, e.g. "Response queue is full"); `leaked-socket guard disabled:
 r2dbc-postgresql internals not found` once at boot (pool setup), if a driver upgrade renamed the internals it reads. A pooled session
 the server ends under `idle_in_transaction_session_timeout` surfaces in Astrolabe only as a generic connection-closed error on its next
-statement (in its own request or job); the `FATAL 25P03` naming the idle timeout is in the PostgreSQL log alone. A statement the pool's
+statement (in its own request or job); the `FATAL 25P03` naming the idle timeout is in the PostgreSQL log only. A statement the pool's
 statement limit cancelled (`postgres.statementTimeoutSeconds`, SQLSTATE `57014`) is ONE WARN from `plugins/ErrorHandling.kt` (Ktor's application logger):
 `Statement cancelled by the database time limit or the database did not answer while processing GET /api/v1/views/team/26` - the method and the path only, with no exception
 object, so no SQL text, bound value, query string or stack reaches the log (an unrelated database failure still logs its ERROR with the trace).
@@ -52,26 +52,25 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
 
 ### Login, MFA and tokens
 
-- `login.success` / `login.failure` (with `reason`: unknown_email/wrong_password) /
+- `login.success` / `login.failure` (with `reason`: unknown_email/wrong_password/sso_only: an Okta-only account, `isOktaOnly`, is refused like an unknown email) /
   `login.lockout` (the throttle tripping) / `login.rejected_locked` (an attempt against a locked
   account) / `login.capacity_rejected` (an unseen identity cannot be admitted into the full
   throttle); login audits use `email` for ordinary identities and a fixed-size `emailDigest` for
   oversized submissions.
-- `login.mfa_challenge` (email/userId/`evicted` — correct credentials, second factor pending; `evicted` = this account's older challenges displaced, a count) /
+- `login.mfa_challenge` (email/userId/`evicted` — correct credentials, second factor pending; `evicted`: a count of this account's older challenges displaced) /
   `login.mfa_success` / `login.mfa_failure` (with `reason`:
   unknown_challenge/expired/wrong_code/too_many_attempts/user_gone/credential_changed) /
   `login.mfa_unavailable` (MFA enabled on a mail-less deployment → 503) /
   `login.mfa_capacity_rejected` (the pending challenge store is full → 429, no code sent) /
   `login.mfa_send_failed` (email/errorType).
-- `login.sso_success` identifies the linked `userId` when the one-time exchange issues a session. `login.sso_failure` records a fixed failure reason. The events never carry a subject, token, code, state, nonce or full URL.
-  The callback's reasons: `state_invalid`, `idp_error`, `authorization_code_invalid`, `token_exchange_failed`, `id_token_invalid`, `idp_unavailable` (the provider is unreachable or answers badly), `idp_busy` (all 8 provider-call permits are taken: saturation, not an outage), `issuer_mismatch` (the discovery document's `issuer` is not the configured one; a WARN names both), `identity_not_linked`, `internal_error`.
+- `login.sso_success` carries the linked `userId` when the one-time exchange issues a session; `login.sso_failure` a fixed failure reason. Neither carries a subject, token, code, state, nonce or full URL.
+  The callback's reasons: `state_invalid`, `idp_error`, `authorization_code_invalid`, `token_exchange_failed`, `id_token_invalid`, `idp_unavailable` (provider unreachable or answering badly), `idp_busy` (all 8 provider-call permits taken: saturation, not an outage), `issuer_mismatch` (the discovery document's `issuer` is not the configured one; a WARN names both), `identity_not_linked`, `internal_error`.
   The exchange's: `handoff_invalid`, and with the linked `userId` `handoff_user_unavailable`, `handoff_credentials_changed`, `handoff_role_not_allowed`, `handoff_mfa_enabled`.
-  `login.sso_capacity_rejected` (no fields) is a full state or handoff store answering `429`. A request to a URL off the issuer origin (a discovered endpoint, a caller URL) is the guard's `outbound.blocked` (scheme, host).
-- The OIDC callback's OpenTelemetry server span retains the route and status. Query attributes are redacted before the span is exported because the provider sends its authorization code and state there.
-- `user.sso_link_changed` records the affected `userId`, acting `byUserId` and whether the identity remains `linked`. Only actual binding changes emit it.
+  `login.sso_capacity_rejected` (no fields) is a full state or handoff store answering `429`. A request off the issuer origin (a discovered endpoint, a caller URL) is the guard's `outbound.blocked` (scheme, host).
+- The OIDC callback's OpenTelemetry server span keeps the route and status; query attributes are redacted before export (the provider sends its authorization code and state there).
 - `logout`.
 - `refresh.rejected` (with `reason`: invalid_or_expired/wrong_token_type/revoked/malformed/
-  user_gone/credential_changed/replayed — `replayed` is a rotated refresh token presented again after the replay grace,
+  user_gone/credential_changed/replayed/sso_session_expired — `sso_session_expired`: an Okta-started session past its absolute lifetime; `replayed`: a rotated refresh token presented again after the replay grace,
   `revoked` a logout-revoked one or a rotation this instance no longer remembers).
 - `access.rejected` (with `reason`: user_gone/revoked/credential_changed/roles_changed/malformed, `userId` - the
   token's claim, null when absent OR out of range - and `suppressed`; `plugins/Security.kt`) - the per-request access check (`TokenBlocklistService.accessVerdict`)
@@ -87,17 +86,17 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
 - `password_reset.requested` (email) / `password_reset.unknown_email` (email) / `password_reset.throttled` (email) /
   `password_reset.capacity_rejected` (email - new identity at the full cooldown store, no async task started) /
   `password_reset.link_sent` (userId/email) / `password_reset.capped` (userId - the account already holds the maximum of 5
-  unexpired links: nothing minted, nothing sent, the request still answered 202) / `password_reset.stale_account` (userId - the
-  account changed between the async task's lookup and the grant insert: nothing minted, nothing sent) / `password_reset.send_failed` (email/errorType - the link never left; its grant is
-  revoked) / `password_reset.rejected` (no fields - a confirm against an invalid, expired, used or stale grant, uniform) /
+  unexpired links: nothing minted or sent, the request still answered 202) / `password_reset.stale_account` (userId - the
+  account changed between the async task's lookup and the grant insert: nothing minted or sent) / `password_reset.send_failed` (email/errorType - the link never left; its grant is
+  revoked) / `password_reset.rejected` (no fields - a confirm against an invalid, expired, used or stale grant, uniform; `reason=sso_linked` when the grant's account is Okta-only now) / `password_reset.refused` (userId/reason=sso_linked - a request for an Okta-only account: nothing minted or sent, still `202`) /
   `password_reset.completed` (userId - the confirm) / `password_reset.notification_failed` (userId/errorType - the post-reset
-  notice; the reset stands) - the self-service reset trail, none of it carrying a token or a password; the async task's events
+  notice; the reset stands) - the self-service reset trail, none of it carrying a token or password; the async task's events
   double as test barriers.
-- `password.changed` (targetUserId/byUserId/selfChange) / `password.change_denied` (wrong or
-  missing current password; per attempt, bounded by the lock itself: at most `security.lockout.threshold` per window per account),
+- `password.changed` (targetUserId/byUserId/selfChange) / `password.change_refused` (targetUserId/reason=sso_linked - the own change of an Okta-only account: `409` before the current password is checked) / `password.change_denied` (wrong or
+  missing current password; per attempt, bounded by the lock: at most `security.lockout.threshold` per window per account),
   `password.change_locked` (targetUserId — the self change's lock tripped, once per lock),
   `password.change_rejected_locked` (targetUserId/`suppressed` — an attempt answered 429 while locked; coalesced to one per account per
-  60 s, `suppressed` = rejections folded in since the previous), `password.change_capacity_rejected` (targetUserId — the
+  60 s, `suppressed` = rejections folded in since the last), `password.change_capacity_rejected` (targetUserId — the
   throttle store is full and the account untracked; 429).
 
 ### Users, permissions and people
@@ -105,10 +104,11 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
 - `user.features_changed` (byUserId/targetUserId/featuresFrom/featuresTo — only on an actual
   change).
 - `user.permissions_changed` (byUserId/targetUserId/permissionsFrom/permissionsTo — comma-joined sorted `Permission` names, "" = none; only on an
-  actual change, so an idempotent same-set re-PUT emits nothing; a permission is a rights path — `ROADMAP_EDITOR` ranks the projects and sets target
-  windows — so it is its own trail line, the `user.features_changed` precedent; `PUT /users/{id}/permissions`, `users/UserSettingsRoutes.kt`).
+  actual change, so an idempotent same-set re-PUT emits nothing; a permission is a rights path (`ROADMAP_EDITOR` ranks the projects and sets target
+  windows), so it is its own trail line, the `user.features_changed` precedent; `PUT /users/{id}/permissions`, `users/UserSettingsRoutes.kt`).
+- `user.sso_link_changed` (byUserId/targetUserId/linked — whether the account remains linked; only an actual binding change emits it, a promotion that clears the binding with `linked=false`) / `user.sso_link_refused` (byUserId/targetUserId/reason: sso_disabled/ineligible/identity_taken — a `409` of `PUT /users/{id}/sso`). Neither carries the subject.
 - `user.language_changed` (the per-user language — byUserId/targetUserId + `from`/`to` codes;
-  emitted only on an actual change; `user.created` additionally carries `language` when
+  only on an actual change; `user.created` also carries `language` when
   non-default).
 - `user.created` (byUserId/newUserId/email/roles — roles as STORED, i.e. the folded
   additional-roles set) / `user.updated` (name/email deltas, only when changed) /
@@ -266,23 +266,23 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
 - `bootstrap.admin_password_rotated` (userId/email — the fixed seed-admin email, never the password or
   its hash; `infra/db/Bootstrap.kt`, only when `ADMIN_INITIAL_PASSWORD` actually replaced the seed
   hash, so an idempotent re-boot emits nothing) — the boot-time credential event, so an admin-password reset leaves a trail beyond a log line
-  (`crypto.reencrypted`, below, is the other boot-time event).
-- `crypto.reencrypted` (rows/label/rotating — the boot-time encryption-at-rest backfill, `infra/db/Bootstrap.kt`: `rows` the rows wrapped or, with `rotating` true, re-encrypted under the current key, `label` the owning service's noun (`Jira API token`); emitted only when a pass touched rows, so an idempotent re-boot emits nothing; counts and a noun, never a value; `security.md` "Encryption at rest").
+  (`crypto.reencrypted`, below, is the other).
+- `crypto.reencrypted` (rows/label/rotating — the boot-time encryption-at-rest backfill, `infra/db/Bootstrap.kt`: `rows` the rows wrapped or, with `rotating` true, re-encrypted under the current key, `label` the owning service's noun (`Jira API token`); only when a pass touched rows, so an idempotent re-boot emits nothing; counts and a noun, never a value; `security.md` "Encryption at rest").
 - `authz.denied` (every 403, from the `ForbiddenException` handler in `plugins/ErrorHandling.kt`,
   with method/path/byUserId/detail — `path` is the request path only, never the query string).
-- `rate_limit.exceeded` (bucket/method/path/suppressed, plus `byUserId` on the per-USER buckets `telemetry`, `jira-bind`, `jira-import`, `password-change`, `sync-run`, `schedule-proposal-save` and `schedule-proposal-run` — a token bucket (`plugins/RateLimits.kt`: per-IP login, sso, sso-callback, refresh,
+- `rate_limit.exceeded` (bucket/method/path/suppressed, plus `byUserId` on the per-USER buckets — a token bucket (`plugins/RateLimits.kt`: per-IP login, sso, sso-callback, refresh,
   password-reset, password-reset-confirm, mfa, ready, jira-test, flow-test; per-user telemetry, jira-bind, jira-import, password-change, sync-run, schedule-proposal-save, schedule-proposal-run) rejected the request with a 429, emitted from the 429 status handler in
   `plugins/ErrorHandling.kt`; `bucket` is stamped by the bucket's own `requestKey`. **Coalesced**
   (`RateLimitAuditThrottle`): at most ONE event per bucket per 60 s, `suppressed` counting the rejections folded into it
   since the previous event (0 on the first), so an unauthenticated flood writes a line a minute per bucket instead of one
-  per request; keyed by bucket only (per-IP buckets), so memory is bounded whoever floods. The per-USER buckets (`telemetry`, `jira-bind`, `jira-import`, `password-change`, `sync-run`, `schedule-proposal-save`, `schedule-proposal-run`) are keyed by
+  per request; keyed by bucket only (per-IP buckets), so memory is bounded whoever floods. The per-USER buckets are keyed by
   `<bucket>:<userId>` instead and carry `byUserId` -- the server-minted claim of a verified token, never client text; only a signed-in
   account reaches that key, so the key space is the account count. The client address is deliberately NOT a field
-  (it is `X-Forwarded-For`-derived behind a proxy, i.e. attacker-chosen text; the ingress log has it), and neither is the
+  (behind a proxy it is `X-Forwarded-For`-derived, i.e. attacker-chosen text; the ingress log has it), nor is the
   query string. The per-account lockout's 429s are their own `login.lockout`/`login.rejected_locked` events and do not
   emit this).
 - `outbound.blocked` (scheme/host ONLY — never the full URL) — a rejection by `infra/outbound/OutboundGuard.kt`'s host
-  allow-list or address-range check ONLY, emitted by `GuardedDns` and the origin interceptor (`auditBlockedOutbound`) on the guarded client's every outbound call (the Jira sync, the Flow sync, `flow/Flow.kt`, and the SSO provider transport, `auth/sso/SsoHttp.kt`, are the consumers; `security.md` "Outbound HTTP calls"). The SSO consumer also emits it itself, scheme and host only, for a URL off the issuer origin that its own check refuses (`auditSsoOriginRefusal`). A DNS failure (the resolver throwing, or an empty answer, for an allow-listed host) is
+  allow-list or address-range check ONLY, emitted by `GuardedDns` and the origin interceptor (`auditBlockedOutbound`) on the guarded client's every outbound call (the Jira sync, the Flow sync, `flow/Flow.kt`, and the SSO provider transport, `auth/sso/SsoHttp.kt`, are the consumers; `security.md` "Outbound HTTP calls"). The SSO consumer also emits it, scheme and host only, for a URL off the issuer origin that its own check refuses (`auditSsoOriginRefusal`). A DNS failure (the resolver throwing, or an empty answer, for an allow-listed host) is
   not a rejection and emits no audit event: `GuardedDns` logs a WARN per attempt, `DNS resolution failed for allow-listed outbound host
   <host>` (logger `ch.nokillswit.outbound`, host only) and the call is retried like any other IO failure.
 
@@ -299,7 +299,7 @@ prints to System.out) bridges every SLF4J log into the OTel logs SDK, and
 `configureOpenTelemetry` (`plugins/OpenTelemetry.kt`) installs the appender (flushing the
 pre-install boot-log buffer) while `getOpenTelemetry` (`core/.../OpenTelemetry.kt`) sets the
 interim exporter to `console`. Defaults are set via `addPropertiesSupplier` (the lowest-precedence
-config tier) **on purpose**, so the sink can be redirected to a collector by env alone with no
+config tier) on purpose, so the sink can be redirected to a collector by env alone with no
 code change — set `OTEL_LOGS_EXPORTER=otlp` + `OTEL_EXPORTER_OTLP_ENDPOINT` (the
 `opentelemetry-exporter-otlp` dep is already on the classpath); `OTEL_TRACES_EXPORTER` likewise.
 Metrics and traces exporters default to `none` (`otel.metrics.exporter`/`otel.traces.exporter`).
@@ -309,17 +309,17 @@ Metrics and traces exporters default to `none` (`otel.metrics.exporter`/`otel.tr
 JVM shutdown hooks run concurrently and unordered. The
 OpenTelemetry autoconfigure SDK registers its own hook (flush + close the logs pipeline) and Ktor's
 `start(wait = true)` registers another (it fires `ApplicationStopping`, where a component may audit a final event); with both live, the SDK often closed first and every audit line
-emitted during Ktor's stop was silently dropped (the DB release still happened — only the log line
+emitted during Ktor's stop was silently dropped (the DB release still happened; only the log line
 vanished). So `getOpenTelemetry` (`core`) calls `disableShutdownHook()` and `configureOpenTelemetry`
 registers `TelemetryShutdown`'s hook instead: it waits (bounded, 20 s) for `ApplicationStopped` — the end of
 Ktor's stop — and only then closes the SDK. Ktor raises an event's handlers in subscription order, so the
 latch handler is subscribed from inside the `ApplicationStarted` handler (after every module has subscribed its
 own `ApplicationStopped` work — the pool dispose) and therefore runs last. The 20 s sits
 in a budget: Ktor grace + timeout ≈ 11 s by default, and 20 s + the SDK's ≤10 s `close()`
-is exactly the Kubernetes default `terminationGracePeriodSeconds` (30 s), so `k8s/app-deployment.yaml` sets 45 s
+equals the Kubernetes default `terminationGracePeriodSeconds` (30 s), so `k8s/app-deployment.yaml` sets 45 s
 (`JvmMemoryFlagsTest` asserts it is at least `STOP_WAIT_SECONDS` + 10 s + 15 s; compose's `app` sets `stop_grace_period: 45s` against the same bound, its 10 s default would SIGKILL mid-flush) — raising Ktor's shutdown timeout or
 lowering the pod's grace must revisit `STOP_WAIT_SECONDS`; if the application never finished starting (a boot failure)
-there is no Ktor stop to wait for and it flushes at once, so the failure's own lines still export. Pinned by `ShutdownAuditTest`: a forked child JVM (a real Netty
+there is no Ktor stop to wait for and it flushes at once, so the failure's own lines export. Pinned by `ShutdownAuditTest`: a forked child JVM (a real Netty
 server + the real `configureOpenTelemetry`) gets `kill -TERM` and its stdout must hold the line its
 `ApplicationStopping` handler audited (not `Process.destroy()`, which closes the child's pipes first).
 
@@ -328,18 +328,17 @@ server + the real `configureOpenTelemetry`) gets `kill -TERM` and its stdout mus
 Files: `plugins/Health.kt`.
 
 `GET /api/v1/health` answers `{status: ok}` whenever the
-process serves requests (the image's `HEALTHCHECK`, the compose healthcheck and the k8s liveness
+process serves requests (the image's `HEALTHCHECK`, the compose healthcheck, the k8s liveness
 probe); `GET /api/v1/ready` additionally round-trips the database (one `SELECT` on `users`, 3 s
 budget) and answers a `503` problem while it fails (the k8s readiness probe and the e2e global
-setup wait on it). Both are public and unaudited — they are called every few seconds and disclose
-nothing. `/ready` alone rides a per-IP bucket (`ready`, 60/min, security.md; the kubelet needs 12/min), so an over-limit caller gets a `429` (the generic `rate_limit.exceeded` audit, bucket `ready`); `/health` does no I/O and is unbucketed. Tests: `HealthTest` (the `ReadinessProbeKey` seam swaps the database probe for a failing
-one).
+setup wait on it). Both are public and unaudited (called every few seconds, disclosing
+nothing). `/ready` alone rides a per-IP bucket (`ready`, 60/min, security.md; the kubelet needs 12/min), so an over-limit caller gets a `429` (the generic `rate_limit.exceeded` audit, bucket `ready`); `/health` does no I/O and is unbucketed. Tests: `HealthTest` (the `ReadinessProbeKey` seam swaps the database probe for a failing one).
 
 ## Telemetry
 
 `telemetry/` (the `ops` schema, `persistence.md` "Telemetry") is how Astrolabe measures itself: **the process samples itself into
 Postgres, and the ADMIN read API ("Read API" below) and the panel read the rows.** Astrolabe is ONE process (no worker; the process `role` is the constant `app`), but the
-design is multi-process-safe (two replicas, a rolling deploy) and kept that way on purpose. `configureTelemetry` runs after the database and monitoring seams (`application.yaml`); `telemetry.enabled` (env
+design is multi-process-safe (two replicas, a rolling deploy) and kept so. `configureTelemetry` runs after the database and monitoring seams (`application.yaml`); `telemetry.enabled` (env
 `TELEMETRY_ENABLED`, default true) switches the sampler off, the suite sets it false (`TestEnvironment.configureApp`). The
 `telemetry.*` block is validated on every boot, enabled or not: `sampleIntervalSeconds` 60..1800 and a divisor of 3600 (default 300; it is the stored raw `resolution`; validated by
 `plugins/Monitoring.kt`, which needs it for the timers' window) and `storageIntervalSeconds` 900..86400 (3600), the cadence of the storage collector below; env `TELEMETRY_*` (README).
@@ -353,12 +352,12 @@ design is multi-process-safe (two replicas, a rolling deploy) and kept that way 
   thread dump), GC count and time per collector as deltas; `CgroupProbe` — `/proc/self/status` `VmRSS`, and the memory of the process's OWN cgroup (from `/proc/self/cgroup`, joined under
   the mount root, falling back to the root itself; v2 `memory.current`, `memory.stat` `anon` and `inactive_file`, `memory.peak` — a LIFETIME peak, unlike the per-interval `mem.old_gen_peak` — `memory.max`; v1 fallback; "working set" =
   current − inactive_file, the figure the kubelet evicts on); the connection pool (`PoolStatsKey`: acquired, idle, pending, allocated); and `LatencyCollector` (below). A missing
-  file (macOS, no memory controller, an old kernel without `memory.peak`) is a null figure and no row, never an error. The metric
+  file (macOS, no memory controller, an old kernel without `memory.peak`) is a null figure and no row, not an error. The metric
   registry (names ≤ 48 chars, kind GAUGE|DELTA|PERCENTILE, unit, group) is `TelemetryMetrics.kt` — a new metric needs no migration.
 - **Cluster section, one process per interval.** After its own samples a tick tries `pg_try_advisory_xact_lock(TELEMETRY_LOCK_KEY)`
   (`persistence.md`); the holder runs the cluster collectors in ONE transaction, each in a savepoint (a
   failing collector is undone alone and the rest still run), and commits their readings with a `telemetry.cluster_ms` marker row. A process that
-  loses the try-lock, or finds the marker already at this interval's bucket, skips — so two replicas do the work
+  loses the try-lock, or finds the marker already at this interval's bucket, skips, so two replicas do the work
   once. The cluster collectors (`ClusterCollector`; per-process ones are `ProcessCollector`): **retention** (the hourly rollup, below, and the prune); the storage collector is the heavy one.
 - **Requests (`LatencyCollector.kt`, `LatencyCollectorTest`).** Every tick it reads Ktor's Dropwizard TIMERS and status METERS from the registry (`MetricRegistryKey`;
   never its gauges) and writes, per normalised route (label `/api/v1/users/{id}`) and for `*` (every `/api/` route except `/api/v1/telemetry` and the `/api/v1/health` / `/api/v1/ready` probes),
@@ -367,11 +366,11 @@ design is multi-process-safe (two replicas, a rolling deploy) and kept that way 
   rows only in an interval it saw something (a 5xx/429 row only when non-zero). Series names are `ktor.calls.<route>.timer|meter|<status>` with `<route>` the whole selector chain
   (`/(authenticate "default")/api/v1/users/{id}/(method:GET)`); `normaliseRoute` strips every parenthesised selector (pinned by a test against the
   names Ktor 3.6 writes). Only ROUTED series are read: a `.<status>` meter counts when its route also has a `.timer` (the timer is stopped in the same hook that marks the
-  status meter; the all-status `.meter` is marked earlier, when the routed call starts, and is not used), and a name containing `?` (Ktor's fallback name for a
+  status meter; the all-status `.meter` is marked earlier, when the routed call starts, and unused), and a name containing `?` (Ktor's fallback name for a
   response it did not route: the URI, query included) is ignored. **Ktor marks a response each time the response pipeline runs**, and `ErrorHandling`'s `status(429)`
   handler answers the RateLimit plugin's bodiless 429 a second time: on a route with wrapping selectors that second mark lands under the URI-named fallback (ignored), on
-  a bare route it lands twice in the `429` meter, so the surplus of a route's status meters over its timer delta is taken off its 429 count (a thrown exception is
-  counted once; a 5xx needs no correction). `previous` keeps only the names seen in the latest tick.
+  a bare route it lands twice in the `429` meter, so the surplus of a route's status meters over its timer delta is taken off its 429 count (a thrown exception counts
+  once; a 5xx needs no correction). `previous` keeps only the names seen in the latest tick.
 
 ### Storage and retention
 
@@ -382,7 +381,7 @@ design is multi-process-safe (two replicas, a rolling deploy) and kept that way 
   its own budget (`TelemetryConfig.heavyBudgetMillis` = 2/5 of the interval, so light + heavy fit in an interval), every statement in a SHORT transaction of its own
   (`HeavyReader`; `queryTimeout` 30 s, at most 3/4 of the heavy budget - 18 s at a 60 s interval), the readings inserted in one more transaction, and the marker set to the run's
   duration in milliseconds (at least 1; a marker still at 0 is a claim that did not complete). A failure is one WARN per collector then "recovered"; the heavy phase
-  overrunning its budget is the collector `heavy`. No lock or long transaction spans the scans, so a deploy's `ALTER` is never queued behind them.
+  overrunning its budget is the collector `heavy`. No lock or long transaction spans the scans, so a deploy's `ALTER` never queues behind them.
   **Storage** (every `storageIntervalSeconds`): `db.size` (`pg_database_size`) and `db.schema.size` per `public`/`ops` (and every schema a later migration adds): the sum of
   `pg_total_relation_size` (heap + TOAST + indexes) over relations of kind r/m. Catalog reads only. `StorageReadingsTest`.
 
@@ -391,7 +390,7 @@ design is multi-process-safe (two replicas, a rolling deploy) and kept that way 
   next cluster section folds every complete hour after the newest hourly row into hourly rows (`resolution` 3600: `n` = sum of the samples,
   `avg` = their n-weighted mean, `max` = the largest max, so a 5-minute peak survives; for a DELTA metric `avg * n` is the hour's total) — one idempotent
   `INSERT … SELECT … GROUP BY … ON CONFLICT DO NOTHING`. Raw rows are deleted after 7 days, hourly rows after 90, and a process unseen for 90 days
-  with its samples (`ON DELETE CASCADE`). The prune runs only after a rollup that INSERTED rows (about once an hour); a rollup that fails throws before it, so raw rows are never pruned while the rollup keeps failing.
+  with its samples (`ON DELETE CASCADE`). The prune runs only after a rollup that INSERTED rows (about once an hour); a failing rollup throws before it, so raw rows are never pruned while it keeps failing.
 
 ### Failure isolation
 
@@ -400,7 +399,7 @@ design is multi-process-safe (two replicas, a rolling deploy) and kept that way 
   `queryTimeout` (a quarter of the interval, 15..60 s; the only way a statement timeout may be set). Per collector, the FIRST failure is one WARN
   (`Telemetry collector <name> failed: <exception toString>`, no stack), repeats are DEBUG, and the first success afterwards one INFO
   `Telemetry collector <name> recovered` (logger `ch.nokillswit.telemetry.TelemetrySampler`; the tick budget is the collector `tick`). It touches neither
-  `/ready` nor any other probe, and no audit event: it records no user action. Pinned by `TelemetrySamplerTest`.
+  `/ready` nor any other probe, and emits no audit event (no user action). Pinned by `TelemetrySamplerTest`.
 
 ### The process row
 
@@ -427,14 +426,14 @@ Two GETs, registered with the feature
   `containerLimitBytes`, `percentOfLimit` = working set / limit in percent, one decimal, null without a limit) and the `jvm` block (cpu ratio, threads, GC count/time summed over collectors, the four pool figures);
   `storage` = the newest `db.size` / `db.schema.size` measurement; `requests` = the newest bucket of the live processes (counts and errors add up, p50 weighted by the requests of the processes that wrote one, p95 the largest): the `*` total and the 15 busiest routes; `windowSeconds` is the counts' window (the sample interval), `percentileWindowSeconds` the p50/p95 window (the interval capped at 300 s, the timers' reservoir); **`sync` (`TelemetrySync.kt`)** is always present:
   `{schedulerEnabled, tickSeconds, connections[{kind, connectionId, name, pollIntervalMinutes, ready, status}]}` - whether THIS process runs the scheduler (`SyncSchedulerKey` is published only when it does, so an absent key reads `false`), the configured `sync.tickSeconds` either way, and every active connection of every registered connector with its `SyncStatus` (`sync.md` "Connection status"), derived by the SAME `SyncStatusKernels.derive` the registry and the Deviations page use, against the telemetry clock;
-  `connections` is empty when no connector is registered. Its reads run under the telemetry `queryTimeout` (15..60 s; `Connector.connections(queryTimeoutSeconds)`, `SyncRunService.recentRuns(…, queryTimeoutSeconds)`), and a failure of them never fails the report: the block answers empty `connections` (the scheduler fields stay) and a `FailureLog` WARN with the exception class only (DEBUG while it repeats, INFO when it recovers).
+  `connections` is empty when no connector is registered. Its reads run under the telemetry `queryTimeout` (15..60 s; `Connector.connections(queryTimeoutSeconds)`, `SyncRunService.recentRuns(…, queryTimeoutSeconds)`), and a failure of them never fails the report: the block answers empty `connections` (the scheduler fields stay) and a `FailureLog` WARN with the exception class only (DEBUG while it repeats, INFO on recovery).
   It carries no site, email or token and is ADMIN-only like the rest (`TelemetryRoutesTest`, `TelemetrySyncReport` over bare attributes). `telemetry/` imports `sync/` for it (`PackageBoundaryTest` constrains only who names `telemetry`). `GET /api/v1/telemetry/history?group=memory|storage|requests|jvm&range=24h|7d|90d`
   (both required, a `400` otherwise) answers `{group, range, bucketSeconds, from, to, historyFrom, truncated, series[{key, metric, label, role, connectionId, unit, kind, points[{t, avg, max}]}]}`.
-  Buckets: 24h = the sample interval (widened to a whole multiple of it only if 24 h would exceed 400 points, i.e. an interval under 216 s), 7d = 3600 s (hourly rows PLUS the raw rows after the newest hourly row, so the
+  Buckets: 24h = the sample interval (widened to a whole multiple of it only if 24 h would exceed 400 points, i.e. under 216 s), 7d = 3600 s (hourly rows PLUS the raw rows after the newest hourly row, so the
   current hours are never missing and nothing is counted twice), 90d = 21600 s (hourly rows grouped to six hours in SQL). Per-process groups (memory, jvm, requests) merge the processes of one `role` into one series
   (`key` = `<role>:<metric>[:<label>]`) so a trend survives a restart; `requests` series merge ALL serving roles per route (`key` = `<metric>:<route>`, `role` null); storage is cluster-wide (`role` null). A GAUGE/PERCENTILE point is the n-weighted mean and the largest sample; a DELTA point's `avg` is the bucket's
   TOTAL and `max` the largest single interval. `requests` keeps `*` (all five metrics) and the ten busiest routes of the range (count, p50, p95 only: the series cap).
-  At most 400 points per series and 40 series (`truncated` when more matched, in registry then label order). `historyFrom` = the oldest instant the range can hold, clipped to the range: the first process start. Both reads ride the per-user `telemetry` bucket (30/min, security.md). Pinned by `TelemetryRoutesTest` (clock pinned through `TelemetryOverridesKey`).
+  At most 400 points per series and 40 series (`truncated` when more matched, in registry then label order). `historyFrom` = the oldest instant the range can hold, clipped to the range (the first process start). Both reads ride the per-user `telemetry` bucket (30/min, security.md). Pinned by `TelemetryRoutesTest` (clock pinned through `TelemetryOverridesKey`).
 
 ### Tests
 

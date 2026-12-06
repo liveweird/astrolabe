@@ -1,6 +1,7 @@
 package ch.nokillswit.auth
 
 import ch.nokillswit.audit.audit
+import ch.nokillswit.auth.sso.configuredSsoIssuer
 import ch.nokillswit.authz.TooManyRequestsException
 import ch.nokillswit.authz.UnauthorizedException
 import ch.nokillswit.users.PasswordChangeThrottleKey
@@ -84,15 +85,20 @@ fun Application.configurePasswordResetRoutes() {
             post("/api/v1/password-reset/confirm") {
                 val req = call.receive<PasswordResetConfirmRequest>()
                 // One uniform 401 for an unknown, malformed, expired, used or stale grant - the caller learns nothing more.
-                fun reject(): Nothing {
-                    audit("password_reset.rejected")
+                fun reject(reason: String? = null): Nothing {
+                    // `sso_linked`: the grant's account is Okta-only now. The caller still gets the uniform 401.
+                    if (reason == null) audit("password_reset.rejected") else audit("password_reset.rejected", "reason" to reason)
                     throw UnauthorizedException("Reset link is invalid or expired — request a new link")
                 }
                 // The cheap precheck BEFORE bcrypt: a junk token never costs a hash, and 401 wins over a 400 on the password.
-                if (!resets.isUsable(req.token)) reject()
+                val oktaIssuer = call.application.configuredSsoIssuer()
+                if (!resets.isUsable(req.token, oktaIssuer)) {
+                    reject(if (resets.isOktaOnlyGrant(req.token, oktaIssuer)) "sso_linked" else null)
+                }
                 // A password the rules refuse is a 400 that leaves the grant unconsumed, so the owner can retry on the same link.
                 validatePassword(req.password)
-                val userId = resets.complete(req.token, hashPassword(req.password)) ?: reject()
+                val userId = resets.complete(req.token, hashPassword(req.password), oktaIssuer)
+                    ?: reject(if (resets.isOktaOnlyGrant(req.token, oktaIssuer)) "sso_linked" else null)
                 // The emailed link proves ownership and ended every session: lift the self password change's lock too.
                 call.application.attributes[PasswordChangeThrottleKey].clear(userId)
                 audit("password_reset.completed", "userId" to userId.toLong())

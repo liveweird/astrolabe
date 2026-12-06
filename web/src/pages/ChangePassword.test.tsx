@@ -120,6 +120,23 @@ describe("ChangePassword page", () => {
     expect(pendingSignedOut()).toBeNull();
   });
 
+  test("a 409 says the account signs in through single sign-on and has no password", async () => {
+    stub({
+      "PUT /api/v1/users/5/password": jsonResponse(409, {
+        type: "urn:astrolabe:problem:sso-password-unavailable",
+        title: "Conflict",
+        status: 409,
+      }),
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await fill(user, "old-password-1", "new-password-42");
+
+    expect(await screen.findByText(/signs in through single sign-on and has no password/)).toBeInTheDocument();
+    expect(screen.queryByText("login page")).not.toBeInTheDocument();
+  });
+
   test("the lock's 429 (its own problem type) reads as the temporary lock, not as a wrong password", async () => {
     stub({
       "PUT /api/v1/users/5/password": jsonResponse(429, {

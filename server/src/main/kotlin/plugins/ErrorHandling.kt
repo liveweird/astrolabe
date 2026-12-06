@@ -9,6 +9,7 @@ import ch.nokillswit.authz.TooManyRequestsException
 import ch.nokillswit.authz.TypedBadRequestException
 import ch.nokillswit.authz.UnauthorizedException
 import ch.nokillswit.infra.db.DatabaseResponseTimeoutException
+import ch.nokillswit.users.SSO_IDENTITY_TAKEN_PROBLEM
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
 import io.ktor.http.HttpStatusCode
@@ -111,6 +112,8 @@ private val UNIQUE_CONSTRAINT_TYPES = mapOf(
     "uq_people_email_active" to PERSON_EMAIL_TAKEN_PROBLEM,
     "uq_people_user_id_active" to PERSON_LOGIN_TAKEN_PROBLEM,
     "uq_capacity_pools_name_active" to CAPACITY_POOL_NAME_TAKEN_PROBLEM,
+    // The race of two administrators linking one identity at once: the typed problem of the pre-check's own 409.
+    "uq_users_sso_identity" to SSO_IDENTITY_TAKEN_PROBLEM,
 )
 
 /** The violated index's name, found in the cause chain's messages; null when none of the mapped indexes is named. */

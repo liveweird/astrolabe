@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange credentials for a JWT
-         * @description Exchanges an email and password for a token pair or, for an account with the `MFA` feature enabled, an `MfaChallengeResponse`: a 6-digit code is emailed and the client finishes at `POST /api/v1/login/mfa`. Public. Rate-limited per client IP and throttled per account: 5 consecutive failures (default) lock the email for 15 minutes (default), `429` even with the correct password and for unknown emails too; a success resets the count. `429` also when the in-memory lockout or challenge store is full (10,000 entries by default), before any password check and without sending a code. `503` when MFA is enabled for the account but the deployment cannot send email. An account holds at most 3 live challenges (default); a further login drops the oldest, so its code stops working. MFA failures do not feed the lockout.
+         * @description Exchanges an email and password for a token pair or, for an account with the `MFA` feature enabled, an `MfaChallengeResponse`: a 6-digit code is emailed and the client finishes at `POST /api/v1/login/mfa`. Public. Rate-limited per client IP and throttled per account: 5 consecutive failures (default) lock the email for 15 minutes (default), `429` even with the correct password and for unknown emails too; a success resets the count. `429` also when the in-memory lockout or challenge store is full (10,000 entries by default), before any password check and without sending a code. `503` when MFA is enabled for the account but the deployment cannot send email. An account holds at most 3 live challenges (default); a further login drops the oldest, so its code stops working. MFA failures do not feed the lockout. An Okta-only account (single sign-on enabled, bound at the configured issuer, a regular user) has no password door: its login is the same `401` as an unknown email (and feeds the lockout the same way).
          */
         post: operations["login"];
         delete?: never;
@@ -202,7 +202,7 @@ export interface paths {
         put?: never;
         /**
          * Exchange a refresh token for a fresh access + refresh pair
-         * @description Exchanges a refresh token for a new access and refresh pair, each with a full lifetime (a sliding session). Public: no `Authorization` header is needed, the access token may be expired. The presented refresh token is retired and works once; a replay within a 60-second grace after the rotation (default; it covers a lost response, at most twice per token, and not after a logout) answers another fresh pair. The superseded access token lives until its own expiry. `401` for a missing, invalid, expired, revoked or already-used token, a user that no longer exists, a token issued before a password change, or a token without a credential revision.
+         * @description Exchanges a refresh token for a new access and refresh pair, each with a full lifetime (a sliding session). Public: no `Authorization` header is needed, the access token may be expired. The presented refresh token is retired and works once; a replay within a 60-second grace after the rotation (default; it covers a lost response, at most twice per token, and not after a logout) answers another fresh pair. The superseded access token lives until its own expiry. `401` for a missing, invalid, expired, revoked or already-used token, a user that no longer exists, a token issued before a password change, or a token without a credential revision. A session an SSO sign-in started also ends an absolute lifetime after that sign-in (12 hours by default, `SSO_SESSION_MAX_HOURS`): the refresh is then a `401` and the user signs in through the provider again. Refresh carries the sign-in time through; a password session has no such limit.
          */
         post: operations["refresh"];
         delete?: never;
@@ -242,7 +242,7 @@ export interface paths {
         put?: never;
         /**
          * Request a self-service password reset
-         * @description Requests a reset link for an email. Public; rate-limited per client IP. Answers `202` for any well-formed request whether or not an account exists (a soft-deleted one counts as unknown); if one does, a single-use link, valid 15 minutes by default, is emailed, its token in the URL fragment. Nothing changes until the owner confirms the link (`POST /api/v1/password-reset/confirm`). One request per email per interval (60 seconds by default), uniformly for known and unknown addresses: `429` when throttled, or when the in-memory cooldown store is full (10,000 entries by default; no email is scheduled). `503` without outbound email or without a configured application URL. Several links may coexist; completing one invalidates them all.
+         * @description Requests a reset link for an email. Public; rate-limited per client IP. Answers `202` for any well-formed request whether or not an account exists (a soft-deleted one counts as unknown, and so does an Okta-only one: it has no password door, so no link is sent); if one does, a single-use link, valid 15 minutes by default, is emailed, its token in the URL fragment. Nothing changes until the owner confirms the link (`POST /api/v1/password-reset/confirm`). One request per email per interval (60 seconds by default), uniformly for known and unknown addresses: `429` when throttled, or when the in-memory cooldown store is full (10,000 entries by default; no email is scheduled). `503` without outbound email or without a configured application URL. Several links may coexist; completing one invalidates them all.
          */
         post: operations["requestPasswordReset"];
         delete?: never;
@@ -262,7 +262,7 @@ export interface paths {
         put?: never;
         /**
          * Choose a new password using a single-use reset link
-         * @description Chooses a new password with the token of an emailed reset link. Public; the token authorizes only this operation. Rate-limited to 10 requests a minute per client IP. A valid token is checked before the password rules, and a refused password (`400`) does not consume it. One uniform `401` for an expired, used, malformed or unknown token, a deleted account, or a token that predates a password or email change. Concurrent confirmations cannot both succeed. Success (`204`) revokes every session of the account and any pending MFA challenge; there is no automatic sign-in. A retry after a lost success response answers `401`. A link issued earlier still works if outbound mail is later disabled. A confirmation email follows on a best-effort basis.
+         * @description Chooses a new password with the token of an emailed reset link. Public; the token authorizes only this operation. Rate-limited to 10 requests a minute per client IP. A valid token is checked before the password rules, and a refused password (`400`) does not consume it. One uniform `401` for an expired, used, malformed or unknown token, a deleted account, an Okta-only account, or a token that predates a password or email change. Concurrent confirmations cannot both succeed. Success (`204`) revokes every session of the account and any pending MFA challenge; there is no automatic sign-in. A retry after a lost success response answers `401`. A link issued earlier still works if outbound mail is later disabled. A confirmation email follows on a best-effort basis.
          */
         post: operations["confirmPasswordReset"];
         delete?: never;
@@ -280,7 +280,7 @@ export interface paths {
         };
         /**
          * List users (management view)
-         * @description Lists users for management. ADMIN only. Paged; sortable by `id` (default), `name` and `email` (not `roles`), `id` ascending always breaking ties. Filters: `name` and `email` (case- and accent-insensitive substring), `role` (`ADMIN` holders or `USER` plain users), and `feature` with `featureEnabled`, which must come together (`400` otherwise).
+         * @description Lists users for management. ADMIN only. Paged; sortable by `id` (default), `name` and `email` (not `roles`), `id` ascending always breaking ties. Filters: `name` and `email` (case- and accent-insensitive substring), `role` (`ADMIN` holders or `USER` plain users), `ssoLinked` (strict boolean, equality), and `feature` with `featureEnabled`, which must come together (`400` otherwise).
          */
         get: operations["listUsers"];
         put?: never;
@@ -341,7 +341,7 @@ export interface paths {
         get: operations["getUserSsoBinding"];
         /**
          * Replace a user's single sign-on binding (ADMIN only)
-         * @description Associates an exact OIDC subject from the configured issuer with an existing active regular user who has email MFA disabled. Pass null to remove a binding, including when SSO is disabled. A changed binding invalidates the user's existing sessions. An identical replacement has no effect.
+         * @description Associates an exact OIDC subject from the configured issuer with an existing active regular user (an administrator cannot be linked; email MFA does not matter). A linked account is Okta-only while single sign-on is enabled at that issuer: the password door is closed exactly while the Okta door is open (otherwise the password stays the fallback). Pass null to remove a binding, including when SSO is disabled. A changed binding invalidates the user's existing sessions. An identical replacement has no effect. Order: `403` guard, `400` (malformed body, then an unstorable subject), `404` unknown user, then `409`: single sign-on disabled, an account that is not a regular user (checked before "unchanged", so an identical re-link of an ineligible account is `409` too), the identity linked to another active user. Each `409` is audited and carries its own `type`.
          */
         put: operations["setUserSsoBinding"];
         post?: never;
@@ -363,7 +363,7 @@ export interface paths {
         get?: never;
         /**
          * Replace a user's disabled-feature set (ADMIN only)
-         * @description Replaces the user's disabled-feature set wholesale; an empty array re-enables everything. ADMIN only; changing your own flags is allowed. Idempotent (a same-set PUT is `204` again). `MFA` is the inverted-default flag: users start with it disabled, and a set that omits it, the empty array included, ENABLES the login second factor. The set rides the JWT, so a change reaches the target at their next token refresh (within 15 minutes) or login. Enabling email MFA for an SSO-linked account invalidates its current sessions.
+         * @description Replaces the user's disabled-feature set wholesale; an empty array re-enables everything. ADMIN only; changing your own flags is allowed. Idempotent (a same-set PUT is `204` again). `MFA` is the inverted-default flag: users start with it disabled, and a set that omits it, the empty array included, ENABLES the login second factor. The set rides the JWT, so a change reaches the target at their next token refresh (within 15 minutes) or login.
          */
         put: operations["setUserDisabledFeatures"];
         post?: never;
@@ -429,7 +429,7 @@ export interface paths {
         get?: never;
         /**
          * Change a user's password
-         * @description Sets a new password (at least 10 characters, at most 71 UTF-8 bytes) and nothing else. The target user or ADMIN. A caller changing their OWN password, an admin too, must send a matching `currentPassword`; an admin resetting another user's omits it. Success revokes the user's refresh tokens and pending MFA challenges; issued access tokens expire naturally. Both cases share a per-caller bucket of 10 requests a minute (`429` with `Retry-After`, `type` `about:blank`). The self change is also locked after 5 consecutive wrong or missing current passwords (the login lockout's defaults, counted apart): `429` with `type` `urn:astrolabe:problem:password-change-locked` and no `Retry-After`, even with the right password, until the window expires, a password is verified or reset, or the server restarts. An admin reset is never locked. Order: `429` bucket, `403` guard, `429` lock, `400` (malformed body, then a refused new password, checked before the current one so it reveals nothing), `403` wrong or missing current password.
+         * @description Sets a new password (at least 10 characters, at most 71 UTF-8 bytes) and nothing else. The target user or ADMIN. A caller changing their OWN password, an admin too, must send a matching `currentPassword`; an admin resetting another user's omits it. Success revokes the user's refresh tokens and pending MFA challenges; issued access tokens expire naturally. Both cases share a per-caller bucket of 10 requests a minute (`429` with `Retry-After`, `type` `about:blank`). The self change is also locked after 5 consecutive wrong or missing current passwords (the login lockout's defaults, counted apart): `429` with `type` `urn:astrolabe:problem:password-change-locked` and no `Retry-After`, even with the right password, until the window expires, a password is verified or reset, or the server restarts. An admin reset is never locked. Order: `429` bucket, `403` guard, `429` lock, `400` (malformed body, then a refused new password, checked before the current one so it reveals nothing), `409` when the caller's own account is Okta-only (`urn:astrolabe:problem:sso-password-unavailable`, before the current password is verified), `403` wrong or missing current password.
          */
         put: operations["changeUserPassword"];
         post?: never;
@@ -2841,6 +2841,8 @@ export interface components {
              * @description The id of the active person linked to this login, on every read of a user (the create answer included); null when none is linked (a deleted person does not count).
              */
             personId?: number | null;
+            /** @description Whether the account is Okta-only right now: single sign-on is enabled, the stored binding is at the configured issuer and the role is USER. The password door is closed exactly while the Okta door is open, so false when single sign-on is disabled, the issuer differs or the account is an administrator, whatever is stored. Only the fact; the stored binding is read from `GET /users/{id}/sso`. */
+            ssoLinked: boolean;
         };
         UserPage: {
             items: components["schemas"]["UserResponse"][];
@@ -6193,32 +6195,36 @@ export interface components {
             /**
              * @description A URI reference identifying the problem type: `about:blank` unless a problem names its own. The complete list, one per line
              *     (status, when):
-             *     - `urn:astrolabe:problem:already-bound` (409) - a bind's target is taken: the node or team already has a link, or the Jira issue or Flow team is linked elsewhere
+             *     - `urn:astrolabe:problem:already-bound` (409) - a bind finds its target taken: the node or team already has a link, or the issue or Flow team is linked elsewhere
              *     - `urn:astrolabe:problem:baseline-limit` (409) - a baseline create at the cap of 100 active baselines: delete one first
              *     - `urn:astrolabe:problem:capacity-pool-default` (409) - a delete of the default capacity pool: make another pool the default first
-             *     - `urn:astrolabe:problem:capacity-pool-in-use` (409) - a delete of a capacity pool an active project, milestone override or capacity period still names; the detail counts them
-             *     - `urn:astrolabe:problem:capacity-pool-limit` (409) - a capacity pool create at the cap of 20 active pools: delete one first
+             *     - `urn:astrolabe:problem:capacity-pool-in-use` (409) - a delete of a capacity pool still in use
+             *     - `urn:astrolabe:problem:capacity-pool-limit` (409) - a capacity pool create at the cap of 20 pools
              *     - `urn:astrolabe:problem:capacity-pool-name-taken` (409) - an active capacity pool already has this name (case-insensitively)
-             *     - `urn:astrolabe:problem:database-timeout` (500) - a statement the database cancelled at its time limit: try again shortly
+             *     - `urn:astrolabe:problem:database-timeout` (500) - a statement the database cancelled at its time limit
              *     - `urn:astrolabe:problem:dependency-cycle` (409) - a dependency that would close a cycle; `cycle` lists the entities
-             *     - `urn:astrolabe:problem:jira-mapping-invalid` (409) - the stored mapping no longer fits the site's discovery: an administrator must fix it
-             *     - `urn:astrolabe:problem:jira-not-discovered` (409) - a mapping or import needs a discovery and no passing Test connection has stored one
-             *     - `urn:astrolabe:problem:jira-root-unusable` (409) - the linked Jira item a rooted import starts from cannot be used
+             *     - `urn:astrolabe:problem:jira-mapping-invalid` (409) - the stored mapping no longer fits the site: fix it
+             *     - `urn:astrolabe:problem:jira-not-discovered` (409) - no passing Test connection has stored a discovery yet
+             *     - `urn:astrolabe:problem:jira-root-unusable` (409) - the linked item a rooted import starts from is unusable
              *     - `urn:astrolabe:problem:jira-token-unreadable` (409) - the stored Jira API token cannot be decrypted: enter it again
-             *     - `urn:astrolabe:problem:jira-upstream` (502) - Jira did not answer a Peek or an import read; the detail names the code only
+             *     - `urn:astrolabe:problem:jira-upstream` (502) - Jira did not answer a Peek or an import read
              *     - `urn:astrolabe:problem:last-admin` (409) - the last active administrator cannot be demoted or deleted
              *     - `urn:astrolabe:problem:milestone-unscheduled` (409) - a pin of an unscheduled milestone
              *     - `urn:astrolabe:problem:outline-not-ready` (409) - an outline apply while the saved draft still has blockers
-             *     - `urn:astrolabe:problem:password-change-locked` (429) - the self password change is locked after wrong current passwords
-             *     - `urn:astrolabe:problem:person-email-taken` (409) - an active person already has this email (a person write, or a user create with `alsoCreatePerson`)
+             *     - `urn:astrolabe:problem:password-change-locked` (429) - the self password change is locked after repeated wrong current passwords
+             *     - `urn:astrolabe:problem:person-email-taken` (409) - an active person already has this email
              *     - `urn:astrolabe:problem:person-login-taken` (409) - another active person is already linked to this login
              *     - `urn:astrolabe:problem:run-in-progress` (409) - a sync run of this kind is already unfinished for the connection
-             *     - `urn:astrolabe:problem:schedule-busy` (503) - no free schedule-computation permit
-             *     - `urn:astrolabe:problem:stale-deviations` (409) - an acknowledge whose fingerprint is stale, or whose binding has no deviation
-             *     - `urn:astrolabe:problem:stale-outline-preview` (409) - an outline apply whose confirmed preview no longer matches the project's milestones
-             *     - `urn:astrolabe:problem:stale-revision` (409) - a stale `expectedRevision` (a ranking, schedule, team-order, plan-order or outline write, or a batch schedule from a future revision; an outline's must match exactly)
-             *     - `urn:astrolabe:problem:stale-scope` (409) - a batch accept or proposal save whose plan changed since its proposal (a pin flip too)
-             *     - `urn:astrolabe:problem:unknown-baseline` (400) - a view's `?baseline=` names an unknown or deleted baseline: clear the pick and reload
+             *     - `urn:astrolabe:problem:schedule-busy` (503) - no free scheduling permit
+             *     - `urn:astrolabe:problem:sso-disabled` (409) - a link while single sign-on is not enabled
+             *     - `urn:astrolabe:problem:sso-identity-taken` (409) - the identity is linked to another active user
+             *     - `urn:astrolabe:problem:sso-ineligible` (409) - a link for an account that is not a regular user
+             *     - `urn:astrolabe:problem:sso-password-unavailable` (409) - the own password change of a single sign-on account
+             *     - `urn:astrolabe:problem:stale-deviations` (409) - an acknowledge whose fingerprint is stale or whose binding has no deviation
+             *     - `urn:astrolabe:problem:stale-outline-preview` (409) - an outline apply whose confirmed preview no longer matches
+             *     - `urn:astrolabe:problem:stale-revision` (409) - a stale `expectedRevision` (a ranking, schedule, order or outline PUT or apply, or a batch schedule from a future revision)
+             *     - `urn:astrolabe:problem:stale-scope` (409) - a batch accept or proposal save whose plan changed since the proposal
+             *     - `urn:astrolabe:problem:unknown-baseline` (400) - a view's `?baseline=` names an unknown or deleted baseline
              * @default about:blank
              */
             type: string;
@@ -8883,6 +8889,8 @@ export interface operations {
                 feature?: components["schemas"]["Feature"];
                 /** @description Strict boolean — only users with `feature` enabled (true) or disabled (false). */
                 featureEnabled?: boolean;
+                /** @description Strict boolean equality filter — only users who are (true) or are not (false) Okta-only right now, as `ssoLinked` on a user; matches nothing (true) while single sign-on is disabled. */
+                ssoLinked?: boolean;
             };
             header?: never;
             path?: never;
@@ -9116,7 +9124,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description Single sign-on is disabled, the account is ineligible, or the identity is already linked to another active user */
+            /** @description `type` `urn:astrolabe:problem:sso-disabled` (single sign-on is not enabled on this deployment), `urn:astrolabe:problem:sso-ineligible` (the account is not a regular user) or `urn:astrolabe:problem:sso-identity-taken` (the identity is already linked to another active user, a concurrent link included) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9273,6 +9281,15 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            /** @description The caller's own account is Okta-only and has no password door (`type` `urn:astrolabe:problem:sso-password-unavailable`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
             413: components["responses"]["PayloadTooLarge"];
             415: components["responses"]["UnsupportedMediaType"];
             429: components["responses"]["TooManyRequests"];

@@ -7,7 +7,7 @@ import ch.nokillswit.authz.UnauthorizedException
 import ch.nokillswit.plugins.JwtConfigKey
 import ch.nokillswit.plugins.SSO_CALLBACK_PATH
 import ch.nokillswit.plugins.RateLimits
-import ch.nokillswit.users.Feature
+import ch.nokillswit.infra.db.nowMillis
 import ch.nokillswit.users.UserRole
 import ch.nokillswit.users.UserServiceKey
 import io.ktor.http.Cookie
@@ -131,9 +131,9 @@ fun Application.configureSso() {
                 val user = users.read(handoff.userId) ?: reject("handoff_user_unavailable", handoff.userId)
                 if (user.credentialRevision != handoff.credentialRevision) reject("handoff_credentials_changed", handoff.userId)
                 if (user.role != UserRole.USER) reject("handoff_role_not_allowed", handoff.userId)
-                if (Feature.MFA !in user.disabledFeatures) reject("handoff_mfa_enabled", handoff.userId)
                 audit("login.sso_success", "userId" to handoff.userId.toLong())
-                call.respond(HttpStatusCode.OK, jwt.authResponse(handoff.userId, user))
+                // The sign-in time starts the session's absolute lifetime (refresh enforces it).
+                call.respond(HttpStatusCode.OK, jwt.authResponse(handoff.userId, user, ssoSignedInAt = nowMillis()))
             }
         }
     }

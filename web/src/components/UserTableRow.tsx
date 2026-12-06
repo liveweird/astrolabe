@@ -8,7 +8,7 @@ import DestructiveMenuItem from "./DestructiveMenuItem";
 import EntityLink from "./EntityLink";
 import RowActionsMenu from "./RowActionsMenu";
 
-/** One row of the Users table: the name (with the "You" badge on the caller's own row), the email, the role and the row's actions menu. */
+/** One row of the Users table: the name (with the "You" badge on the caller's own row), the email, the role, the Okta link and the row's actions menu. */
 export default function UserTableRow({
   user,
   self,
@@ -43,6 +43,17 @@ export default function UserTableRow({
         {user.roles.includes("ADMIN") ? (
           <Badge variant="outline" color="gray" size="sm">
             {t("common.role.ADMIN")}
+          </Badge>
+        ) : (
+          <Text size="sm" c="dimmed">
+            —
+          </Text>
+        )}
+      </Table.Td>
+      <Table.Td>
+        {user.ssoLinked ? (
+          <Badge variant="outline" color="astrolabe" size="sm">
+            {t("users.ssoLinkedBadge")}
           </Badge>
         ) : (
           <Text size="sm" c="dimmed">

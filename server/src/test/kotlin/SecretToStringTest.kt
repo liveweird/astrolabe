@@ -15,6 +15,9 @@ import ch.nokillswit.flow.FlowTestTarget
 import ch.nokillswit.jira.JiraAuthScheme
 import ch.nokillswit.jira.JiraConnectionRequest
 import ch.nokillswit.jira.JiraTestTarget
+import ch.nokillswit.auth.sso.SsoExchangeRequest
+import ch.nokillswit.users.SsoIdentityResponse
+import ch.nokillswit.users.SsoIdentityUpdateRequest
 import ch.nokillswit.users.User
 import ch.nokillswit.users.UserCreateRequest
 import ch.nokillswit.users.UserRole
@@ -89,6 +92,16 @@ class SecretToStringTest {
         val update = PasswordUpdateRequest(password = secret, currentPassword = secret).toString()
         assertMasked(update, "PasswordUpdateRequest")
         assertEquals("PasswordUpdateRequest(password=***, currentPassword=null)", PasswordUpdateRequest(secret).toString())
+    }
+
+    @Test
+    fun `the SSO binding shapes and the exchange request mask the subject and the handoff code`() {
+        assertMasked(SsoIdentityUpdateRequest(secret).toString(), "SsoIdentityUpdateRequest")
+        assertEquals("SsoIdentityUpdateRequest(subject=null)", SsoIdentityUpdateRequest(null).toString())
+        val binding = SsoIdentityResponse("https://idp.test/a", "https://idp.test/a", secret).toString()
+        assertMasked(binding, "https://idp.test/a")
+        assertTrue("subject=null" in SsoIdentityResponse(null, null, null).toString())
+        assertMasked(SsoExchangeRequest(secret).toString(), "SsoExchangeRequest")
     }
 
     @Test

@@ -39,8 +39,8 @@ Mechanics (claims, the access check and its `401` reasons, refresh rotation and 
 
 - **A delete, a role change or a credential change takes effect on the account's very next request:** `401` with `user_gone`,
   `roles_changed`, `credential_changed` or (a logged-out `jti`) `revoked`. An ordinary role change lets the SPA refresh with the
-  new roles. Account deletion or a credential revision change also rejects the refresh and signs the user out. Promoting an
-  SSO-linked user advances the revision. `caller()` reads `roles`/`disabledFeatures` off verified claims, so the `ADMIN` guards
+  new roles; account deletion or a credential revision change also rejects the refresh and signs the user out. Promoting an
+  SSO-linked user clears the binding and advances the revision. `caller()` reads `roles`/`disabledFeatures` off verified claims, so the `ADMIN` guards
   never use a stale role and ordinary feature flag changes take effect at the next refresh (`FeatureFlagsTest`).
 - **A reset token authorizes exactly one thing:** replacing that account's password through `POST /password-reset/confirm`, never a bearer-authenticated call. The confirm checks the grant before validating the password (a uniform `401` for an unknown, expired, used or stale grant, so `401` wins over `400`) and invalidates every session of the account; the ADMIN password `PUT` is unchanged.
 - The SPA side (`authedFetch`, the single-flighted refresh, logout): `web/CLAUDE.md`, `web-internals.md`.
@@ -49,20 +49,20 @@ Mechanics (claims, the access check and its `401` reasons, refresh rotation and 
 
 Exactly eleven operations, each declaring `security: []` in the spec: `POST /login`, `/login/mfa`, `/refresh`, `/password-reset`, `/password-reset/confirm`, the four login options and single sign-on operations below, and the probes `GET /api/v1/health` (liveness) and `GET /api/v1/ready` (readiness: a database round trip within a short budget, else `503`; `plugins/Health.kt`). Probes disclose nothing but `{status: ok}`.
 
-The single sign-on entry points are `GET /login/options`, `GET /login/sso/start`, `GET /login/sso/callback`, and `POST /login/sso/exchange`. The latter three answer `404` when disabled.
+The single sign-on entry points are `GET /login/options`, `GET /login/sso/start`, `GET /login/sso/callback` and `POST /login/sso/exchange`; the latter three answer `404` when disabled.
 
 Everything else sits inside `authenticate {}`; the 401 sweep covers a new route the moment its spec entry lands.
 
 ## Guards
 
-`authz/Guards.kt`. Each route reads `call.caller()` (it parses the JWT claims into `CallerPrincipal{userId, email, roles}`; missing or unknown claims throw `UnauthorizedException`) and then calls its guard. The table is the whole policy.
+`authz/Guards.kt`. Each route reads `call.caller()` (it parses the JWT claims into `CallerPrincipal{userId, email, roles}`; missing or unknown claims throw `UnauthorizedException`), then calls its guard. The table is the whole policy.
 
 | Guard | Passes |
 |---|---|
 | `isAdmin(caller)`, `requireAdmin(caller)` | `ADMIN ∈ roles` |
 | `requireSelfOrAdmin(caller, targetUserId)` | the target user, or ADMIN |
 | `requireFeatureEnabled` | a caller with the feature enabled; no consumer yet |
-| `requireTeamManagerOrAdmin(caller, teamId, isManager)` | ADMIN, or the team's ACTIVE manager through the injected `TeamService.isActiveManager`, which answers false for a missing team so the 403 is uniform |
+| `requireTeamManagerOrAdmin(caller, teamId, isManager)` | ADMIN, or the team's ACTIVE manager through the injected `TeamService.isActiveManager`, which answers false for a missing team, so the 403 is uniform |
 | `requireTeamManagerOfAllOrAdmin(caller, teamIds, managedTeamIds)` | the same right over a body-listed SET: ADMIN, or every team in the one `activeManagedTeamIds` lookup |
 | `requireRoadmapEditorOrAdmin(caller, hasPermission)` | ADMIN (short-circuits without the lookup), or the `ROADMAP_EDITOR` grant; a throwing lookup propagates (fails closed) |
 | `requireOwnerOrAdmin(caller, callerPersonId, chain)` | ADMIN, or the caller's person is on the node's `OwnerChain` (work stream, program, project owners top-down); a caller with no active person owns nothing |
@@ -73,21 +73,21 @@ Everything else sits inside `authenticate {}`; the 401 sweep covers a new route 
 - **The team-manager grant is checked in the database on every request, by its own predicate.** `TeamService.isActiveManager` asks for an ACTIVE team whose manager is an ACTIVE person with `people.user_id` = the caller AND an ACTIVE user, so assigning or clearing a manager takes effect on the very next request. Its ADMIN short-circuit rides the verified JWT roles.
 - A route that merely SHAPES its answer by the grant asks `isActiveManager` the same way, after the ADMIN short-circuit; the view `ETag` hashes the caller's user id, so it carries the verdict (`security.md` "Caching").
 - Under a lock it is re-run through `TeamService.lockedIsActiveManager` (`FOR SHARE OF teams, people`): the milestone schedule PUT re-runs it inside the plan lock, so a manager change commits first (403) or waits; the capacity writes re-run it under the TEAM row lock.
-- **Ownership cascades down** (work stream → program → project): an owner at ANY level of a node's chain acts on the node. The caller's person is resolved once per request (`PersonService.activePersonIdOf`, not looked up for an ADMIN).
+- **Ownership cascades down** (work stream → program → project): an owner at ANY level of a node's chain acts on the node. The caller's person is resolved once per request (`PersonService.activePersonIdOf`, skipped for an ADMIN).
 
 ## Exceptions and the problem mapping
 
 - `UnauthorizedException` (→ 401), `ForbiddenException` (→ 403), `NotFoundException` (→ 404), `ConflictException` (→ 409; it may carry an RFC 7807 extension member as data, `cycle`, the `ProblemCycleNode` list of the dependency-cycle problem) and `TooManyRequestsException` (→ 429) live in `authz/Exceptions.kt` and are mapped in `plugins/ErrorHandling.kt`. The last-admin `409` and the self-delete `403` are "Users".
-- **All error bodies are RFC 7807 `application/problem+json`** (API-ERR-001/002): `ProblemDetail{type,title,status,detail,instance}`, `instance` defaulting to the request path without query parameters. Emit them through `ApplicationCall.respondProblem(status, detail)` (an explicit `TextContent`, so ContentNegotiation does not relabel the media type as `application/json`).
+- **All error bodies are RFC 7807 `application/problem+json`** (API-ERR-001/002): `ProblemDetail{type,title,status,detail,instance}`, `instance` defaulting to the request path without query parameters. Emit them through `ApplicationCall.respondProblem(status, detail)` (an explicit `TextContent`, so ContentNegotiation cannot relabel the media type as `application/json`).
 - `StatusPages` routes `BadRequestException` → 400, **with fixed vocabulary for converter failures**: a `ContentConvertException` anywhere in the cause chain (ContentNegotiation's malformed-JSON wrap, whose raw message carries the target FQCN) answers "Request body is invalid or does not match the expected schema", the Resources decode wrap "Path or query parameter is malformed"; our validators' own messages pass through.
 - `CannotTransformContentToTypeException` → 400 when Content-Type is absent, otherwise 415 for an unsupported request media type.
 - **The route 404 convention:** read preambles and zero-row mutation results `throw NotFoundException("<Resource> not found")`, never a hand-rolled `respondProblem(NotFound, …)` + return.
 - **Unique-violation `23505` → 409** (`about:blank`), except the two people indexes: `uq_people_email_active` answers `urn:astrolabe:problem:person-email-taken` and `uq_people_user_id_active` `urn:astrolabe:problem:person-login-taken` (`UNIQUE_CONSTRAINT_TYPES`); the `detail` is the index's own sentence either way. NUL-byte `22021` → 400.
 - A statement the database cancelled at its time limit (`57014`, anywhere in the cause chain, also through the catch-all and the access check's failed read; `StatementTimeoutAnswerTest`) → 500 with `type: urn:astrolabe:problem:database-timeout` and one WARN (`persistence.md`, `observability.md`). A catch-all `Throwable` → 500 (logged) through the same helper.
-- A `status(TooManyRequests)` handler gives the `RateLimit` plugin's bodiless 429 (per-IP buckets, and the seven per-USER buckets `telemetry`, `jira-bind`, `jira-import`, `password-change`, `sync-run`, `schedule-proposal-save` and `schedule-proposal-run`) a generic problem body and emits the `rate_limit.exceeded` audit event (coalesced per bucket per minute with a `suppressed` count; `observability.md`).
-- **That handler rewrites any non-StatusPages 429**, which is why caller-specific 429s (the login lockout) must go through `TooManyRequestsException` (handled calls are marked and skipped).
+- A `status(TooManyRequests)` handler gives the `RateLimit` plugin's bodiless 429 (per-IP buckets and the seven per-USER ones: `telemetry`, `jira-bind`, `jira-import`, `password-change`, `sync-run`, `schedule-proposal-save`, `schedule-proposal-run`) a generic problem body and emits the `rate_limit.exceeded` audit event (coalesced per bucket per minute with a `suppressed` count; `observability.md`).
+- **That handler rewrites any non-StatusPages 429**, so caller-specific 429s (the login lockout) must go through `TooManyRequestsException` (handled calls are marked and skipped).
 - A sibling `status(MethodNotAllowed)` handler gives routing's bodiless wrong-method 405 a problem body (no `Allow` header).
-- The SPA fallback (`plugins/Routing.kt`, only when `web.staticDir` is set) never answers under `/api`: an interceptor on its route node throws `NotFoundException`, so an unknown API path is the standard 404 problem body, never index.html (a wrong method on a declared `/api` path is then a 404 too, not 405). `ServerTest` covers it WITH a `staticDir`, through the default client.
+- The SPA fallback (`plugins/Routing.kt`, only when `web.staticDir` is set) never answers under `/api`: an interceptor on its route node throws `NotFoundException`, so an unknown API path is the standard 404 problem body, never index.html (a wrong method on a declared `/api` path is then a 404, not 405). `ServerTest` covers it WITH a `staticDir`, through the default client.
 - A pre-routing intercept in `configureErrorHandling` 400s any `/api/` path with a negative-integer segment (kotlinx would WRAP `/users/-1` to 4294967295 instead of failing as the spec's `minimum: 0` promises). The JWT `challenge` in `plugins/Security.kt` also calls `respondProblem` (it runs outside `StatusPages`).
 - **Audit on denial:** every 403 emits `authz.denied` (method/path/byUserId/detail) from the `ForbiddenException` handler, so route code gets it for free by throwing ("Audit trail" in `observability.md`).
 
@@ -101,19 +101,21 @@ One `###` a family; paths are under `/api/v1`. Each table gives the operation, w
 |---|---|---|
 | `GET /users`, `POST /users`, `PUT`/`DELETE /users/{id}` | ADMIN only (the list included; regular users keep only the self password change) | `requireAdmin` first |
 | `GET /users/{id}` | the target user or ADMIN (`requireSelfOrAdmin`) | **guard-before-read**: an unauthorized caller 403s uniformly whether or not the id exists |
-| `GET /users/{id}/sso`, `PUT /users/{id}/sso` | ADMIN only | Guard before reading the id or body. Read the current issuer and binding, or replace the binding with the exact subject at the configured issuer. Null clears it even when single sign-on is disabled. Active regular users with email MFA disabled are eligible. |
+| `GET /users/{id}/sso`, `PUT /users/{id}/sso` | ADMIN only | Guard before reading the id or body. Read the issuer and binding, or replace the binding with the exact subject at the configured issuer. Null clears it even when single sign-on is disabled. Active regular users are eligible (email MFA does not matter). |
 | `PUT /users/{id}/features` | ADMIN; self allowed | `requireAdmin` first; unknown feature name 400 (enum decode, before the lookup) → unknown or soft-deleted target 404; wholesale replace, idempotent (same-set re-PUT is 204); audited `user.features_changed` only on a change |
 | `PUT /users/{id}/permissions` | ADMIN; self allowed | `requireAdmin` BEFORE the body (a non-admin's probe, unknown id and malformed body are a uniform 403); unknown permission 400 (enum decode, before the lookup) → unknown target 404; wholesale replace of the GRANTED set, idempotent (a same-set re-PUT is 204 and audits nothing; `[]` revokes everything); audited `user.permissions_changed` only on a change |
 | `PUT /users/{id}/language` | the target user or ADMIN (`requireSelfOrAdmin`) | unsupported code 400 after the guard (403 wins); idempotent; audited `user.language_changed` on an actual change |
-| `PUT /users/{id}/password` | the target user or ADMIN (`requireSelfOrAdmin`) | `429` per-USER `password-change` bucket (10/min, keyed by the CALLER, on the route node) → `403` guard → `429` locked or untrackable (keyed by the PATH id, before `call.receive`) → `400` body decode → `400` new password's rules → `403` wrong or missing `currentPassword` → write |
+| `PUT /users/{id}/password` | the target user or ADMIN (`requireSelfOrAdmin`) | `429` per-USER `password-change` bucket (10/min, keyed by the CALLER, on the route node) → `403` guard → `429` locked or untrackable (keyed by the PATH id, before `call.receive`) → `400` body decode → `400` new password's rules → `409` own account Okta-only → `403` wrong or missing `currentPassword` → write |
 
-- **Two protections with a deliberate 403/409 split.** Self-delete is a `ForbiddenException` (403), a permissions-shaped rule about WHO acts. Deleting or demoting the LAST active administrator is a `ConflictException` (409, `urn:astrolabe:problem:last-admin`, `LAST_ADMIN_PROBLEM`), a state-shaped rule about what the system can afford to lose. Over HTTP the caller of `DELETE /users/{id}` is always an active admin, so the last-admin `409` is reachable only as a race (the caller deleted between the access check and the locked admin count); the self-delete `403` is the HTTP answer.
+- **The SSO binding PUT's order** (`UserSsoBindingTest`): `requireAdmin` → body 400 → subject 400 → unknown target 404 (SSO disabled included) → 409 `sso-disabled` → 409 `sso-ineligible` (BEFORE "unchanged": an identical re-PUT on an ineligible account is 409) → unchanged 204 → 409 `sso-identity-taken` (the unique-index race too). Each 409 is audited `user.sso_link_refused`.
+- **An Okta-only account's own password change** (`isOktaOnly`, `security.md`) is `409` `sso-password-unavailable`, BEFORE the current password is verified.
+- **Two protections with a deliberate 403/409 split.** Self-delete is a `ForbiddenException` (403), a permissions-shaped rule about WHO acts. Deleting or demoting the LAST active administrator is a `ConflictException` (409, `urn:astrolabe:problem:last-admin`, `LAST_ADMIN_PROBLEM`), a state-shaped rule about what the system can afford to lose. Over HTTP the caller of `DELETE /users/{id}` is always an active admin, so the last-admin `409` is reachable only as a race (the caller deleted between the access check and the locked admin count); the HTTP answer is the self-delete `403`.
 - `POST /users` with `alsoCreatePerson: true` (the SPA's default) also creates the login's person (name, email, linked through `people.user_id`) in the SAME transaction via `PersonService.create`, under the SAME `requireAdmin` (no new guard, nothing a non-admin can reach). A people-side clash (an active person with that email, `409`) fails the whole request and creates no login.
-- **Features.** Self is allowed (an admin adjusting their own flags is a feature, and the users routes are never gated, so a fully self-disabled admin can always get back). Mind the wholesale replace: a disabled set omitting MFA, including the empty "re-enable everything" array, ENABLES the second factor.
+- **Features.** Self is allowed (the users routes are never gated, so a fully self-disabled admin can always get back). Mind the wholesale replace: a disabled set omitting MFA, the empty "re-enable everything" array included, ENABLES the second factor.
 - **Permissions** take effect on the target's next request ("Roles vs permissions"); `UserResponse.permissions` carries the set on `GET /users/{id}` and the list.
 - **Password.** The length rules are `security.md`'s ("Payload validation"), a `400`. A **self-change** (even by an admin) additionally requires a correct `currentPassword` (else `403`, audited `password.change_denied`); an admin resetting ANOTHER user's password does not. A non-self caller never reaches the lock throttle (the guard is first), so a stranger cannot probe an account's lock state (`security.md` "Self password change throttle").
-- **Why new-password rules come first:** otherwise `{currentPassword: <guess>, password: <too short>}` would answer 400 on a right guess and 403 on a wrong one, a silent oracle that neither counts, audits nor bumps a revision; refused first, the 400 costs no bcrypt and touches no counter.
-- **Existence:** the guard comes first (`requireSelfOrAdmin` needs no read), then a zero-row update maps to 404, safe because the only callers past the guard are the target and admins.
+- **Why new-password rules come first:** otherwise `{currentPassword: <guess>, password: <too short>}` would answer 400 on a right guess and 403 on a wrong one, a silent oracle that counts, audits and bumps nothing; refused first, the 400 costs no bcrypt and touches no counter.
+- **Existence:** the guard comes first (`requireSelfOrAdmin` needs no read), then a zero-row update maps to 404, safe since only the target and admins pass the guard.
 - A successful change stamps `users.password_changed_at` and atomically increments `users.credential_revision` ("Tokens and sessions"); the token a self-change was made with is a `401` on the next request (the SPA signs out explicitly).
 
 Pinned by: `UserRoutesTest`, `UserCreatePersonTest`, `FeatureFlagsTest`, `UserPermissionsTest`, `UserLanguageTest`, `PasswordChangeTest`, `StaleAccessTokenTest`, `GuardsTest`, `AuditTest`.
@@ -122,11 +124,11 @@ Pinned by: `UserRoutesTest`, `UserCreatePersonTest`, `FeatureFlagsTest`, `UserPe
 
 | Operation | Who | Order |
 |---|---|---|
-| `GET /people`, `GET /people/{id}` | any authenticated user, emails included (the owner and manager pickers and the People page read it; non-admin stream and program owners pick owners for the nodes they create) | |
+| `GET /people`, `GET /people/{id}` | any authenticated user, emails included (the owner and manager pickers and the People page read it; non-admin stream and program owners pick owners for their new nodes) | |
 | `POST /people`, `PUT`/`DELETE /people/{id}` | ADMIN only | `requireAdmin` BEFORE the body and the id lookup (guard-before-read, the teams rule: a non-admin's probe and malformed body are a uniform 403) |
 
 - The email is optional and unique among ACTIVE people (case-insensitive, `409`); names are not unique. The optional `userId` links a login: an ACTIVE user (`400` otherwise) not linked to another active person (`409`). Only an ADMIN sets it (a login link is a rights path: the person's owner rights ride it), and a change of the link is audited on its own (`person.link_changed`).
-- `PersonResponse` resolves `userId`/`userEmail` through ACTIVE users (null for a soft-deleted login: the link stays inert, never an access grant. The caller's person is `people.user_id = caller AND people.active()`, and a deleted login never passes the per-request access verdict).
+- `PersonResponse` resolves `userId`/`userEmail` through ACTIVE users (null for a soft-deleted login: the link stays inert, never an access grant; the caller's person is `people.user_id = caller AND people.active()`, and a deleted login never passes the per-request access verdict).
 - Delete is `409` while the person manages an ACTIVE team or owns an ACTIVE work stream, program or project ("Person is still an owner or a team manager").
 
 Pinned by: `PersonTest`.
@@ -144,8 +146,8 @@ Pinned by: `PersonTest`.
 | `DELETE /capacity-periods/{id}` | the same | the same → 204 |
 
 - **Teams.** A case-insensitive name clash with an active team is `409` (the V6 partial index). The optional `managerPersonId` (create and the full-replace PUT; omitted = no manager) must be an ACTIVE person of the people directory, else `400` ("Unknown or deleted manager ids"); an unknown `colour` is `400` after `requireAdmin`.
-- The manager is a person (`teams.manager_person_id`; the manager's login is `people.user_id`); `managerName` is null for a soft-deleted one. Audit: `observability.md`.
-- **Being a team's manager grants NO write on the team record** (still ADMIN only). The manager's rights are the team-scoped ones: milestone scheduling, the team's capacity periods, the team milestone order, through `requireTeamManagerOrAdmin`. A team delete cascades the team's ACTIVE periods after the milestone 409.
+- The manager is a person (`teams.manager_person_id`; the login is `people.user_id`); `managerName` is null for a soft-deleted one. Audit: `observability.md`.
+- **Being a team's manager grants NO write on the team record** (still ADMIN only). The manager's rights are the team-scoped ones (milestone scheduling, the team's capacity periods, the team milestone order) through `requireTeamManagerOrAdmin`. A team delete cascades the team's ACTIVE periods after the milestone 409.
 - **Capacity periods are team data** (`teams/TeamCapacityRoutes.kt`); the project's owner and every other caller get 403. **Read-before-guard**: a missing or deleted team is `404` for EVERY caller, then the guard, then `call.receive` (a forbidden caller's malformed body stays 403), then validation. The inner guard runs with `TeamService.lockedIsActiveManager` AFTER the team row is locked `FOR NO KEY UPDATE` (a team delete racing it either commits first, 404, or waits). Capacity takes NO plan lock (it is not plan state).
 
 Pinned by: `TeamTest`, `TeamCapacityTest`, `TeamCapacityLifecycleTest`, `GuardsTest`.
@@ -162,7 +164,7 @@ The registry (`teams/CapacityPoolRoutes.kt`, `capacity-pools.md` "The registry")
 | `PUT /capacity-pools/{id}/default` | ADMIN only | `requireAdmin` first → (registry locked) gone 404 → 204, idempotent (the default itself changes nothing) |
 | `DELETE /capacity-pools/{id}` | ADMIN only | `requireAdmin` first → (registry locked) gone 404 → the default 409 `capacity-pool-default` → still named 409 `capacity-pool-in-use` (the detail counts ACTIVE projects, milestone overrides and periods with a positive share) → 204 |
 
-- **No confidentiality at stake:** the pool names are readable by every login (a project's and a capacity table's own pickers), so the 404 of a GET is plain. A non-admin's 403 never depends on the id.
+- **No confidentiality at stake:** pool names are readable by every login (a project's and a capacity table's own pickers), so a GET's 404 is plain. A non-admin's 403 never depends on the id.
 - Writes are NOT plan writes: no plan lock, no revision. Audit: `observability.md` "Capacity pools". Pinned by: `CapacityPoolTest`.
 
 ### Plan nodes
@@ -185,16 +187,16 @@ The inner guard (`withPlanWrite`) re-resolves the caller's person `FOR SHARE` ag
 | `PUT /projects/{id}/target-window` | ADMIN, the stream's or program's owner, or `ROADMAP_EDITOR`; NOT the project's own owner alone | chain(project) ?: 404 → `requireTargetWindowEditorOrAdmin` |
 | `PUT /projects/{id}/details` | both field and target-window edit permissions | chain(project) ?: 404 → both guards → body; both guards run again against the original chain under the plan lock |
 
-- **A move needs both sides:** the right to take the node out of where it is AND the right to create one where it goes. The source side is `requireAncestorOwnerOrAdmin`: the node's own owner alone may NOT move it (a hand-over cannot dodge the parent's say). The target side is `requireOwnerOrAdmin` on the candidate parent's chain.
-- Both run outside for the ordering (source before the body, target after it) and again INSIDE `withPlanWrite`, each against its chain re-read there (`MoveGuards`, one `FOR SHARE` lookup of the caller's person; the source missing is 404, the target missing is 400, nothing written). The ownership arithmetic afterwards reads the NEW chain.
+- **A move needs both sides:** the right to take the node out of where it is AND the right to create one where it goes. The source side is `requireAncestorOwnerOrAdmin`: the node's own owner alone may NOT move it (a hand-over cannot dodge the parent). The target side is `requireOwnerOrAdmin` on the candidate parent's chain.
+- Both run outside for the ordering (source before the body, target after it) and again INSIDE `withPlanWrite`, each against its chain re-read there (`MoveGuards`, one `FOR SHARE` lookup of the caller's person; source missing 404, target missing 400, nothing written). The ownership arithmetic afterwards reads the NEW chain.
 - The plan view carries the source half as `can.move` (`PlanPermissions.canMove`); the target half is the candidate's `can.createProject` / `can.createProgram` (`PlanMoveTest` pins the conjunction against the real moves).
-- The owner of a node is a field of its full-replace PUT, so **any caller who may edit a node may reassign its owner** (the ancestors can always take it back); the new owner must be an ACTIVE person (`400` "Unknown or deleted owner ids"). Creating a project may carry the target window (creators are always window editors). A closed work stream (end date) does not block new children.
+- The owner of a node is a field of its full-replace PUT, so **any caller who may edit a node may reassign its owner** (the ancestors can take it back); the new owner must be an ACTIVE person (`400` "Unknown or deleted owner ids"). Creating a project may carry the target window (creators are always window editors). A closed work stream (end date) does not block new children.
 
 Pinned by: `PlanStructureTest`, `PlanMoveTest`, `PlanViewTest`, `PlanPermissionsTest`.
 
 ### Milestones
 
-A milestone has no owner. Its **plan fields** (name, description, team, estimate) are written by the owner chain of its PROJECT (any of the three, the project's own owner included) or ADMIN; its **dates** only by the manager of its team or ADMIN. A project owner who is not that manager gets 403 on the schedule PUT, and a team manager who owns nothing on the chain gets 403 on every plan-field write. Reads are open. Read-before-guard; the schedule PUT's inner guard uses the milestone's STORED team with the manager re-looked up `FOR SHARE OF teams, people`.
+A milestone has no owner. Its **plan fields** (name, description, team, estimate) are written by the owner chain of its PROJECT (any of the three, the project's own owner included) or ADMIN; its **dates** only by the manager of its team or ADMIN. A project owner who is not that manager gets 403 on the schedule PUT; a team manager who owns nothing on the chain gets 403 on every plan-field write. Reads are open. Read-before-guard; the schedule PUT's inner guard uses the milestone's STORED team, the manager re-looked up `FOR SHARE OF teams, people`.
 
 A milestone's **pool override** (`poolId`) is a plan field too: the project chain's owners or ADMIN, never the team's manager as such.
 
@@ -253,16 +255,16 @@ Pinned by: `DependencyTest`, `DependencyUpdateTest`, `PlanPermissionsTest`, `Pro
 | `PUT /work-streams/{id}/program-order` | the work stream's owner or ADMIN | stream active ?: 404 → `requireOwnerOrAdmin` → body 400 → (under the plan lock) chain re-read 404 → the guard again 403 → **409 stale** (THIS stream's program order revision) → ids active programs OF this stream 400 → rewrite → 200 `{revision}` |
 | `POST /teams/{id}/milestone-schedules` | the team's ACTIVE manager or ADMIN | team active ?: 404 → `requireTeamManagerOrAdmin` → whole-batch 400 before the lock (negative `expectedRevision`, malformed `scopeHash`, no items, over 1000, an id twice, an item failing `validateSchedule`) → (under the plan lock) team re-read + `FOR SHARE` 404 → the guard again 403 → **409 whole batch** (`stale-revision`, then with a `scopeHash` `stale-scope`) → per item in body order the first of `GONE` / `NOT_ON_TEAM` / `NO_WORKING_DAY` / `STALE` skips it → 200 `{revision, accepted, skipped}` |
 
-- **The ranking PUT** reads the grant from the database per request, never a claim. `can.editRank` = `PlanPermissions.canEditRank`, pinned against the guard by `PlanPermissionsTest` and the real PUT by `RoadmapRankingTest`.
+- **The ranking PUT** reads the grant from the database per request, not a claim. `can.editRank` = `PlanPermissions.canEditRank`, pinned against the guard by `PlanPermissionsTest` and the real PUT by `RoadmapRankingTest`.
 - **The team order PUT** resolves the team through `PlanRouteDeps.requireTeamManager` and re-guards under the lock with `PlanRouteDeps.teamManagerGuard` (`TeamService.lockedIsActiveManager`, `persistence.md`); the project's owner gets 403.
-- **The batch schedule** (`planning/TeamScheduleRoutes.kt`, `TeamScheduleService.kt`) accepts an auto-proposal: N schedule PUTs in ONE plan write under the TEAM's guard, the order PUT's verbatim, run twice (the statuses: `planning-model.md` "The batch schedule", `scheduling.md` "The scope check"). It never widens the single PUT's right: only milestones OF THE TEAM in the path are writable, re-read under the lock (`NOT_ON_TEAM` otherwise).
+- **The batch schedule** (`planning/TeamScheduleRoutes.kt`, `TeamScheduleService.kt`) accepts an auto-proposal: N schedule PUTs in ONE plan write under the TEAM's guard, the order PUT's verbatim, run twice (the statuses: `planning-model.md` "The batch schedule", `scheduling.md` "The scope check"). It never widens the single PUT's right: only milestones OF THE TEAM in the path are writable, re-read under the lock (else `NOT_ON_TEAM`).
 - **`can.schedule`, `editCapacity` and `editOrder` of the team view** are ONE arithmetic under three names (`planning-model.md` "The team view"): never the project's owner as such. `can.schedule` is also the batch's and the per-team proposal's flag (no fourth flag); the team page's cross-team preview (1.39) asks no flag: every login may run it, and the rights read decides what it may accept.
 
 Pinned by: `RoadmapRankingTest`, `TeamOrderTest`, `TeamOrderLifecycleTest`, `PlanOrderTest`, `PlanOrderLifecycleTest`, `PlanOrderViewTest`, `TeamScheduleBatchTest`, `TeamViewTest`, `PlanPermissionsTest`.
 
 ### Schedule proposals
 
-The run and the check are computations open to every login (1.33.0). The accept and save are writes over a team SET: ADMIN, or the ACTIVE manager of EVERY team written (accept: `acceptTeamIds`, absent = `teamIds`; save: `teamIds`). A manager of ONE team accepts that team's part (`PlanPermissions.canSchedule` per member; `PlanPermissionsTest` pins the set guard), never the pair's; the project's owner and every other caller only preview.
+The run and the check are computations open to every login (1.33.0); the accept and save are writes over a team SET: ADMIN, or the ACTIVE manager of EVERY team written (accept: `acceptTeamIds`, absent = `teamIds`; save: `teamIds`). A manager of ONE team accepts that team's part (`PlanPermissions.canSchedule` per member; `PlanPermissionsTest` pins the set guard), never the pair's; the project's owner and everyone else only preview.
 
 | Operation | Who | Order |
 |---|---|---|
@@ -279,15 +281,15 @@ The run and the check are computations open to every login (1.33.0). The accept 
 - `requireTeamManagerOfAllOrAdmin` is DB-free: ADMIN short-circuits, otherwise ONE `TeamService.activeManagedTeamIds` lookup and every listed team must be in it; the first miss fails the whole set with the single-team guard's words.
 - The accept's `acceptTeamIds` shape 400 is: 1..50, none twice, each in `teamIds` (absent = `teamIds`); a missing `scopeHash` is a decode 400. Its "rest of the shape" 400 is the negative `expectedRevision`, a `scopeHash` not 64 lowercase hex, no items, more than 2000, an id twice, an item failing `validateSchedule`. `stale-revision` is `expectedRevision` above the plan revision; `stale-scope` is the run's fingerprint (CURRENT team names) differing, or a run-team milestone scheduled after `expectedRevision` that is no item of an accept team.
 - A forbidden accept or save caller's malformed items stay `403`; the check's item outside its teams is a `400` for all.
-- **The accept's inner half runs per team, never once for the set** (`TeamScheduleService.acceptRun`): ascending id, `lockActiveTeam` on every RUN team (404 if one went away meanwhile, even for ADMIN) and the locked guard `teamManagerGuard` on every ACCEPT team (403 if the caller stopped managing one: nothing written, no bump; a manager cleared from a run team outside `acceptTeamIds` changes nothing). An item whose STORED team is outside the accept set is `NOT_ON_TEAM`: the rows written are exactly those of the teams just verified.
-- **The save re-runs the guard inside its transaction** (`SavedProposalService.save`, right after its table lock: one `activeManagedTeamIds` query; a manager cleared while it waited is a 403, nothing stored); no plan lock, no plan row. The delete guard stops a TARGETED delete only: ANY save evicts the globally oldest row, whoever saved it (the user's answer), and a stored team since deleted is not managed, so only ADMIN deletes that proposal.
+- **The accept's inner half runs per team, never once for the set** (`TeamScheduleService.acceptRun`): ascending id, `lockActiveTeam` on every RUN team (404 if one went away meanwhile, even for ADMIN) and the locked guard `teamManagerGuard` on every ACCEPT team (403 if the caller stopped managing one: nothing written, no bump; a manager cleared from a run team outside `acceptTeamIds` changes nothing). An item whose STORED team is outside the accept set is `NOT_ON_TEAM`, so the rows written are exactly those of the teams just verified.
+- **The save re-runs the guard inside its transaction** (`SavedProposalService.save`, right after its table lock: one `activeManagedTeamIds` query; a manager cleared while it waited is a 403, nothing stored); no plan lock, no plan row. The delete guard stops a TARGETED delete only: ANY save evicts the globally oldest row, whoever saved it (the user's answer); a stored team since deleted is not managed, so only ADMIN deletes that proposal.
 - **Disclosure: nothing new** (1.33.0): a run reads only what every login reads, and a saved proposal's output is what any login may compute.
 
 Pinned by: `ScheduleProposalTest`, `CrossTeamProposalTest`, `CrossTeamAcceptTest`, `ScheduleCheckTest`, `GuardsTest`, `SavedProposalTest`, `SavedProposalStateTest`.
 
 ### Views
 
-Every plan view is a read for any authenticated user: `call.caller()` and nothing else, no audit event, no lock. The caller's rights ride in the `can` flags. A view shaped by the caller (`can`, "Yours") says so in its row below; every other member is the same for every login.
+Every plan view is a read for any authenticated user: `call.caller()` and nothing else, no audit event, no lock. The caller's rights ride in the `can` flags. A caller-shaped view (`can`, "Yours") says so in its row below; every other member is the same for every login.
 
 | Operation | Who | Order and notes |
 |---|---|---|
@@ -305,9 +307,9 @@ Every plan view is a read for any authenticated user: `call.caller()` and nothin
 - **The Flow capacity flag of the project rows** is the same for every caller: it derives from plan and team data every login reads (the roadmap, the team pages, the Deviations page) and depends on no `can`, no owner chain and no role.
 - **The home view is strictly caller-scoped, every figure an existing read's own** (`planning-model.md` "The home view"): the `plan` block is derivable by any login from the roadmap, programs, project and team views and `GET /milestones`; `me` is the caller's own; who owns a node is in `GET /views/plan`, who manages a team in `GET /teams`. A row names its owner and parent (`ownerName`, `ownerPersonId`, `workStreamId`/`programId`: in the plan view) and whether the person owns it (`direct`). No `403`, `404`, `400` or bucket; no parameter, so no other person's Home.
 - **"Me" and "Yours" are looked up for an ADMINISTRATOR too** (`HomeCaller(userId)`, resolved inside the view's snapshot; `callerPersonId`'s ADMIN short-circuit is NOT reused): an administrator without a person, or a deleted or unlinked one, gets `me: null`, never "everything". "Yours" is the owner chain, what the guards allow a non-administrator to change (`HomeViewTest` compares it with the `can.edit` flags, caller by caller): it widens a list, never a right, and discloses nothing the Roadmap does not.
-- **The team-load view carries nothing caller-scoped:** neither role, person nor grant reaches a query, so the document is byte-identical for every login (`TeamLoadViewTest`: the administrator, the three owners, a stranger, a person-less login, an editor). It discloses nothing new: team names and managers are `GET /teams`, milestone counts and week counts `GET /views/team/{id}` (and `GET /teams/{id}/capacity`); no person id, email, Jira or Flow member.
+- **The team-load view carries nothing caller-scoped:** neither role, person nor grant reaches a query, so the document is byte-identical for every login (`TeamLoadViewTest`: the administrator, the three owners, a stranger, a person-less login, an editor). It discloses nothing new: team names and managers are in `GET /teams`, milestone and week counts in `GET /views/team/{id}` (and `GET /teams/{id}/capacity`); no person id, email, Jira or Flow member.
 - **The dependencies view has exactly one caller-scoped member: each row's `can{edit, delete}`**, `true` exactly when `PUT` / `DELETE /dependencies/{id}` would answer `204` for that caller (`DependencyListViewTest`; arithmetic: "Dependencies"). Without `can` the document is identical for every login and the owner chain (person ids) never leaves the kernel.
-- It discloses nothing new (every link with both ends resolved is in the project and team views, `GET /dependencies/{id}` is open): no owner, person id, email, document-level `can` or Jira or Flow member; a deleted link, or one of a deleted milestone or project, is in no row and no total.
+- It discloses nothing new (every link with both ends resolved is in the project and team views, `GET /dependencies/{id}` is open): no owner, person id, email, document-level `can` or Jira or Flow member; a deleted link, or one of a deleted milestone or project, is in no row or total.
 - **View validators** (ten view GETs; `security.md` "Caching"). `If-None-Match` is evaluated strictly AFTER `call.caller()`, the parameters and the view's own `404`/`400`: a request without a valid token is a `401` whatever the header says, a refused or unknown one never a `304` and never tagged. The tag hashes the caller's user id and the rendered document, so a `304` discloses only "the document you already hold is still yours" and one login's tag matches nothing of another's (`ViewValidatorsTest`).
 - **The Jira links and flags in the timeline views** add no guard (every authenticated caller). `jira`, the Jira `flags` and `jiraSites[]` (`connectionId`, `siteUrl`, `state`, `mappingOk`) ride the four views' existing rows; the disclosure class is `GET /views/deviations`' (the binding, issue key, observed data, deviation details and site host are readable by every login there and through `GET /bindings`).
 - The per-row `jira` member carries `bindingId`, `connectionId`, `issueKey` and the observed dates, never the connection's name, token, project keys or mapping; a site's JSON has exactly its four keys, never the `lastRun`, an error code or the mapping (`TimelineJiraFlagsTest`). A DISABLED connection's rows keep `jira` and their `jiraSites[]` entry with null dates and no flag. No `can` is added: acknowledging is guarded where it was.
@@ -316,7 +318,7 @@ Pinned by: `PlanViewTest`, `ProjectViewTest`, `TeamViewTest`, `RoadmapViewTest`,
 
 ### Public holidays
 
-`planning/PublicHolidayRoutes.kt`. **Written by ADMIN only, guard-before-read** (the `teams/` registry shape, not the plan nodes' read-before-guard: a flat ADMIN registry with no owner chain, so a non-admin probe learns nothing about which ids exist). The writes are plan writes (`withPlanWrite`) but the plan lock is not an authorization: there is no inner re-guard, as for the other ADMIN-only registries (`teams/`, `people/`).
+`planning/PublicHolidayRoutes.kt`. **Written by ADMIN only, guard-before-read** (the `teams/` registry shape, not the plan nodes' read-before-guard: a flat ADMIN registry with no owner chain, so a non-admin probe learns no ids). The writes are plan writes (`withPlanWrite`) but the plan lock is not an authorization: there is no inner re-guard, as for the other ADMIN-only registries (`teams/`, `people/`).
 
 | Operation | Who | Order |
 |---|---|---|
@@ -329,8 +331,8 @@ Pinned by: `PublicHolidayTest`, `HolidayPresetTest`.
 
 ### Baselines
 
-`planning/BaselineRoutes.kt`. **Written by ADMIN or a `ROADMAP_EDITOR`, guard-before-read** (the ranking's shape: a baseline is a plan-wide statement with no owner chain, so ownership of any node is irrelevant). `requireRoadmapEditorOrAdmin` runs FIRST on every write, before `call.receive` and before the id lookup, and AGAIN inside `withPlanWrite` after the lock (the grant re-read in the same transaction: a grant revoked while the request waited refuses the write, 403, no bump).
-The cap (409 `baseline-limit`) and the name clash (409) come after the inner guard, both under the lock, the cap first.
+`planning/BaselineRoutes.kt`. **Written by ADMIN or a `ROADMAP_EDITOR`, guard-before-read** (the ranking's shape: a baseline is plan-wide with no owner chain, so node ownership is irrelevant). `requireRoadmapEditorOrAdmin` runs FIRST on every write, before `call.receive` and before the id lookup, and AGAIN inside `withPlanWrite` after the lock (the grant re-read in the same transaction: a grant revoked while the request waited refuses the write, 403, no bump).
+The cap (409 `baseline-limit`) and the name clash (409) come after the inner guard, under the lock, the cap first.
 
 | Operation | Who | Order |
 |---|---|---|
@@ -342,7 +344,7 @@ The cap (409 `baseline-limit`) and the name clash (409) come after the inner gua
 - **The baseline reads** (no new guard, every authenticated caller). The four timeline views take `?baseline=N` and `GET /views/baseline/{id}` answers the comparison; they carry no `can` of their own.
 - **Order:** the view's own rules first (a gone project or team is `404` for every caller before any baseline question), then the parameter: a malformed or repeated `baseline` is a plain `400`; an unknown or soft-deleted id is the `400` `urn:astrolabe:problem:unknown-baseline` (a query value the client held, e.g. the picker's remembered pick; it clears the pick and asks again).
 - `GET /views/baseline/{id}` addresses the baseline itself: unknown or soft-deleted is `404`, malformed `400`. Its `?against=N` (the second baseline) is a query value like `?baseline=`: malformed or repeated is a plain `400`, then the path id's `404`, then `against == id` a plain `400`, and an unknown or soft-deleted N the typed `unknown-baseline` `400`.
-- **Existence disclosure:** baselines are readable by every signed-in user, so the `400`/`404` on an id reveals nothing new.
+- **Existence disclosure:** baselines are readable by every signed-in user, so a `400`/`404` on an id reveals nothing new.
 
 Pinned by: `BaselineTest`, `BaselineViewTest`, `ProjectViewBaselineTest`, `TeamViewBaselineTest`, `RoadmapViewBaselineTest`, `ProgramsViewBaselineTest`.
 
@@ -353,7 +355,7 @@ No mutation, so no audit event of its own (a denial is the generic `authz.denied
 
 ### Jira connections, probes, mapping and Peek
 
-`jira/JiraConnectionRoutes.kt`, `JiraTestRoutes.kt`, `JiraMappingRoutes.kt`. **ADMIN only on every operation, reads included, `requireAdmin` FIRST** (before the id lookup and before the body decodes; guard-before-read, the teams rule). A non-admin's probe, unknown id and malformed body are a uniform 403, so the registry (a connection's name, site, email, keys and mapping) is readable by nobody but an ADMIN; the binding routes disclose a little of it to node owners, deliberately.
+`jira/JiraConnectionRoutes.kt`, `JiraTestRoutes.kt`, `JiraMappingRoutes.kt`. **ADMIN only on every operation, reads included, `requireAdmin` FIRST** (before the id lookup and the body decode; guard-before-read, the teams rule). A non-admin's probe, unknown id and malformed body are a uniform 403, so the registry (a connection's name, site, email, keys and mapping) is readable by an ADMIN alone; the binding routes disclose a little of it to node owners, deliberately.
 
 | Operation | Who | Order |
 |---|---|---|
@@ -367,7 +369,7 @@ No mutation, so no audit event of its own (a denial is the generic `authz.denied
 | `GET …/connections/{id}/coverage` | ADMIN | 403 whether or not the id exists → 404 unknown or deleted; per-level COUNTS over the census mirror (`NOT_SYNCED` or `MAPPING_UNUSABLE` without counts), never a key, a name or a summary; a read, no audit |
 
 - **Token.** Write-only (Rules; `hasApiToken` says one is stored); an update that omits it keeps the stored one. Mutations audit `jira.connection_created/updated/deleted`; a test `jira.connection_tested`; a mapping change `jira.mapping_changed`.
-- **Tests never answer 502:** an upstream failure, a missing scope and an undecryptable stored token are rows in a `200`; the per-IP `jira-test` bucket is 10/min by default.
+- **Tests never answer 502:** an upstream failure, a missing scope and an undecryptable stored token are rows in a `200`; the per-IP `jira-test` bucket defaults to 10/min.
 - **The mapping GET** returns the stored document, the discovery's `defaults`, the `effective` one and the `problems` of the stored document against the current discovery (reported, never rewritten). The discovery, not a passing test, is what counts for the PUT's 409.
 - **Peek after the key's shape:** a key whose project is not one of the connection's keys 400 → 409 before a discovery, or `urn:astrolabe:problem:jira-token-unreadable` for a stored token that cannot be decrypted → the Jira call: a key Jira does not know 404, an upstream failure `502 urn:astrolabe:problem:jira-upstream` whose detail is the failure code only; a moved issue is judged by the key Jira returns. Peek returns the system fields and the MAPPED fields' values as sent, never any other member of the issue document, and stores and audits nothing.
 
@@ -375,9 +377,9 @@ Pinned by: `JiraConnectionTest`, `JiraTestConnectionTest`, `JiraMappingTest`, `J
 
 ### Jira bindings and acknowledge
 
-`jira/JiraBindingRoutes.kt`, `JiraAcknowledgeRoutes.kt`, `JiraAcknowledgeService.kt`. **Reads any authenticated user's** (the node names are already public to every reader of the plan; a row carries the connection's ID and the issue's browse URL, never the connection's name, email or token). **Writes the owner chain of the node or ADMIN, read-before-guard** (ids are sequential and every signed-in user reads the plan).
+`jira/JiraBindingRoutes.kt`, `JiraAcknowledgeRoutes.kt`, `JiraAcknowledgeService.kt`. **Reads any authenticated user's** (node names are already public to every reader of the plan; a row carries the connection's ID and the issue's browse URL, never the connection's name, email or token). **Writes the owner chain of the node or ADMIN, read-before-guard** (ids are sequential and every signed-in user reads the plan).
 
-`requireOwnerOrAdmin` guards the bind and the unbind, so a team manager as such, a `ROADMAP_EDITOR`, a person-less login and a stranger are 403 (the acknowledge adds a milestone's team manager). The arithmetic is the node's own chain: a program, the stream's and the program's owner; a project or a milestone, the stream's, the program's and the project's owner (a milestone has no owner of its own).
+`requireOwnerOrAdmin` guards the bind and the unbind, so a team manager as such, a `ROADMAP_EDITOR`, a person-less login and a stranger are 403 (the acknowledge adds a milestone's team manager). The arithmetic is the node's chain: a program, the stream's and the program's owner; a project or a milestone, the stream's, the program's and the project's owner (a milestone has no owner of its own).
 
 | Operation | Who | Order |
 |---|---|---|
@@ -397,7 +399,7 @@ Pinned by: `JiraConnectionTest`, `JiraTestConnectionTest`, `JiraMappingTest`, `J
 
 **The acknowledge in order.**
 
-1. The binding ACTIVE **and its node's LIVE chain** (the node and every ancestor active) ?: 404 for EVERY caller (a dead-node binding has nothing to acknowledge and is hidden from the view). Unlike the unbind it uses the ACTIVE chain, not the last-known one.
+1. The binding ACTIVE **and its node's LIVE chain** (the node and every ancestor active) ?: 404 for EVERY caller (a dead-node binding has nothing to acknowledge and is hidden from the view); unlike the unbind it uses the ACTIVE chain, not the last-known one.
 2. `requireOwnerOrTeamManagerOrAdmin` 403, before the body (a forbidden caller's malformed body stays 403).
 3. POST: body 400 (`fingerprint` 64 lower-case hex; `kind` optional, a `DeviationKind` name). DELETE: `?kind=` parsed outside the transaction (unknown, blank or repeated 400; **fails closed**: a query parameter of any other NAME, e.g. `kinds` or `kind[]`, is a 400 too, because ignoring it would withdraw every stored acknowledgement).
 4. ONE short transaction, no plan lock: the binding row `lockActiveForWrite` (gone 404); the audience (chain and stored team) re-read ACTIVE (404); **the guard again 403** with `lockedActivePersonIdOf` and, for a non-owner on a milestone, `TeamService.lockedIsActiveManager` (team and manager's person `FOR SHARE`); the binding's deviations recomputed IN this transaction.
@@ -405,7 +407,7 @@ Pinned by: `JiraConnectionTest`, `JiraTestConnectionTest`, `JiraMappingTest`, `J
 
 - **The audience.** The bind's guard plus, on a MILESTONE binding only, the ACTIVE manager of the milestone's STORED team (read with the owner chain by `milestoneChain` and re-read under the binding's row lock, never a request field), who may acknowledge AND withdraw every deviation of it, whoever stamped it. Nothing changes on a program or project binding (a team manager there is 403, as is another team's manager on a milestone), nor for the bind, the unbind or Flow's capacity acknowledge. A roadmap editor, a person-less login and a stranger are 403.
 - The binding is in the path, so there is no body-first exception. `409 stale-deviations` is a state rule: after the guard and the body, the ONLY comparison that reads the deviations, checked against the list recomputed inside the write's own transaction for THIS binding. No rate bucket (nothing calls Jira). The audience is per binding, not per line: one `can.acknowledge` on the item, a `kind` does not change who may call.
-- **Residual:** the guard's second run reads the milestone's team without locking the milestone row, so a team change committing in between is judged on the old team (one stamp written or withdrawn by the former manager a moment after the move, never plan data).
+- **Residual:** the guard's second run reads the milestone's team without locking the milestone row, so a team change committing in between is judged on the old team (one stamp written or withdrawn by the former manager just after the move, never plan data).
 
 **The unbind chain rule.** A node can be deleted while its binding stays (a node delete never touches `jira_bindings`; the run's sweep and the next bind of the issue release it), and nobody can act on a deleted node, so the unbind is guarded by the owner chain the node HAD: `lastKnownChain` (`jira/JiraBindingNodes.kt`) reads the three owner columns WITHOUT any `active()` filter, for the guard only (and its second run). ADMIN, or an owner on that stored chain, may unbind; everyone else stays 403. For a live node the last-known chain IS its chain.
 
@@ -413,7 +415,7 @@ A stale mapping answers 409, not 400: the mapping is the connection's state (an 
 
 #### What a node owner can learn
 
-Anyone who owns any node can reach the bind, bounded by the per-user `jira-bind` bucket (30/min, spent before the guard). They learn that a connection id exists and is enabled (unknown or disabled is a `400`); a connection's project keys, one key at a time (outside them a `400`, inside but unknown to Jira "Unknown Jira issue"); the mapped Jira field ids and hierarchy level (the `409 jira-mapping-invalid` detail quotes the first problem).
+Anyone who owns any node can reach the bind, bounded by the per-user `jira-bind` bucket (30/min, spent before the guard). They learn that a connection id exists and is enabled (unknown or disabled: `400`); a connection's project keys, one key at a time (outside them a `400`, inside but unknown to Jira "Unknown Jira issue"); the mapped Jira field ids and hierarchy level (the `409 jira-mapping-invalid` detail quotes the first problem).
 They also learn whether an issue exists in the connection's projects, its type name and hierarchy level (the level-mismatch `400` names both) and, for an issue they bind, its summary, status, dates, estimate and Team.
 
 **What any signed-in login sees in `GET /bindings`:** for every live binding its connection id, the issue's key, id and browse URL, the latest observation and who linked it (a name, never an email); never a connection's name, email, token, keys or mapping (`GET /views/deviations` adds the NAME, the project keys and whether the mapping resolves). The issue data a bind shows is data the plan's owners are meant to see about the items they link.

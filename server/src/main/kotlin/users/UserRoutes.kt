@@ -2,6 +2,7 @@ package ch.nokillswit.users
 
 import ch.nokillswit.audit.audit
 import ch.nokillswit.auth.hashPassword
+import ch.nokillswit.auth.sso.configuredSsoIssuer
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.ForbiddenException
 import ch.nokillswit.authz.NotFoundException
@@ -130,6 +131,8 @@ private fun Route.userList(userService: UserService) {
             role = params.optionalEnum<UserRole>("role"),
             feature = feature,
             featureEnabled = featureEnabled,
+            ssoLinked = params.optionalBoolean("ssoLinked"),
+            configuredIssuer = call.application.configuredSsoIssuer(),
         )
         val result = userService.list(filter, paging)
         call.respond(HttpStatusCode.OK, paging.toPage(result.items, result.total))
@@ -193,7 +196,7 @@ private fun Route.userReadUpdateDelete(userService: UserService) {
         // uniform 403 whether or not the id exists.
         requireSelfOrAdmin(call.caller(), route.id)
         val user = userService.read(route.id).orNotFound("User")
-        call.respond(HttpStatusCode.OK, user.toResponse(route.id))
+        call.respond(HttpStatusCode.OK, user.toResponse(route.id, call.application.configuredSsoIssuer()))
     }
     put<Users.Id> { route ->
         val caller = call.caller()
@@ -218,6 +221,13 @@ private fun Route.userReadUpdateDelete(userService: UserService) {
             UserService.GuardedMutation.LAST_ADMIN ->
                 throw ConflictException("The last administrator cannot be demoted", LAST_ADMIN_PROBLEM)
             UserService.GuardedMutation.DONE -> Unit
+            // The promotion ended the account's SSO binding: the one event the binding endpoint also writes.
+            UserService.GuardedMutation.DONE_SSO_UNLINKED -> audit(
+                "user.sso_link_changed",
+                "byUserId" to caller.userId.toLong(),
+                "targetUserId" to route.id.toLong(),
+                "linked" to false,
+            )
         }
         auditUserUpdated(caller.userId, route.id, existing, name = name, email = email)
         if (requestedRole != existing.role) {
@@ -246,7 +256,7 @@ private fun Route.userReadUpdateDelete(userService: UserService) {
             UserService.GuardedMutation.NOT_FOUND -> throw NotFoundException("User not found")
             UserService.GuardedMutation.LAST_ADMIN ->
                 throw ConflictException("The last administrator cannot be deleted", LAST_ADMIN_PROBLEM)
-            UserService.GuardedMutation.DONE -> Unit
+            UserService.GuardedMutation.DONE, UserService.GuardedMutation.DONE_SSO_UNLINKED -> Unit
         }
         audit(
             "user.deleted",

@@ -28,6 +28,12 @@ export const PROBLEM_TYPE = {
   lastAdmin: urn("last-admin"),
   /** The self password change's `429` lock after repeated wrong current passwords (the rate bucket's 429 is `about:blank`). */
   passwordChangeLocked: urn("password-change-locked"),
+  /** `PUT /users/{id}/sso`: single sign-on is not enabled on this deployment. */
+  ssoDisabled: urn("sso-disabled"),
+  /** `PUT /users/{id}/sso`: the account is not a regular user (an administrator cannot be linked). */
+  ssoIneligible: urn("sso-ineligible"),
+  /** `PUT /users/{id}/sso`: the identity is already linked to another active account. */
+  ssoIdentityTaken: urn("sso-identity-taken"),
   personEmailTaken: urn("person-email-taken"),
   personLoginTaken: urn("person-login-taken"),
   capacityPoolNameTaken: urn("capacity-pool-name-taken"),

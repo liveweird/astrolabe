@@ -38,27 +38,26 @@ satisfies every earlier one (the boot-test overrides are `testing.md`'s).
 
 - **JWT secret** (`plugins/Security.kt`): production requires a private 64-character hex key generated with `openssl rand -hex 32`.
   Blank, malformed, repeated-character and publicly committed values (including the compose demo key and the Kubernetes template
-  placeholder) refuse startup. Development warns and retains its demo behavior. The format check cannot establish randomness;
-  generate and store the key privately.
+  placeholder) refuse startup. Development warns and keeps its demo behavior. The format check cannot prove randomness; generate and store the key privately.
 - **Mail transport** (`infra/mail/Mail.kt`): `mail.transport=log` writes outbound email (reset links and MFA codes included) into
   the application log - a warning in development, **refuse to start** in production; `smtp` with a blank host refuses in **any**
   mode. A non-blank `mail.appUrl` must be the deployment's `https` origin (`http` only in development; a host, no path beyond `/`,
   userinfo, query or fragment, at most 2048 characters - a wrong origin would mail reset tokens to another host) or startup is
-  refused in **any** mode; blank is allowed (the reset answers 503 and boot warns). See "Outbound email".
+  refused in **any** mode; blank is allowed (the reset answers 503, boot warns). See "Outbound email".
 - **Data-encryption key** (`infra/crypto/Crypto.kt`, `configureCrypto`, right after `configureMail` and BEFORE `configureDatabase`):
   blank or the burned repo-committed dev default warns in development and **refuses to start** in production; a malformed key (not
   64 hex chars - the k8s template placeholder included) refuses in ANY mode. See "Encryption at rest". Covered by `CryptoBootTest`.
 - **Seed passwords** (`infra/db/Bootstrap.kt`, `configureBootstrap`, after `configureDatabase`): in production, if any active account
   still carries the well-known `changeme` bcrypt hash the app **refuses to start**. The seed admin is also checked against known
   plaintexts, so a freshly salted hash of an unsafe initial password from an older build cannot pass the hash-equality check.
-  `ADMIN_INITIAL_PASSWORD` (`bootstrap.adminInitialPassword`) rotates the V3 seed admin's password at startup - idempotent: only
-  applied while the admin still has the seed hash, so an admin-chosen password is never overwritten. Before rotating in production,
+  `ADMIN_INITIAL_PASSWORD` (`bootstrap.adminInitialPassword`) rotates the V3 seed admin's password at startup, idempotently: only
+  while the admin still has the seed hash, so an admin-chosen password is never overwritten. Before rotating in production,
   bootstrap rejects the known `changeme`/`CHANGE-ME` values and applies the normal account password length and bcrypt byte limits.
   Covered by `BootstrapTest`; seed-mutating tests restore state via `TestSeedState.restoreSeedAccounts()` (`TestEnvironment.kt`).
 
 ### Everything development mode relaxes
 
-The k8s overlay `k8s/local/front-door.yaml` and compose run it; each item is the code's own switch on `developmentMode`:
+The k8s overlay `k8s/local/front-door.yaml` and compose run it; each item is the code's own `developmentMode` switch:
 
 - no HTTPS redirect and no HSTS;
 - `/openapi` and the Swagger UI exposed, with the inline-script CSP exemption on `/openapi` and its subtree (`plugins/SecurityHeaders.kt`);
@@ -72,7 +71,7 @@ The k8s overlay `k8s/local/front-door.yaml` and compose run it; each item is the
   of either at boot;
 - single sign-on, four relaxations (`auth/sso/`): an `http://` issuer and callback URI (`SsoConfig.kt`; production requires https for both);
   an issuer host that resolves to a loopback, private or docker address (`isDevelopmentFixtureAddress`, `SsoHttp.kt`; production accepts public
-  addresses only, and the host-allow-list and origin rules still apply); the attempt cookie without `Secure` and without the `__Host-`
+  addresses only; the host-allow-list and origin rules still apply); the attempt cookie without `Secure` or the `__Host-`
   name prefix (`SsoRoutes.kt`); and the `sso` and `sso-callback` buckets at 1000/min instead of 30/min (`plugins/RateLimits.kt`).
 
 The malformed-key and malformed-`MAIL_APP_URL` refusals hold in any mode.
@@ -96,8 +95,8 @@ Files: `auth/Tokens.kt`, `plugins/Security.kt`.
   token is no longer valid - refresh or sign in again"); the audit event is coalesced to one per user and reason per minute with a
   `suppressed` count, like `rate_limit.exceeded`. Structural rejections (junk, expired, wrong audience/`typ`, no `jti`) stay
   unaudited and never reach the database.
-- Nothing is cached: the price is one primary-key read per request (about 1 ms). An ordinary role change keeps the credential
-  revision so the SPA's `401` -> `/refresh` succeeds with the new roles. Promotion of an SSO-linked user advances the revision. Not compared: the MFA flag and other feature flags (they
+- Nothing is cached: one primary-key read per request (about 1 ms). An ordinary role change keeps the credential
+  revision so the SPA's `401` -> `/refresh` succeeds with the new roles. Not compared: the MFA flag and other feature flags (they
   ride the token until the next refresh), lockout, name/email/language. Pinned by `StaleAccessTokenTest`.
 - **A lookup that THROWS inside the JWT `validate` block (database unreachable, pool acquire timeout) is an outage, not a bad
   token:** `validate` runs the lookup through `catchingFailures` (`infra/Failures.kt`) and stashes the cause on the call
@@ -117,13 +116,13 @@ disabledFeatures and a random session identity; no password is ever persisted; e
 deliberate trade-off: any script running on the origin can read the REFRESH token, a renewable session unbound to device/IP - so
 the real control is keeping foreign script out (no CDN scripts, no `unsafe-inline` for scripts - Vite bundles everything
 same-origin, fonts included; no `dangerouslySetInnerHTML`/`eval` sinks, currently zero). Moving tokens to httpOnly cookies would
-trade this for CSRF machinery - revisit only with that full picture. The refresh token's lifecycle is "Refresh replay grace".
+trade this for CSRF machinery; revisit only with that full picture. The refresh token's lifecycle is "Refresh replay grace".
 
 **The headers** (`plugins/SecurityHeaders.kt`, installed unconditionally, pinned by `ServerTest`):
 
 - a strict CSP: `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `object-src 'none'`, `base-uri 'self'`,
-  `frame-ancestors 'none'` (the whole string is pinned verbatim); `'unsafe-inline'` for styles is deliberate - Mantine's style
-  props/CSS variables render inline `style` attributes and runtime `<style>` tags, and the app uses `style={{}}` itself - a STYLES-only concession;
+  `frame-ancestors 'none'` (the whole string is pinned verbatim); `'unsafe-inline'` for styles is deliberate (Mantine's style
+  props/CSS variables render inline `style` attributes and runtime `<style>` tags, and the app uses `style={{}}` itself): a STYLES-only concession;
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`,
   `Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=()` (also pinned verbatim);
 - production mode only (`plugins/Http.kt`): `Strict-Transport-Security` (`max-age=31536000; includeSubDomains`, pinned by
@@ -148,37 +147,36 @@ still get the non-CSP hardening headers. Pinned in `ServerTest`.
 `POST /api/v1/refresh` verifies the presented refresh token (signature, issuer, audience, a PRESENT `exp`, `typ`, a present `jti`,
 not blocklisted, the user still active, `credentialRevision` current) and then CLAIMS it: an atomic `INSERT .. ON CONFLICT DO
 NOTHING` of its `jti` into `revoked_tokens` (until the token's own expiry; `TokenBlocklistService.revokeIfAbsent`, pinned by
-`TokenBlocklistRotationTest`), after which a fresh access/refresh pair is minted. Only the claim is atomic; delivery of the response
-is not, so of any number of concurrent calls with one token exactly one inserts the row (`CLAIMED`) and the rest are decided by the
-grace.
+`TokenBlocklistRotationTest`), after which a fresh access/refresh pair is minted. Only the claim is atomic, not the delivery of the response:
+of any number of concurrent calls with one token exactly one inserts the row (`CLAIMED`); the grace decides the rest.
 
 - **Replay grace** (`security.refresh.replayGraceSeconds`, `$REFRESH_REPLAY_GRACE_SECONDS`, default 60, 0 = strict one-time use): a
   `/refresh` response can be lost after the claim committed (the SPA's 30 s deadline, a dropped VPN, a reload mid-flight), leaving the
-  client holding the already-retired token. So a replay of a token THIS instance rotated less than the grace ago is answered with
+  client holding the already-retired token. So a replay of a token THIS instance rotated less than the grace ago gets
   another fresh pair (audit `refresh.replay_grace`, `userId`) instead of a `401` that would sign the user out; the same grace answers
   the loser of two tabs refreshing at once (the rotation is recorded inside the claim's transaction, before its commit). One token
   gets at most 2 such re-mints (`MAX_GRACE_REUSES`); after that, or after the window, a replay is rejected.
 - **The trail tells replay from logout:** outside the grace, a replay of a rotated token the instance still remembers is a `401`
-  audited `refresh.rejected reason=replayed`; a token blocklisted by logout (or whose rotation is not remembered) is `reason=revoked`.
+  audited `refresh.rejected reason=replayed`; a logout-blocklisted token (or one whose rotation is not remembered) is `reason=revoked`.
 - **The rotation records** (`auth/RefreshRotations.kt`, `RefreshRotationsTest`) are in memory, per instance and capacity-bounded at
-  10,000: when full, expired or out-of-grace records are evicted first and, if it is still full, the NEW record is dropped. A restart,
-  or a dropped record, loses them and the behaviour falls back to strict.
+  10,000: when full, expired or out-of-grace records are evicted first and, if it is still full, the NEW record is dropped. A restart
+  or a dropped record loses them and the behaviour falls back to strict.
 - **A logout that REACHES the route body ends the grace:** it drops every rotation record of the access principal's user and of the
   presented refresh token's own user (`TokenBlocklistService.forgetRotations`), so a copy of a recently rotated token cannot mint
-  after sign-out and its replay is `reason=revoked` (it also ends the grace of that user's other devices, whose next lost-response
-  retry then signs out: strict, never lax).
+  after sign-out and its replay is `reason=revoked` (it also ends the grace of that user's other devices: their next lost-response
+  retry signs out, strict never lax).
 - **`POST /api/v1/logout`** revokes the access token it is called with and the one refresh token the client sends in the body
   (best-effort; both jtis go to the blocklist); it does NOT end other pairs of the same user. It sits behind `authenticate {}`, so it
   needs a valid ACCESS token: on a `401` the SPA's `logout()` (`web/src/api/auth.ts`) exchanges the captured refresh token for a new
   pair without touching the already-cleared local session (`refreshPairDetached`) and calls `/logout` again with the NEW pair; if
-  that refresh fails the sign-out stays local only and the refresh token lives until its own expiry (<= 1 h). A direct API caller
-  that logs out with an expired access token gets the plain `401` and revokes nothing. Known limitation: a refresh and a logout
+  that refresh fails the sign-out stays local and the refresh token lives until its own expiry (<= 1 h). A direct API caller
+  logging out with an expired access token gets the plain `401` and revokes nothing. Known limitation: a refresh and a logout
   racing within the same few milliseconds can leave the freshly minted pair unrevoked, bounded by the refresh TTL.
 - **The accepted cost of the grace:** a stolen token replayed within the grace of its legitimate rotation also gets a pair, at most
-  twice (the window is short, the replay is audited and a logout ends it). There is deliberately NO family-wide revocation and no
+  twice (the window is short, the replay audited, a logout ends it). There is NO family-wide revocation and no
   "sign out everywhere": a replay outside the grace does not end the live chain, and a stolen token that refreshes FIRST makes the
   victim's next refresh the rejected replay (the victim is signed out and the trail shows `replayed`).
-- **What ends what:** the access token a rotation supersedes is not revoked - it stays valid until its own expiry (<= 15 min; only a
+- **What ends what:** the access token a rotation supersedes is not revoked: it stays valid until its own expiry (<= 15 min; only a
   logout blocklists one, and the per-request check ends it on any delete, role change or password change). What ends every
   outstanding refresh token of a user is a password change/reset/bootstrap rotation (the `credential_revision` bump) or an admin
   deleting the account; an idle session also ends at the refresh TTL. The cost is one `revoked_tokens` row per refresh. The SPA
@@ -186,27 +184,27 @@ grace.
 
 ## Caching
 
-**A settled decision (the owner chose `no-store`).** Every `/api/` answer is `Cache-Control: no-store`. Ten view GETs answer through
+**A settled decision (the owner chose `no-store`).** Every `/api/` answer is `Cache-Control: no-store`. Ten view GETs use
 a validator: the plan, home, team-load, dependencies, roadmap, programs, project, team, baseline and Jira-links views. The two
 deviation views do not: their `connections[].status.nextPollAt` is the read's own instant while a poll is due.
 
 - **The mechanism** (`ApplicationCall.respondRevalidated(userId, body)`, `plugins/ResponseValidators.kt`): it renders the document
-  with the application's one `Json` (`ApiJson`; always `application/json` in UTF-8, deliberately not content-negotiated, so
-  `Accept-Charset` does not change it), offers `W/"<base64url sha256>"` of **the caller's user id, a line feed and that text**, and
+  with the application's one `Json` (`ApiJson`; always `application/json` in UTF-8, not content-negotiated, so
+  `Accept-Charset` changes nothing), offers `W/"<base64url sha256>"` of **the caller's user id, a line feed and that text**, and
   answers `304` (no body) when `If-None-Match` lists it (weak comparison, a list, or `*` once the view succeeded), else the very
   text it hashed. It writes `ETag` plus ONE `no-store` only when the call really ends as a `200`/`304`. Nothing lands in a browser
-  or proxy cache; the `304` serves a client that sends `If-None-Match` itself and keeps the document in its own memory.
+  or proxy cache; the `304` serves a client that sends `If-None-Match` itself and keeps the document in memory.
 - **A hash of the answer cannot go stale:** whatever changes the document changes the tag, with no list of inputs to keep complete
   (`ViewValidatorInputsTest` walks the cases; the ledger is `planning-model.md` "View validators"). The price: a `304` saves the
-  transfer and its compression, NOT the view's own work.
+  transfer and compression, NOT the view's own work.
 - **Cross-user safety rests on three rules:** authentication, the parameters and the view's own `404`/`400` all run BEFORE any
-  validator logic (an unauthenticated or refused request is never a `304` and carries no tag, so a `304` is never a way to probe for
-  data); the user id is in the hash (one login's tag matches nothing of another's, even for a document identical for every caller);
+  validator logic (an unauthenticated or refused request is never a `304` and carries no tag, so a `304` never probes for
+  data); the user id is in the hash (one login's tag matches nothing of another's, even for an identical document);
   and a `problem+json` response is always `no-store` with no validator.
 - **The SPA is the client** (`web/src/api/revalidate.ts`; its seven rules are `web-internals.md` "`revalidate.ts`"): memory only, a `304`
   answered with a fresh parse of the text that tag came with, never with query data or an optimistic state.
-- **The rejected alternative** was `private, no-cache` + `Vary: Authorization` + a logout `Clear-Site-Data: "cache"`, which would
-  leave response bodies on disk between logins on the same profile (best-effort clearing only).
+- **The rejected alternative** was `private, no-cache` + `Vary: Authorization` + a logout `Clear-Site-Data: "cache"`: bodies would
+  stay on disk between logins on the same profile (best-effort clearing only).
 - Cross-origin deployments (`CORS_ALLOWED_HOSTS`): the CORS plugin allows `If-None-Match` and exposes `ETag`, both or neither.
   Ktor's `ConditionalHeaders` stays uninstalled. Over Netty a `304` carries `Content-Length: 0` (Flow's recorded deviation from RFC
   9110 section 8.6; `ViewNotModifiedWireTest` pins it).
@@ -216,8 +214,8 @@ deviation views do not: their `connections[].status.nextPollAt` is the read's ow
 ### Timing equalizer
 
 `auth/AuthRoutes.kt` + `TIMING_EQUALIZER_HASH` in `auth/Passwords.kt`: an unknown email pays a full, discarded bcrypt verify against a
-fixed cost-12 hash so its 401 takes as long as a wrong password's - without it, response timing is an account-enumeration oracle
-(the reset path equalizes via async processing; login equalizes in-line).
+fixed cost-12 hash so its 401 takes as long as a wrong password's; otherwise timing is an account-enumeration oracle
+(the reset path equalizes via async processing, login in-line).
 
 ### Per-account lockout
 
@@ -227,16 +225,16 @@ fixed cost-12 hash so its 401 takes as long as a wrong password's - without it, 
   answers `429` for `security.lockout.durationSeconds` (default 900, `$LOGIN_LOCKOUT_DURATION_SECONDS`) - even with the correct
   password, and regardless of whether the account exists (no enumeration signal). A success resets the counter.
 - The key is a fixed-size digest of the canonical submitted identity (`loginIdentityKey`, which folds through `canonicalEmail`:
-  "Accounts and the canonical email"), so retained key size is bounded even for malformed login input; oversized identities are also
-  digested in audit fields instead of logged in full.
-- The in-memory, per-instance store (the app runs ONE replica - `ci.yml` `k8s-static` pins it; a restart resets the throttle) has a
+  "Accounts and the canonical email"), so key size is bounded even for malformed login input; oversized identities are also
+  digested in audit fields rather than logged in full.
+- The in-memory, per-instance store (the app runs ONE replica - `ci.yml` `k8s-static` pins it; a restart resets it) has a
   hard `security.lockout.maxTracked` limit (default 10,000, `$LOGIN_LOCKOUT_MAX_TRACKED`): expired state is reclaimed through an
   expiry index, but fresh counters and active locks are never evicted to admit a new identity. At capacity, an untracked identity
-  receives an audited `429` before password verification, so saturation cannot bypass the account throttle; tracked identities can
-  still finish their normal flow. It complements the per-IP bucket, which rotating hosts sidestep.
-- The 429 is **thrown** (`TooManyRequestsException`), never `respondProblem`ed directly - StatusPages' generic 429 status handler
-  rewrites any non-StatusPages 429, so only the exception path keeps the specific detail. The SPA shows a neutral temporary sign-in
-  limit for either 429 cause.
+  gets an audited `429` before password verification (saturation cannot bypass the throttle); tracked identities finish normally.
+  It complements the per-IP bucket, which rotating hosts evade.
+- The 429 is **thrown** (`TooManyRequestsException`), never `respondProblem`ed directly: StatusPages' generic 429 status handler
+  rewrites any other 429, so only the exception path keeps the specific detail. The SPA shows a neutral temporary sign-in
+  limit for either cause.
 - Tests: `LoginThrottleTest` (unit, injected clock) + `LoginLockoutTest` (route).
 
 ## Self password change throttle
@@ -244,18 +242,18 @@ fixed cost-12 hash so its 401 takes as long as a wrong password's - without it, 
 `users/PasswordChangeThrottle.kt`, wired in `configureUserRoutes`. A stolen session could otherwise grind the owner's current
 password through `PUT /users/{id}/password`. The self change (never the admin reset of another user) counts wrong or missing current
 passwords per USER ID in a SEPARATE `LoginThrottle` instance fed by the same `security.lockout.*` settings (5 attempts, 15 minutes,
-`maxTracked`): the locked attempt answers `429` (thrown `TooManyRequestsException`) even with the correct current password, and a
-thief can lock only this endpoint, never the owner's `/login` (different instance, different key).
+`maxTracked`): the locked attempt answers `429` (thrown `TooManyRequestsException`) even with the correct current password; a
+thief can lock only this endpoint, never the owner's `/login`.
 
 - **Order** (after the per-user `password-change` bucket, which answers first): `403` -> `429` -> `400` (body, then the new
   password's rules) -> `403` (wrong current). The new password is validated BEFORE the current one on purpose, so a refused new
   password is not an oracle for the current one (`authorization.md`). Revocation of other sessions is unchanged (the
   credential-revision bump).
 - **What clears the counter:** a verified current password, an admin reset of that user, a completed emailed password reset (both
-  end every session and lift even an ACTIVE lock, `LoginThrottle.clear`), the window expiring, or a restart.
-- **The trade-off, plainly:** someone holding a stolen session can keep this lock active for as long as that session lives, so the
+  end every session and lift even an ACTIVE lock, `LoginThrottle.clear`), the window expiring or a restart.
+- **The trade-off:** someone holding a stolen session can keep this lock active as long as that session lives, so the
   owner cannot change their password from the SPA meanwhile. The owner's exits are the email reset (503 when
-  `MAIL_TRANSPORT=disabled`, the k8s default) or an admin reset; either ends every session. The guessing budget: `/login` has its own
+  `MAIL_TRANSPORT=disabled`, the k8s default) or an admin reset; either ends every session. `/login` has its own
   counter, so a thief gets 10 guesses per 15 minutes across both endpoints (5 + 5). A stolen ADMIN session makes this throttle moot
   (an admin resets any password without the current one).
 - **Audit:** `password.change_denied` per attempt (bounded by the lock), `password.change_locked` once,
@@ -278,31 +276,29 @@ Files: `auth/PasswordResetRoutes.kt`, `auth/PasswordResetService.kt`, V8. SPA: "
   `password_reset_tokens` with the user id, the **account snapshot** (`credential_revision` AND `email`) and the expiry. Lookup is
   SQL equality on the digest, so no constant-time compare is needed (OWASP Forgot-Password cheat sheet). The lifetime is
   `security.passwordReset.tokenTtlSeconds` (`$PASSWORD_RESET_TOKEN_TTL_SECONDS`, default 900, boot-validated 1..3600).
-- **Several links may coexist** - a newer request never revokes a usable one, or anyone typing an address into the form could kill
-  the owner's link; a failed delivery revokes only the grant it just minted (`password_reset.send_failed`); expired rows are pruned
+- **Several links may coexist**: a newer request never revokes a usable one (anyone typing an address into the form could kill the owner's link); a failed delivery revokes only the grant it just minted (`password_reset.send_failed`); expired rows are pruned
   on every issue.
 - **An account holds at most 5 unexpired grants** (a constant in `PasswordResetService`, counted under the user-row lock so
   concurrent requests cannot slip past it): at the cap `issue` mints nothing, the async worker sends no email and audits
   `password_reset.capped` (userId only), and the request route still answers `202` (no oracle). Earlier links stay valid. This bounds
-  the nuisance of the unauthenticated form to at most 5 live links per lifetime per account, on top of the one-request-per-minute
+  the unauthenticated form to at most 5 live links per lifetime per account, on top of the one-request-per-minute
   throttle. The async task that finds the account moved between its lookup and the grant insert audits
   `password_reset.stale_account` (userId) and sends nothing.
-- A grant dies on **use** (confirming deletes every grant of that user), a **credential revision change** (for example a password
-  change), an **email change** (the captured `email` no longer matches), an account **soft delete** and **expiry**. Ordinary role
-  changes preserve the grant. Promotion of an SSO-linked user advances the credential revision and invalidates it.
-- The email renders through `LocalizedText` in the RECIPIENT'S stored language (V1 `users.language`, EN fallback); no email carries
-  a password.
+- A grant dies on **use** (confirming deletes every grant of that user), a **credential revision change** (a password
+  change, say), an **email change** (the captured `email` no longer matches), an account **soft delete** and **expiry**. Ordinary role
+  changes preserve it; promotion of an SSO-linked user advances the revision and invalidates it.
+- The email renders through `LocalizedText` in the RECIPIENT'S stored language (V1 `users.language`, EN fallback) and carries no password.
 
 ### The link and the confirm step
 
 - The link is `<mail.appUrl>/reset-password/confirm#token=…`. The token sits in the URL **fragment**, which never reaches the
-  server, its access logs or `Referer`; the SPA strips it from history and keeps it in component memory, and loading the page
-  consumes nothing (there is deliberately no token pre-check endpoint - an invalid token is learned at submit).
+  server, its access logs or `Referer`; the SPA strips it from history and keeps it in component memory; loading the page
+  consumes nothing (deliberately no token pre-check endpoint - an invalid token is learned at submit).
 - The origin is `mail.appUrl` (`$MAIL_APP_URL`), **configured, never derived from the request `Host`**, validated at boot in any mode
   ("The startup checks"). A **blank** value is allowed: the request route then answers `503` ("set MAIL_APP_URL") and boot logs ONE
   `warn` when the transport is not `disabled`. `503` also when the deployment has no outbound email (`MAIL_TRANSPORT=disabled`).
 - Public `POST /api/v1/password-reset/confirm` takes `{token, password}`. The grant is checked FIRST (`isUsable`, before any bcrypt:
-  a junk token never costs a hash; for the PASSWORD rules the 401 wins over a 400 - a body that fails to decode is a 400 first),
+  a junk token never costs a hash; the 401 wins over a 400 on the PASSWORD rules, while a body that fails to decode is a 400 first),
   then `validatePassword` (a refused password is a `400` that does **not** consume the grant), then
   `PasswordResetService.complete` does consumption, the password write (`updatePasswordInTransaction`, conditional on the captured
   revision) and the deletion of every sibling grant in **one transaction**, under a `FOR NO KEY UPDATE` lock of the user row
@@ -323,9 +319,7 @@ Files: `auth/PasswordResetRoutes.kt`, `auth/PasswordResetService.kt`, V8. SPA: "
   (default 10,000, `$PASSWORD_RESET_MAX_TRACKED`: elapsed cooldowns are reclaimed, a fresh one never evicted; saturation rejects a
   new identity with an audited `429` before any worker starts). The per-IP `password-reset` and `password-reset-confirm` buckets:
   "Per-IP buckets".
-- `Cache-Control: no-store` already rides every `/api/` JSON and problem+json answer (StatusPages' 429s included); the bodiless
-  `204` has nothing to cache. The development `log` mail transport prints the link: it must stay inaccessible outside a local demo
-  (production refuses it).
+- `Cache-Control: no-store` already rides every `/api/` JSON and problem+json answer (StatusPages' 429s included); the bodiless `204` has nothing to cache. The development `log` mail transport prints the link, so it stays a local-demo tool (production refuses it).
 - Pinned by: `PasswordResetServiceTest` (injected-clock expiry, the single-use race, staleness, the 5-grant cap, and a completed reset followed by an admin password write: both succeed, the admin's password is final), `PasswordResetConfirmationTest`
   (the confirm route, its own bucket, the `mail.appUrl` boot contract), `PasswordResetTest` (the full link roundtrip), `PasswordResetThrottleTest`,
   `LocalizedEmailTest`.
@@ -361,10 +355,9 @@ with the generic `429` problem, `Retry-After` and the coalesced `rate_limit.exce
   Development is lifted because the e2e suite drives its logins from one host and would otherwise sleep out the bucket; **the
   per-account lockout is the actual brute-force defence and is identical in both modes**. `RateLimitResponseTest` and `LoginTest` pin
   the value to `10` explicitly, since tests run in development mode.
-- **`password-reset`**: blank follows the mode. **`password-reset-confirm`** is the confirm step's own bucket (the MFA idiom).
-  **`mfa`** guards `POST /login/mfa`.
+- **`password-reset`**: blank follows the mode. **`password-reset-confirm`** is the confirm step's own bucket (the MFA idiom); **`mfa`** guards `POST /login/mfa`.
 - **`ready`**: the anonymous `GET /api/v1/ready` (one pooled DB round trip per call): the kubelet probes it every 5 s (12/min) and the
-  e2e global setup every 2 s (30/min), so probers stay far under it; `/api/v1/health` does no I/O and has no bucket.
+  e2e global setup every 2 s (30/min), far under it; `/api/v1/health` does no I/O and has no bucket.
 - **`jira-test`** (Test connection and Peek): blank = the code default 10 in every mode, bounded `1..100` (each call fans out to
   Jira; anything else refuses boot). The e2e stacks pin 30 (`docker-compose.yaml`; the OrbStack overlay `k8s/local/front-door.yaml`,
   an `optional` ConfigMap key absent from the production ConfigMap, which `k8s-static` pins). Pinned by `RateLimitResponseTest` and
@@ -376,8 +369,8 @@ with the generic `429` problem, `Retry-After` and the coalesced `rate_limit.exce
 ### No budget headers
 
 Every bucket speaks `Retry-After` (the wait rounded UP to whole seconds, 1..60, as Ktor's default) on its `429` and nothing else:
-Ktor's default `X-RateLimit-Limit/-Remaining/-Reset` on admitted answers is never added, by the one `retryAfterOnly()` policy that
-both registration loops in `plugins/RateLimits.kt` apply (a new bucket inherits it; API-RATE-001, the spec declares none).
+Ktor's default `X-RateLimit-Limit/-Remaining/-Reset` on admitted answers is never added, by the one `retryAfterOnly()` policy both
+registration loops in `plugins/RateLimits.kt` apply (a new bucket inherits it; API-RATE-001, the spec declares none).
 `RateLimitHeadersTest` walks every registered bucket (`perIpBuckets()`, `perUserBuckets()`) plus real routes.
 
 ### Per-user buckets
@@ -385,11 +378,11 @@ both registration loops in `plugins/RateLimits.kt` apply (a new bucket inherits 
 - **`telemetry`** - keyed by the verified user id, not the client IP, so a NAT'd office is not one bucket - for
   `GET /api/v1/telemetry/current` and `/history` (ADMIN only): `configureTelemetryRoutes` mounts
   `rateLimit(RateLimitName(RateLimits.TELEMETRY))` once INSIDE `authenticate {}` around both reads (`TelemetryRoutesTest`). The panel
-  polls `current` once a minute; each call is a few `ops` aggregations, so the bound is for a runaway client. Audit: bucket
+  polls `current` once a minute (a few `ops` aggregations per call), so the bound is for a runaway client. Audit: bucket
   `telemetry`, `byUserId`.
 - **`jira-bind`** - for `POST /api/v1/integrations/jira/bindings` ONLY (the reads and the unbind are database-only):
-  `jira/JiraBindingRoutes.kt` mounts it inside `authenticate {}` around the POST. Any owner of a plan node can trigger a bind, which
-  makes up to two outbound calls with the connection's stored token, so the bound protects the shared Jira quota and caps the
+  `jira/JiraBindingRoutes.kt` mounts it inside `authenticate {}` around the POST. Any owner of a plan node can trigger a bind (up to two
+  outbound calls with the connection's stored token), so the bound protects the shared Jira quota and caps the
   enumeration the pre-flight answers (`authorization.md` "What a node owner can learn"). It runs BEFORE the handler and so before the
   guard: a request that would be 404, 403 or 400 spends a token too, and an over-limit caller gets `429` whatever the request would
   have answered (`JiraBindingTest`). Not `jira-test`: that one is per IP and shared with Test connection and Peek (ADMIN-only).
@@ -399,9 +392,9 @@ both registration loops in `plugins/RateLimits.kt` apply (a new bucket inherits 
   verify before the lock trips; the guess budget itself holds). Mounted on the route node, so it runs before the guard, the lock
   preflight, the body and the bcrypt verify: an over-limit caller gets `429` whatever the request would have answered, even with the
   correct current password (`PasswordChangeBucketTest`). Ten because a human changing a password needs a few tries; the 5-attempt
-  wrong-current lock is the guess defence, this bucket is not. **Keyed by the CALLER (the JWT `userId`), never the path id**: one
-  bucket covers the self change and the admin reset (the route cannot tell them before the guard), so an admin resetting someone
-  else's password spends the admin's own tokens and the target's attempts can never starve it. The lock's own 429 keeps its distinct
+  wrong-current lock is the guess defence, not this bucket. **Keyed by the CALLER (the JWT `userId`), never the path id**: one
+  bucket covers the self change and the admin reset (the route cannot tell them apart before the guard), so an admin resetting
+  someone's password spends the admin's own tokens and the target's attempts can never starve it. The lock's own 429 keeps its distinct
   events, carries no `Retry-After` and has the problem `type` `urn:astrolabe:problem:password-change-locked` (the bucket's is
   `about:blank`), which is how the SPA tells "locked" from "slow down" without reading prose (`ChangePassword.test.tsx`;
   `PasswordChangeTest` pins the type). Audit: bucket `password-change`, `byUserId`.
@@ -410,10 +403,10 @@ both registration loops in `plugins/RateLimits.kt` apply (a new bucket inherits 
   only). The one unfinished run per connection (`uq_sync_runs_running`) bounds the concurrency, and each press may add up to the probe
   cap (100, `GONE_PROBE_CAP`) of by-id reads, so the RATE is bounded per signed-in user. It wraps ONLY the POST on the route node,
   inside `authenticate {}`, so it keys on the verified `userId`, answers `429` + `Retry-After` BEFORE `requireAdmin` (a refused press,
-  a 403 or a 400 spends a token too) and emits no `sync_requested`; the list GET and the scheduler's runs ride no bucket. **A run
+  a 403 or a 400 spends a token too) and emits no `sync_requested`; the list GET and the scheduler's runs have no bucket. **A run
   outside the bucket, by decision:** a connection or mapping edit, or a passing stored Test, makes the scheduler run that connection
   at its next tick (`SchedulePolicy`: the connection's `changedAt` is newer than its newest run); that run is ADMIN-only (so is the
-  edit), at most one per tick per connection, and a scheduled run re-asks an answered readable gone item at most once per
+  edit), at most one per tick per connection, and re-asks an answered readable gone item at most once per
   `jira.censusHours`. Tests: `SyncRunBucketTest`.
 - **`schedule-proposal-run`**: per user, ahead of body and guard; ONE bucket for the run and the accept (both run the kernel, the accept under the lock via the look-again path); the check has none. A bucket bounds the rate; the concurrency is the kernel gate's permits (`503`, `scheduling.md` "The kernel gate").
 
@@ -429,10 +422,9 @@ Opt-in; files `auth/MfaChallenges.kt` + `auth/MfaEmail.kt`, wired in `configureA
 ### The flag and the challenge
 
 - A per-user second factor behind the `MFA` feature flag - **the one inverted-default flag**: `V5` seeds every existing user as
-  MFA-disabled and `UserService.create` inserts the disabled row for every new user (admin create and test seeds both funnel through
+  MFA-disabled and `UserService.create` inserts the disabled row for every new user (admin create and test seeds both go through
   it), so MFA is OFF until an admin removes the row via the features PUT (the per-user editor or the `/feature-flags` bulk screen;
-  mind the wholesale-replace semantics - a PUT whose disabled set omits `MFA` ENABLES it, including the "empty array re-enables
-  everything" idiom).
+  wholesale replace: a PUT whose disabled set omits `MFA` ENABLES it, the "empty array re-enables everything" idiom included).
 - With MFA enabled, `POST /login` with correct credentials normally answers
   `200 MfaChallengeResponse {mfaRequired, challengeId, expiresAt}` instead of tokens (the branch runs AFTER `verifyPassword`, so
   nothing about enumeration or lockout changes; `login.success` is deliberately NOT emitted). A 6-digit code (`generateMfaCode`,
@@ -441,8 +433,7 @@ Opt-in; files `auth/MfaChallenges.kt` + `auth/MfaEmail.kt`, wired in `configureA
   (V1 `users.language`, EN fallback).
 - The hard `security.mfa.maxTracked` limit (default 10,000, `$MFA_MAX_TRACKED`) first drops expired challenges, then rejects new
   issuance with an audited `429` at capacity; existing codes remain verifiable and no rejected code is emailed. A failed or cancelled
-  delivery discards its challenge so a retry can use that slot; an exhausted, verified, discarded or expired challenge frees its
-  slot. Delivery failures are logged by exception class only (`MFA code email delivery failed (<Class>)`).
+  delivery discards its challenge so a retry can use the slot, as does an exhausted, verified or expired one. Delivery failures are logged by exception class only (`MFA code email delivery failed (<Class>)`).
 
 ### The per-account limit
 
@@ -452,26 +443,26 @@ account's entries minted under an OLDER credential revision (they can never veri
 so a late login that read an old revision cannot evict the owner's current challenge), and if the account still holds the limit of
 the same revision drops its OLDEST by issue order (a sequence number, not the clock) until one slot is free; only then does the
 global `maxTracked` check run, so an account at its limit is never refused by a full store. The displaced code stops working; a late
-`discard` of an evicted id is a no-op. The `login.mfa_challenge` audit event carries `evicted` (a count; never codes or challenge ids).
+`discard` of it is a no-op. The `login.mfa_challenge` audit event carries `evicted` (a count; never codes or challenge ids).
 
 - The limit bounds the live codes per account and the memory, and stops one leaked password from filling the shared store. It does
-  NOT bound mails or guesses per account; those stay limited by the per-IP buckets.
+  NOT bound mails or guesses per account (the per-IP buckets do).
 - **Guessing:** at the `mfa` bucket's 10/min per IP, each guess hits one challenge's 6-digit code (1 in 10^6) and
   a challenge dies after `maxAttempts` (5) wrong guesses, so one IP gets about 10 guesses a minute = 1e-5 per minute = about 1.4% per
   day (14,400 guesses) against a code space of 10^6, minting a fresh challenge every 5 guesses within the login bucket; more IPs
-  scale it linearly, and nothing bounds it per account (the accepted per-IP posture).
+  scale it linearly and nothing bounds it per account (the accepted per-IP posture).
 - **Accepted cost:** someone who knows the password can invalidate the owner's pending code by logging in repeatedly; the owner signs
-  in again for a fresh one, and every such login still emails the owner, which is the signal. Sustained (a login every 6 s from ONE IP
-  within the production 10/min bucket) it evicts the owner's fresh code within about 18 s (3 further logins at the default limit), so
-  the owner's "sign in again" can lose the race repeatedly. Eviction happens before the delivery outcome, so a failed mail can cost
-  the oldest code with no replacement.
-- **The recovery** is a password reset, which kills the leaked password: the email reset flow does NOT require the second factor (the
+  in again for a fresh one, and every such login still emails the owner (the signal). Sustained (a login every 6 s from ONE IP
+  within the production 10/min bucket) it evicts the owner's fresh code within about 18 s (3 further logins at the default limit),
+  so the owner's "sign in again" can lose the race repeatedly. Eviction happens before the delivery outcome, so a failed mail can cost
+  the oldest code without a replacement.
+- **The recovery** is a password reset (it kills the leaked password): the email reset flow does NOT require the second factor (the
   emailed single-use link is the proof; `PasswordReset*.kt` has no MFA reference) and its confirm bumps the credential revision,
-  which also invalidates every pending challenge. Where mail is disabled the reset request answers `503`, which leaves the ADMIN
+  invalidating every pending challenge too. Where mail is disabled the reset request answers `503`, leaving the ADMIN
   reset (`PUT /users/{id}/password`).
 - MFA failures do NOT feed the login lockout (`LoginThrottle` only counts password failures). A code verifies only with the
   `challengeId` of its own login, so the wrong-code message says to use the code emailed for THIS sign-in or sign in again (Back
-  loses the `challengeId`; no server call is made on Back; "the newest email" would be wrong with a second tab or device).
+  loses the `challengeId` without a server call; "the newest email" would be wrong with a second tab or device).
 
 ### The code step
 
@@ -480,92 +471,106 @@ ordinary `LoginResponse` - one fresh `userService.read` first (the `/refresh` pr
 between -> the uniform 401 `user_gone`). Every failure mode (unknown/expired/wrong code/attempt cap) is a **uniform 401**, reasons live
 only in the `login.mfa_failure` audit event; challenges are single-use and bound to the credential revision verified at the password
 step; a subsequent password change/reset invalidates the pending challenge. **Mail-less deployments fail closed**: on
-`MAIL_TRANSPORT=disabled` an MFA-enabled login answers `503` (`login.mfa_unavailable`) - don't enable MFA flags on the k8s default
+`MAIL_TRANSPORT=disabled` an MFA-enabled login answers `503` (`login.mfa_unavailable`) - don't enable MFA on the k8s default
 `disabled` transport; the features PUT keeps working, so an admin can always flip the flag back. Tests: `MfaChallengesTest` (pure
 store) + `MfaLoginTest` (route matrix); e2e `mfa.spec.ts` drives the emailed code through Mailpit.
 
 ## Single sign-on (OIDC)
 
-Single sign-on is off by default. When enabled, the server uses the configured issuer, client ID and secret, and callback URI. The issuer and callback require HTTPS in production. Discovery, authorization, token exchange and signing keys share the exact configured issuer origin. Outbound calls use the shared guarded client. An explicitly configured development issuer may use a development fixture address.
+Single sign-on is off by default; when enabled it uses the configured issuer, client ID and secret, and callback URI (HTTPS in production; development relaxations above). Discovery, authorization, token exchange and signing keys share the exact configured issuer origin, through the shared guarded client.
 
 The browser starts a top-level authorization code flow with PKCE S256. An HttpOnly, SameSite=Lax attempt cookie binds state,
-nonce and the eventual one-time handoff to that browser. The callback validates the provider's signed ID token and issuer,
-audience, expiry and nonce. It resolves the exact issuer and subject against an active regular user with email MFA disabled.
-The browser receives a short-lived handoff in the URL fragment. The same browser must exchange it once for an ordinary Astrolabe
-token pair. The exchange rechecks the linked user and credential revision. Access tokens, refresh tokens and provider tokens
+nonce and the eventual one-time handoff to that browser. The callback validates the provider's signed ID token (issuer,
+audience, expiry, nonce) and resolves the exact issuer and subject against an active regular user (email MFA does not matter).
+The browser receives a short-lived handoff in the URL fragment and must exchange it once, from the same browser, for an ordinary
+token pair; the exchange rechecks the linked user and credential revision. Access, refresh and provider tokens
 never travel in the redirect, and provider tokens are discarded after verification.
 
-The SSO start and exchange share the per-IP `sso` bucket and the callback rides its own `sso-callback` bucket (the route that costs a provider round trip), each 30/min in production and 1000/min in development, pinnable via `security.rateLimit.ssoPerMinute` and `security.rateLimit.ssoCallbackPerMinute` (`SSO_RATE_LIMIT_PER_MINUTE`, `SSO_CALLBACK_RATE_LIMIT_PER_MINUTE`; `1..1000000`, anything else refuses boot).
-The options endpoint is unbucketed and credential-free. The state store and the handoff store hold 10,000 entries each; a full store answers the callback with the audited `429` saturation idiom (`login.sso_capacity_rejected`), never a redirect.
-A state claims its slot only after it matches the signed attempt cookie and the request carries a code, and at most 8 provider calls run at once (a ninth is refused as an unreachable provider).
-The issuer is compared verbatim against the discovery document's `issuer` (a trailing slash is part of it; only the discovery URL drops it). In production an IP-literal issuer host (an address, a bracketed IPv6, a numeric last label) refuses boot: OkHttp never hands a literal to the guarded DNS, so the public-address check would not run.
-Signing keys are cached for an hour and, while the keys endpoint errors, for at most 10 minutes more (discovery keeps a day). All four responses use `Cache-Control: no-store`; pending attempts and handoffs are instance-local and expire, and restarting the instance discards in-flight sign-ins.
+The SSO start and exchange share the per-IP `sso` bucket; the callback (it costs a provider round trip) rides its own `sso-callback` bucket. Limits and keys: the bucket table (`SSO_RATE_LIMIT_PER_MINUTE`, `SSO_CALLBACK_RATE_LIMIT_PER_MINUTE`; `1..1000000`, anything else refuses boot).
+The options endpoint is unbucketed and credential-free. The state and handoff stores hold 10,000 entries each; a full store answers the callback with the audited `429` saturation idiom (`login.sso_capacity_rejected`), never a redirect.
+A state claims its slot only after it matches the signed attempt cookie and the request carries a code; at most 8 provider calls run at once (a ninth is refused as an unreachable provider).
+The issuer is compared verbatim with the discovery document's `issuer` (a trailing slash counts; only the discovery URL drops it). In production an IP-literal issuer host (an address, a bracketed IPv6, a numeric last label) refuses boot: OkHttp never hands a literal to the guarded DNS ("The guard"), so the public-address check would not run.
+Signing keys are cached for an hour and, while the keys endpoint errors, for at most 10 minutes more (discovery keeps a day). All four responses use `Cache-Control: no-store`; pending attempts and handoffs are instance-local and expire, so a restart discards in-flight sign-ins.
 
-Only administrators can change a user's binding. User association uses the exact issuer and subject. An email claim never grants access. Unlinking, replacing a binding, promotion to administrator, or enabling email MFA on a linked user advances the account's credential revision in the same transaction. Both password and SSO sessions for that account end. Repeated identical writes leave the revision alone. Sign-out uses Astrolabe's normal local revocation. Disabling the issuer blocks new SSO sign-ins. Previously issued Astrolabe tokens retain their ordinary lifetime and revocation rules.
+Only administrators change a user's binding, matched by the exact issuer and subject; an email claim never grants access.
+Unlinking, replacing a binding, or promotion to administrator advances the account's credential revision in the same transaction (promotion
+also clears the binding, audited `linked=false`, so a later demotion cannot revive it), which ends both password and SSO sessions for that account.
+Repeated identical writes leave the revision alone. Sign-out is Astrolabe's normal local revocation. Disabling the issuer blocks new SSO
+sign-ins; tokens already issued keep their ordinary lifetime and revocation rules.
 
-The login page gets enabled providers from `GET /login/options` while the password form stays available. It remembers an
-internal return URL before starting SSO. The public `/login/sso` route removes the fragment before exchanging the handoff and
-publishing the session. After sign-in it restores the internal URL with its query and fragment. Provider errors return to the
-sign-in form with localized text. Edit User saves the binding independently of ordinary profile fields.
+**The password door is closed exactly while the Okta door is open.** `isOktaOnly` (`users/OktaOnly.kt`, ONE rule, pinned to `findSsoUser` by
+`OktaOnlyTest`) is true when SSO is enabled, the stored `sso_issuer` equals the configured issuer verbatim and the role is USER. For such an
+account `POST /login` refuses like an unknown email (equalizer bcrypt, lockout counter, the same `401`; `login.failure`
+`reason=sso_only`), a reset request answers the uniform `202` and mints and sends nothing (`password_reset.refused`), a reset grant is a
+uniform `401` (`password_reset.rejected` `reason=sso_linked`; the grant's SQL checks take the configured issuer) and its own password change
+is `409` `urn:astrolabe:problem:sso-password-unavailable` before the current password is checked (`password.change_refused`). Disabling SSO,
+changing the issuer, or a dormant binding on an administrator (a 2.3.0 leftover; no migration) reopens the password; existing
+Okta sessions keep their `ssoAt` cap. Only `ssoLinked` (the same effective state, false while SSO is off) on the user list (ADMIN) and the
+user read (an admin, or the account itself) reveals a link; nothing an unauthenticated caller sees does.
+
+**An Okta-started session has an absolute lifetime** (`sso.sessionMaxHours`, `SSO_SESSION_MAX_HOURS`, default 12, boot-validated 1..720). The exchange stamps both tokens with the `ssoAt` claim (epoch millis of the sign-in); `/refresh` copies it unchanged into every new pair and, once `now - ssoAt` reaches the limit, answers the ordinary `401` (`refresh.rejected` `reason=sso_session_expired`): the user signs in through Okta again. A present but non-integral `ssoAt` is `malformed`.
+Every token of such a session (the access token too) expires no later than `ssoAt` plus the limit; password sessions carry no claim and are unchanged.
+
+The login page gets enabled providers from `GET /login/options`; the password form stays available. It remembers an
+internal return URL before starting SSO; the public `/login/sso` route removes the fragment before exchanging the handoff and
+publishing the session, then restores that URL (query and fragment too). Provider errors return to the
+sign-in form, localized. Edit User saves the binding apart from ordinary profile fields.
 
 ## Swagger gate
 
 `plugins/Routing.kt`: `/openapi` (UI + spec) is served only in development mode, or when `http.exposeOpenApi`
-(`$HTTP_EXPOSE_OPENAPI`) is explicitly `"true"` - blank follows the mode, `"false"` hides it even in dev (the mount lives in
-`configureRouting`; the CSP exemption follows the same condition). Bearer auth cannot protect a browser-loaded UI (page loads carry
-no `Authorization` header), hence a gate rather than `authenticate {}`.
+(`$HTTP_EXPOSE_OPENAPI`) is explicitly `"true"` (blank follows the mode, `"false"` hides it even in dev; the mount lives in
+`configureRouting`, the CSP exemption follows the same condition). Bearer auth cannot protect a browser-loaded UI (page loads carry
+no `Authorization` header): a gate, not `authenticate {}`.
 
 ## Accounts and the canonical email
 
-**Accounts are admin-managed.** There is no self-signup: administrators create accounts at `/users/new`. The initial password is
+**Accounts are admin-managed.** No self-signup: administrators create accounts at `/users/new`. The initial password is
 generated CLIENT-side (`web/src/utils/password.ts`, 96 bits) and shown to the admin exactly once in the reveal modal - the server
 stores only the bcrypt hash and no response ever carries plaintext; users rotate it via the Change password page (the existing
-`PUT /users/{id}/password` rules). Deletion is the soft-delete convention plus two guards: no self-delete (403) and the last active
+`PUT /users/{id}/password` rules). Deletion is the soft-delete convention plus two guards: no self-delete (403); the last active
 administrator can be neither deleted nor demoted (409).
 
 **Canonical email identity.** Emails are folded to `trim().lowercase()` (`canonicalEmail` in `infra/validation/Email.kt`, shared with
 the Jira connection's account email) at EVERY entry point - login and `findWithIdByEmail` itself (defense-in-depth), and every
 create/update/import - so one mailbox is one account and a padded/case-variant login matches. The V1 partial unique index stays
-byte-wise (all writes are canonical). Both throttle keys fold through the same function: `loginIdentityKey` (the sha256 of the
-canonical form) and `PasswordResetThrottle`'s key (the canonical form itself) both call `canonicalEmail`, so a raw address and its
-canonical form share one lockout bucket and one reset cooldown (`auth/ThrottleKeyFoldTest`).
+byte-wise (all writes are canonical). Both throttle keys fold through it: `loginIdentityKey` (the sha256 of the
+canonical form) and `PasswordResetThrottle`'s key (the canonical form itself), so a raw address and its canonical form share one lockout bucket and one reset cooldown (`auth/ThrottleKeyFoldTest`).
 
 ## Request limits
 
 ### Body ceiling
 
 `RequestBodyLimit` (installed in `plugins/Http.kt`, `MAX_REQUEST_BODY_BYTES` = 10 MiB) rejects oversized bodies with a 413 problem
-(mapped in `plugins/ErrorHandling.kt`) before any receive/validation work - a memory-DoS backstop, not a business rule; field-level
-`maxLength` validation rejects oversized values far earlier on ordinary payloads. Declared in the spec on every body-taking
-operation and covered by the one `PayloadValidationTest` case.
+(mapped in `plugins/ErrorHandling.kt`) before any receive/validation work - a memory-DoS backstop, not a business rule (field-level
+`maxLength` validation rejects oversized values far earlier). Declared in the spec on every body-taking
+operation; covered by one `PayloadValidationTest` case.
 
 ### Slow requests
 
 `ktor.deployment.requestReadTimeoutSeconds` (`$REQUEST_READ_TIMEOUT_SECONDS`, default **60**, `0` = off). `configureHttp` refuses a value
 outside 0..3600 at boot in every mode, naming the key; a non-numeric one fails earlier, inside `EngineMain`'s own `toInt()` (a `NumberFormatException` without the key). No
-production-only rule. `EngineMain` reads the key, so it exists only on the real Netty engine, never under `testApplication`.
+production-only rule. `EngineMain` reads the key, so it exists only on the real Netty engine, not under `testApplication`.
 `RequestReadTimeoutTest` boots the real app through `main.kt`'s `createServer` (`EngineMain.createServer` plus `rearmReadTimeout`)
-and speaks raw HTTP; what it pins is marked *tested*, the rest was read from the Ktor 3.6.1 bytecode (`NettyHttp1Handler.exceptionCaught`).
+and speaks raw HTTP; what it pins is marked *tested*, the rest comes from the Ktor 3.6.1 bytecode (`NettyHttp1Handler.exceptionCaught`).
 
 - *Re-armed per request:* Ktor's own one-shot handler never cut a connection again once it had idled past the timeout, so `main.kt`
   installs `RepeatingReadTimeoutHandler` (`plugins/ReadTimeout.kt`; `rearmReadTimeout`): it reports on EVERY firing and closes nothing.
   With the timeout `0` or on HTTP/2 nothing changes.
 - *Tested:* an **idle-read gap** that restarts on every inbound read, NOT a total body deadline: a trickling client keeps a request open
-  indefinitely (the bounds there are the 10 MiB body ceiling, the DB pool and the route's re-guard under `plan_state`).
+  indefinitely (bounded by the 10 MiB body ceiling, the DB pool and the route's re-guard under `plan_state`).
 - *Tested:* when no byte arrives for the whole interval while a request is open, Ktor writes a `408` (`Content-Length: 0`,
-  `Connection: close`, no problem body, written by Netty outside the app pipeline so it is not in the spec) and closes the connection;
+  `Connection: close`, no problem body; written by Netty outside the app pipeline, so not in the spec) and closes the connection;
   the call is cancelled, `ErrorHandling` treats any `CancellationException` as expected (no 500, no ERROR) and logs ONE INFO line
   `Request timed out waiting for bytes (408): METHOD path` (DEBUG for any other cancellation). An idle keep-alive connection with no
-  request open is not closed (closing it would be a separate decision).
+  request open is not closed.
 - *Bytecode only, untested:* the gap also counts the time a handler runs AFTER the request is fully read (the call stays in
   `activeCalls`), so the value must outlast the slowest legitimate call, a writer queued behind the `plan_state` lock included: such a
-  request gets a 408 (and its work is cancelled) once lock wait plus work exceeds 60 s without a byte arriving. Nothing is expected to
-  approach that (pool acquire is 10 s; the SPA gives up at 30 s).
-- *Statement limit beneath it:* every statement on the application's pool has a 15 s limit, except a transaction with its own budget
-  (the telemetry reads) and Flyway (`postgres.statementTimeoutSeconds`, `persistence.md`), so a writer queued behind the lock answers
-  the typed `500` long before the browser's 30 s and this 60 s cut.
+  request gets a 408 (its work cancelled) once lock wait plus work exceeds 60 s without a byte arriving, which nothing is expected to approach.
+- *Statement limit beneath it:* the pool's 15 s statement limit (the telemetry reads and Flyway excepted; `postgres.statementTimeoutSeconds`,
+  `persistence.md`) gives a writer queued behind the lock the typed `500` long before the browser's 30 s and this 60 s.
 - Default 60 s = twice the SPA's 30 s request deadline (`web/src/api/http.ts`), the nginx `client_body_timeout` default, and well above
-  the pool-acquire wait. The write side is Ktor's own `responseWriteTimeoutSeconds` default of 10 s, not configurable here.
+  the 10 s pool-acquire wait. The write side is Ktor's own `responseWriteTimeoutSeconds` default (10 s), not configurable here.
 
 ### Payload validation
 
@@ -579,8 +584,8 @@ validators feature-local and enforce them **after** the authz guard (403 wins ov
 ## Outbound HTTP calls
 
 The SSRF posture. The consumers are the Jira sync (`jira/`), the Flow sync (`flow/`) and the Okta sign-in (`auth/sso/`: discovery, token
-and signing-key calls to the one configured issuer origin, public addresses only, a development fixture address in development mode);
-every server-initiated HTTP call (a sync, a webhook, anything) goes through `infra/outbound/`.
+and signing-key calls to the one configured issuer origin, public addresses only);
+every server-initiated HTTP call goes through `infra/outbound/`.
 
 ### The guard
 
@@ -590,13 +595,12 @@ every server-initiated HTTP call (a sync, a webhook, anything) goes through `inf
   IPv4, and the whole of the local-use NAT64 prefix `64:ff9b:1::/48`), adding four things: an IPv4-mapped IPv6 address is
   unwrapped to its IPv4 form first, 6to4 `2002::/16` and Teredo `2001:0::/32` are blocked, and so is the deprecated IPv6 `::/96`
   family, IPv4-compatible `::a.b.c.d` included, and the IPv4-translated SIIT range `::ffff:0:0:0/96` whole, never unwrapped (one
-  helper each, `isInZeroPrefix96` / `isInSiitPrefix96`, shared with `isNeverAllowed`); all pinned by `OutboundGuardTest`, as defense
-  in depth.
+  helper each, `isInZeroPrefix96` / `isInSiitPrefix96`, shared with `isNeverAllowed`); all pinned by `OutboundGuardTest`, as defense in depth.
 - The PRIMARY boundary is a **host allow-list** the caller supplies (a connector allows exactly its provider's API hosts; a
   development-only stub host may be added in development mode and is refused at startup in production, like the
-  crypto-key/mail-transport checks).
+  crypto-key and mail-transport checks).
 - `GuardedDns` (an `okhttp3.Dns`) re-checks the allow-list and re-resolves + re-checks addresses on every NEW connection (not once
-  per request: the client is long-lived and shared, and pooled connections REUSE an already-checked address); the address rule is an
+  per request: the client is long-lived and shared, and pooled connections REUSE a checked address); the address rule is an
   injectable `addressAllowed(host, address)` (default `publicAddressesOnly`, i.e. `!isBlockedAddress()`; the lookup is
   all-or-nothing, one refused answer fails it). The client also checks every request's origin (`https` on 443 to an allowed host)
   and refuses a request carrying a caller-set `Host` header; this closes the IP-literal gap (OkHttp never hands a literal host to
@@ -605,15 +609,14 @@ every server-initiated HTTP call (a sync, a webhook, anything) goes through `inf
   level AND Ktor's own client-side `HttpRedirect` plugin - `followRedirects = false` and the `HttpTimeout` in
   `infra/outbound/GuardedKtorClient.kt` - checking-then-following would defeat the address check either way),
   `retryOnConnectionFailure(false)`, no cookies, no proxy authenticator.
-- A consumer layers a **bounded response read** (a byte cap, plus a structural node and depth ceiling checked before a JSON parse,
-  so a hostile host cannot cost a heap-sized tree or a `StackOverflowError`) and exponential backoff with jitter on top (`fetch/SourceHttp.kt`).
+- A consumer layers a **bounded response read** (a byte cap, plus a node and depth ceiling checked before a JSON parse, so a
+  hostile host cannot cost a heap-sized tree or a `StackOverflowError`) and exponential backoff with jitter on top (`fetch/SourceHttp.kt`).
 - Every guard rejection is audited as `outbound.blocked` (scheme + host ONLY - never the full URL, which may embed a token).
   **A DNS failure is NOT a guard rejection:** when the resolver throws `UnknownHostException` or answers with no address for an
   ALREADY allow-listed host, `GuardedDns` throws a plain `UnknownHostException(host)` (never a `BlockedHostException`), audits
-  nothing and logs ONE WARN (host only, no stack trace) - no security property is in play, and a lost DNS answer is routine on a
+  nothing and logs ONE WARN (host only, no stack trace): no security property is in play, and a lost DNS answer is routine on a
   VPN/forwarding resolver. It is an `IOException`, so a consumer retries it with the normal backoff, and every retry re-runs the
-  allow-list check and the resolve-check-connect sequence. The allow-list check runs BEFORE any resolution, so a disallowed host is
-  never resolved.
+  allow-list check and the resolve-check-connect sequence. The allow-list check runs BEFORE any resolution (a disallowed host is never resolved).
 - The primary trust boundary for an upstream API is a scoped, read-only credential, stored encrypted ("Encryption at rest").
 - **Pinned by:** `OutboundGuardTest` (no network), `OutboundTransportTest` (a LOCAL socket server proves the response/connection
   release `prepareRequest {}.execute {}`, with a negative control for the old `client.request()` pattern). `DirectSocketFactory`
@@ -623,8 +626,8 @@ every server-initiated HTTP call (a sync, a webhook, anything) goes through `inf
 
 ### The Jira consumer
 
-`jira/Jira.kt` `configureJira`. ONE guarded client (`buildGuardedJiraHttpClient`, the very
-function the tests build their client with) serves every connection, closed on `ApplicationStopped`, with:
+`jira/Jira.kt` `configureJira`. ONE guarded client (`buildGuardedJiraHttpClient`, the function the tests build theirs with)
+serves every connection, closed on `ApplicationStopped`, with:
 
 - `allowedHost = isAllowedJiraHost(host, stubHost, developmentMode)`: `api.atlassian.com`, a genuine `*.atlassian.net` tenant by the
   SAME `JIRA_SITE_URL_PATTERN` + `ATLASSIAN_RESERVED_SITE_LABELS` the connection validation uses (`infra/outbound/AtlassianSites.kt`),
@@ -641,10 +644,10 @@ function the tests build their client with) serves every connection, closed on `
 **A stored site URL cannot steer the traffic** (`jira-sync.md` "Rules": only the unauthenticated `GET /_edge/tenant_info` goes to the
 site, every authenticated call to the `api.atlassian.com` gateway, the stub host in development; the cloud id is validated as a UUID before it is
 stored or spliced into a path). A Jira-supplied issue id or key is checked against `^[0-9]{1,20}$` / the key pattern before it joins a
-path (the gone probe's stored key: `jira-sync.md` "The gone probe", `JiraGoneProbeRunTest`), and a stored site that no longer has the
+path (the gone probe's stored key: `jira-sync.md` "The gone probe", `JiraGoneProbeRunTest`); a stored site that no longer has the
 genuine tenant shape is refused (`BLOCKED_HOST` row) before any client is built.
 
-**`jira.stubBaseUrl`** (`$JIRA_STUB_BASE_URL`, `http(s)://host[:port]` and nothing else - a malformed value refuses boot in any
+**`jira.stubBaseUrl`** (`$JIRA_STUB_BASE_URL`, `http(s)://host[:port]` only - a malformed value refuses boot in any
 mode, naming the key and never the value) reroutes BOTH hosts of a `stub-` site, and no other (`jira/JiraStubRouting.kt`;
 `jira-sync.md` "The stub on each stack"). A non-blank value outside development mode refuses startup, so production can never reach one
 (`JiraBootTest`: the refusal, and "in production no loopback host is reachable, the stub's included").
@@ -653,19 +656,19 @@ mode, naming the key and never the value) reroutes BOTH hosts of a `stub-` site,
 `requireConfigInt`/`requireConfigLong`. `jira/JiraHeapFit.kt` refuses the boot when `maxResponseBytes` and `maxConcurrentRequests` do
 not fit the JVM's old generation: one big parsed tree (112 B a node, the node ceiling of the cap) + the other in-flight trees below
 the 1 MiB lock threshold + every in-flight body + a 96 MiB reserve (the defaults need 174 MiB of the shipped `-Xmx256m -Xmn64m`
-JVM's 192 MiB; 16 MiB x 8 is refused; the 112 B and the reserve are measurements, not yet re-measured here).
+JVM's 192 MiB; 16 MiB x 8 is refused; "The heap arithmetic" below says the 112 B and the reserve are unmeasured).
 
 **Response handling.** The client trims each big response INSIDE the transport's transform (`fields()` and `issueTypes()` return
-only the rows the mapping uses), so a parsed tree never outlives its call and the one-big-tree-at-a-time invariant of `SourceHttp`
+only the rows the mapping uses), so a parsed tree never outlives its call and `SourceHttp`'s one-big-tree-at-a-time invariant
 holds across the probes.
 
 **The token** exists in memory only inside `HttpJiraClient`'s `Authorization` value and the `JiraTestTarget` the connector is handed
-(both mask it; `toString` pinned by `SecretToStringTest`); its readers and the decrypt-or-null rule are `sync.md` "A stored token's
+(both mask it; `toString` pinned by `SecretToStringTest`); readers and decrypt-or-null rule: `sync.md` "A stored token's
 life". A `FetchException` message carries the host-and-path endpoint WITHOUT its query string.
 
 **The outbound permit pool of Jira is one for the process** (`jira.maxConcurrentRequests`, the number the heap-fit check sized the
 heap on; Flow has its own, bounded by its own tight keys: "The Flow consumer"). A call's deadline clock starts BEFORE it queues for
-its first permit, so a saturated pool fails the call `TIMEOUT` instead of parking it for ever. Only the bind carries a `PermitWait`
+its first permit, so a saturated pool fails the call `TIMEOUT` instead of parking it. Only the bind carries a `PermitWait`
 (`jira.bindPermitWaitMillis`): a bind that cannot get a permit in time answers `502` `BUSY`, so a burst of binds cannot hold an
 administrator's Test connection behind them; a preview, a run and a probe set none, so `BUSY` is not in the run code list. Pinned by
 `PermitContentionTest` and `JiraBindBusyTest`.
@@ -685,7 +688,7 @@ stub and a plain-http Flow on OrbStack.
 **A non-blank `flow.insecureOrigins` outside development mode refuses startup** (the `jira.stubBaseUrl` rule: `FlowBootTest`), and
 `FlowOrigins` ignores the list outside development mode as defence in depth.
 
-**An insecure host may resolve to a loopback, private or docker-network address, and to nothing else:** its addresses are refused
+**An insecure host may resolve to a loopback, private or docker-network address, and nothing else:** its addresses are refused
 when they are in the `isNeverAllowed` classes minus loopback (link-local - the cloud metadata address `169.254.169.254` included -,
 any-local, multicast, `0.0.0.0/8`, `::/96`, `::ffff:0:0:0/96`, NAT64 to a refused address or in `64:ff9b:1::/48`, 6to4, Teredo;
 `FlowOriginsTest`), and a host that is ALSO a listed TLS host follows the listed-host rule only (never loopback, whatever the CIDRs
@@ -701,30 +704,29 @@ or a caller-set `Host` header (`outbound.blocked`).
 
 **The list is disclosed to ADMIN** (`GET /api/v1/integrations/flow/origins`, `FlowOrigins.allowedOrigins()`): operator configuration
 validated host-shaped at boot (no credential, no path), shown only to the role that already reads every connection URL; it widens
-nothing (the guard judges every call).
+nothing.
 
 The client is the same `guardedOkHttpClient`/`guardedKtorClient` pair (no proxy, no redirects - a 3xx is `REDIRECT` - no
 OkHttp-level retry) with the operator's CA bundle when set, ONE for the process, closed on `ApplicationStopped`, over
-`infra/fetch/SourceHttp` (`FlowHttp.kt`; its own `OutboundPermits` and so its own big-parse lock). The numeric keys are bounded tight (`maxResponseBytes` 64 KiB..1 MiB, `maxConcurrentRequests` 1..2; the rest are `flow-sync.md`'s).
+`infra/fetch/SourceHttp` (`FlowHttp.kt`; its own `OutboundPermits`, hence its own big-parse lock). The numeric keys are bounded tight (`maxResponseBytes` 64 KiB..1 MiB, `maxConcurrentRequests` 1..2; the rest: `flow-sync.md`).
 
 **The token** exists in memory only inside `HttpFlowClient`'s `Authorization` value (and the decrypted `FlowConnectionTarget`, which
 masks it; both request and target are in the log-hygiene class list), is decrypted by `FlowConnectionService.readForTest` /
 `readForRun` only (`sync.md` "A stored token's life") and never reaches a URL, a log line, an audit line, a problem body or a failure
-message (a `FetchException` carries the host and path of the request, never a query).
+message (a `FetchException` carries the request's host and path, never a query).
 
 **The contract has one Kotlin home**, `flow/FlowDocument.kt` ("The contract and drift" in `flow-sync.md`); the decoder is strict where
 an absence would read as a value (`INVALID_RESPONSE`, never "empty" or "false"). The failure codes (`AUTHENTICATION_FAILED` for Flow's
-uniform 401, never retried) are `flow-sync.md`'s.
+uniform 401, never retried) are in `flow-sync.md`.
 
-In k8s the egress NetworkPolicy still excludes private ranges (`ci.md` "Running the full stack" for the Flow egress override); the
-policy is the second layer.
+In k8s the egress NetworkPolicy, the second layer, still excludes private ranges (`ci.md` "Running the full stack" for the Flow egress override).
 
 Pinned by `FlowOriginsTest`, `FlowBootTest`, `FlowClientTest` and the Flow cases of `OutboundGuardTest`.
 
 ### The heap arithmetic
 
-Why there is no second heap-fit check. The process has TWO permit pools and TWO big-parse locks (one `SourceHttp` per connector),
-and the sum stays bounded because each pool is bounded by its own keys: Jira's by `JiraHeapFit` (boot refuses a configuration that
+Why there is no second heap-fit check. The process has TWO permit pools and TWO big-parse locks (one `SourceHttp` per connector);
+the sum stays bounded because each pool is bounded by its own keys: Jira's by `JiraHeapFit` (boot refuses a configuration that
 does not fit), Flow's by bounds tight enough that NO configuration can exceed the 96 MiB reserve `JiraHeapFit` keeps for what is not
 Jira's. Using that model (112 B of tree per node, one node per 8 wire bytes): at the 1 MiB ceiling one Flow body is 1 MiB on the
 wire and at most 1 MiB / 8 = 131,072 nodes x 112 B = 14 MiB parsed, and a body of at most 1 MiB is below the transport's big-parse
@@ -735,7 +737,7 @@ re-measured on Astrolabe.
 
 ### A private host
 
-The operator allowance. A self-hosted upstream usually lives on a private address, which the
+The operator allowance. A self-hosted upstream usually sits on a private address, which the
 guard refuses by design. `infra/outbound/SelfManagedHosts.kt`, `Cidr.kt` and `CaBundle.kt` (their consumer is the Flow sync) widen it for ONE connector from OPERATOR configuration only (never from anything a user or admin types):
 
 - exact lowercase hosts (no wildcards, no IP literals, no credentials in a config value);
@@ -746,19 +748,19 @@ guard refuses by design. `infra/outbound/SelfManagedHosts.kt`, `Cidr.kt` and `Ca
 - an optional extra CA bundle added ALONGSIDE the JVM defaults (no skip-TLS or trust-all switch anywhere).
 
 Pinned by `SelfManagedHostsTest`; in k8s the egress NetworkPolicy still excludes private ranges, so such a host needs its own egress
-rule (the policy is the second layer, the guard the first).
+rule (the guard is the first layer, the policy the second).
 
 ## CORS, forwarded headers and CSRF
 
 **CORS is off by default** (`plugins/Http.kt`): the plugin is installed only when `http.corsHosts` (`$CORS_ALLOWED_HOSTS`,
 comma-separated hosts) is non-empty; production is single-origin and dev goes through the Vite proxy - no `anyHost()`.
 
-**Reverse proxy:** set `HTTP_BEHIND_PROXY=true` (config `http.behindProxy`) when TLS terminates at an ingress/proxy - it installs
-`XForwardedHeaders`, so rate-limit buckets key on the real client IP and the HTTPS redirect sees the real scheme. Off by default
+**Reverse proxy:** set `HTTP_BEHIND_PROXY=true` (config `http.behindProxy`) when TLS terminates at an ingress/proxy: it installs
+`XForwardedHeaders`, so rate-limit buckets key on the real client IP and the HTTPS redirect sees the real scheme. Off by default,
 because honoring these headers from direct clients lets them spoof both.
 
 - It honours ONLY the canonical `X-Forwarded-Host`/`X-Forwarded-Proto` (Ktor's defaults also read
-  `X-Forwarded-Server`/`X-Forwarded-Protocol`/`X-Forwarded-SSL`/`Front-End-Https`, which a proxy that sets just the canonical ones
+  `X-Forwarded-Server`/`X-Forwarded-Protocol`/`X-Forwarded-SSL`/`Front-End-Https`, which a proxy setting just the canonical ones
   passes through from the client untouched) and never `X-Forwarded-Port` (a client-supplied non-numeric value would throw a 500
   out of `CallSetup` before any route ran; nothing reads it). The proxy must set (and strip client-supplied) `X-Forwarded-For`/`X-Forwarded-Proto`.
 - **`X-Forwarded-For` is folded before Ktor ever reads it.** Ktor's `XForwardedHeaders` reads the FIRST header LINE only, so a proxy
@@ -769,23 +771,22 @@ because honoring these headers from direct clients lets them spoof both.
 - **The hop selection** is read from the END of the combined list, keyed on `HTTP_PROXY_HOPS` (config `http.proxyHops`,
   boot-validated >= 1 via `requireConfigInt`): 1 (the default, one TLS-terminating proxy that APPENDS) trusts the value the last
   proxy wrote; N skips the N-1 addresses trusted proxies appended after the client's - never the first value, which is
-  client-supplied and spoofable. A hop count in excess of what the request carries falls back to the last available value (the
-  fallback Ktor's own `useLastProxy()`/`skipLastProxies()` apply) rather than throwing.
-- Covered by `ForwardedHeadersTest`; the multi-line fold itself needs a real Netty engine to pin (`RawForwardedForLinesTest` writes
-  the raw HTTP/1.1 request by hand - ktor-client's own request writer folds repeated `header()` calls into one wire line before
-  send).
+  client-supplied and spoofable. A hop count beyond what the request carries falls back to the last available value (as Ktor's own
+  `useLastProxy()`/`skipLastProxies()` do) rather than throwing.
+- Covered by `ForwardedHeadersTest`; the multi-line fold needs a real Netty engine (`RawForwardedForLinesTest` writes
+  the raw HTTP/1.1 request by hand: ktor-client's writer folds repeated `header()` calls into one wire line).
 
 **CSRF** install is gated behind `security.csrf.enabled` (default **`false`** in `application.yaml`, env-overridable via
 `SECURITY_CSRF_ENABLED`); the configured `originMatchesHost()` + `allowOrigin("http://localhost:8086")` +
 `checkHeader("X-CSRF-Token")` combo is unsatisfiable from both the Ktor test client and the dev SPA on `:5178`, and CSRF protection
-is anyway moot for this app's bearer-JWT auth model - browsers do not auto-attach `Authorization` headers, so cross-site forms
-cannot forge an authenticated request. Re-enable only if you move to cookie-based session auth and fix the allow-list accordingly.
+is moot for this app's bearer-JWT auth model (browsers do not auto-attach `Authorization` headers, so cross-site forms
+cannot forge an authenticated request). Re-enable only with cookie-based session auth and a fixed allow-list.
 
 ## Default admin
 
 Migration `V3__seed_admin.sql` inserts a single bootstrap administrator on first boot (`admin@astrolabe.local`, role `ADMIN`, with the
-well-known initial password the bootstrap check refuses in production), idempotent via `ON CONFLICT DO NOTHING`. The migration is
-kept **unchanged** (dev + e2e depend on it; checksums must not change) - production neutralizes it at startup via "The startup
+well-known initial password the bootstrap check refuses in production), idempotent via `ON CONFLICT DO NOTHING`. The migration stays
+**unchanged** (dev + e2e depend on it; checksums must not change); production neutralizes it at startup via "The startup
 checks". There are no demo seed users.
 
 ## Kubernetes and compose
@@ -800,25 +801,24 @@ via `secretKeyRef`).
 
 `k8s/app-deployment.yaml`. Every probe (`startupProbe`/`readinessProbe`/`livenessProbe`) sends
 `X-Forwarded-Proto: https` - the header the TLS-terminating ingress sets, which `HTTP_BEHIND_PROXY`/`HTTP_PROXY_HOPS` ("CORS,
-forwarded headers and CSRF") makes the app trust (under the local overlay the header is ignored, harmlessly - development mode
-never redirects). Without it, production mode answers the kubelet's plain-HTTP probe request with a 301 to `https://<pod-ip>/`,
-which the kubelet FOLLOWS (same host) into a refused `:443` - every probe fails and the pod crash-loops. `startupProbe` (30 x 5s = ~150s) covers JVM boot + Flyway migrations before the liveness clock starts, so
-a slow first boot cannot trigger a restart.
+forwarded headers and CSRF") makes the app trust (under the local overlay it is ignored: development mode never redirects). Without it, production mode answers the kubelet's plain-HTTP probe with a 301 to `https://<pod-ip>/`,
+which the kubelet FOLLOWS (same host) into a refused `:443`: every probe fails and the pod crash-loops. `startupProbe` (30 x 5s = ~150s) covers JVM boot + Flyway migrations before the liveness clock starts,
+so a slow first boot cannot trigger a restart.
 
 ### Pods and network policies
 
-`k8s/*.yaml`, validated by ci.yml's `k8s-static` job - `kubeconform -strict` over the raw manifests (`k8s/*.yaml`,
-`k8s/local/*.yaml`) and over what `k8s/apply-local.sh` renders.
+`k8s/*.yaml`, validated by ci.yml's `k8s-static` job: `kubeconform -strict` over the raw manifests (`k8s/*.yaml`,
+`k8s/local/*.yaml`) and what `k8s/apply-local.sh` renders.
 
-- **Pods.** Both (`app`, `postgres`) set `automountServiceAccountToken: false` - nothing calls the Kubernetes API, so no token is
-  mounted. `app`: uid 10001, `runAsNonRoot`, seccomp `RuntimeDefault`, read-only root filesystem (only `/tmp`; the AppCDS archive
+- **Pods.** Both (`app`, `postgres`) set `automountServiceAccountToken: false` (nothing calls the Kubernetes API, so no token is
+  mounted). `app`: uid 10001, `runAsNonRoot`, seccomp `RuntimeDefault`, read-only root filesystem (only `/tmp`; the AppCDS archive
   `/app/cds/astrolabe.jsa` is a root-owned 0444 file baked into the image and only ever read), no privilege escalation,
   `drop: [ALL]`. `postgres` runs the same way minus the read-only root filesystem (`readOnlyRootFilesystem` stays off: it writes its socket/lock files under
   `/var/run/postgresql` and temp files under `/tmp`): `runAsNonRoot` as the alpine image's own `postgres` user (**uid/gid 70** - 999
   in the Debian image, so change `runAsUser`/`runAsGroup`/`fsGroup` together with the image variant), `fsGroup: 70` with
   `fsGroupChangePolicy: OnRootMismatch`, seccomp `RuntimeDefault`, `allowPrivilegeEscalation: false`, `drop: [ALL]` (a non-root
   start needs no capability: the entrypoint's chown/gosu step only runs as root).
-- **Compose parity.** The compose `app` service carries the same container posture (`read_only: true` with a `/tmp` tmpfs,
+- **Compose parity.** The compose `app` service has the same container posture (`read_only: true` with a `/tmp` tmpfs,
   `cap_drop: [ALL]`, `no-new-privileges`); `postgres` and `mailpit` stay as shipped (the postgres entrypoint starts as root and
   needs setuid/chown capabilities).
 - **`k8s/network-policies.yaml`.** `default-deny-all` (ingress AND egress for every pod in `astrolabe`), then: `postgres` accepts
@@ -827,13 +827,12 @@ a slow first boot cannot trigger a restart.
   `169.254.169.254`) and CGNAT ranges excluded, so a compromised pod cannot reach other namespaces or cluster services.
 - **Things that need their own extra policy:** an in-cluster/private SMTP relay, an OTLP collector (`OTEL_*_EXPORTER=otlp`; the
   default is console), any private upstream (the OrbStack overlay adds the Jira-stub, Flow-stub and real-Flow pairs in
-  `k8s/local/jira-stub.yaml`, `flow-stub.yaml` and `flow-egress.yaml`, named in `ci.md` "Running the full stack"; the base never has
-  any of them).
+  `k8s/local/jira-stub.yaml`, `flow-stub.yaml` and `flow-egress.yaml`, named in `ci.md` "Running the full stack"; the base has none).
 - **Cluster assumptions:** DNS is matched as pods labelled `k8s-app: kube-dns` in `kube-system` (stock CoreDNS); a NodeLocal
-  DNSCache or OpenShift (`openshift-dns`, different labels) needs the DNS rule adjusted, or every lookup times out; SMTP submission
-  on port 2525 and any IPv6 destination are not covered (the `ipBlock` is IPv4 only). Enforcement needs a CNI that implements
-  NetworkPolicy (OrbStack's local cluster does); one that does not leaves the objects inert. New pods take a few seconds to be
-  programmed, so a very fast first connection can fail once - the `startupProbe` window absorbs it.
+  DNSCache or OpenShift (`openshift-dns`, different labels) needs the DNS rule adjusted, or every lookup times out; SMTP on port 2525
+  and any IPv6 destination are not covered (the `ipBlock` is IPv4 only). Enforcement needs a CNI that implements
+  NetworkPolicy (OrbStack's local cluster does); otherwise the objects are inert. New pods take a few seconds to be
+  programmed, so a very fast first connection can fail once (the `startupProbe` window absorbs it).
 
 ### The front door
 
@@ -845,13 +844,13 @@ Kubernetes is a LOCAL deployment target (OrbStack): `k8s/app-service.yaml` is a 
   `X-Forwarded-*` headers ignored; the real secrets still come from `astrolabe-secrets` and `ADMIN_INITIAL_PASSWORD` still rotates
   the seeded admin) INSTEAD of the base `k8s/front-door.yaml`.
 - The base file stays the **production posture** for a TLS-terminating Ingress that sets and overwrites `X-Forwarded-For`/`-Proto`
-  and is **unsafe behind a bare LoadBalancer**: plain HTTP gets the 301 to `https://`, and the headers are client-controlled, so the
-  per-IP rate-limit key and the redirect skip are spoofable. Cost accepted: no deployment target runs production mode; only the
+  and is **unsafe behind a bare LoadBalancer**: plain HTTP gets the 301 to `https://`, and the client-controlled headers make the
+  per-IP rate-limit key and the redirect skip spoofable. Cost accepted: no deployment target runs production mode; only the
   server suite proves it (compose is development mode too).
 - `allow-app-ingress` is unchanged on purpose: LoadBalancer traffic reaches the pod from outside the cluster, so no pod or
-  namespace selector can name its source and the port is the restriction; a deployment that adds a TLS Ingress and a `ClusterIP`
+  namespace selector can name its source and the port is the restriction; a deployment with a TLS Ingress and a `ClusterIP`
   Service adds the controller's namespace selector there.
-- A ConfigMap change does not restart the pod (the env is read when a container starts): `apply-local.sh`'s unique image tag rolls
+- A ConfigMap change does not restart the pod (the env is read at container start): `apply-local.sh`'s unique image tag rolls
   the pod on every run. CI (`k8s-static`) pins the base file to `"false"`/`"true"` and the rendered directory to exactly one
   `astrolabe-front-door` ConfigMap carrying the overlay.
 
@@ -860,14 +859,14 @@ Kubernetes is a LOCAL deployment target (OrbStack): `k8s/app-service.yaml` is a 
 Every data class that carries a password, token, MFA code, password hash or signing key (the auth requests and responses, `User`,
 `UserCreateRequest`, `PasswordUpdateRequest`, the Jira and Flow connection requests and targets, `JwtConfig`, the MFA challenge types,
 `IssuedToken`) overrides `toString()` and prints each secret through `maskedSecret` (`infra/Secrets.kt`: `***`, or `null` when
-absent), so templating one into a log line or an exception message never reveals it; a new secret-bearing class does the same. Pinned
+absent), so a log line or exception message never reveals it; a new secret-bearing class does the same. Pinned
 by `SecretToStringTest`.
 
-- `infra/db/Flyway.kt`'s startup log line renders the operator-supplied JDBC URL through `jdbcUrlForLogging()` - `host:port/db`
-  only, no userinfo or query string - so a `jdbc:postgresql://host/db?user=...&password=...` form never lands a credential in the
+- `infra/db/Flyway.kt`'s startup log line renders the operator-supplied JDBC URL through `jdbcUrlForLogging()` (`host:port/db`
+  only, no userinfo or query string), so a `jdbc:postgresql://host/db?user=...&password=...` form never lands a credential in the
   log (`observability.md` "Never log secrets"); covered by `FlywayLogTest`.
 - `POST /api/v1/logout`'s malformed-body debug line (`auth/AuthSessionRoutes.kt`) logs only the parse failure's exception CLASS NAME, never
-  the throwable - the cause chain can embed a body excerpt (kotlinx's decode-error message), the same `errorType`-only rule as
+  the throwable (the cause chain can embed a body excerpt via kotlinx's decode-error message): the `errorType`-only rule of
   `login.mfa_send_failed`/`password_reset.send_failed`; covered by `LogoutTest`.
 
 ## Outbound email
@@ -882,48 +881,46 @@ by `SecretToStringTest`.
 
 The compose demo wires `smtp` -> the bundled Mailpit (`http://localhost:8029` - 8025-8028 belong to sibling stacks); k8s ships
 `disabled` with `SMTP_USER`/`SMTP_PASSWORD` read (optional) from `astrolabe-secrets`. Consumers: self-service password reset and
-email MFA. The recipient-language content layer (`LocalizedText`) lives beside the transports. Pinned by `MailTransportTest`
+email MFA. The recipient-language layer (`LocalizedText`) sits beside the transports. Pinned by `MailTransportTest`
 (production-mode boot tests must override `mail.transport` with `"disabled"`).
 
 ## Encryption at rest
 
 `infra/crypto/`. The consumers are `jira_connections.api_token` (V21, `jira/JiraConnectionService.kt`) and `flow_connections.api_token`
-(V24, `flow/FlowConnectionService.kt`); a decrypt failure reads as a null token, never an exception.
+(V24, `flow/FlowConnectionService.kt`); a decrypt failure reads as a null token, not an exception.
 
 ### Keys and rotation
 
 - Sensitive columns are encrypted application-side with AES-256-GCM (`FieldCipher`: a fresh 12-byte nonce per value, 128-bit tag,
-  envelope `enc:v1:<base64(nonce||ciphertext)>`), so a database-level attacker - SQL access, `pg_dump`, a stolen volume or backup -
+  envelope `enc:v1:<base64(nonce||ciphertext)>`), so a database-level attacker (SQL access, `pg_dump`, a stolen volume or backup)
   sees ciphertext; the key lives with the app (`DATA_ENCRYPTION_KEY`, 64 hex chars from `openssl rand -hex 32`; compose ships a
   burned demo key, k8s reads `astrolabe-secrets`), never in the database. **Losing the key loses every encrypted value** - back it
   up apart from the DB.
 - **Rotation:** set the OLD key as `DATA_ENCRYPTION_KEY_PREVIOUS` (decrypt-only fallback - a wrong-key attempt fails cleanly on
-  GCM's tag, then the previous key is tried) and the new one as `DATA_ENCRYPTION_KEY`, then re-encrypt every row under the current
-  key and remove the previous key. A new rotation therefore ends with one boot under both keys, after which
-  `DATA_ENCRYPTION_KEY_PREVIOUS` can be removed.
+  GCM's tag, then the previous key is tried) and the new one as `DATA_ENCRYPTION_KEY`; one boot under both keys re-encrypts every row under the current
+  key, after which `DATA_ENCRYPTION_KEY_PREVIOUS` can be removed.
 - **The registry and the boot backfill:** a service owning encrypted columns implements
   `EncryptedAtRest` (`infra/crypto/EncryptedAtRest.kt`) and is listed in `encryptedAtRestServices()` in `infra/db/Bootstrap.kt`
-  (never remove a registration once one lands - a rotation would strand that feature's rows; `EncryptedAtRestBootTest` fails an
+  (never remove a registration: a rotation would strand that feature's rows; `EncryptedAtRestBootTest` fails an
   implementer that is not listed). At every boot the loop calls each service's `encryptLegacyRows(reencryptAll)`: without
   `security.encryption.previousKey` it wraps only rows still holding plaintext, with it it re-encrypts EVERY row (soft-deleted ones
   included) under the current key, through `Reencrypt.kt`'s `reencryptRows` - the ONE sanctioned SQL predicate over an encrypted
   column is its `notLike "enc:v1:%"`. A pass that touched rows logs one INFO line and the audit event `crypto.reencrypted` (`rows`,
-  `label`, `rotating` - counts and a noun, never a value).
-- **A rotation boot that meets an envelope neither key opens fails closed** (a `GeneralSecurityException` in the cause chain, the
-  whole backfill is ONE transaction so no row was touched; keep that behaviour: a half-rotated table is worse than a refused boot).
+  `label`, `rotating`: counts and a noun, never a value).
+- **A rotation boot that meets an envelope neither key opens fails closed** (a `GeneralSecurityException` in the cause chain; the
+  whole backfill is ONE transaction, so no row was touched; keep it so: a half-rotated table is worse than a refused boot).
 - **Never filter or sort on an encrypted column in SQL** - ciphertext carries no order or equality (every value has its own nonce).
 
 ### Recovery after a failed rotation
 
 Without printing a value: do NOT change the keys again.
 
-1. Boot once under the configuration the rows were last readable under (the pre-rotation `DATA_ENCRYPTION_KEY`, no previous key):
-   that boot decrypts nothing.
+1. Boot once under the configuration the rows were last readable under (the pre-rotation `DATA_ENCRYPTION_KEY`, no previous key); that boot decrypts nothing.
 2. Find the stranded rows: Test connection on each Jira connection answers `TOKEN_UNREADABLE` for exactly those, and the server logs
    `The stored API token of Jira connection <id> cannot be decrypted (<exception class>)` (an id, never an envelope); in SQL
    `SELECT id, name, marked_as_deleted, updated_at FROM jira_connections ORDER BY id` lists the rows without touching the column.
 3. For each: edit the connection and enter its token again (a present token is encrypted under the current key), or delete it (a
-   delete sets it NULL). Only an ACTIVE row can be stranded: a delete writes NULL, which a rotation skips, so a deleted connection
+   delete sets it NULL). Only an ACTIVE row can be stranded: a rotation skips the NULL a delete writes, so a deleted connection
    never blocks one.
 4. Rotate again: previous = the old key, current = the new one, one boot.
 
@@ -933,27 +930,27 @@ Without printing a value: do NOT change the keys again.
   (`api_token IS NULL OR api_token LIKE 'enc:v1:%'`) and `ck_jira_connections_api_token_live` (`marked_as_deleted OR api_token IS NOT NULL`)
   make the database refuse a plaintext value and a tokenless active row, so the boot backfill's plaintext wrap can no longer fire on
   this table (its code path is proven on a throwaway table and stays for the next encrypted column).
-- **A deleted connection keeps no credential, literally:** the delete sets `api_token` to NULL in its own transaction (no envelope
+- **A deleted connection keeps no credential:** the delete sets `api_token` to NULL in its own transaction (no envelope
   under an old key is left for a rotation to open); the readers read ACTIVE rows only, and a run in flight ends `CONNECTION_GONE`
   before its next page, so a token copy in memory authenticates no further read.
 - **Jira business text is plaintext by design** (issue summaries, keys, points, observations): only credentials are encrypted. The
   census mirror `jira_issues` (V23) widens that to every in-scope issue and keeps a summary it never emits: no endpoint exposes
-  mirror summaries (only keys and counts) and no log line names one.
+  mirror summaries (only keys and counts), no log line names one.
 - **A credential column is write-only end to end:** accepted on create/update, never returned (the response carries a `has…` boolean
-  instead), never in an audit line or a log line, and **never decrypted on a read path**. The few decrypting readers (the
-  connection service's three for Jira, two for Flow) and the decrypt-or-null rule are `sync.md` "A stored token's life"; each hands the
+  instead), never in an audit or log line, and **never decrypted on a read path**. The few decrypting readers (the
+  connection service's three for Jira, two for Flow) and the decrypt-or-null rule are in `sync.md` "A stored token's life"; each hands the
   plaintext to the connector that calls the upstream and nothing else, and `JiraTestRecorder` and `JiraMappingStore` never select or
   see the token. The paths a non-ADMIN can trigger (the bind and the two import routes, through `readForBind`) decrypt only after
   their up-front authorization.
 - **`sync/` never names the credential column either:** `ConnectionColumns` (`sync/ConnectionRegistry.kt`) has no token column,
   `runnableStateOf` selects only `enabled`, and each connector's `*PollRows` selection omits it (`CredentialPathTest` pins both, and
   that `decrypt` and `decryptOrNull` have no other caller).
-- **A caller refused by the up-front checks never makes the server decrypt** (the order is `authorization.md` "Jira import" and
+- **A caller refused by the up-front checks never makes the server decrypt** (the order is in `authorization.md` "Jira import" and
   `jira-sync.md` "Import": the import routes check the connection with the non-decrypting `runnableState` and call `readForBind` only
   after the named-target `404`s and the up-front `403`s, `JiraImportRoutes.admit`; the preview's resolved-target `403` and the apply's
-  under-the-lock `403` still come after the decrypt, the deliberate cost `authorization.md` records). `JiraImportDecryptOrderTest`: an
+  under-the-lock `403` still come after the decrypt, a deliberate cost `authorization.md` records). `JiraImportDecryptOrderTest`: an
   undecryptable envelope leaves one "cannot be decrypted" WARN per decrypt, none for a refused caller.
-- **A run's stored failure text is URL-free** like it is token-free (`sync.md` "Rules": `{code} ({status})`, never the exception
+- **A run's stored failure text is URL-free** and token-free (`sync.md` "Rules": `{code} ({status})`, never the exception
   message; `JiraRunFailureTest`). A decrypt failure is a typed `TOKEN_UNREADABLE` row (Test) or a `409` (Peek, bind, the import
   routes), never a `500`.
 
@@ -967,7 +964,7 @@ refuse plaintext and a tokenless active row).
 ## Trusted PostgreSQL extensions
 
 `unaccent` (V4) is a contrib extension trusted since PG13: `CREATE EXTENSION IF NOT EXISTS` needs only `CREATE` on the database, no
-superuser. A future `btree_gist` (overlap-exclusion constraints, e.g. effective-from capacity periods) is the same class.
+superuser. A future `btree_gist` (overlap-exclusion constraints, e.g. capacity periods) is the same class.
 
 ## Telemetry
 
@@ -978,17 +975,16 @@ superuser. A future `btree_gist` (overlap-exclusion constraints, e.g. effective-
 - **Process identity** (the row, its instance label control-free and ≤ 100 characters: `observability.md` "The process row") and the live memory, CPU, thread, GC and connection-pool
   figures; NEVER JVM arguments, environment variables, system properties, request paths with identifiers or any project data (pinned:
   the `ops` tables hold numbers and these labels only).
-- **Route usage:** the normalised API routes (path parameters as written, never an identifier) with their request counts, latencies
-  and 5xx / 429 counts; the telemetry routes themselves and the probes are excluded.
+- **Route usage:** the normalised API routes (path parameters as written, never an identifier) with request counts, latencies
+  and 5xx / 429 counts; the telemetry routes and the probes are excluded.
 
-**Metric-name cardinality is bounded.** Ktor's `DropwizardMetrics` (3.6) names a meter after `request.uri` - query string included -
+**Metric-name cardinality is bounded.** Ktor's `DropwizardMetrics` (3.6) names a meter after `request.uri` (query string included)
 for every response it could not route and for every second response of a call (the StatusPages re-answer of the RateLimit plugin's
 bodiless `429`, routing's `405`), and a registered instrument is never evicted: an unauthenticated client (`POST /api/v1/login?x=<random>`
-past the login bucket, random unrouted paths or methods) could mint one meter per distinct URI until the heap is gone. So
-`plugins/Monitoring.kt`'s `TelemetryRegistry` registers NO `ktor.calls.` name containing a `?` (the caller gets a detached,
+past the login bucket, random unrouted paths or methods) could mint one meter per distinct URI until the heap is gone. So `plugins/Monitoring.kt`'s `TelemetryRegistry` registers NO `ktor.calls.` name containing a `?` (the caller gets a detached,
 unregistered instrument), caps the whole `ktor.calls.` family at 2,000 registered names (past it: detached instruments and one WARN),
 and the reporter filters out any name with a `?` as defence in depth. Pinned by `TelemetryRegistryTest`.
 
 ## Not yet ported
 
-Nothing remains beyond the SSRF rules in "Outbound HTTP calls" and "A private host" (a new outbound consumer takes the allow-list, the origin check and the bounded read); new subsystems arrive with their own section here.
+Nothing remains beyond the SSRF rules in "Outbound HTTP calls" and "A private host" (a new outbound consumer takes the allow-list, the origin check and the bounded read); a new subsystem gets its own section here.

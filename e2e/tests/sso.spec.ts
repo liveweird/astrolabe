@@ -14,6 +14,9 @@ test("an explicitly linked Okta identity signs in at the requested page", async 
     userPath = `/api/v1/users/${id}`;
     expect((await api.put(`${userPath}/sso`, { data: { subject } })).status()).toBe(204);
 
+    // A linked account is Okta-only: the right password is refused with the same 401 an unknown email gets.
+    expect((await page.request.post("/api/v1/login", { data: { email, password } })).status()).toBe(401);
+
     await page.goto("/teams?source=sso#directory");
     await page.getByRole("button", { name: "Sign in with Okta" }).click();
     await expect(page.getByRole("heading", { name: "Stub identity provider" })).toBeVisible();

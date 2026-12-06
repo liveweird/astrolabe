@@ -9,7 +9,9 @@ import ch.nokillswit.infra.mail.mailer
 import ch.nokillswit.plugins.JwtConfig
 import ch.nokillswit.plugins.JwtConfigKey
 import ch.nokillswit.users.Feature
+import ch.nokillswit.auth.sso.configuredSsoIssuer
 import ch.nokillswit.users.User
+import ch.nokillswit.users.isOktaOnly
 import ch.nokillswit.users.UserServiceKey
 import ch.nokillswit.users.additionalRoles
 import ch.nokillswit.infra.validation.canonicalEmail
@@ -37,15 +39,20 @@ internal const val MAX_DURATION_SECONDS = 30L * 24 * 3600
 /** Ceiling for the in-memory throttle/challenge stores' `maxTracked` capacities — bounds the memory an operator can commit. */
 internal const val MAX_TRACKED_IDENTITIES = 1_000_000
 
-internal fun JwtConfig.authResponse(userId: UInt, user: User): LoginResponse {
+/**
+ * [ssoSignedInAt]: the epoch millis of the Okta sign-in that started the session (null = a password session), carried through
+ * every refresh.
+ */
+internal fun JwtConfig.authResponse(userId: UInt, user: User, ssoSignedInAt: Long? = null): LoginResponse {
     val roles = user.additionalRoles
-    val access = issueAccessToken(userId, user.email, roles, user.disabledFeatures, user.credentialRevision)
+    val access = issueAccessToken(userId, user.email, roles, user.disabledFeatures, user.credentialRevision, ssoSignedInAt)
     val refresh = issueRefreshToken(
         userId,
         user.email,
         roles,
         user.disabledFeatures,
         user.credentialRevision,
+        ssoSignedInAt,
     )
     return LoginResponse(
         token = access.token,
@@ -166,8 +173,14 @@ private fun Route.login(deps: AuthDeps) {
         // The unknown-email branch pays a full (discarded) bcrypt verify so its latency
         // matches the wrong-password branch — without it the fast 401 is a timing oracle
         // for account enumeration (the reset path equalizes the same way, via async work).
+        // An Okta-only account (`isOktaOnly`: SSO enabled, bound at the configured issuer, a regular user) answers exactly like an
+        // unknown one (the equalizer hash, the lockout counter, the same 401), so the endpoint never says the account is linked;
+        // only the audit reason (`sso_only`) tells.
+        // LOAD-BEARING: the discarded equalizer verify below is what keeps a linked account's answer as slow as a wrong password's;
+        // without it the fast 401 is a timing oracle that says the account exists and is linked.
+        val ssoOnly = record?.second?.isOktaOnly(call.application.configuredSsoIssuer()) == true
         val credentialsValid =
-            if (record == null) {
+            if (record == null || ssoOnly) {
                 verifyPassword(req.password, TIMING_EQUALIZER_HASH)
                 false
             } else {
@@ -193,7 +206,11 @@ private fun Route.login(deps: AuthDeps) {
             audit(
                 "login.failure",
                 auditIdentity,
-                "reason" to if (record == null) "unknown_email" else "wrong_password",
+                "reason" to when {
+                    record == null -> "unknown_email"
+                    ssoOnly -> "sso_only"
+                    else -> "wrong_password"
+                },
             )
             if (failureResult == LoginThrottle.FailureResult.LOCKED_NOW) {
                 audit("login.lockout", auditIdentity)

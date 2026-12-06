@@ -41,13 +41,16 @@ internal object UserAdminGuard {
             it[Users.email] = canonicalEmail(email)
             it[Users.role] = role.name
         }
-        // A linked regular user's refresh tokens must not survive promotion. The first
-        // UPDATE serializes with identity linking; the conditional second write therefore
-        // observes whichever link state actually won without changing unlinked accounts.
+        // Promotion ends an SSO binding: an administrator is never linked, and a binding left dormant would come back to life
+        // unannounced on a later demotion. The clearing also advances the credential revision, so the account's sessions end.
+        // (The ADMIN write above locked the row, so this observes whichever link state actually won.)
         if (rows != 0 && existingRole != UserRole.ADMIN && role == UserRole.ADMIN) {
-            Users.update({ (Users.id eq id) and Users.active() and Users.ssoIssuer.isNotNull() }) {
+            val cleared = Users.update({ (Users.id eq id) and Users.active() and Users.ssoIssuer.isNotNull() }) {
+                it[ssoIssuer] = null
+                it[ssoSubject] = null
                 it[credentialRevision] = credentialRevision + 1
             }
+            if (cleared != 0) return GuardedMutation.DONE_SSO_UNLINKED
         }
         return if (rows == 0) GuardedMutation.NOT_FOUND else GuardedMutation.DONE
     }
