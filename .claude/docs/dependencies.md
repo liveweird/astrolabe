@@ -186,17 +186,18 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
-- 2026-12-06 (after 2.3.1; Dependabot PRs #63, #58 and #50 superseded by one hand-assembled change). **Taken:** Ktor 3.6.2 (catalog and Gradle plugin; it moves `java-jwt` 4.6.2, `jwks-rsa` 0.24.2, `config` 1.4.10,
-  `kotlinx-io` 0.9.3, `slf4j-api` 2.0.20 and, on the test classpaths, `httpclient5` 5.6.5 with `httpcore5` 5.4.4), `postgresql` 42.7.15, Gradle 9.9.3 (`distributionSha256Sum` equal to `gradle-9.9.3-bin.zip.sha256`; the wrapper jar
-  already equals `gradle-9.9.3-wrapper.jar.sha256`, `./gradlew wrapper` rewrote nothing else), the **Reactor train 2026.0.0 (#58, a major)**: reactor-core 3.8.8 to 3.9.0, reactor-netty 1.3.8 to 1.4.0, reactor-pool 1.2.8 to 1.3.0.
-  r2dbc-postgresql 1.1.3, r2dbc-pool 1.0.2 and Exposed's R2DBC accept it with no code change, reactor-netty 1.4.0 is built on Netty 4.2.20 (the 4.2.21 pin stays one patch above), `checkDependencyAlignment` reports one version
-  per family and the whole server suite passed. The JDK respin **Temurin 21.0.13.1+2 (#50)** in every pin: `mise.toml` (`temurin-21.0.13.1+2.0.LTS`; `check-toolchain-pins.mjs` learned that spelling beside the folded `+101`), both
-  Dockerfile images, `CLAUDE.md`, the run-stack skill; `ci.yml` keeps the patch `21.0.13`. The AppCDS class list was regenerated from a real run on the new image (`cds-classlist.mjs --image`; it also gained the 2.3.0 sign-in classes)
-  and `check-cds-archive.sh` reports the archive valid. **Held:** PostgreSQL 19 (#51, #49): a major version cannot start on the existing PG18 data volumes (compose, k8s) without a dump-and-restore or `pg_upgrade`; a planned
-  step of its own (BACKLOG). Left open: trivy 0.76.2 and `commons-lang3` 3.22.0 (BACKLOG). **Our code:** none; every `keptSuperseded` line still stands. **Locks and metadata** from a clean regeneration, then a strict cold build:
-  `server/gradle.lockfile` 123 lines moved (the families above), the `server` buildscript lock the Ktor plugin (and `commons-lang3` put back to 3.21.0), `settings-gradle.lockfile` the catalog; the metadata keeps 565 components,
-  130 added and 130 dropped, no checksum changed for an existing coordinate. **Provenance:** all 198 new artifacts equal Maven Central's own checksum file (15 by `.sha256`, 180 by `.sha1`), the three Ktor plugin files the
-  Plugin Portal's `.sha1`; each image digest equals the registry's (`docker buildx imagetools inspect`; Dependabot's two digests were the tag's earlier build).
+- 2026-12-06 (after 2.3.1; PRs #63, #58, #50 superseded). **Taken:** Ktor 3.6.2 (catalog and plugin; moves `java-jwt` 4.6.2, `jwks-rsa` 0.24.2, `config` 1.4.10, `kotlinx-io` 0.9.3,
+  `slf4j-api` 2.0.20, test-only `httpclient5` 5.6.5/`httpcore5` 5.4.4), `postgresql` 42.7.15, Gradle 9.9.3 (both checksums equal the official files), the **Reactor train 2026.0.0** (a major: core 3.9.0,
+  netty 1.4.0 on Netty 4.2.20 under our 4.2.21 pin, pool 1.3.0; r2dbc and Exposed unchanged, one version per family, the whole suite green) and **Temurin 21.0.13.1+2** in every pin (`mise.toml`,
+  both Dockerfile digests, `CLAUDE.md`, the run-stack skill; `check-toolchain-pins.mjs` reads the new mise spelling; `ci.yml` keeps `21.0.13`). AppCDS list regenerated on the new image (it also gained
+  the 2.3.0 sign-in classes), archive valid. **Held:** PostgreSQL 19 (#51, #49): it cannot start on the PG18 volumes (compose, k8s) without a dump-and-restore or `pg_upgrade` (BACKLOG). Open: trivy 0.76.2,
+  `commons-lang3` 3.22.0 (put back to 3.21.0). **Our code:** none. **Locks and metadata** (clean regeneration, strict cold build): `server` 123 lock lines, the buildscript and settings locks one family each;
+  565 components, 130 added, 130 dropped, no existing checksum changed. **Provenance:** 198 new artifacts equal Maven Central's checksum files, the three plugin files the Plugin Portal's; image digests equal
+  the registry's (Dependabot's two were the tag's earlier build).
+- 2026-12-06 (after 2.3.1; PRs #54, #55, #56, #59, #60, #61, #65 superseded). **Taken:** the e2e group (`@axe-core/playwright` 4.14.1, `@playwright/test` 1.65.2, `@types/node` 24.19.4, `eslint` 10.16.0,
+  `globals` 17.15.0, `knip` 6.50.0, `typescript-eslint` 8.74.0), vitest 5.1.2, `@testing-library/jest-dom` 8.0.0 (drops vitest < 5 only), `i18next` 27.2.9 TOGETHER with `react-i18next` 18.0.3 (one copy each;
+  its changed defaults miss us: `fallbackLng` and `escapeValue: false` are set, no empty translation, `Trans` with `components` only), `actions/setup-node` 7.2.0 (`8fccf151…`, the tag's commit) and
+  Mailpit 1.34.1 (its one pin, `docker-compose.yaml`; digest equal to the registry's). **Held:** nothing. **Our code:** none. **Audit:** `e2e` 0, `web --omit=dev` 0, `web` full tree 4 moderate (the `glob` chain below).
 - 2026-12-06 (2.3.1, the red CI). `npm audit fix` without `--force`, lockfiles only, no major bump. `e2e/`: `cross-spawn` (critical, three new advisories, dev-only through eslint) and `minimatch` (through `eslint-plugin-sonarjs`) moved; 0 vulnerabilities, the `e2e-static` gate green again. `web/`: the same plus `fast-uri` and `ws`; `--omit=dev` stays 0, the full tree falls from 9 to 4 moderate, one chain (`glob` under spectral-cli's rollup bundler, offered only as a `--force` downgrade; BACKLOG). The Gradle plugin-portal retries moved no dependency (`ci.md`).
 
 ### Rounds of 2026-11
