@@ -1,30 +1,37 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { VisuallyHidden } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { HEADER_ROW_HEIGHT, NO_HIDDEN_COLUMNS, STRIP_HEIGHT, type TimelineColumn, type TimelineStripData } from "../utils/timelineModel";
-import { headerMeasure, HEAD_CELL_PAD_PX, placeToday } from "../utils/timelineToday";
+import { NO_HIDDEN_COLUMNS, type TimelineColumn, type TimelineStripData } from "../utils/timelineModel";
+import { headerRowHeightFor, stripHeightFor } from "../utils/timelineText";
+import { headerMeasure, HEAD_CELL_PAD_PX, placeToday, shownLabel } from "../utils/timelineToday";
 import { HEADER_WINDOW_THRESHOLD_PX, headerRows, headerWindow, toEpochDay, type HeaderCell, type TimelineScale } from "../utils/timelineScale";
 import classes from "../theme.module.css";
 
-function HeaderCells({ cells, scale, labelShifts }: { cells: readonly HeaderCell[]; scale: TimelineScale; labelShifts?: ReadonlyMap<string, number> }) {
+function HeaderCells({ cells, scale, textScale, labelShifts }: { cells: readonly HeaderCell[]; scale: TimelineScale; textScale: number; labelShifts?: ReadonlyMap<string, number> }) {
   const { t } = useTranslation();
-  return cells.map((cell) => (
-    <div
-      key={cell.key}
-      className={`${classes.timelineHeadCell} ${cell.weekend || cell.holiday !== undefined ? classes.timelineHeadWeekend : ""}`}
-      title={cell.holiday === undefined ? undefined : t("timeline.holidayTitle", { name: cell.holiday })}
-      data-holiday={cell.holiday === undefined ? undefined : "true"}
-      data-timeline-header-cell
-      style={{
-        left: scale.xOf(cell.from),
-        width: scale.widthOf(cell.from, cell.to),
-        // a label the Today pill would cover moves aside, inside its own cell (`placeToday`)
-        ...(labelShifts?.has(cell.key) === true ? { paddingInlineStart: HEAD_CELL_PAD_PX + (labelShifts.get(cell.key) ?? 0) } : {}),
-      }}
-    >
-      {cell.label}
-    </div>
-  ));
+  return cells.map((cell) => {
+    const width = scale.widthOf(cell.from, cell.to);
+    // the whole label, or the short form where it does not fit (`shownLabel`); the whole label is then the cell's `title`
+    const text = shownLabel(cell, width, textScale);
+    const title = cell.holiday === undefined ? (text === cell.label ? undefined : cell.label) : t("timeline.holidayTitle", { name: cell.holiday });
+    return (
+      <div
+        key={cell.key}
+        className={`${classes.timelineHeadCell} ${cell.weekend || cell.holiday !== undefined ? classes.timelineHeadWeekend : ""}`}
+        title={title}
+        data-holiday={cell.holiday === undefined ? undefined : "true"}
+        data-timeline-header-cell
+        style={{
+          left: scale.xOf(cell.from),
+          width,
+          // a label the Today pill would cover moves aside, inside its own cell (`placeToday`)
+          ...(labelShifts?.has(cell.key) === true ? { paddingInlineStart: HEAD_CELL_PAD_PX + (labelShifts.get(cell.key) ?? 0) } : {}),
+        }}
+      >
+        {text}
+      </div>
+    );
+  });
 }
 
 /**
@@ -42,7 +49,7 @@ export default function TimelineHeader({
   strip,
   holidays,
   scrollRef,
-  textScale = 1,
+  textScale,
 }: {
   scale: TimelineScale;
   columns: readonly TimelineColumn[];
@@ -55,8 +62,8 @@ export default function TimelineHeader({
   holidays?: ReadonlyMap<number, string>;
   /** The one native Timeline scroller. Only very wide tracks subscribe to its horizontal position and size. */
   scrollRef: RefObject<HTMLDivElement | null>;
-  /** The viewer's text scale (`useTimelineTextScale`): the pill and the labels are drawn at it, so the placement estimates their widths with it. */
-  textScale?: number;
+  /** The viewer's text scale (`useTimelineTextScale`): the row heights, the pill and the labels are drawn at it. REQUIRED: a forgotten pass is a type error, not a silent 100 %. */
+  textScale: number;
 }) {
   const { t } = useTranslation();
   const windowed = scale.totalWidth > HEADER_WINDOW_THRESHOLD_PX;
@@ -86,7 +93,7 @@ export default function TimelineHeader({
   const { groups, cells } = headerRows(scale, holidays, visibleRange);
   const todayDay = toEpochDay(today);
   const todayVisible = todayDay >= scale.from && todayDay <= scale.to;
-  const trackStyle = { width: scale.totalWidth, height: HEADER_ROW_HEIGHT };
+  const trackStyle = { width: scale.totalWidth, height: headerRowHeightFor(textScale) };
   const todayWord = t("timeline.todayTag");
   // The header text is `xs` (0.75 rem) in the page's font: measured once per text size, so the pill and the labels are placed by their real widths (the estimate stands where nothing can measure).
   const measure = useMemo(() => headerMeasure(textScale), [textScale]);
@@ -97,7 +104,7 @@ export default function TimelineHeader({
       <div className={classes.timelineHeadRow} aria-hidden="true">
         <div className={classes.timelineLeft} style={{ width: leftWidth }} />
         <div className={classes.timelineTrack} style={trackStyle}>
-          <HeaderCells cells={groups} scale={scale} labelShifts={placement?.labelShifts} />
+          <HeaderCells cells={groups} scale={scale} textScale={textScale} labelShifts={placement?.labelShifts} />
           {todayVisible && (
             <span className={classes.timelineTodayTag} style={{ left: scale.xOf(todayDay) + scale.dayWidth / 2 + (placement?.pillShift ?? 0) }}>
               {todayWord}
@@ -121,7 +128,7 @@ export default function TimelineHeader({
           )}
         </div>
         <div className={classes.timelineTrack} style={trackStyle} aria-hidden="true">
-          <HeaderCells cells={cells} scale={scale} />
+          <HeaderCells cells={cells} scale={scale} textScale={textScale} />
         </div>
       </div>
       {strip !== undefined && (
@@ -131,7 +138,7 @@ export default function TimelineHeader({
               {strip.label}
             </div>
           </div>
-          <div className={`${classes.timelineTrack} ${classes.timelineStripTrack}`} style={{ width: scale.totalWidth, height: STRIP_HEIGHT }}>
+          <div className={`${classes.timelineTrack} ${classes.timelineStripTrack}`} style={{ width: scale.totalWidth, height: stripHeightFor(textScale) }}>
             {strip.render(scale)}
           </div>
         </div>

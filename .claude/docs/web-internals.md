@@ -375,7 +375,7 @@ Files: `components/EntityLink.tsx`, `OpenEntityItem.tsx`, `utils/entityLinks.ts`
   `aria-label` replaces it and must start with the visible text, `to` the destination). A null `entity` or `current` is plain text, same typography; a `user` links for an ADMIN only. A figure leading to an entity's page spells `to={entityPath(...)}`; the guard fails `to={projectPath(...)}` and siblings outside `EntityLink` and the three menu-item files.
 - **Where NOT to link** (plain text): (1) the page's own subject (h2, the narrowed node's header, the last breadcrumb step, a milestone's marked row); (2) a label of another control (select
   options, menu items, chevrons, checkboxes, handles, filter chips); (3) inside a dialog; (4) not rendered text (bar and handle names, `title`, arrow titles, live regions, toasts); (5) an entity gone or
-  foreign (removed or frozen baseline rows, a deleted login, raw Jira or Flow values); (6) prose or the session (changelog, account menu); (7) an unknown id, never a guessed link.
+  foreign (removed or frozen baseline rows, a deleted login, raw Jira or Flow values); (6) prose or the session (changelog, account menu); (7) an unknown id, never a guessed link; (8) the second line of a Gantt name cell (one link per cell, WCAG 2.5.8; the row menu's "Open ..." is the way).
 - **Keyboard**: a native table gives each link a tab stop. A Timeline grid keeps one stop per cell (`useRovingGrid`): the link takes `stop` where its cell has no other focusable, else it is `secondary`
   (`tabIndex -1`; never both) and the row menu carries its `OpenEntityItem` ("Open program X": Roadmap project rows, the overview's node and project rows).
   Team page chain ghost rows: the team is the stop, the milestone link pointer-only (`OpenMilestoneMenu`); one without a team stays text; a whole project's menu is `OpenProjectMenu` (its Project cell may be hidden).
@@ -850,7 +850,7 @@ Files: `pages/Roadmap.tsx`;
 session's roles): without it there is no handle, no ranking item in the menu, and the bars are read-only.
 
 - Rows: one per project in rank order, then an "Unranked" divider row (present only while something unranked is visible) and the unranked projects (by name).
-- Left columns (460 px sticky; Flags 120 px, room for two badges): `#` (the SERVER's position, "—" when unranked; a filter leaves gaps), Project (the pointer-only row handle, the name as the link into `/projects/:id`, the program on a smaller second line under it (`TwoLineName`, 2.2.0): a pointer-only link), Flags, Operations (the row menu, with "Open program"). Work stream and owner are filters, not columns.
+- Left columns (460 px sticky; Flags 120 px, room for two badges): `#` (the SERVER's position, "—" when unranked; a filter leaves gaps), Project (the pointer-only row handle, the name as the link into `/projects/:id`, the program under it in plain text (`TwoLineName`)), Flags, Operations (the row menu, with "Open program"). Work stream and owner are filters, not columns.
 - On the track: the project's **span bar** (read-only, `tone: "summary"`, name "{{name}}, {{start}} to {{end}}" plus ", N conflicts") over its **target window** (a `tone: "window"` bar,
   `window:<id>`, name `timeline.bar.window`; editable only where the project's own `can.editTargetWindow` is set, else a read-only image) and, past the window, the orange drift band
   (`utils/roadmapRows.ts` `driftBandOf`).
@@ -1122,10 +1122,10 @@ project, one row each, in the server's order (open streams first, projects ranke
 `treeRows(view, pick, open)` (`utils/programsTree.ts`, pure and tested). Left columns, 448 px sticky (the Flags column is 120 px: a stream's roll-up runs to three digits on the sample
 plan): the name (a tree indent of 16 px per level), Flags, Operations.
 
-- A **work stream / program row** (id and bar `ws:<id>` / `pg:<id>`) shows its name (a link, narrowed overview), the owner on a smaller second line under it (a link; "(closed)" for a stream with an end date, before the owner there; `TwoLineName`, 2.2.0) and a menu of "Open ..." items, a read-only `tone: "summary"` bar over the span its projects cover
+- A **work stream / program row** (id and bar `ws:<id>` / `pg:<id>`) shows its name (a link, narrowed overview), the owner under it in plain text ("(closed)" for a stream with an end date, before the owner; `TwoLineName`) and a menu of "Open ..." items, a read-only `tone: "summary"` bar over the span its projects cover
   (`programs.streamBarAria`/`programBarAria`) and the **roll-up counts** of its projects' flags in the Flags cell (an orange triangle and a gray info circle
   with a visually hidden sentence, `data-flags`). A node with nothing under it (an empty program) shows no chevron.
-- A **project row** (id = the project id) is the roadmap's `projectTrack` row (window band, span bar ", N conflicts", drift band; the name a link, the owner on the second line) with a menu of the critical-path item
+- A **project row** (id = the project id) is the roadmap's `projectTrack` row (window band, span bar ", N conflicts", drift band; the name a link, the owner under it in plain text) with a menu of the critical-path item
   (everyone), the roadmap's `DependenciesItem`, "Open project", "Open person" and, by the project's own `can.editTargetWindow`, the window items.
 - **One project-row builder.** `projectTrack(project, t, conflicts, jira, critical, preview)` is the only place a project's bars and drift band are made; `planArrows` (over `arrowSpecsForLinks` and `rolledUpLinks`,
   in `utils/roadmapRows.ts`) is the only place the rolled-up links become arrows. `RoadmapTimeline` and `ProgramsTimeline` both call them (the roadmap's `anchorOf` never rolls up), so the

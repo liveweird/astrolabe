@@ -9,9 +9,9 @@ import type { TimelineScale } from "./timelineScale";
 
 /** Pixel layout. Bar positions are pure functions of these and the scale, so an overlay never measures the DOM. */
 export const ROW_HEIGHT = 36;
+/** One header row at the default text size (`headerRowHeightFor` in `timelineText.ts` is what the Timeline draws). */
 export const HEADER_ROW_HEIGHT = 28;
-const HEADER_HEIGHT = 2 * HEADER_ROW_HEIGHT;
-/** The optional third header row (the load strip). */
+/** The optional third header row (the load strip) at the default text size (`stripHeightFor`). */
 export const STRIP_HEIGHT = 36;
 const BAR_INSET = 6;
 export const BAR_HEIGHT = ROW_HEIGHT - 2 * BAR_INSET;
@@ -25,15 +25,6 @@ export const DEFAULT_MAX_HEIGHT = 640;
 
 /** A bar owns up to three roving columns after the row's left cells: the bar, then (editable only) its start and end handles. */
 export const COLUMNS_PER_BAR = 3;
-
-/**
- * The sticky header's height, which EVERY consumer must follow: the drop zone's visible top, the virtualiser's `scrollMargin` and
- * `scrollPaddingStart`, `revealFocused`'s clear top and (as `--timeline-head`) the CSS `scroll-margin-top`s. Without a strip it
- * is exactly `HEADER_HEIGHT`, so a timeline without one is unchanged.
- */
-export function headerHeight(hasStrip: boolean): number {
-  return HEADER_HEIGHT + (hasStrip ? STRIP_HEIGHT : 0);
-}
 
 export type BarId = number | string;
 

@@ -65,9 +65,7 @@ function NodeLabel({ row, own, onToggle, stop }: { row: NodeRow; own: OwnNode | 
         second={
           <>
             {row.kind === "workStream" && row.closed && <SecondLine fixed>({t("programs.closed")})</SecondLine>}
-            <SecondLine>
-              <EntityLink entity={{ kind: "person", id: row.ownerPersonId }} name={row.ownerName} c="dimmed" secondary />
-            </SecondLine>
+            <SecondLine>{row.ownerName}</SecondLine>
           </>
         }
       />
@@ -76,8 +74,8 @@ function NodeLabel({ row, own, onToggle, stop }: { row: NodeRow; own: OwnNode | 
 }
 
 /**
- * A node row's menu: "Open ..." for its owner and for its name (a node the page is narrowed to excepted: its own row names it in plain text). With a chevron the name is not the cell's
- * stop, so this is the keyboard's way to it; without one it is the equivalent control of the name link (WCAG 2.5.8) beside the owner's.
+ * A node row's menu: "Open ..." for its owner (the cell's second line is plain text, so this is the only way to it) and for its name (a node the page is narrowed to excepted: its own row
+ * names it in plain text). With a chevron the name is not the cell's stop, so this is the keyboard's way to it.
  */
 function NodeMenu({ row, own, stop }: { row: NodeRow; own: OwnNode | null; stop: RovingTarget }) {
   const { t } = useTranslation();
@@ -90,7 +88,7 @@ function NodeMenu({ row, own, stop }: { row: NodeRow; own: OwnNode | null; stop:
   );
 }
 
-/** The name cell of a project row: indented under its program, the name as the link into the project (the roving stop), the owner dimmed after it (the pointer's link). */
+/** The name cell of a project row: indented under its program, the name as the link into the project (the roving stop), the owner under it as plain text (the row menu's "Open <owner>" is the way). */
 function ProjectLabel({ project, stop }: { project: RoadmapProject; stop: RovingTarget }) {
   return (
     <Group gap={4} wrap="nowrap" style={{ minWidth: 0, paddingLeft: 2 * INDENT }}>
@@ -98,9 +96,7 @@ function ProjectLabel({ project, stop }: { project: RoadmapProject; stop: Roving
       <TwoLineName
         first={<ProjectLink project={project} stop={stop} />}
         second={
-          <SecondLine>
-            <EntityLink entity={{ kind: "person", id: project.ownerPersonId }} name={project.ownerName} c="dimmed" secondary />
-          </SecondLine>
+          <SecondLine>{project.ownerName}</SecondLine>
         }
       />
     </Group>

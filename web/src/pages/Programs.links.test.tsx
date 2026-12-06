@@ -47,7 +47,7 @@ const grid = () => screen.findByRole("grid", { name: "Programs timeline" });
 const rowOf = (name: string) => within(screen.getByRole("grid", { name: "Programs timeline" })).getAllByRole("row").find((row) => row.querySelector("[role='rowheader']")?.textContent?.startsWith(name))!;
 
 describe("the overview's names as links", () => {
-  test("a node with a chevron: the name link is the pointer's (out of the tab order), the owner's too, and the chevron holds the cell's stop", async () => {
+  test("a node with a chevron: the name link is the pointer's (out of the tab order), the owner is plain text, and the chevron holds the cell's stop", async () => {
     renderWithProviders(<Programs />, { route: "/roadmap?mode=overview" });
     await grid();
     const stream = rowOf("Platform");
@@ -55,14 +55,17 @@ describe("the overview's names as links", () => {
     expect(name).toHaveAttribute("href", "/roadmap?mode=overview&workStreamId=1");
     expect(name).toHaveAttribute("tabindex", "-1");
     expect(name).not.toHaveAttribute("data-grid-pos");
-    expect(within(stream).getByRole("link", { name: "Open person Sam Stream" })).toHaveAttribute("href", "/people/14");
+    // the second line is plain text, not a link (one link per name cell, WCAG 2.5.8): the row menu opens the owner
+    expect(within(stream).getByText("Sam Stream").closest("a")).toBeNull();
+    expect(within(stream).queryByRole("link", { name: "Open person Sam Stream" })).toBeNull();
     expect(within(stream).getByRole("button", { name: "Work stream Platform" })).toHaveAttribute("data-grid-pos");
     const program = rowOf("Billing");
     expect(within(program).getByRole("link", { name: "Open program Billing" })).toHaveAttribute("href", "/roadmap?mode=overview&programId=10");
-    expect(within(program).getByRole("link", { name: "Open person Pat Program" })).toHaveAttribute("href", "/people/11");
+    expect(within(program).getByText("Pat Program").closest("a")).toBeNull();
+    expect(within(program).getAllByRole("link")).toHaveLength(1);
   });
 
-  test("a node with no chevron has its name as the stop; a project's name is its stop and its owner the pointer's link", async () => {
+  test("a node with no chevron has its name as the stop; a project's name is its stop and its owner plain text", async () => {
     const user = userEvent.setup();
     renderWithProviders(<Programs />, { route: "/roadmap?mode=overview" });
     await grid();
@@ -71,11 +74,11 @@ describe("the overview's names as links", () => {
     await user.click(within(screen.getByRole("grid", { name: "Programs timeline" })).getByRole("button", { name: "Program Billing" }));
     const project = within(screen.getByRole("grid", { name: "Programs timeline" })).getByRole("link", { name: "Open project Invoices" }).closest<HTMLElement>('[role="row"]')!;
     expect(within(project).getByRole("link", { name: "Open project Invoices" })).toHaveAttribute("data-grid-pos");
-    expect(within(project).getByRole("link", { name: "Open person Ola Owner" })).toHaveAttribute("href", "/people/12");
-    expect(within(project).getByRole("link", { name: "Open person Ola Owner" })).toHaveAttribute("tabindex", "-1");
+    expect(within(project).getByText("Ola Owner").closest("a")).toBeNull();
+    expect(within(project).getAllByRole("link")).toHaveLength(1);
   });
 
-  test("the row menus are the keyboard's way to the links out of the tab order", async () => {
+  test("the row menus are the way to the owner (plain text in the cell) and to a name out of the tab order", async () => {
     const user = userEvent.setup();
     renderWithProviders(<Programs />, { route: "/roadmap?mode=overview" });
     await grid();
@@ -83,8 +86,13 @@ describe("the overview's names as links", () => {
     expect((await screen.findAllByRole("menuitem")).map((item) => item.getAttribute("aria-label"))).toEqual(["Open work stream Platform", "Open person Sam Stream"]);
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Operations for Fresh" }));
-    // Fresh has no chevron: its name is its own tab stop, and the menu still offers it beside its owner (the equivalent control of the stacked links, WCAG 2.5.8).
+    // Fresh has no chevron: its name is its own tab stop, and the menu still offers it beside its owner.
     expect((await screen.findAllByRole("menuitem")).map((item) => item.getAttribute("aria-label"))).toEqual(["Open work stream Fresh", "Open person Fay Fresh"]);
+    await user.keyboard("{Escape}");
+    // a project row's menu is the only way to its owner
+    await user.click(within(screen.getByRole("grid", { name: "Programs timeline" })).getByRole("button", { name: "Program Billing" }));
+    await user.click(screen.getByRole("button", { name: "Operations for Invoices" }));
+    expect(await screen.findByRole("menuitem", { name: "Open person Ola Owner" })).toHaveAttribute("href", "/people/12");
   });
 
   test("the work stream the address narrows to is plain text on its own row; its programs still link", async () => {

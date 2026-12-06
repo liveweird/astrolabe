@@ -13,7 +13,6 @@ import {
   DEFAULT_MAX_HEIGHT,
   DEFAULT_VIRTUALIZE_FROM,
   hasColumn,
-  headerHeight,
   lastColumn,
   MIN_BODY_ROWS,
   NO_HIDDEN_COLUMNS,
@@ -26,7 +25,7 @@ import {
 } from "../utils/timelineModel";
 import { buildTimelineGeometry } from "../utils/timelineGeometry";
 import { revealFocused } from "../utils/timelineReveal";
-import { rowHeightFor } from "../utils/timelineText";
+import { headerHeight, headerRowHeightFor, rowHeightFor, stripHeightFor } from "../utils/timelineText";
 import {
   holidayDayMap,
   holidayListing,
@@ -145,12 +144,12 @@ export default function Timeline({
   const scrollRef = pageScrollRef ?? ownScrollRef;
   const { active: dragging } = useDndContext();
   const leftWidth = columns.reduce((sum, column) => (hiddenColumns.has(column.id) ? sum : sum + column.width), 0);
-  // The sticky header's height: the ONE number the drop zone, the virtualiser, the reveal and the CSS scroll margins all follow.
-  const head = headerHeight(strip !== undefined);
-  // The body row's height: 36 px at the default text size, growing with the viewer's text size (WCAG 1.4.4) so a two-line name cell is never clipped. ONE number for the
-  // rows (`--timeline-row`), the bars' offset, the virtualiser, the overlay's geometry and the drop arithmetic.
+  // The viewer's text size (WCAG 1.4.4): the body rows, the header rows and the load strip grow with it, 36 / 28 / 36 px at the default size, so the text in them is never clipped.
   const { textScale, probe } = useTimelineTextScale();
+  // The body row's height: ONE number for the rows (`--timeline-row`), the bars' offset, the virtualiser, the overlay's geometry and the drop arithmetic.
   const rowHeight = rowHeightFor(textScale);
+  // The sticky header's height: the ONE number the drop zone, the virtualiser, the reveal and the CSS scroll margins all follow.
+  const head = headerHeight(strip !== undefined, textScale);
   const { zoneRef, rowZoneRef } = useTimelineDropZones({ scrollRef, head, leftWidth, rowCount: rows.length, rowHeight });
   const virtual = rows.length > virtualizeFrom;
   // TanStack Virtual returns a stable mutable instance the React compiler cannot memoise around; nothing here is memoised on it.
@@ -257,7 +256,7 @@ export default function Timeline({
 
   const geometry = overlay === undefined ? null : buildTimelineGeometry(rows, scale, { first, last }, rowHeight);
 
-  const gridStyle = { width: leftWidth + scale.totalWidth, "--timeline-left": `${leftWidth}px`, "--timeline-head": `${head}px`, "--timeline-row": `${rowHeight}px` } as CSSProperties;
+  const gridStyle = { width: leftWidth + scale.totalWidth, "--timeline-left": `${leftWidth}px`, "--timeline-head": `${head}px`, "--timeline-head-row": `${headerRowHeightFor(textScale)}px`, "--timeline-strip": `${stripHeightFor(textScale)}px`, "--timeline-row": `${rowHeight}px` } as CSSProperties;
 
   return (
     <Stack gap="xs">

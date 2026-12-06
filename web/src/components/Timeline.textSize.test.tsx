@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { act } from "@testing-library/react";
 import Timeline from "./Timeline";
 import TimelineDndContext from "./TimelineDndContext";
-import type { TimelineBarData, TimelineColumn, TimelineRowData } from "../utils/timelineModel";
+import type { TimelineBarData, TimelineColumn, TimelineRowData, TimelineStripData } from "../utils/timelineModel";
 import { makeScale, toEpochDay } from "../utils/timelineScale";
 import { renderWithProviders, screen, within } from "../test/render";
 
@@ -14,7 +16,9 @@ const bar = (id: number): TimelineBarData => ({ id, start: "2026-09-16", end: "2
 const rows = (count: number): TimelineRowData[] => Array.from({ length: count }, (_, i) => ({ id: i + 1, cells: [`Row ${i + 1}`], bars: [bar(i + 1)] }));
 const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") });
 
-function Page({ count = 3, virtualizeFrom }: { count?: number; virtualizeFrom?: number }) {
+const STRIP: TimelineStripData = { label: "Weekly load", render: () => null };
+
+function Page({ count = 3, virtualizeFrom, strip }: { count?: number; virtualizeFrom?: number; strip?: TimelineStripData }) {
   return (
     <TimelineDndContext scale={scale} onSchedule={vi.fn(() => true)}>
       <Timeline
@@ -25,6 +29,7 @@ function Page({ count = 3, virtualizeFrom }: { count?: number; virtualizeFrom?: 
         columns={COLUMNS}
         rows={rows(count)}
         virtualizeFrom={virtualizeFrom}
+        strip={strip}
         overlay={(geometry) => <text data-testid="geo">{`${geometry.rowHeight},${geometry.rowTop(2)},${geometry.barRect(0, 1)?.y}`}</text>}
       />
     </TimelineDndContext>
@@ -120,5 +125,78 @@ describe("the Timeline's rows follow the text size", () => {
     expect(mounted()).toBeLessThan(before);
     const third = screen.getByRole("rowheader", { name: "Row 3" }).closest<HTMLElement>('[role="row"]') as HTMLElement;
     expect(third.style.top).toBe("144px");
+  });
+});
+
+describe("the header rows and the load strip follow the text size", () => {
+  const head = () => grid().querySelector<HTMLElement>('[role="rowgroup"]') as HTMLElement;
+  const vars = () => ["--timeline-head", "--timeline-head-row", "--timeline-strip"].map((name) => grid().style.getPropertyValue(name));
+  // the group row's track and the cell row's track carry the row's height; the strip's track its own
+  const trackHeights = () => [...head().querySelectorAll<HTMLElement>(":scope > div > div:last-child")].map((track) => track.style.height);
+
+  test("the default text size keeps every height: 28 px header rows, a 36 px strip, 56 px of header (92 px with the strip)", () => {
+    renderWithProviders(<Page />);
+    expect(vars()).toEqual(["56px", "28px", "36px"]);
+    expect(trackHeights()).toEqual(["28px", "28px"]);
+  });
+
+  test("with the strip the header is 92 px at the default size and its third track 36 px", () => {
+    renderWithProviders(<Page strip={STRIP} />);
+    expect(vars()).toEqual(["92px", "28px", "36px"]);
+    expect(trackHeights()).toEqual(["28px", "28px", "36px"]);
+  });
+
+  test("a 200 % text size doubles the header rows and the strip; the header height is their sum", () => {
+    document.documentElement.style.fontSize = "32px";
+    renderWithProviders(<Page strip={STRIP} />);
+    expect(vars()).toEqual(["184px", "56px", "72px"]);
+    expect(trackHeights()).toEqual(["56px", "56px", "72px"]);
+  });
+
+  test("a smaller text size never shrinks them below the default", () => {
+    document.documentElement.style.fontSize = "12px";
+    renderWithProviders(<Page strip={STRIP} />);
+    expect(vars()).toEqual(["92px", "28px", "36px"]);
+  });
+
+  test("a change of the text size while the page is open resizes the header too", () => {
+    const probes = stubProbeObserver();
+    renderWithProviders(<Page strip={STRIP} />);
+    expect(vars()).toEqual(["92px", "28px", "36px"]);
+    document.documentElement.style.fontSize = "24px";
+    act(() => probes.forEach((callback) => callback()));
+    expect(vars()).toEqual(["144px", "44px", "56px"]);
+  });
+});
+
+describe("the stylesheet reads those heights, and the rest of the header's text in sizes that grow", () => {
+  // A CSS module imported with `?raw` is a class-name proxy, so the stylesheet is read from disk (vitest runs from web/).
+  const css = readFileSync(resolve(process.cwd(), "src/theme.module.css"), "utf8");
+  const block = (selector: string) => new RegExp(`${selector.replace(".", "\\.")} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+
+  test("the header rows, the strip row and a header cell's line take the grid's variables, 28 / 36 px without them", () => {
+    expect(block(".timelineHeadRow")).toContain("height: var(--timeline-head-row, 28px)");
+    expect(block(".timelineStripRow")).toContain("height: var(--timeline-strip, 36px)");
+    expect(block(".timelineHeadCell")).toContain("line-height: var(--timeline-head-row, 28px)");
+  });
+
+  test("the Today pill is 1 rem tall, centred in the group row (6 px above and below at the default size); the strip's figure line is 0.875 rem (14 px)", () => {
+    expect(block(".timelineTodayTag")).toContain("line-height: 1rem");
+    expect(block(".timelineTodayTag")).toContain("top: calc((var(--timeline-head-row, 28px) - 1rem) / 2)");
+    expect(block(".timelineStripText")).toContain("line-height: 0.875rem");
+  });
+
+  test("the strip's WIP chip is in rem too: 10 px text on a 12 px line, 14 px wide at the default text size", () => {
+    const chip = block(".timelineStripWip");
+    expect(chip).toContain("font-size: 0.625rem");
+    expect(chip).toContain("line-height: 0.75rem");
+    expect(chip).toContain("min-width: 0.875rem");
+  });
+
+  test("the row ghost sits outside the grid, so its size is in rem: 220 x 28 px and -4 px at the default text size", () => {
+    const ghost = block(".timelineRowGhost");
+    expect(ghost).toContain("width: 13.75rem");
+    expect(ghost).toContain("height: 1.75rem");
+    expect(ghost).toContain("margin-top: -0.25rem");
   });
 });

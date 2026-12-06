@@ -10,8 +10,8 @@ import TimelineLoadStrip from "./TimelineLoadStrip";
 import TimelineUnscheduledTray, { type TrayItem } from "./TimelineUnscheduledTray";
 import { TIMELINE_DROP_ID, TIMELINE_ROW_DROP_ID } from "../hooks/useTimelinePreview";
 import { verticalOnly } from "../utils/timelineDrag";
+import { headerHeight } from "../utils/timelineText";
 import {
-  headerHeight,
   type TimelineArrowData,
   type TimelineBarData,
   type TimelineColumn,
@@ -1010,7 +1010,7 @@ describe("what Timeline publishes for a row drop", () => {
       renderWithProviders(<Harness probe={<ZoneProbe />} />);
       expect(seen.data?.rowCount).toBe(3);
       expect(seen.data?.zoneTop()).toBe(-300);
-      expect(seen.data?.rowBounds()).toEqual({ left: 10, right: 910, top: 50 + headerHeight(false), bottom: 650, scrollerTop: 50 });
+      expect(seen.data?.rowBounds()).toEqual({ left: 10, right: 910, top: 50 + headerHeight(false, 1), bottom: 650, scrollerTop: 50 });
       // the zone moves with the scroll: the reader asks again every time
       spy.mockRestore();
       const scrolled = stubRects(-420);
@@ -1026,8 +1026,8 @@ describe("what Timeline publishes for a row drop", () => {
     try {
       const strip: TimelineStripData = { label: "Load", render: () => null };
       renderWithProviders(<Harness strip={strip} probe={<ZoneProbe />} />);
-      expect(seen.data?.rowBounds()).toMatchObject({ top: 50 + headerHeight(true), scrollerTop: 50 });
-      expect(headerHeight(true) - headerHeight(false)).toBe(36);
+      expect(seen.data?.rowBounds()).toMatchObject({ top: 50 + headerHeight(true, 1), scrollerTop: 50 });
+      expect(headerHeight(true, 1) - headerHeight(false, 1)).toBe(36);
     } finally {
       vi.restoreAllMocks();
     }
@@ -1523,7 +1523,7 @@ describe("the load strip", () => {
   const headRows = () => screen.getByRole("grid").querySelector('[role="rowgroup"]')?.children.length;
 
   test("the header height is a pure function of whether a strip exists", () => {
-    expect([headerHeight(false), headerHeight(true)]).toEqual([56, 92]);
+    expect([headerHeight(false, 1), headerHeight(true, 1)]).toEqual([56, 92]);
   });
 
   test.each(["week", "month", "quarter"] as const)("at %s zoom the strip is a third, decorative header row with a visible caption and one cell per week", (zoom) => {
@@ -1652,8 +1652,9 @@ describe("the zooms prop", () => {
   test("year zoom draws a year group over quarter cells, one pixel per day, and no weekend hatch", () => {
     renderWithProviders(<Harness zoom="year" zooms={PLAN_ZOOMS} />);
     expect(screen.getByText("2026")).toBeInTheDocument();
-    expect(screen.getByText("2026-Q3")).toBeInTheDocument();
-    expect(screen.getByText("2026-Q4")).toBeInTheDocument();
+    // the range is under a month at one pixel a day: the quarter cells are cut far too narrow for "2026-Q3", so they show "Q3" / "Q4" and keep the whole label as their title
+    expect(screen.getByText("Q3")).toHaveAttribute("title", "2026-Q3");
+    expect(screen.getByText("Q4")).toHaveAttribute("title", "2026-Q4");
     // 2026-09-16 is two days after the range start; Wed-Fri is three days
     expect(geometryOf(barBody("Discovery, Team A, 2026-09-16 to 2026-09-18"))).toEqual({ left: "2px", width: "3px" });
     expect(document.querySelector<HTMLElement>('[role="row"] [role="gridcell"]')?.style.backgroundImage).toBe("");

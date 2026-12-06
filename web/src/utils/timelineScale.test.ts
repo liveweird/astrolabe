@@ -143,6 +143,19 @@ describe("headerRows", () => {
     expect(groups.every((g) => !g.weekend) && cells.every((c) => !c.weekend)).toBe(true);
   });
 
+  test("a month and a quarter cell carry a shorter form of their label, wherever they sit; the other grains have none", () => {
+    const quarter = headerRows(makeScale("quarter", rangeOf("2026-08-15", "2027-01-10")));
+    expect(quarter.cells.map((c) => c.short)).toEqual(["08", "09", "10", "11", "12", "01"]);
+    expect(quarter.groups.map((g) => g.short)).toEqual(["Q3", "Q4", "Q1"]);
+    const year = headerRows(makeScale("year", rangeOf("2027-08-15", "2029-02-10")));
+    expect(year.cells.map((c) => c.short)).toEqual(["Q3", "Q4", "Q1", "Q2", "Q3", "Q4", "Q1"]);
+    expect(headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11"))).groups.map((g) => g.short)).toEqual(["09", "10"]);
+    // days, weeks (cells and groups) and years have no shorter form
+    const week = headerRows(makeScale("week", rangeOf("2026-09-16", "2026-09-22")));
+    const month = headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11")));
+    for (const cell of [...week.cells, ...week.groups, ...month.cells, ...year.groups]) expect(cell).not.toHaveProperty("short");
+  });
+
   test("the cells of every zoom partition the range exactly", () => {
     for (const zoom of ALL_ZOOMS) {
       const scale = makeScale(zoom, rangeOf("2026-02-17", "2026-12-03"));

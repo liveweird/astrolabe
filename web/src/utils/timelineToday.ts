@@ -14,6 +14,31 @@ const HEADER_TEXT_PX = 12;
 const GLYPH_EM = 0.65;
 /** The cell's own left padding (`.timelineHeadCell`) and the pill's (`.timelineTodayTag`). */
 export const HEAD_CELL_PAD_PX = 4;
+/** What a header cell spends around its text: the padding either side and the 1 px left border (`.timelineHeadCell`). */
+const HEAD_CELL_CHROME_PX = 2 * HEAD_CELL_PAD_PX + 1;
+
+/**
+ * The advance of each glyph a month or quarter label is made of, in em, in the page's font (Inter, the digits proportional: a "1" is narrow, a "4" wide), measured in a browser; the
+ * widest label differs from the sum by at most 0.02 em (kerning), which {@link LABEL_SLACK_EM} covers. A table, not a measurement at render time: the same numbers decide which form
+ * a cell shows (`shownLabel`) and how far the Today pill moves a label (`placeToday`), so the two cannot disagree.
+ */
+const GLYPH_WIDTH_EM: Readonly<Record<string, number>> = { "0": 0.631, "1": 0.407, "2": 0.61, "3": 0.618, "4": 0.646, "5": 0.594, "6": 0.621, "7": 0.566, "8": 0.619, "9": 0.621, "-": 0.46, Q: 0.765 };
+const LABEL_SLACK_EM = 0.03;
+
+/** A month or quarter label's width in em of the header text ("2027-02", "2027-Q1"). */
+function labelWidthEm(label: string): number {
+  return [...label].reduce((sum, glyph) => sum + (GLYPH_WIDTH_EM[glyph] ?? GLYPH_EM), LABEL_SLACK_EM);
+}
+
+/**
+ * The text a header cell shows: its whole label, or its short form ("02", "Q1": `HeaderCell.short`) where the label does not fit the cell's width at this text scale (a month or quarter
+ * cell at a large text size, or one cut by the range's edge). Pure arithmetic over the cell's width and a glyph table (em x the 12 px header text x `textScale`), nothing measured; a cell with
+ * no short form always shows its label. The ONE rule of the header's rendering and of `placeToday`.
+ */
+export function shownLabel(cell: HeaderCell, cellWidthPx: number, textScale: number): string {
+  if (cell.short === undefined) return cell.label;
+  return labelWidthEm(cell.label) * HEADER_TEXT_PX * textScale + HEAD_CELL_CHROME_PX <= cellWidthPx ? cell.label : cell.short;
+}
 const PILL_PAD_PX = 4;
 /** The clear space kept between the pill and a label, at the default text size (it grows with the text). */
 const CLEAR_PX = 4;
@@ -87,7 +112,7 @@ function solve(groups: readonly HeaderCell[], scale: TimelineScale, centre: numb
     const cellLeft = scale.xOf(cell.from);
     const cellRight = cellLeft + scale.widthOf(cell.from, cell.to);
     const left = cellLeft + HEAD_CELL_PAD_PX;
-    const width = headerTextWidthPx(cell.label, textScale, measure);
+    const width = headerTextWidthPx(shownLabel(cell, cellRight - cellLeft, textScale), textScale, measure);
     if (cellRight < pillLeft - clear || cellLeft > pillRight + clear) continue;
     if (left + width + clear <= pillLeft || left >= pillRight + clear) continue;
     const moved = pillRight + clear;

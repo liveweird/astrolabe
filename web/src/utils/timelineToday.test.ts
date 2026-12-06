@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { canvasMeasure, HEAD_CELL_PAD_PX, headerTextWidthPx, placeToday, type TextMeasure } from "./timelineToday";
+import { canvasMeasure, HEAD_CELL_PAD_PX, headerTextWidthPx, placeToday, shownLabel, type TextMeasure } from "./timelineToday";
 import { headerRows, makeScale, toEpochDay, type HeaderCell, type TimelineScale } from "./timelineScale";
 
 // A week scale at 28 px a day (a week group is 196 px, its label "W37 2026"), a month scale at 8 px a day (a month group about 240 px, its label "2026-09").
@@ -111,6 +111,54 @@ describe("placeToday", () => {
     expect(placement.pillShift).not.toBe(0);
     expect(Math.abs(placement.pillShift)).toBeLessThan(60);
     for (const label of labels) expect(overlaps(pill, label)).toBe(false);
+  });
+});
+
+describe("shownLabel: the whole label where it fits its cell, else the short form", () => {
+  const monthCell = (label: string): HeaderCell => ({ key: "m", label, short: label.slice(-2), from: 0, to: 29, weekend: false });
+  // "2027-02" is 4.118 em of the 12 px header text (Inter's digits): 49.4 px, plus 9 px of padding and border, plus the table's slack
+  test("fits at the default text size from about 59 px up, and not below", () => {
+    expect(shownLabel(monthCell("2027-02"), 60, 1)).toBe("2027-02");
+    expect(shownLabel(monthCell("2027-02"), 58, 1)).toBe("02");
+  });
+
+  test("a narrow digit makes a narrower label: 2027-11 fits where 2027-04 does not", () => {
+    expect(shownLabel(monthCell("2027-11"), 55, 1)).toBe("2027-11");
+    expect(shownLabel(monthCell("2027-04"), 55, 1)).toBe("04");
+  });
+
+  test("the text size scales the text, not the cell's padding: 200 % needs about 108 px", () => {
+    expect(shownLabel(monthCell("2027-02"), 110, 2)).toBe("2027-02");
+    expect(shownLabel(monthCell("2027-02"), 100, 2)).toBe("02");
+    expect(shownLabel({ ...monthCell("2027-Q1"), short: "Q1" }, 90, 2)).toBe("Q1");
+  });
+
+  test("a cell with no short form always shows its label", () => {
+    const week: HeaderCell = { key: "w", label: "W37 2026", from: 0, to: 0, weekend: false };
+    expect(shownLabel(week, 10, 2)).toBe("W37 2026");
+  });
+
+  test("the widest real label is within the table: a quarter and a month cell of the quarter zoom at 100 %", () => {
+    const { cells } = headerRows(QUARTER);
+    // 28 to 31 days at 3 px a day: every month shows whole at the default size, none at 200 %
+    expect(cells.every((cell) => shownLabel(cell, QUARTER.widthOf(cell.from, cell.to), 1) === cell.label)).toBe(true);
+    expect(cells.every((cell) => shownLabel(cell, QUARTER.widthOf(cell.from, cell.to), 2) === cell.short)).toBe(true);
+  });
+});
+
+describe("placeToday sizes a label as the header shows it", () => {
+  test("a month group too narrow for its whole label is moved by its short form's width", () => {
+    // 2026-09-24..30: 7 days at 8 px = 56 px, under the whole label's 59 px, so the cell shows "09" (about 16 px) and it fits beside the pill; the whole label (about 55 px) could not
+    const cut = makeScale("month", { from: toEpochDay("2026-09-24"), to: toEpochDay("2026-10-31") });
+    const groups = headerRows(cut).groups;
+    expect(cut.widthOf(groups[0].from, groups[0].to)).toBe(56);
+    expect(groups[0].short).toBe("09");
+    const placement = placeToday(groups, cut, toEpochDay("2026-09-24"), WORD, 1);
+    expect(placement.pillShift).toBe(0);
+    expect(placement.labelShifts.get(groups[0].key)).toBeCloseTo(27.5, 5);
+    // the same cell with no short form (the whole label's width) is stuck, and the pill moves instead
+    const whole = groups.map((cell, index) => (index === 0 ? { ...cell, short: undefined } : cell)) as HeaderCell[];
+    expect(placeToday(whole, cut, toEpochDay("2026-09-24"), WORD, 1).pillShift).not.toBe(0);
   });
 });
 

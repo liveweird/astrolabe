@@ -126,6 +126,11 @@ export interface HeaderCell {
   /** Unique within its header row. */
   key: string;
   label: string;
+  /**
+   * A shorter form of `label` ("02" for "2027-02", "Q1" for "2027-Q1") for a cell too narrow for the whole label (a month or quarter cell at a large text size or cut by the range's edge).
+   * The header shows it where the label does not fit (`shownLabel` in `timelineToday.ts`; the label stays the cell's `title`). Absent on the grains whose label has no shorter form.
+   */
+  short?: string;
   /** First and last day of the cell, CLIPPED to the range. */
   from: number;
   to: number;
@@ -166,6 +171,8 @@ interface GrainSpec {
   end: (day: number) => number;
   key: (day: number) => string;
   label: (day: number) => string;
+  /** The shorter form of the label, where it has one. */
+  short?: (day: number) => string;
 }
 
 const SPEC: Record<Grain, GrainSpec> = {
@@ -183,11 +190,13 @@ const SPEC: Record<Grain, GrainSpec> = {
     end: monthEnd,
     key: (day) => `m${monthStart(day)}`,
     label: (day) => `${ymd(day)[0]}-${pad2(ymd(day)[1] + 1)}`,
+    short: (day) => pad2(ymd(day)[1] + 1),
   },
   quarter: {
     end: quarterEnd,
     key: (day) => `q${quarterStart(day)}`,
     label: (day) => `${ymd(day)[0]}-Q${Math.floor(ymd(day)[1] / 3) + 1}`,
+    short: (day) => `Q${Math.floor(ymd(day)[1] / 3) + 1}`,
   },
   year: {
     end: yearEnd,
@@ -205,7 +214,8 @@ function partition(range: DayRange, grain: Grain, groupLabels = false, holidays?
     const label =
       groupLabels && grain === "week" ? `W${pad2(isoWeekOf(start).week)} ${isoWeekOf(start).year}` : spec.label(start);
     const holiday = grain === "day" ? holidays?.get(start) : undefined;
-    out.push({ key: spec.key(start), label, from: start, to, weekend: grain === "day" && isWeekend(start), ...(holiday === undefined ? {} : { holiday }) });
+    const short = spec.short?.(start);
+    out.push({ key: spec.key(start), label, ...(short === undefined ? {} : { short }), from: start, to, weekend: grain === "day" && isWeekend(start), ...(holiday === undefined ? {} : { holiday }) });
     start = to + 1;
   }
   return out;

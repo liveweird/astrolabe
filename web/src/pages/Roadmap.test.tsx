@@ -275,15 +275,17 @@ describe("Roadmap page", () => {
     expect(screen.queryByRole("menuitem", { name: /^Rank / })).toBeNull();
   });
 
-  test("the program after a project's name is a pointer-only link to its overview: out of the tab order, the row menu's \"Open program\" is the keyboard's", async () => {
+  test("the program under a project's name is plain text, not a link (one link per name cell, WCAG 2.5.8): the row menu's \"Open program\" is the way to it", async () => {
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
-    const program = within(rowOf("Ledger")).getByRole("link", { name: "Open program Compliance" });
-    expect(program).toHaveAttribute("href", "/roadmap?mode=overview&programId=11");
-    expect(program).toHaveAttribute("tabindex", "-1");
-    // The project's name is the cell's roving stop: it carries the grid position the program's link lacks.
+    const cell = within(rowOf("Ledger")).getByText("Compliance");
+    expect(cell.closest("a")).toBeNull();
+    expect(within(rowOf("Ledger")).queryByRole("link", { name: "Open program Compliance" })).toBeNull();
+    // the project's name is the cell's one link and its roving stop
     expect(within(rowOf("Ledger")).getByRole("link", { name: "Open project Ledger" })).toHaveAttribute("data-grid-pos");
-    expect(program).not.toHaveAttribute("data-grid-pos");
+    await openMenu(user, "Ledger");
+    expect(await screen.findByRole("menuitem", { name: "Open program Compliance" })).toHaveAttribute("href", "/roadmap?mode=overview&programId=11");
   });
 
   test("Move up PUTs the complete new order with the view's revision, reorders at once, announces it and the menu keeps focus", async () => {

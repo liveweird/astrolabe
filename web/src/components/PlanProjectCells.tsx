@@ -54,10 +54,9 @@ export function FlagCountsCell({ counts, label, flowPending = false, pendingTeam
 /**
  * A plan row's name cell in two lines (2.2.0): the name on the first, what belongs to it (the project's program, a node's or a project's owner, a work stream's
  * "(closed)") smaller on the second, so the two never run together into one string. Each line is its own flex item (never one run of text beside other text: axe
- * `link-in-text-block`); the second takes the items it is given (`SecondLine`) and both truncate. The lines are 1.2 of 14 px and 12 px (31 px at the default
- * text size) in a row of `--timeline-row` (36 px, growing with the text size: `timelineText.ts`), so the row always holds them (WCAG 1.4.4) and what is left of it, less the
- * row's 1 px rule and 1 px of room above and below for the focus ring, is the gap between the lines (`TWO_LINE_GAP_CSS`): the name link and the second line's link sit as far
- * apart as the row allows, 24 px between their centres from a text size of 125 % up (WCAG 2.5.8; a 36 px row cannot hold more than about 17 px).
+ * `link-in-text-block`); the second takes the items it is given (`SecondLine`, plain text: ONE link per name cell, since two links 17 px apart fail WCAG 2.5.8) and both truncate.
+ * The lines are 1.2 of 14 px and 12 px (31 px at the default text size) in a row of `--timeline-row` (36 px, growing with the text size: `timelineText.ts`), so the row always holds
+ * them (WCAG 1.4.4) and what is left of it, less the row's 1 px rule and 1 px of room above and below for the focus ring, is the gap between the lines (`TWO_LINE_GAP_CSS`).
  */
 export function TwoLineName({ first, second }: { first: ReactNode; second: ReactNode }) {
   return (
@@ -73,7 +72,7 @@ export function TwoLineName({ first, second }: { first: ReactNode; second: React
   );
 }
 
-/** One item of `TwoLineName`'s second line (the link keeps the theme's link ink: `EntityLink` never dims a link). */
+/** One item of `TwoLineName`'s second line: secondary plain text (dimmed ink, the theme's AA token), never a link. */
 export function SecondLine({ children, fixed = false }: { children: ReactNode; fixed?: boolean }) {
   return (
     <Text component="span" size="xs" c="dimmed" truncate={!fixed} lh={1.2} style={fixed ? { flex: "none" } : { minWidth: 0 }}>

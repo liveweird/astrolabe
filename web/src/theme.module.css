@@ -606,8 +606,9 @@ table.table {
   border-bottom: 1px solid var(--timeline-line);
 }
 
+/* A header row: 28 px at the default text size, `--timeline-head-row` (set on the grid by Timeline.tsx, `utils/timelineText.ts`) above it. */
 .timelineHeadRow {
-  height: 28px;
+  height: var(--timeline-head-row, 28px);
 }
 
 /* The body row: 36 px at the default text size, `--timeline-row` (set on the grid by Timeline.tsx from the viewer's root font size, `utils/timelineText.ts`) above it. */
@@ -746,7 +747,7 @@ table.table {
   padding: 0 4px;
   overflow: hidden;
   font-size: var(--mantine-font-size-xs);
-  line-height: 28px;
+  line-height: var(--timeline-head-row, 28px);
   white-space: nowrap;
   color: var(--mantine-color-dimmed);
   border-left: 1px solid var(--timeline-line);
@@ -756,11 +757,11 @@ table.table {
   background: var(--timeline-hatch);
 }
 
-/* The load strip (components/TimelineLoadStrip.tsx): the header's third row, 36 px (STRIP_HEIGHT). A cell is one ISO week; its column
+/* The load strip (components/TimelineLoadStrip.tsx): the header's third row, 36 px at the default text size (`--timeline-strip`, `stripHeightFor`). A cell is one ISO week; its column
    rises from the baseline, the hairline at 24 px is the capacity, a column past it is orange. The fill is translucent so the figure
    stays readable on top of it; a crisp 2 px top edge carries the hue (non-text contrast >= 3:1). */
 .timelineStripRow {
-  height: 36px;
+  height: var(--timeline-strip, 36px);
 }
 
 .timelineStripCell {
@@ -814,7 +815,8 @@ table.table {
   left: calc(var(--timeline-left, 0px) + 5px);
   flex: none;
   font-size: var(--mantine-font-size-xs);
-  line-height: 14px;
+  /* 14 px at the default text size, 0.875 rem so it grows with the figure's own text */
+  line-height: 0.875rem;
   white-space: nowrap;
   color: var(--mantine-color-text);
   /* A body-coloured plate: on a low-load week the fill's 2 px top edge runs at the figure's height and would strike it through. */
@@ -833,17 +835,17 @@ table.table {
   color: var(--mantine-color-dimmed);
 }
 
-/* Over the WIP limit: a chip with a DASHED outline in the corner (a dot at quarter zoom) — a different shape from the overload
+/* Over the WIP limit (its text in `rem`: 10 / 12 / 14 px at the default text size, so a larger one is not clipped): a chip with a DASHED outline in the corner (a dot at quarter zoom) — a different shape from the overload
    column, the same warning hue. The peak is in the chip; its ink stays the text colour (orange text would fall under 4.5:1). */
 .timelineStripWip {
   position: absolute;
   top: 2px;
   right: 2px;
   box-sizing: border-box;
-  min-width: 14px;
+  min-width: 0.875rem;
   padding: 0 3px;
-  font-size: 10px;
-  line-height: 12px;
+  font-size: 0.625rem;
+  line-height: 0.75rem;
   text-align: center;
   color: var(--mantine-color-text);
   background: var(--mantine-color-body);
@@ -899,11 +901,12 @@ table.table {
 
 .timelineTodayTag {
   position: absolute;
-  top: 6px;
+  /* centred in the group row: 6 px of room above and below its 16 px at the default text size; 1 rem tall so the pill grows with its text */
+  top: calc((var(--timeline-head-row, 28px) - 1rem) / 2);
   z-index: 1;
   padding: 0 4px;
   font-size: var(--mantine-font-size-xs);
-  line-height: 16px;
+  line-height: 1rem;
   color: var(--mantine-color-body);
   background: var(--mantine-color-text);
   border-radius: 2px;
@@ -1211,14 +1214,15 @@ table.table {
   pointer-events: none;
 }
 
-/* The card that follows the pointer while a row is held (the DragOverlay is position: fixed, so no scroller clips it); the real row stays put. */
+/* The card that follows the pointer while a row is held (the DragOverlay is position: fixed, so no scroller clips it); the real row stays put. It sits outside the grid, so its
+   size is in `rem` (220 x 28 px, -4 px at the default text size) and grows with the viewer's text size, which `--timeline-row` cannot reach here. */
 .timelineRowGhost {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  width: 220px;
-  height: 28px;
-  margin-top: -4px;
+  width: 13.75rem;
+  height: 1.75rem;
+  margin-top: -0.25rem;
   padding: 0 var(--mantine-spacing-xs);
   overflow: hidden;
   white-space: nowrap;

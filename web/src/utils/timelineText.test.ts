@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { ROW_HEIGHT } from "./timelineModel";
+import { HEADER_ROW_HEIGHT, ROW_HEIGHT, STRIP_HEIGHT } from "./timelineModel";
 import { buildTimelineGeometry } from "./timelineGeometry";
-import { barInsetFor, ROOT_FONT_BASE_PX, rootFontPx, rowHeightFor, textScaleOf, TWO_LINE_REM, twoLineCentreDistancePx, twoLineGapPx } from "./timelineText";
+import { barInsetFor, headerHeight, headerRowHeightFor, ROOT_FONT_BASE_PX, rootFontPx, rowHeightFor, stripHeightFor, textScaleOf, TWO_LINE_REM, twoLineGapPx } from "./timelineText";
 import { makeScale, toEpochDay } from "./timelineScale";
 
 describe("textScaleOf", () => {
@@ -61,14 +61,41 @@ describe("the bar in a taller row", () => {
   });
 });
 
-describe("the two lines of a name cell and WCAG 2.5.8", () => {
-  test("the gap is what the row leaves; the centres are 24 px apart from a text size of 125 % up", () => {
-    expect(twoLineGapPx(1)).toBeCloseTo(1.8, 5);
-    expect(twoLineCentreDistancePx(1)).toBeCloseTo(17.4, 5);
-    for (const scale of [1.25, 1.5, 2, 3]) expect(twoLineCentreDistancePx(scale)).toBeGreaterThanOrEqual(24);
+describe("the header rows and the load strip follow the text size too", () => {
+  test("at the default text size every height is exactly what it was: 28 px header rows, a 36 px strip, 56 px (92 px with a strip) of header", () => {
+    expect([headerRowHeightFor(1), stripHeightFor(1)]).toEqual([HEADER_ROW_HEIGHT, STRIP_HEIGHT]);
+    expect([headerRowHeightFor(1), stripHeightFor(1)]).toEqual([28, 36]);
+    expect([headerHeight(false, 1), headerHeight(true, 1)]).toEqual([56, 92]);
   });
 
-  test("never negative", () => {
+  test("200 % doubles them, 125 % rounds up to a step of 4 px", () => {
+    expect([headerRowHeightFor(2), stripHeightFor(2)]).toEqual([56, 72]);
+    expect([headerHeight(false, 2), headerHeight(true, 2)]).toEqual([112, 184]);
+    expect([headerRowHeightFor(1.25), stripHeightFor(1.25)]).toEqual([36, 48]);
+  });
+
+  test("never below the default, steps of 4 px, never decreasing; the strip is a body row's height", () => {
+    let previous = 0;
+    for (let scale = 1; scale <= 3; scale += 0.05) {
+      const height = headerRowHeightFor(scale);
+      expect(height % 4).toBe(0);
+      expect(height).toBeGreaterThanOrEqual(HEADER_ROW_HEIGHT * scale);
+      expect(height).toBeGreaterThanOrEqual(previous);
+      expect(stripHeightFor(scale)).toBe(rowHeightFor(scale));
+      previous = height;
+    }
+  });
+
+  test("a header row holds the 12 px header text at its 1.2 line height (and the Today pill's 1 rem line with its room) at every scale", () => {
+    for (const scale of [1, 1.25, 1.5, 2, 3]) {
+      expect(headerRowHeightFor(scale)).toBeGreaterThanOrEqual(ROOT_FONT_BASE_PX * scale + 2 * 4);
+    }
+  });
+});
+
+describe("the two lines of a name cell", () => {
+  test("the gap is what the row leaves, never negative", () => {
+    expect(twoLineGapPx(1)).toBeCloseTo(1.8, 5);
     for (const scale of [1, 1.1, 1.3, 2]) expect(twoLineGapPx(scale)).toBeGreaterThanOrEqual(0);
   });
 });
