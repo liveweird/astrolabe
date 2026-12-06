@@ -185,6 +185,7 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
+- 2026-12-06 (2.3.1, the red CI). `npm audit fix` without `--force`, lockfiles only, no major bump. `e2e/`: `cross-spawn` (critical, three new advisories, dev-only through eslint) and `minimatch` (through `eslint-plugin-sonarjs`) moved; 0 vulnerabilities, the `e2e-static` gate green again. `web/`: the same plus `fast-uri` and `ws`; `--omit=dev` stays 0, the full tree falls from 9 to 4 moderate, one chain (`glob` under spectral-cli's rollup bundler, offered only as a `--force` downgrade; BACKLOG). The Gradle plugin-portal retries moved no dependency (`ci.md`).
 - 2026-11-25 (after 1.27.0; Dependabot PRs #34 and #42 to #47 superseded by hand-assembled commits). **Taken:** PostgreSQL 18.7 in the three pins, the two Temurin 21.0.13_9 digests, Netty 4.2.21
   (undoes 4.2.20's accidental glibc 2.33 requirement in the native transports), Flyway 13.13.0, logback 1.6.8, Gradle 9.9.2 (`distributionSha256Sum` equal to `gradle-9.9.2-bin.zip.sha256`; the wrapper
   jar already equals `gradle-9.9.2-wrapper.jar.sha256`), knip 6.47 in both workspaces and the web group with every `@mantine/*` on 9.8.2. **Why four PRs were red:** #34 and #43 each move one of the

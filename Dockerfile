@@ -29,6 +29,11 @@ RUN ./gradlew --version --no-daemon
 # Module build files, then sources.
 COPY core/build.gradle.kts core/gradle.lockfile core/buildscript-gradle.lockfile core/
 COPY server/build.gradle.kts server/gradle.lockfile server/buildscript-gradle.lockfile server/
+# Resolve the settings and project plugins (Gradle Plugin Portal) in a layer of their own, retried: the portal has failed a build
+# for a few minutes twice (ci.md "Transient plugin-portal failures"). Lockfiles and verification metadata are in force here exactly as
+# in installDist; a source-only change then also keeps these downloads cached.
+COPY scripts/retry.sh scripts/retry.sh
+RUN sh scripts/retry.sh 4 20 ./gradlew help --no-daemon
 COPY core/src/ core/src/
 COPY server/src/ server/src/
 # installDist keeps every dependency as its own JAR, so Flyway's ServiceLoader

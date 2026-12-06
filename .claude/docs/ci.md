@@ -29,6 +29,13 @@ Owns: the CI jobs and what each gates, the failure alerting, local gates vs CI, 
 - The `server` job runs two test forks (`TEST_FORKS: "2"`, passed as `-Pforks`; the fork-balance block of its summary reads `server/test-weights.tsv`). Every job opens with a "Runner facts" step (CPU model, logical CPUs, memory), because the same job runs at two speeds. The `web` job ends with a "Vitest time report (job summary)" step (`scripts/timings/vitest-times.mjs`, information only).
 - The Gradle step ("Build and test (Gradle)") and the `npm ci` steps ("Install dependencies") are named so `ci-times.mjs --steps` can carry a budget row (`build-times.md` "Astrolabe WHY 3").
 
+## Transient plugin-portal failures
+
+The Gradle Plugin Portal (`plugins.gradle.org`, where the `foojay-resolver-convention` settings plugin lives; Maven Central does not carry it) has failed a build twice with "Plugin [id: 'org.gradle.toolchains.foojay-resolver-convention', version: '1.0.0'] was not found ... could not resolve plugin artifact": the 2.2.0 `gradle-vulnerability-scan` job and, on 2026-12-05, the `images` job of every pull request for a few minutes. Dependency verification stays strict (lockfiles and `gradle/verification-metadata.xml` are in force on every attempt); only the waiting changed, in two layers:
+
+- `gradle.properties`: Gradle retries a repository that answers 5xx or times out 6 times with a back-off doubling from 1 s (about half a minute), not its default 3 tries in under a second (`systemProp.org.gradle.internal.repository.max.tentatives` / `.initial.backoff`; an internal but long-stable switch, measured against a local server answering 503: 3 requests before, 6 after).
+- `scripts/retry.sh <attempts> <seconds> <command...>` re-runs a cheap resolution step with a growing wait (4 attempts, 20 s, 40 s, 60 s). Used for `./gradlew help` in its own Dockerfile layer before the sources are copied (so `installDist` finds the plugins cached), for the `server` job's "Resolve Gradle plugins (retried)" step and for `gradle-vulnerability-scan`'s `:verifySettingsPluginAudit`. It is never put around a build or a test run, where a deterministic failure would only repeat; `e2e.yml` builds the image through compose, so the Dockerfile layer covers it.
+
 ## Concurrency
 
 `ci.yml` cancels a superseded run only for `pull_request` events; a push to `master` runs in a group of its own (the run id), because a shared group keeps one pending run and drops the older one, so every master commit (every release commit) is fully verified. `e2e.yml` declares no `concurrency`.

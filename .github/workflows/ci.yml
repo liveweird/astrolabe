@@ -104,6 +104,10 @@ jobs:
           for state in gradle/verification-metadata.xml gradle.lockfile settings-gradle.lockfile buildscript-gradle.lockfile core/gradle.lockfile core/buildscript-gradle.lockfile server/gradle.lockfile server/buildscript-gradle.lockfile; do
             test -s "$state"
           done
+      # Resolves the settings and project plugins (Gradle Plugin Portal) with a bounded retry, so a portal outage of a few minutes does not
+      # fail the long step below, which is not retried (ci.md "Transient plugin-portal failures").
+      - name: Resolve Gradle plugins (retried)
+        run: sh scripts/retry.sh 4 20 ./gradlew --dependency-verification strict help --no-daemon
       # `check` = compile + detekt + test + koverVerify + checkDependencyAlignment + checkVerificationMetadata, plus `:server:installDist` (the packaging the
       # image uses); not `build`, whose extra assemble outputs (zips/tars, the never-used fat JAR) cost ~15 s and verify nothing
       # the image depends on (`.claude/docs/build-times.md` status check 2026-10-23).
@@ -149,7 +153,7 @@ jobs:
           # and tests on the JDK the repo was verified on; bump the three together.
           java-version: 21.0.13
           cache: gradle
-      - run: ./gradlew :verifySettingsPluginAudit --no-daemon
+      - run: sh scripts/retry.sh 4 20 ./gradlew :verifySettingsPluginAudit --no-daemon
       - name: Scan Gradle lockfiles
         run: |
           mkdir -p "$RUNNER_TEMP/gradle-locks/core" "$RUNNER_TEMP/gradle-locks/server" "$RUNNER_TEMP/trivy-cache"
