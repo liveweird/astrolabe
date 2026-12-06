@@ -1,5 +1,4 @@
 import { useTimelinePreview } from "../hooks/useTimelinePreview";
-import { ROW_HEIGHT } from "../utils/timelineModel";
 import classes from "../theme.module.css";
 
 /**
@@ -7,8 +6,8 @@ import classes from "../theme.module.css";
  * bar drag (whose preview it ignores) never re-renders the Timeline — only the bars and this line subscribe. It sits BELOW the sticky header
  * (see the CSS), so a slot scrolled up under the header is simply covered by it; the first slot's line starts at the body's edge.
  */
-export default function TimelineRowDropIndicator({ width }: { width: number }) {
+export default function TimelineRowDropIndicator({ width, rowHeight }: { width: number; rowHeight: number }) {
   const preview = useTimelinePreview();
   if (preview === null || preview.kind !== "row" || preview.slot === null) return null;
-  return <div aria-hidden="true" data-row-slot={preview.slot} className={classes.timelineRowDropLine} style={{ top: Math.max(preview.slot * ROW_HEIGHT - 1, 0), width }} />;
+  return <div aria-hidden="true" data-row-slot={preview.slot} className={classes.timelineRowDropLine} style={{ top: Math.max(preview.slot * rowHeight - 1, 0), width }} />;
 }

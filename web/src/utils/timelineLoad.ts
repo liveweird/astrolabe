@@ -15,6 +15,19 @@ const STRIP_MAX_RATIO = 1.25;
 /** A cell narrower than this (a week cut by the range edge) prints no figure: it would not fit; the `title` keeps it. */
 const MIN_TEXT_WIDTH = 40;
 
+/** The room a sticky figure keeps from the left columns' edge (`.timelineStripText`: `left: var(--timeline-left) + 5px`). */
+const FIGURE_EDGE_PX = 5;
+
+/**
+ * Whether a cell's sticky figure is hidden because too little of its week is left to show it whole. The figure is held inside its own cell, so once the left columns cover
+ * the cell's start the figure slides left with the cell's right edge until nothing of it is in view, leaving the last digit of "8.5 / 14" alone at the strip's edge.
+ * `cellX` and `cellWidth` are the cell's left and width in track px, `scrollLeft` the scroller's position (the track's px under the columns' edge), `figureWidth` the figure's
+ * own width. A cell the columns have not reached keeps its figure however narrow it is (its own clipping is `MIN_TEXT_WIDTH`'s).
+ */
+export function stripFigureClipped(cellX: number, cellWidth: number, scrollLeft: number, figureWidth: number): boolean {
+  return scrollLeft > cellX && cellX + cellWidth - scrollLeft < figureWidth + FIGURE_EDGE_PX;
+}
+
 /** One week as the strip reads it; the field names and meanings are the server's week row. */
 export interface LoadWeek {
   /** The Monday of the ISO week, `YYYY-MM-DD`. */

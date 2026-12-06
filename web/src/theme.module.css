@@ -610,8 +610,9 @@ table.table {
   height: 28px;
 }
 
+/* The body row: 36 px at the default text size, `--timeline-row` (set on the grid by Timeline.tsx from the viewer's root font size, `utils/timelineText.ts`) above it. */
 .timelineRow {
-  height: 36px;
+  height: var(--timeline-row, 36px);
   box-sizing: border-box;
 }
 
@@ -823,6 +824,11 @@ table.table {
   border-radius: 2px;
 }
 
+/* Too little of the week is left beside the left columns to show the figure whole (`useStripFigureClip`): it goes, rather than leaving a lone digit at the edge. The cell's `title` keeps the figures. */
+.timelineStripText[data-clipped] {
+  visibility: hidden;
+}
+
 .timelineStripTextDim {
   color: var(--mantine-color-dimmed);
 }
@@ -954,7 +960,8 @@ table.table {
 
 .timelineBar {
   position: absolute;
-  top: 6px;
+  /* centred in the row: 6 px at the default 36 px row */
+  top: calc((var(--timeline-row, 36px) - 24px) / 2);
   height: 24px;
 }
 
@@ -1039,7 +1046,7 @@ table.table {
    sits at 6..30 px (the window tone's frame precedent: a wrapper class sets the geometry). A solid fill in the dimmed ink the arrows use, square
    corners, no outline and no hue - apart from the summary (hollow outline), the ghost (faint full-height fill) and the proposal (hollow, dashed). */
 .timelineBarFrameBaseline {
-  top: 30px;
+  top: calc(var(--timeline-row, 36px) - 6px);
   height: 5px;
 }
 

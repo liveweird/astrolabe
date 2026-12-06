@@ -64,7 +64,7 @@ export const resolveDrag = (active: Pick<Active, "data"> | null, held: { current
 /** What the row zone says about where a held row would land: the slot under the live pointer, or `null` where nothing lands. */
 export function rowSlotOf(over: DragMoveEvent["over"], pointer: Point | null): number | null {
   const zone = over?.id === TIMELINE_ROW_DROP_ID ? (over.data?.current as Partial<RowDropZoneData> | undefined) : undefined;
-  return rowSlotWithin(pointer, zone?.zoneTop?.() ?? null, zone?.rowBounds?.() ?? null, zone?.rowCount);
+  return rowSlotWithin(pointer, zone?.zoneTop?.() ?? null, zone?.rowBounds?.() ?? null, zone?.rowCount, zone?.rowHeight);
 }
 
 /**

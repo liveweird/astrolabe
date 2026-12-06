@@ -93,7 +93,8 @@ describe("drawSpanOf", () => {
 });
 
 describe("rowSlotOf", () => {
-  const rowZone = (zoneTop: number | null) => over(TIMELINE_ROW_DROP_ID, { zoneTop: () => zoneTop, rowBounds: () => ({ ...bounds, scrollerTop: 20 }), rowCount: 4 });
+  const rowZone = (zoneTop: number | null, rowHeight: number | undefined = 36) =>
+    over(TIMELINE_ROW_DROP_ID, { zoneTop: () => zoneTop, rowBounds: () => ({ ...bounds, scrollerTop: 20 }), rowCount: 4, rowHeight });
 
   it("answers the slot under the live pointer and nothing without the row zone, a pointer or its readers", () => {
     expect(rowSlotOf(rowZone(50), { x: 10, y: 50 + 36 * 2 })).toBe(2);
@@ -101,6 +102,13 @@ describe("rowSlotOf", () => {
     expect(rowSlotOf(rowZone(null), { x: 10, y: 100 })).toBeNull();
     expect(rowSlotOf(trackZone({}), { x: 10, y: 100 })).toBeNull();
     expect(rowSlotOf(null, { x: 10, y: 100 })).toBeNull();
+  });
+
+  it("divides by the zone's own row height (a larger text size) and lands nothing where it names none", () => {
+    expect(rowSlotOf(rowZone(50, 72), { x: 10, y: 50 + 72 * 2 })).toBe(2);
+    expect(rowSlotOf(rowZone(50, 72), { x: 10, y: 50 + 72 + 36 })).toBe(2);
+    expect(rowSlotOf(rowZone(50), { x: 10, y: 50 + 72 + 36 })).toBe(3);
+    expect(rowSlotOf(over(TIMELINE_ROW_DROP_ID, { zoneTop: () => 50, rowBounds: () => ({ ...bounds, scrollerTop: 20 }), rowCount: 4 }), { x: 10, y: 100 })).toBeNull();
   });
 });
 

@@ -1,5 +1,4 @@
 import type { KeyboardCoordinateGetter, Modifier } from "@dnd-kit/core";
-import { ROW_HEIGHT } from "./timelineModel";
 import { toEpochDay, toIsoDate } from "./timelineScale";
 
 /**
@@ -117,8 +116,8 @@ export const snapToDays =
  * (negative once the grid is scrolled); the arithmetic never needs a row to be mounted.
  * @public a unit test calls it directly (knip's production run sees no importer)
  */
-export function rowSlotAt(pointerY: number, zoneTop: number, rowCount: number): number {
-  return Math.min(Math.max(Math.round((pointerY - zoneTop) / ROW_HEIGHT), 0), rowCount);
+export function rowSlotAt(pointerY: number, zoneTop: number, rowCount: number, rowHeight: number): number {
+  return Math.min(Math.max(Math.round((pointerY - zoneTop) / rowHeight), 0), rowCount);
 }
 
 /** The scroller's rectangle in client coordinates for a row drop: `top` is where its rows start (below the sticky header), `scrollerTop` its own top edge. */
@@ -136,11 +135,11 @@ interface Bounds {
  * autoscroll zone, and a line that vanished there would make scrolling UP with a held row nearly impossible. Outside the scroller (the
  * tray, the page around the grid) nothing lands: `null`.
  */
-export function rowSlotWithin(pointer: { x: number; y: number } | null, zoneTop: number | null, bounds: Bounds | null, rowCount: number | undefined): number | null {
-  if (pointer === null || zoneTop === null || bounds === null || rowCount === undefined) return null;
+export function rowSlotWithin(pointer: { x: number; y: number } | null, zoneTop: number | null, bounds: Bounds | null, rowCount: number | undefined, rowHeight: number | undefined): number | null {
+  if (pointer === null || zoneTop === null || bounds === null || rowCount === undefined || rowHeight === undefined) return null;
   if (pointer.x < bounds.left || pointer.x >= bounds.right || pointer.y < bounds.scrollerTop || pointer.y >= bounds.bottom) return null;
-  if (pointer.y >= bounds.top) return rowSlotAt(pointer.y, zoneTop, rowCount);
-  return Math.min(Math.max(Math.ceil((bounds.top - zoneTop) / ROW_HEIGHT), 0), rowCount);
+  if (pointer.y >= bounds.top) return rowSlotAt(pointer.y, zoneTop, rowCount, rowHeight);
+  return Math.min(Math.max(Math.ceil((bounds.top - zoneTop) / rowHeight), 0), rowCount);
 }
 
 /** The 1-based position a row ends up at when the row at `index` (0-based) is dropped in `slot`. */

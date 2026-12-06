@@ -13,7 +13,7 @@ export const HEADER_ROW_HEIGHT = 28;
 const HEADER_HEIGHT = 2 * HEADER_ROW_HEIGHT;
 /** The optional third header row (the load strip). */
 export const STRIP_HEIGHT = 36;
-export const BAR_INSET = 6;
+const BAR_INSET = 6;
 export const BAR_HEIGHT = ROW_HEIGHT - 2 * BAR_INSET;
 /** Rows above this count are virtualised (TanStack Virtual); at or below it every row is mounted. */
 export const DEFAULT_VIRTUALIZE_FROM = 80;

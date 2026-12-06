@@ -1,5 +1,7 @@
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { useStripFigureClip } from "../hooks/useStripFigureClip";
 import { formatMd, manDaysText } from "../utils/formatNumber";
 import { stripCells, type LoadWeek, type StripCell } from "../utils/timelineLoad";
 import type { TimelineScale } from "../utils/timelineScale";
@@ -30,48 +32,57 @@ export type PoolNames = { series: string | null; nameOf: (poolId: number) => str
  * info. A TOTAL cell where a pool is over its share (2.0) carries a small solid diamond in the bottom-right corner (`data-pool-overloaded`, `data-part="pool-over"`, the pools named
  * in the `title`): another shape again, so the overload fill, the WIP chip, the Flow corner and this mark never read alike. Decorative (the header row is
  * `aria-hidden`): the page's weekly table is the accessible surface, so nothing here is named, focusable or announced.
+ * A week the left columns have nearly covered hides its figure (`data-clipped`, `useStripFigureClip`).
  * `data-week`/`data-overloaded`/`data-wip-exceeded`/`data-flow-capacity` (and the `data-part` of each mark) are what tests and e2e read — never colour.
  */
 export default function TimelineLoadStrip({ weeks, scale, pools }: { weeks: readonly LoadWeek[]; scale: TimelineScale; pools?: PoolNames }) {
   const { t } = useTranslation();
-  return stripCells(weeks, scale).map((cell) => (
-    <div
-      key={cell.weekStart}
-      className={classes.timelineStripCell}
-      style={{ left: cell.x, width: cell.width }}
-      title={titleOf(t, cell, pools)}
-      data-week={cell.weekStart}
-      data-overloaded={cell.overloaded}
-      data-wip-exceeded={cell.wipExceeded}
-      data-flow-capacity={cell.flowCapacity ?? undefined}
-      data-pool-overloaded={cell.overPools.length > 0 ? true : undefined}
-    >
-      {cell.hasCapacity && <span className={classes.timelineStripLine} data-part="capacity-line" />}
-      {cell.fillHeight > 0 && (
-        <span
-          className={`${classes.timelineStripFill} ${cell.overloaded ? classes.timelineStripFillOverloaded : ""}`}
-          data-part="fill"
-          style={{ height: cell.fillHeight }}
-        />
-      )}
-      {cell.text !== "" && (
-        <span className={`${classes.timelineStripText} ${cell.hasCapacity ? "" : classes.timelineStripTextDim}`} data-part="figure">
-          {cell.text}
-        </span>
-      )}
-      {cell.wipExceeded && (
-        <span className={`${classes.timelineStripWip} ${cell.wipText === "" ? classes.timelineStripWipDot : ""}`} data-part="wip">
-          {cell.wipText}
-        </span>
-      )}
-      {cell.overPools.length > 0 && <span className={classes.timelineStripPoolOver} data-part="pool-over" />}
-      {cell.flowCapacity !== null && (
-        <span
-          className={cell.flowCapacity === "WARNING" ? classes.timelineStripFlowWarning : classes.timelineStripFlowInfo}
-          data-part="flow-capacity"
-          data-severity={cell.flowCapacity}
-        />
-      )}
+  const host = useRef<HTMLDivElement>(null);
+  const cells = stripCells(weeks, scale);
+  useStripFigureClip(host, weeks, scale);
+  return (
+    // `display: contents`: the cells stay positioned against the strip's track; the host only gives the clip hook its root
+    <div ref={host} style={{ display: "contents" }} data-part="strip-cells">
+      {cells.map((cell) => (
+        <div
+          key={cell.weekStart}
+          className={classes.timelineStripCell}
+          style={{ left: cell.x, width: cell.width }}
+          title={titleOf(t, cell, pools)}
+          data-week={cell.weekStart}
+          data-overloaded={cell.overloaded}
+          data-wip-exceeded={cell.wipExceeded}
+          data-flow-capacity={cell.flowCapacity ?? undefined}
+          data-pool-overloaded={cell.overPools.length > 0 ? true : undefined}
+        >
+          {cell.hasCapacity && <span className={classes.timelineStripLine} data-part="capacity-line" />}
+          {cell.fillHeight > 0 && (
+            <span
+              className={`${classes.timelineStripFill} ${cell.overloaded ? classes.timelineStripFillOverloaded : ""}`}
+              data-part="fill"
+              style={{ height: cell.fillHeight }}
+            />
+          )}
+          {cell.text !== "" && (
+            <span className={`${classes.timelineStripText} ${cell.hasCapacity ? "" : classes.timelineStripTextDim}`} data-part="figure">
+              {cell.text}
+            </span>
+          )}
+          {cell.wipExceeded && (
+            <span className={`${classes.timelineStripWip} ${cell.wipText === "" ? classes.timelineStripWipDot : ""}`} data-part="wip">
+              {cell.wipText}
+            </span>
+          )}
+          {cell.overPools.length > 0 && <span className={classes.timelineStripPoolOver} data-part="pool-over" />}
+          {cell.flowCapacity !== null && (
+            <span
+              className={cell.flowCapacity === "WARNING" ? classes.timelineStripFlowWarning : classes.timelineStripFlowInfo}
+              data-part="flow-capacity"
+              data-severity={cell.flowCapacity}
+            />
+          )}
+        </div>
+      ))}
     </div>
-  ));
+  );
 }

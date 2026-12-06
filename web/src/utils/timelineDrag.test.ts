@@ -157,24 +157,24 @@ describe("modifiers", () => {
 describe("rowSlotAt", () => {
   // the body's top at client y = 200, rows 36 px tall, 5 rows: slot n is the line at 200 + 36 n
   test("the upper half of a row is the slot before it, the lower half the slot after it", () => {
-    expect(rowSlotAt(200, 200, 5)).toBe(0);
-    expect(rowSlotAt(200 + 17, 200, 5)).toBe(0); // upper half of row 0
-    expect(rowSlotAt(200 + 18, 200, 5)).toBe(1); // lower half of row 0 = the slot after it
-    expect(rowSlotAt(200 + 36 + 17, 200, 5)).toBe(1);
-    expect(rowSlotAt(200 + 36 + 18, 200, 5)).toBe(2);
-    expect(rowSlotAt(200 + 4 * 36 + 20, 200, 5)).toBe(5);
+    expect(rowSlotAt(200, 200, 5, 36)).toBe(0);
+    expect(rowSlotAt(200 + 17, 200, 5, 36)).toBe(0); // upper half of row 0
+    expect(rowSlotAt(200 + 18, 200, 5, 36)).toBe(1); // lower half of row 0 = the slot after it
+    expect(rowSlotAt(200 + 36 + 17, 200, 5, 36)).toBe(1);
+    expect(rowSlotAt(200 + 36 + 18, 200, 5, 36)).toBe(2);
+    expect(rowSlotAt(200 + 4 * 36 + 20, 200, 5, 36)).toBe(5);
   });
 
   test("is clamped at the first slot and at the row count", () => {
-    expect(rowSlotAt(-500, 200, 5)).toBe(0);
-    expect(rowSlotAt(9999, 200, 5)).toBe(5);
-    expect(rowSlotAt(100, 200, 0)).toBe(0);
+    expect(rowSlotAt(-500, 200, 5, 36)).toBe(0);
+    expect(rowSlotAt(9999, 200, 5, 36)).toBe(5);
+    expect(rowSlotAt(100, 200, 0, 36)).toBe(0);
   });
 
   test("follows a scrolled grid: a negative zone top still reaches rows that are not mounted", () => {
     // scrolled 3,600 px: the body starts at -3400, so y = 300 is 3,700 px in = row 102.78 -> slot 103
-    expect(rowSlotAt(300, -3400, 1000)).toBe(103);
-    expect(rowSlotAt(300, -3400, 50)).toBe(50);
+    expect(rowSlotAt(300, -3400, 1000, 36)).toBe(103);
+    expect(rowSlotAt(300, -3400, 50, 36)).toBe(50);
   });
 });
 
@@ -183,32 +183,32 @@ describe("rowSlotWithin", () => {
   const bounds = { left: 10, right: 900, top: 100, bottom: 500, scrollerTop: 44 };
 
   test("answers the slot while the pointer is over the rows", () => {
-    expect(rowSlotWithin({ x: 400, y: 154 }, 100, bounds, 10)).toBe(2);
-    expect(rowSlotWithin({ x: 10, y: 100 }, 100, bounds, 10)).toBe(0);
+    expect(rowSlotWithin({ x: 400, y: 154 }, 100, bounds, 10, 36)).toBe(2);
+    expect(rowSlotWithin({ x: 10, y: 100 }, 100, bounds, 10, 36)).toBe(0);
   });
 
   test("over the sticky header it answers the first slot below the header, so scrolling up with a held row keeps a line", () => {
     // not scrolled: the body starts at the header's bottom edge
-    expect(rowSlotWithin({ x: 400, y: 44 }, 100, bounds, 10)).toBe(0);
-    expect(rowSlotWithin({ x: 400, y: 99 }, 100, bounds, 10)).toBe(0);
+    expect(rowSlotWithin({ x: 400, y: 44 }, 100, bounds, 10, 36)).toBe(0);
+    expect(rowSlotWithin({ x: 400, y: 99 }, 100, bounds, 10, 36)).toBe(0);
     // scrolled 10 px: the body starts at y = 90, 10 px of row 0 hide under the header, the first slot fully below it is slot 1
-    expect(rowSlotWithin({ x: 400, y: 60 }, 90, bounds, 10)).toBe(1);
+    expect(rowSlotWithin({ x: 400, y: 60 }, 90, bounds, 10, 36)).toBe(1);
     // scrolled 3,600 px (body top at -3500): the header's bottom edge is 3,600 px in = exactly slot 100
-    expect(rowSlotWithin({ x: 400, y: 60 }, -3500, bounds, 1000)).toBe(100);
+    expect(rowSlotWithin({ x: 400, y: 60 }, -3500, bounds, 1000, 36)).toBe(100);
     // never past the row count
-    expect(rowSlotWithin({ x: 400, y: 60 }, -3500, bounds, 20)).toBe(20);
+    expect(rowSlotWithin({ x: 400, y: 60 }, -3500, bounds, 20, 36)).toBe(20);
   });
 
   test("answers nothing outside the scroller, or without a live pointer, zone, bounds or count", () => {
-    expect(rowSlotWithin({ x: 400, y: 43 }, 100, bounds, 10)).toBeNull(); // above the scroller
-    expect(rowSlotWithin({ x: 400, y: 500 }, 100, bounds, 10)).toBeNull(); // the tray below
-    expect(rowSlotWithin({ x: 9, y: 200 }, 100, bounds, 10)).toBeNull();
-    expect(rowSlotWithin({ x: 900, y: 200 }, 100, bounds, 10)).toBeNull();
-    expect(rowSlotWithin({ x: 9, y: 60 }, 100, bounds, 10)).toBeNull(); // beside the header too
-    expect(rowSlotWithin(null, 100, bounds, 10)).toBeNull();
-    expect(rowSlotWithin({ x: 400, y: 200 }, null, bounds, 10)).toBeNull();
-    expect(rowSlotWithin({ x: 400, y: 200 }, 100, null, 10)).toBeNull();
-    expect(rowSlotWithin({ x: 400, y: 200 }, 100, bounds, undefined)).toBeNull();
+    expect(rowSlotWithin({ x: 400, y: 43 }, 100, bounds, 10, 36)).toBeNull(); // above the scroller
+    expect(rowSlotWithin({ x: 400, y: 500 }, 100, bounds, 10, 36)).toBeNull(); // the tray below
+    expect(rowSlotWithin({ x: 9, y: 200 }, 100, bounds, 10, 36)).toBeNull();
+    expect(rowSlotWithin({ x: 900, y: 200 }, 100, bounds, 10, 36)).toBeNull();
+    expect(rowSlotWithin({ x: 9, y: 60 }, 100, bounds, 10, 36)).toBeNull(); // beside the header too
+    expect(rowSlotWithin(null, 100, bounds, 10, 36)).toBeNull();
+    expect(rowSlotWithin({ x: 400, y: 200 }, null, bounds, 10, 36)).toBeNull();
+    expect(rowSlotWithin({ x: 400, y: 200 }, 100, null, 10, 36)).toBeNull();
+    expect(rowSlotWithin({ x: 400, y: 200 }, 100, bounds, undefined, 36)).toBeNull();
   });
 });
 
@@ -225,5 +225,25 @@ describe("rowPositionAfter / isRowNoop", () => {
 
   test("only the two slots beside the row change nothing", () => {
     expect([0, 1, 2, 3, 4, 5].filter((slot) => isRowNoop(2, slot))).toEqual([2, 3]);
+  });
+});
+
+describe("rowSlotAt in a taller row (a larger text size)", () => {
+  test("halves are of the row's own height", () => {
+    expect(rowSlotAt(200 + 35, 200, 5, 72)).toBe(0);
+    expect(rowSlotAt(200 + 36, 200, 5, 72)).toBe(1);
+    expect(rowSlotAt(200 + 72 + 35, 200, 5, 72)).toBe(1);
+    expect(rowSlotAt(200 + 72 + 36, 200, 5, 72)).toBe(2);
+    expect(rowSlotAt(200 + 36, 200, 5, 36)).toBe(1);
+  });
+
+  test("the slot under the sticky header uses it too", () => {
+    const bounds = { left: 10, right: 800, top: 144, bottom: 400, scrollerTop: 44 };
+    expect(rowSlotWithin({ x: 400, y: 100 }, 100, bounds, 10, 72)).toBe(1);
+    expect(rowSlotWithin({ x: 400, y: 100 }, 100, bounds, 10, 36)).toBe(2);
+    expect(rowSlotWithin({ x: 400, y: 100 }, 20, bounds, 10, 72)).toBe(2);
+    expect(rowSlotWithin({ x: 400, y: 100 }, 20, bounds, 10, 36)).toBe(4);
+    expect(rowSlotWithin({ x: 400, y: 200 }, 100, bounds, 10, 72)).toBe(1);
+    expect(rowSlotWithin({ x: 400, y: 200 }, 100, bounds, 10, undefined)).toBeNull();
   });
 });

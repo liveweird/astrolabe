@@ -1,4 +1,4 @@
-import { useImperativeHandle, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from "react";
+import { useEffect, useImperativeHandle, useRef, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref, type RefObject } from "react";
 import { Stack, Text, VisuallyHidden } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useDndContext } from "@dnd-kit/core";
@@ -6,6 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRovingGrid } from "../hooks/useRovingGrid";
 import { useTimelineDropZones } from "../hooks/useTimelineDropZones";
 import { useTimelineOpen } from "../hooks/useTimelineOpen";
+import { useTimelineTextScale } from "../hooks/useTimelineTextScale";
 import { useTimelineZoomAnchor } from "../hooks/useTimelineZoomAnchor";
 import { useTimelinePendingFocus } from "../hooks/useTimelinePendingFocus";
 import {
@@ -17,7 +18,6 @@ import {
   MIN_BODY_ROWS,
   NO_HIDDEN_COLUMNS,
   OVERSCAN_ROWS,
-  ROW_HEIGHT,
   type TimelineBandData,
   type TimelineColumn,
   type TimelineGeometry,
@@ -26,6 +26,7 @@ import {
 } from "../utils/timelineModel";
 import { buildTimelineGeometry } from "../utils/timelineGeometry";
 import { revealFocused } from "../utils/timelineReveal";
+import { rowHeightFor } from "../utils/timelineText";
 import {
   holidayDayMap,
   holidayListing,
@@ -146,7 +147,11 @@ export default function Timeline({
   const leftWidth = columns.reduce((sum, column) => (hiddenColumns.has(column.id) ? sum : sum + column.width), 0);
   // The sticky header's height: the ONE number the drop zone, the virtualiser, the reveal and the CSS scroll margins all follow.
   const head = headerHeight(strip !== undefined);
-  const { zoneRef, rowZoneRef } = useTimelineDropZones({ scrollRef, head, leftWidth, rowCount: rows.length });
+  // The body row's height: 36 px at the default text size, growing with the viewer's text size (WCAG 1.4.4) so a two-line name cell is never clipped. ONE number for the
+  // rows (`--timeline-row`), the bars' offset, the virtualiser, the overlay's geometry and the drop arithmetic.
+  const { textScale, probe } = useTimelineTextScale();
+  const rowHeight = rowHeightFor(textScale);
+  const { zoneRef, rowZoneRef } = useTimelineDropZones({ scrollRef, head, leftWidth, rowCount: rows.length, rowHeight });
   const virtual = rows.length > virtualizeFrom;
   // TanStack Virtual returns a stable mutable instance the React compiler cannot memoise around; nothing here is memoised on it.
   // eslint-disable-next-line react-hooks/incompatible-library -- see above
@@ -154,12 +159,16 @@ export default function Timeline({
     count: virtual ? rows.length : 0,
     enabled: virtual,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
+    estimateSize: () => rowHeight,
     overscan: OVERSCAN_ROWS,
     scrollMargin: head,
     // scrollToIndex must land the row below the sticky header, not under it
     scrollPaddingStart: head,
   });
+  // The virtualiser caches every measured size and its cache is not keyed on `estimateSize`: a change of the text size must drop it, or the window and `scrollToIndex` keep using the old rows.
+  useEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, rowHeight]);
   const windowItems = virtual ? virtualizer.getVirtualItems() : null;
   const first = windowItems === null ? 0 : (windowItems[0]?.index ?? 0);
   const last = windowItems === null ? rows.length - 1 : (windowItems[windowItems.length - 1]?.index ?? -1);
@@ -203,7 +212,7 @@ export default function Timeline({
 
   const reveal = (target: HTMLElement, force = false) => revealFocused(scrollRef.current, target, head, leftWidth, force);
 
-  const settleOpen = useTimelineOpen(scrollRef, scale, today, leftWidth, rows);
+  const settleOpen = useTimelineOpen(scrollRef, scale, today, leftWidth, rows, rowHeight);
   const changeZoom = useTimelineZoomAnchor(scrollRef, scale, leftWidth, onZoomChange, settleOpen);
 
   const scrollToDay = (iso: string) => {
@@ -243,15 +252,17 @@ export default function Timeline({
   const hatch = trackBackground(scale, holidayByDay);
   const listing = holidayListing(holidaysShown(scale, holidayByDay), today);
   const listed = listing.listed.map((holiday) => `${holiday.date} ${holiday.name}`).join(", ");
-  const bodyHeight = Math.max(rows.length, MIN_BODY_ROWS) * ROW_HEIGHT;
+  const bodyHeight = Math.max(rows.length, MIN_BODY_ROWS) * rowHeight;
   const trackLeft = { left: leftWidth };
 
-  const geometry = overlay === undefined ? null : buildTimelineGeometry(rows, scale, { first, last });
+  const geometry = overlay === undefined ? null : buildTimelineGeometry(rows, scale, { first, last }, rowHeight);
 
-  const gridStyle = { width: leftWidth + scale.totalWidth, "--timeline-left": `${leftWidth}px`, "--timeline-head": `${head}px` } as CSSProperties;
+  const gridStyle = { width: leftWidth + scale.totalWidth, "--timeline-left": `${leftWidth}px`, "--timeline-head": `${head}px`, "--timeline-row": `${rowHeight}px` } as CSSProperties;
 
   return (
     <Stack gap="xs">
+      {/* One rem wide and hidden: its resize is how a change of the browser's text size reaches the row height (`useTimelineTextScale`). */}
+      <span ref={probe} aria-hidden="true" style={{ position: "absolute", width: "1rem", height: 0, visibility: "hidden", pointerEvents: "none" }} />
       <TimelineToolbar zoom={scale.zoom} zooms={zooms} onZoomChange={changeZoom} onToday={scrollToToday} todayDisabled={!todayInRange}>
         {toolbar}
       </TimelineToolbar>
@@ -283,7 +294,17 @@ export default function Timeline({
             grid.onFocus(event);
           }}
         >
-          <TimelineHeader scale={scale} columns={columns} hidden={hiddenColumns} leftWidth={leftWidth} today={today} strip={strip} holidays={holidayByDay} scrollRef={scrollRef} />
+          <TimelineHeader
+            scale={scale}
+            columns={columns}
+            hidden={hiddenColumns}
+            leftWidth={leftWidth}
+            today={today}
+            strip={strip}
+            holidays={holidayByDay}
+            scrollRef={scrollRef}
+            textScale={textScale}
+          />
           <div role="rowgroup" style={{ position: "relative", height: bodyHeight }}>
             {bands.map((band) => (
               <div key={band.id} style={{ position: "absolute", top: 0, bottom: 0, ...trackLeft }}>
@@ -304,10 +325,10 @@ export default function Timeline({
                 leftWidth={leftWidth}
                 active={grid.active}
                 hatch={hatch}
-                top={virtual ? index * ROW_HEIGHT : undefined}
+                top={virtual ? index * rowHeight : undefined}
               />
             ))}
-            <TimelineRowDropIndicator width={leftWidth + scale.totalWidth} />
+            <TimelineRowDropIndicator width={leftWidth + scale.totalWidth} rowHeight={rowHeight} />
             {geometry !== null && overlay !== undefined && (
               <svg aria-hidden="true" className={classes.timelineOverlay} style={{ ...trackLeft, width: scale.totalWidth, height: bodyHeight }}>
                 {overlay(geometry)}

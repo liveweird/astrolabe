@@ -1,0 +1,131 @@
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { canvasMeasure, HEAD_CELL_PAD_PX, headerTextWidthPx, placeToday, type TextMeasure } from "./timelineToday";
+import { headerRows, makeScale, toEpochDay, type HeaderCell, type TimelineScale } from "./timelineScale";
+
+// A week scale at 28 px a day (a week group is 196 px, its label "W37 2026"), a month scale at 8 px a day (a month group about 240 px, its label "2026-09").
+const WEEK = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-11-08") });
+const MONTH = makeScale("month", { from: toEpochDay("2026-08-01"), to: toEpochDay("2026-12-31") });
+// The plan pages' zooms (PLAN_ZOOMS): a quarter group is about 270 px at 3 px a day, a year group 365 px at 1 px a day.
+const QUARTER = makeScale("quarter", { from: toEpochDay("2026-01-01"), to: toEpochDay("2027-12-31") });
+const YEAR = makeScale("year", { from: toEpochDay("2024-01-01"), to: toEpochDay("2030-12-31") });
+const WORD = "Today";
+/** A measurer wider than the estimate (9 px a glyph at the default size): what a real font may hand in. */
+const WIDE: TextMeasure = (text) => text.length * 9;
+
+const place = (scale: TimelineScale, day: string, word = WORD, textScale = 1, groups: readonly HeaderCell[] = headerRows(scale).groups) =>
+  placeToday(groups, scale, toEpochDay(day), word, textScale);
+
+/** Every label's drawn extent and the pill's, after the placement; the test is that none overlaps. */
+function extents(scale: TimelineScale, day: string, word = WORD, textScale = 1, groups: readonly HeaderCell[] = headerRows(scale).groups) {
+  const placement = place(scale, day, word, textScale, groups);
+  const centre = scale.xOf(toEpochDay(day)) + scale.dayWidth / 2 + placement.pillShift;
+  const half = (headerTextWidthPx(word, textScale) + 8) / 2;
+  const labels = groups.map((cell) => {
+    const left = scale.xOf(cell.from) + HEAD_CELL_PAD_PX + (placement.labelShifts.get(cell.key) ?? 0);
+    return { cell, left, right: left + headerTextWidthPx(cell.label, textScale) };
+  });
+  return { placement, pill: { left: centre - half, right: centre + half }, labels };
+}
+const overlaps = (a: { left: number; right: number }, b: { left: number; right: number }) => a.left < b.right && b.left < a.right;
+
+describe("headerTextWidthPx", () => {
+  test("grows with the text and with the text scale", () => {
+    expect(headerTextWidthPx("W37 2026", 1)).toBeGreaterThan(headerTextWidthPx("2026-09", 1));
+    expect(headerTextWidthPx("2026", 2)).toBe(2 * headerTextWidthPx("2026", 1));
+  });
+});
+
+describe("placeToday", () => {
+  test("a pill clear of every label leaves everything where it is", () => {
+    // mid-week: the pill is 100 px in, past the cell's own label and well short of the next one
+    expect(place(WEEK, "2026-09-17")).toEqual({ pillShift: 0, labelShifts: new Map() });
+  });
+
+  test("a pill over the start of its week's label moves the label aside, not the pill", () => {
+    const { placement, pill, labels } = extents(WEEK, "2026-09-14");
+    expect(placement.pillShift).toBe(0);
+    expect([...placement.labelShifts.keys()]).toEqual(["w" + toEpochDay("2026-09-14")]);
+    for (const label of labels) expect(overlaps(pill, label)).toBe(false);
+    // the label stays inside its own cell
+    const moved = labels[0];
+    expect(moved.right + HEAD_CELL_PAD_PX).toBeLessThanOrEqual(WEEK.xOf(moved.cell.from) + WEEK.widthOf(moved.cell.from, moved.cell.to));
+  });
+
+  test("a pill over the start of the NEXT week's label (today at the end of its own) moves that label", () => {
+    const { placement, pill, labels } = extents(WEEK, "2026-09-20");
+    expect(placement.pillShift).toBe(0);
+    expect(placement.labelShifts.has("w" + toEpochDay("2026-09-21"))).toBe(true);
+    for (const label of labels) expect(overlaps(pill, label)).toBe(false);
+  });
+
+  test("the end of a label ('2026-09' under a pill a little in) is covered no more", () => {
+    // today a day into the month: the pill's left half lies over the label's end
+    for (const day of ["2026-09-01", "2026-09-02", "2026-09-03", "2026-09-05", "2026-09-30"]) {
+      const { pill, labels } = extents(MONTH, day);
+      for (const label of labels) expect(overlaps(pill, label)).toBe(false);
+    }
+  });
+
+  test.each([
+    ["the estimate", null],
+    ["a wide measurer", WIDE],
+  ])("never overlaps for any day of the range, at every zoom, at a doubled text size and with %s", (_name, measure) => {
+    for (const [scale, textScale] of [[WEEK, 1], [WEEK, 2], [MONTH, 1], [MONTH, 2], [QUARTER, 1], [QUARTER, 2], [YEAR, 1], [YEAR, 2]] as const) {
+      const groups = headerRows(scale).groups;
+      // a measurer is in px of the page's own font: it grows with the text size like the estimate does
+      const at = measure === null ? null : (text: string) => (measure(text) ?? 0) * textScale;
+      for (let day = scale.from; day <= scale.to; day += 1) {
+        const placement = placeToday(groups, scale, day, "Dziś", textScale, at);
+        const centre = scale.xOf(day) + scale.dayWidth / 2 + placement.pillShift;
+        const half = (headerTextWidthPx("Dziś", textScale, at) + 8) / 2;
+        for (const cell of groups) {
+          const left = scale.xOf(cell.from) + HEAD_CELL_PAD_PX + (placement.labelShifts.get(cell.key) ?? 0);
+          const label = { left, right: left + headerTextWidthPx(cell.label, textScale, at) };
+          const cellRight = scale.xOf(cell.from) + scale.widthOf(cell.from, cell.to);
+          // a label that fits its cell is never covered; one that cannot even fit alone is clipped by the cell anyway
+          if (label.right + HEAD_CELL_PAD_PX > cellRight && !placement.labelShifts.has(cell.key)) continue;
+          expect(overlaps({ left: centre - half, right: centre + half }, label), `${scale.zoom} x${textScale} day ${day} cell ${cell.key}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  test("a measured width replaces the estimate, and the clear space grows with the text", () => {
+    const wide = place(WEEK, "2026-09-21", WORD, 1, headerRows(WEEK).groups);
+    const measured = placeToday(headerRows(WEEK).groups, WEEK, toEpochDay("2026-09-21"), WORD, 1, WIDE);
+    const key = "w" + toEpochDay("2026-09-21");
+    // "Today" is 45 px measured against 32.5 estimated: its right edge, and so the label, moves further
+    expect(measured.labelShifts.get(key)).toBeGreaterThan(wide.labelShifts.get(key) ?? 0);
+    // the 4 px clear space is 8 px at a doubled text size, on top of the doubled widths
+    const doubled = placeToday(headerRows(WEEK).groups, WEEK, toEpochDay("2026-09-21"), WORD, 2, (text) => WIDE(text));
+    const base = placeToday(headerRows(WEEK).groups, WEEK, toEpochDay("2026-09-21"), WORD, 1, WIDE);
+    expect(doubled.labelShifts.get(key)).toBe((base.labelShifts.get(key) ?? 0) + 4);
+  });
+
+  test("a cell too narrow for its label beside the pill moves the PILL, the least that clears it", () => {
+    // a two-day week cut by the range's edge: 56 px, its label does not fit beside a pill
+    const cut = makeScale("week", { from: toEpochDay("2026-09-19"), to: toEpochDay("2026-10-04") });
+    const groups = headerRows(cut).groups;
+    expect(cut.widthOf(groups[0].from, groups[0].to)).toBe(56);
+    const { placement, pill, labels } = extents(cut, "2026-09-19", WORD, 1, groups);
+    expect(placement.pillShift).not.toBe(0);
+    expect(Math.abs(placement.pillShift)).toBeLessThan(60);
+    for (const label of labels) expect(overlaps(pill, label)).toBe(false);
+  });
+});
+
+describe("canvasMeasure", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  test("measures with the font it was given and asks the canvas once per font and text", () => {
+    const measureText = vi.fn((text: string) => ({ width: text.length * 7 }));
+    const context = { font: "", measureText } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
+    const measure = canvasMeasure("12px TestSans-1");
+    expect(measure).not.toBeNull();
+    expect(measure?.("W37 2026")).toBe(56);
+    expect(measure?.("W37 2026")).toBe(56);
+    expect(measureText).toHaveBeenCalledTimes(1);
+    expect(context.font).toBe("12px TestSans-1");
+  });
+});

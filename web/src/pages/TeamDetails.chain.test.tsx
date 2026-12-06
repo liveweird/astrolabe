@@ -365,7 +365,7 @@ describe("a row drag with the chain's rows appended", () => {
     expect(rowHeaders()).toHaveLength(4);
     // the pointer went down on tv-a (position 1) and is released far below all four rows: the slot clamps to the end of the team's two scheduled rows
     const dragged = { id: "row:1", data: { current: { kind: "row", barId: 1, label: "tv-a", position: 1, count: 2 } } };
-    const zone = { id: "timeline-rows", data: { current: { zoneTop: () => 100, rowBounds: () => ({ left: 0, right: 900, top: 100, bottom: 600 }), rowCount: 4 } } };
+    const zone = { id: "timeline-rows", data: { current: { zoneTop: () => 100, rowBounds: () => ({ left: 0, right: 900, top: 100, bottom: 600 }), rowCount: 4, rowHeight: 36 } } };
     const event = { active: dragged, delta: { x: 0, y: 0 }, over: zone, activatorEvent: { clientX: 40, clientY: 500 } };
     act(() => dndProps?.onDragStart?.(event as never));
     act(() => dndProps?.onDragEnd?.(event as never));

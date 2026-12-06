@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, test } from "vitest";
-import { screen } from "@testing-library/react";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { act, screen } from "@testing-library/react";
 import TimelineLoadStrip from "./TimelineLoadStrip";
 import type { LoadWeek } from "../utils/timelineLoad";
 import { makeScale, toEpochDay, type Zoom } from "../utils/timelineScale";
@@ -161,5 +161,104 @@ describe("TimelineLoadStrip", () => {
     const css = readFileSync(resolve(process.cwd(), "src/theme.module.css"), "utf8");
     const block = /\.timelineStripText \{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(block).toContain("background: var(--mantine-color-body)");
+  });
+});
+
+describe("TimelineLoadStrip's sticky figures under the left columns", () => {
+  // happy-dom lays nothing out: the scroller is a labelled region the test scrolls, the figures' widths are stubbed (52 px)
+  function renderScrolled(scrollLeft: number) {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(52);
+    const view = renderWithProviders(
+      <div role="region" aria-label="scroller" data-testid="scroller">
+        <TimelineLoadStrip weeks={WEEKS} scale={scaleOf("week")} />
+      </div>,
+    );
+    const scroller = screen.getByTestId("scroller");
+    const scrollTo = (left: number) => {
+      scroller.scrollLeft = left;
+      act(() => {
+        scroller.dispatchEvent(new Event("scroll"));
+      });
+    };
+    scrollTo(scrollLeft);
+    return { ...view, scrollTo };
+  }
+  const clipped = (week: string) => part(week, "figure")?.hasAttribute("data-clipped");
+
+  afterEach(() => vi.restoreAllMocks());
+
+  test("no week is cut at the start: every figure shows", () => {
+    renderScrolled(0);
+    for (const week of ["2027-01-25", "2027-02-01", "2027-02-08", "2027-02-15"]) expect(clipped(week)).toBe(false);
+  });
+
+  test("a week the columns have nearly covered loses its figure, the weeks beside it keep theirs, and scrolling back brings it back", () => {
+    // 2027-02-01 is the cell at x 196..392; 20 px of it left beside the columns is less than its figure
+    const { scrollTo } = renderScrolled(372);
+    expect(clipped("2027-02-01")).toBe(true);
+    expect(clipped("2027-01-25")).toBe(true);
+    expect(clipped("2027-02-08")).toBe(false);
+    expect(clipped("2027-02-15")).toBe(false);
+    scrollTo(300);
+    expect(clipped("2027-02-01")).toBe(false);
+    scrollTo(372);
+    expect(clipped("2027-02-01")).toBe(true);
+  });
+
+  test("the title still carries the figures of a hidden one", () => {
+    renderScrolled(372);
+    expect(cell("2027-02-01")).toHaveAttribute("title", expect.stringContaining("8.5 of 14 man-days"));
+  });
+
+  test("a figure that resizes (the browser's text size changed) is measured again, with no scroll and no window event", () => {
+    const callbacks: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        readonly callback: () => void;
+        constructor(callback: () => void) {
+          this.callback = callback;
+        }
+        observe() {
+          callbacks.push(this.callback);
+        }
+        disconnect() {}
+        unobserve() {}
+      },
+    );
+    let width = 52;
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => width);
+    renderWithProviders(
+      <div role="region" aria-label="scroller" data-testid="scroller">
+        <TimelineLoadStrip weeks={WEEKS} scale={scaleOf("week")} />
+      </div>,
+    );
+    const scroller = screen.getByTestId("scroller");
+    scroller.scrollLeft = 340;
+    act(() => {
+      scroller.dispatchEvent(new Event("scroll"));
+    });
+    // 392 - 340 = 52 px left of 2027-02-01: a 52 px figure plus its 5 px of edge room does not fit
+    expect(clipped("2027-02-01")).toBe(true);
+    width = 40;
+    act(() => callbacks.forEach((callback) => callback()));
+    expect(clipped("2027-02-01")).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  test("a page re-render that rebuilds the scale object does not re-attach the listeners", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(52);
+    const view = (scale: ReturnType<typeof scaleOf>) => (
+      <div role="region" aria-label="scroller" data-testid="scroller">
+        <TimelineLoadStrip weeks={WEEKS} scale={scale} />
+      </div>
+    );
+    const { rerender } = renderWithProviders(view(scaleOf("week")));
+    const scroller = screen.getByTestId("scroller");
+    const attach = vi.spyOn(scroller, "addEventListener");
+    rerender(view(scaleOf("week")));
+    expect(attach).not.toHaveBeenCalled();
+    rerender(view(scaleOf("month")));
+    expect(attach).toHaveBeenCalledWith("scroll", expect.any(Function), expect.anything());
   });
 });

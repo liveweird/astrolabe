@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { stripCells, type LoadWeek } from "./timelineLoad";
+import { stripCells, stripFigureClipped, type LoadWeek } from "./timelineLoad";
 import { makeScale, toEpochDay, type Zoom } from "./timelineScale";
 
 // 2027-02-01 is a Monday; the range is the four whole weeks 2027-01-25 .. 2027-02-21.
@@ -156,5 +156,28 @@ describe("stripCells: the pools over their share (2.0)", () => {
   test("the cell carries the pools the week lists as over, none when absent", () => {
     expect(only(week({ overPools: [3, 5] })).overPools).toEqual([3, 5]);
     expect(only(week()).overPools).toEqual([]);
+  });
+});
+
+describe("stripFigureClipped", () => {
+  // a week cell 196 px wide at x = 196 (week zoom), its figure "8.5 / 14" about 52 px wide
+  const [x, width, figure] = [196, 196, 52];
+
+  test("a cell the left columns have not reached keeps its figure, however narrow the cell", () => {
+    expect(stripFigureClipped(x, width, 0, figure)).toBe(false);
+    expect(stripFigureClipped(x, width, x, figure)).toBe(false);
+    expect(stripFigureClipped(x, 30, 0, figure)).toBe(false);
+  });
+
+  test("a week cut by the columns keeps its figure while the whole figure and its edge room still fit in what is left", () => {
+    // visible = x + width - scroll; the figure needs its width plus the 5 px the sticky figure keeps from the edge
+    expect(stripFigureClipped(x, width, x + width - figure - 5, figure)).toBe(false);
+    expect(stripFigureClipped(x, width, x + 10, figure)).toBe(false);
+  });
+
+  test("the figure goes as soon as less than its width is left: no lone digit at the strip's edge", () => {
+    expect(stripFigureClipped(x, width, x + width - figure - 4, figure)).toBe(true);
+    expect(stripFigureClipped(x, width, x + width - 8, figure)).toBe(true);
+    expect(stripFigureClipped(x, width, x + width + 40, figure)).toBe(true);
   });
 });

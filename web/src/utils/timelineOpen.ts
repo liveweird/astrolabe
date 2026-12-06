@@ -30,6 +30,12 @@ export const TODAY_PILL_HALF_PX = 32;
  */
 export const OPEN_ROWS = Math.ceil(DEFAULT_MAX_HEIGHT / ROW_HEIGHT);
 
+/**
+ * {@link OPEN_ROWS} for a taller row (a larger text size shows fewer rows in the same body).
+ * @public a unit test calls it (knip's production run sees no importer)
+ */
+export const openRowsFor = (rowHeight: number): number => Math.ceil(DEFAULT_MAX_HEIGHT / rowHeight);
+
 /** A bar's days, as epoch days, and the index of its row (the rule counts rows, not bars). */
 export interface OpenSpan {
   start: number;
@@ -38,16 +44,16 @@ export interface OpenSpan {
 }
 
 /** The drawn bars of the rows the first screen shows (every tone: a milestone, a project span, a window, a baseline, a Jira or a proposal bar). */
-export function openSpans(rows: readonly TimelineRowData[]): OpenSpan[] {
-  return rows.slice(0, OPEN_ROWS).flatMap((row, index) => row.bars.map((bar) => ({ start: toEpochDay(bar.start), end: toEpochDay(bar.end), row: index })));
+export function openSpans(rows: readonly TimelineRowData[], rowHeight: number): OpenSpan[] {
+  return rows.slice(0, openRowsFor(rowHeight)).flatMap((row, index) => row.bars.map((bar) => ({ start: toEpochDay(bar.start), end: toEpochDay(bar.end), row: index })));
 }
 
 /**
  * How many of the first screen's rows own at least one bar. A row with no bar anywhere (an unscheduled milestone, the Roadmap's divider) can never be
  * filled by scrolling, so it does not count as "empty": only a row whose bars lie off the screen does.
  */
-export function openRowCount(rows: readonly TimelineRowData[]): number {
-  return rows.slice(0, OPEN_ROWS).filter((row) => row.bars.length > 0).length;
+export function openRowCount(rows: readonly TimelineRowData[], rowHeight: number): number {
+  return rows.slice(0, openRowsFor(rowHeight)).filter((row) => row.bars.length > 0).length;
 }
 
 /**

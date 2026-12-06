@@ -83,8 +83,8 @@ describe("the overview's names as links", () => {
     expect((await screen.findAllByRole("menuitem")).map((item) => item.getAttribute("aria-label"))).toEqual(["Open work stream Platform", "Open person Sam Stream"]);
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Operations for Fresh" }));
-    // Fresh has no chevron: its name is reachable already, so the menu holds only its owner.
-    expect((await screen.findAllByRole("menuitem")).map((item) => item.getAttribute("aria-label"))).toEqual(["Open person Fay Fresh"]);
+    // Fresh has no chevron: its name is its own tab stop, and the menu still offers it beside its owner (the equivalent control of the stacked links, WCAG 2.5.8).
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.getAttribute("aria-label"))).toEqual(["Open work stream Fresh", "Open person Fay Fresh"]);
   });
 
   test("the work stream the address narrows to is plain text on its own row; its programs still link", async () => {

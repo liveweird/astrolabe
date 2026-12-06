@@ -694,7 +694,7 @@ describe("a row drag proposes a slot through onReorder", () => {
   const BOUNDS = { left: 0, right: 900, top: 100, bottom: 600, scrollerTop: 44 };
   const rowZone = (zoneTop = 100, rowBounds: () => unknown = () => BOUNDS, rowCount = 3) => ({
     id: TIMELINE_ROW_DROP_ID,
-    data: { current: { zoneTop: () => zoneTop, rowBounds, rowCount } },
+    data: { current: { zoneTop: () => zoneTop, rowBounds, rowCount, rowHeight: 36 } },
   });
   const rowEvent = (over: unknown = null, activatorEvent: unknown = null) => ({ active: rowActive, delta: { x: 0, y: 0 }, over, activatorEvent });
   const pointerAt = (clientY: number, clientX = 40) =>

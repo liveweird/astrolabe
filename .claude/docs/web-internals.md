@@ -716,7 +716,7 @@ Files:
   - `today` is `localIsoDate()` (`utils/isoDate.ts`): the VIEWER'S local calendar day, not UTC, the one place the UI reads the browser's zone (the Plan page's close-a-stream date uses UTC `todayIsoDate()`).
   - The range NEVER shrinks (it stays wide after a far-off link is deleted, until reload). A drag cannot pass the padded range; typed dates in the schedule dialog can, and the range then grows.
 - **Bands.** The target window is a `window` band across every row; when the span ends after the target a `drift` band covers the overrun (`addDays(targetEnd, 1)` … `span.end`).
-- **Rows** are fixed 36 px, so the name cell is one line: the name and the description as dimmed text after it, clipped by the cell. A row's kebab is a roving stop of the grid (`RowActionsMenu`'s
+- **Rows** are 36 px, so the name cell is one line: the name and the description as dimmed text after it, clipped by the cell. A row's kebab is a roving stop of the grid (`RowActionsMenu`'s
   `trigger` prop spreads the stop on the button). The timeline body is at least three rows tall (`MIN_BODY_ROWS`) so an empty timeline still has an area to drop a tray row on.
 
 ### Dependencies

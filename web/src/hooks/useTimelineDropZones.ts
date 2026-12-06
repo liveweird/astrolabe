@@ -14,11 +14,13 @@ export function useTimelineDropZones({
   head,
   leftWidth,
   rowCount,
+  rowHeight,
 }: {
   scrollRef: RefObject<HTMLDivElement | null>;
   head: number;
   leftWidth: number;
   rowCount: number;
+  rowHeight: number;
 }): { zoneRef: (node: HTMLDivElement | null) => void; rowZoneRef: (node: HTMLDivElement | null) => void } {
   const zoneNode = useRef<HTMLDivElement | null>(null);
   const zoneData: DropZoneData = {
@@ -37,6 +39,7 @@ export function useTimelineDropZones({
       return rect === undefined ? null : { left: rect.left, right: rect.right, top: rect.top + head, bottom: rect.bottom, scrollerTop: rect.top };
     },
     rowCount,
+    rowHeight,
   };
   const { setNodeRef: rowDropRef } = useDroppable({ id: TIMELINE_ROW_DROP_ID, data: rowZoneData });
   return {

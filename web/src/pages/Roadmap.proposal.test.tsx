@@ -37,7 +37,7 @@ function dragWindow(project: RoadmapProject, days: number) {
 /** A row dragged by its handle and released in the gap `slot` of the displayed rows (the Roadmap tests' own helper). */
 function dropRow(project: RoadmapProject, position: number, slot: number, count = 4) {
   const dragged = { id: `row:${project.id}`, data: { current: { kind: "row", barId: project.id, label: project.name, position, count } } };
-  const zone = { id: "timeline-rows", data: { current: { zoneTop: () => 100, rowBounds: () => ({ left: 0, right: 900, top: 100, bottom: 700 }), rowCount: count } } };
+  const zone = { id: "timeline-rows", data: { current: { zoneTop: () => 100, rowBounds: () => ({ left: 0, right: 900, top: 100, bottom: 700 }), rowCount: count, rowHeight: 36 } } };
   const event = { active: dragged, delta: { x: 0, y: 0 }, over: zone, activatorEvent: { clientX: 40, clientY: 100 + 36 * slot } };
   act(() => dndProps?.onDragStart?.(event as never));
   act(() => dndProps?.onDragEnd?.(event as never));

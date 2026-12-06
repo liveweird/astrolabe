@@ -75,10 +75,13 @@ function NodeLabel({ row, own, onToggle, stop }: { row: NodeRow; own: OwnNode | 
   );
 }
 
-/** A node row's menu: "Open ..." for its owner and, while the chevron holds the cell's stop, for its name (the keyboard's way to the links the pointer has). */
+/**
+ * A node row's menu: "Open ..." for its owner and for its name (a node the page is narrowed to excepted: its own row names it in plain text). With a chevron the name is not the cell's
+ * stop, so this is the keyboard's way to it; without one it is the equivalent control of the name link (WCAG 2.5.8) beside the owner's.
+ */
 function NodeMenu({ row, own, stop }: { row: NodeRow; own: OwnNode | null; stop: RovingTarget }) {
   const { t } = useTranslation();
-  const named = row.childCount > 0 && !(own?.kind === row.kind && own.id === row.id);
+  const named = !(own?.kind === row.kind && own.id === row.id);
   return (
     <RowActionsMenu label={t("common.table.operationsAria", { name: row.name })} trigger={{ ...stop, "data-operations-for": row.key }}>
       {named && <OpenEntityItem entity={{ kind: row.kind, id: row.id }} name={row.name} />}

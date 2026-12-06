@@ -1,11 +1,12 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import { VisuallyHidden } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { HEADER_ROW_HEIGHT, NO_HIDDEN_COLUMNS, STRIP_HEIGHT, type TimelineColumn, type TimelineStripData } from "../utils/timelineModel";
+import { headerMeasure, HEAD_CELL_PAD_PX, placeToday } from "../utils/timelineToday";
 import { HEADER_WINDOW_THRESHOLD_PX, headerRows, headerWindow, toEpochDay, type HeaderCell, type TimelineScale } from "../utils/timelineScale";
 import classes from "../theme.module.css";
 
-function HeaderCells({ cells, scale }: { cells: readonly HeaderCell[]; scale: TimelineScale }) {
+function HeaderCells({ cells, scale, labelShifts }: { cells: readonly HeaderCell[]; scale: TimelineScale; labelShifts?: ReadonlyMap<string, number> }) {
   const { t } = useTranslation();
   return cells.map((cell) => (
     <div
@@ -14,7 +15,12 @@ function HeaderCells({ cells, scale }: { cells: readonly HeaderCell[]; scale: Ti
       title={cell.holiday === undefined ? undefined : t("timeline.holidayTitle", { name: cell.holiday })}
       data-holiday={cell.holiday === undefined ? undefined : "true"}
       data-timeline-header-cell
-      style={{ left: scale.xOf(cell.from), width: scale.widthOf(cell.from, cell.to) }}
+      style={{
+        left: scale.xOf(cell.from),
+        width: scale.widthOf(cell.from, cell.to),
+        // a label the Today pill would cover moves aside, inside its own cell (`placeToday`)
+        ...(labelShifts?.has(cell.key) === true ? { paddingInlineStart: HEAD_CELL_PAD_PX + (labelShifts.get(cell.key) ?? 0) } : {}),
+      }}
     >
       {cell.label}
     </div>
@@ -36,6 +42,7 @@ export default function TimelineHeader({
   strip,
   holidays,
   scrollRef,
+  textScale = 1,
 }: {
   scale: TimelineScale;
   columns: readonly TimelineColumn[];
@@ -48,6 +55,8 @@ export default function TimelineHeader({
   holidays?: ReadonlyMap<number, string>;
   /** The one native Timeline scroller. Only very wide tracks subscribe to its horizontal position and size. */
   scrollRef: RefObject<HTMLDivElement | null>;
+  /** The viewer's text scale (`useTimelineTextScale`): the pill and the labels are drawn at it, so the placement estimates their widths with it. */
+  textScale?: number;
 }) {
   const { t } = useTranslation();
   const windowed = scale.totalWidth > HEADER_WINDOW_THRESHOLD_PX;
@@ -78,16 +87,20 @@ export default function TimelineHeader({
   const todayDay = toEpochDay(today);
   const todayVisible = todayDay >= scale.from && todayDay <= scale.to;
   const trackStyle = { width: scale.totalWidth, height: HEADER_ROW_HEIGHT };
+  const todayWord = t("timeline.todayTag");
+  // The header text is `xs` (0.75 rem) in the page's font: measured once per text size, so the pill and the labels are placed by their real widths (the estimate stands where nothing can measure).
+  const measure = useMemo(() => headerMeasure(textScale), [textScale]);
+  const placement = todayVisible ? placeToday(groups, scale, todayDay, todayWord, textScale, measure) : null;
 
   return (
     <div role="rowgroup" className={classes.timelineHead}>
       <div className={classes.timelineHeadRow} aria-hidden="true">
         <div className={classes.timelineLeft} style={{ width: leftWidth }} />
         <div className={classes.timelineTrack} style={trackStyle}>
-          <HeaderCells cells={groups} scale={scale} />
+          <HeaderCells cells={groups} scale={scale} labelShifts={placement?.labelShifts} />
           {todayVisible && (
-            <span className={classes.timelineTodayTag} style={{ left: scale.xOf(todayDay) + scale.dayWidth / 2 }}>
-              {t("timeline.todayTag")}
+            <span className={classes.timelineTodayTag} style={{ left: scale.xOf(todayDay) + scale.dayWidth / 2 + (placement?.pillShift ?? 0) }}>
+              {todayWord}
             </span>
           )}
         </div>

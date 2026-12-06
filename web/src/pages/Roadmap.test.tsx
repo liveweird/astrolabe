@@ -41,7 +41,7 @@ const dropRow = (project: RoadmapProject, position: number, slot: number, count 
   const dragged = { id: `row:${project.id}`, data: { current: { kind: "row", barId: project.id, label: project.name, position, count } } };
   const zone = {
     id: "timeline-rows",
-    data: { current: { zoneTop: () => 100, rowBounds: () => ({ left: 0, right: 900, top: 100, bottom: 700 }), rowCount: count } },
+    data: { current: { zoneTop: () => 100, rowBounds: () => ({ left: 0, right: 900, top: 100, bottom: 700 }), rowCount: count, rowHeight: 36 } },
   };
   const event = { active: dragged, delta: { x: 0, y: 0 }, over: zone, activatorEvent: { clientX: 40, clientY: 100 + 36 * slot } };
   act(() => dndProps?.onDragStart?.(event as never));

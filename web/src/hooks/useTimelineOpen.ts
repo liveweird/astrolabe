@@ -28,6 +28,7 @@ export function useTimelineOpen(
   today: string,
   leftWidth: number,
   rows: readonly TimelineRowData[],
+  rowHeight: number,
 ): () => void {
   const state = useRef<{ settled: boolean; opened: Opened | null }>({ settled: false, opened: null });
 
@@ -52,7 +53,7 @@ export function useTimelineOpen(
     }
     // Not laid out (a test DOM, a hidden tab): nothing to open on yet; the next render tries again.
     if (scroller.clientWidth <= 0) return;
-    scroller.scrollLeft = openScrollLeft(scale, toEpochDay(today), openSpans(rows), scroller.clientWidth, leftWidth, openRowCount(rows));
+    scroller.scrollLeft = openScrollLeft(scale, toEpochDay(today), openSpans(rows, rowHeight), scroller.clientWidth, leftWidth, openRowCount(rows, rowHeight));
     current.opened = { left: scroller.scrollLeft, leftWidth, zoom: scale.zoom, from: scale.from };
     // The page's own fit re-renders synchronously, before this runs; whatever changes the pane after it is the viewer's.
     queueMicrotask(() => {

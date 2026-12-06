@@ -28,6 +28,8 @@ export interface RowDropZoneData {
   rowBounds: () => (DropBounds & { scrollerTop: number }) | null;
   /** How many rows the body holds, mounted or not. */
   rowCount: number;
+  /** The body row's height in px (36, more at a larger text size): the slot arithmetic divides by it. */
+  rowHeight: number;
 }
 
 /** What the track drop zone puts in its droppable `data`: the zone itself is as tall as every row, so the live visible part is asked for. */

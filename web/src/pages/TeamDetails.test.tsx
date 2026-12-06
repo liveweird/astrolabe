@@ -49,7 +49,7 @@ const dropRow = (m: TeamMilestone, position: number, y: number) => {
   const dragged = { id: `row:${m.id}`, data: { current: { kind: "row", barId: m.id, label: m.name, position, count: 3 } } };
   const zone = {
     id: "timeline-rows",
-    data: { current: { zoneTop: () => 100, rowBounds: () => ({ left: 0, right: 900, top: 100, bottom: 600 }), rowCount: 3 } },
+    data: { current: { zoneTop: () => 100, rowBounds: () => ({ left: 0, right: 900, top: 100, bottom: 600 }), rowCount: 3, rowHeight: 36 } },
   };
   const event = { active: dragged, delta: { x: 0, y: 0 }, over: zone, activatorEvent: { clientX: 40, clientY: y } };
   act(() => dndProps?.onDragStart?.(event as never));

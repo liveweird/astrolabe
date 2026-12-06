@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { OPEN_LEAD_PX, OPEN_ROWS, OPEN_TODAY_SHARE, openRowCount, openScrollLeft, openSpans, TODAY_PILL_HALF_PX, type OpenSpan } from "./timelineOpen";
+import { OPEN_LEAD_PX, OPEN_ROWS, OPEN_TODAY_SHARE, openRowCount, openRowsFor, openScrollLeft, openSpans, TODAY_PILL_HALF_PX, type OpenSpan } from "./timelineOpen";
 import type { TimelineRowData } from "./timelineModel";
 import { makeScale, toEpochDay } from "./timelineScale";
 
@@ -163,34 +163,50 @@ describe("openSpans", () => {
   });
 
   test("every bar of a row counts, whatever its tone, as epoch days, with the row's index", () => {
-    const spans = openSpans([row(1, ["2026-06-01", "2026-06-05"], ["2026-06-02", "2026-06-03", "baseline"], ["2026-05-01", "2026-07-01", "window"])]);
+    const spans = openSpans([row(1, ["2026-06-01", "2026-06-05"], ["2026-06-02", "2026-06-03", "baseline"], ["2026-05-01", "2026-07-01", "window"])], 36);
     expect(spans).toEqual([span("2026-06-01", "2026-06-05"), span("2026-06-02", "2026-06-03"), span("2026-05-01", "2026-07-01")]);
-    expect(openSpans([row(1), row(2, ["2026-06-01", "2026-06-05"])]).map((one) => one.row)).toEqual([1]);
+    expect(openSpans([row(1), row(2, ["2026-06-01", "2026-06-05"])], 36).map((one) => one.row)).toEqual([1]);
   });
 
   test("only the rows of the first screen count", () => {
     const rows = Array.from({ length: OPEN_ROWS + 5 }, (_, i) => row(i, ["2026-06-01", "2026-06-02"]));
-    expect(openSpans(rows)).toHaveLength(OPEN_ROWS);
+    expect(openSpans(rows, 36)).toHaveLength(OPEN_ROWS);
   });
 
   test("rows without bars add nothing", () => {
-    expect(openSpans([row(1), row(2)])).toEqual([]);
+    expect(openSpans([row(1), row(2)], 36)).toEqual([]);
   });
 
   test("only the first screen's rows that own a bar count: a row with no bar anywhere can never be filled by scrolling", () => {
-    expect(openRowCount([row(1), row(2)])).toBe(0);
-    expect(openRowCount([row(1, ["2026-06-01", "2026-06-02"]), row(2), row(3, ["2027-06-01", "2027-06-02"])])).toBe(2);
-    expect(openRowCount(Array.from({ length: OPEN_ROWS + 9 }, (_, i) => row(i, ["2026-06-01", "2026-06-02"])))).toBe(OPEN_ROWS);
-    expect(openRowCount([])).toBe(0);
+    expect(openRowCount([row(1), row(2)], 36)).toBe(0);
+    expect(openRowCount([row(1, ["2026-06-01", "2026-06-02"]), row(2), row(3, ["2027-06-01", "2027-06-02"])], 36)).toBe(2);
+    expect(openRowCount(Array.from({ length: OPEN_ROWS + 9 }, (_, i) => row(i, ["2026-06-01", "2026-06-02"])), 36)).toBe(OPEN_ROWS);
+    expect(openRowCount([], 36)).toBe(0);
   });
 
   test("ten rows with no bar and one with a bar on the screen: the page is not mostly empty (nothing to scroll to), today stays; ten rows with bars far ahead: the first bar", () => {
     const screen = ["2026-06-22", "2026-07-03"] as const;
     const far = ["2027-03-01", "2027-03-12"] as const;
     const bare = Array.from({ length: 10 }, (_, i) => row(i));
-    const withBars = (rows: TimelineRowData[]) => openScrollLeft(WEEK, TODAY, openSpans(rows), VIEWPORT, PANE, openRowCount(rows));
+    const withBars = (rows: TimelineRowData[]) => openScrollLeft(WEEK, TODAY, openSpans(rows, 36), VIEWPORT, PANE, openRowCount(rows, 36));
     expect(withBars([...bare, row(10, [...screen])])).toBe(todayX - 200);
     const farRows = Array.from({ length: 10 }, (_, i) => row(i, [...far]));
     expect(withBars([...farRows, row(10, [...screen])])).toBe(WEEK.xOf(toEpochDay(screen[0])) - OPEN_LEAD_PX);
+  });
+});
+
+describe("the rows the first screen shows follow the row's height", () => {
+  const many: TimelineRowData[] = Array.from({ length: 40 }, (_, i) => ({
+    id: i,
+    cells: [],
+    bars: [{ id: i, start: "2026-06-08", end: "2026-06-19", label: "b", describe: "b", editable: false }],
+  }));
+
+  test("a 72 px row (200 % text) shows half as many rows in the same body", () => {
+    expect(openRowsFor(36)).toBe(OPEN_ROWS);
+    expect(openRowsFor(72)).toBe(Math.ceil(OPEN_ROWS / 2));
+    expect(openSpans(many, 36)).toHaveLength(OPEN_ROWS);
+    expect(openSpans(many, 72)).toHaveLength(openRowsFor(72));
+    expect(openRowCount(many, 72)).toBe(openRowsFor(72));
   });
 });

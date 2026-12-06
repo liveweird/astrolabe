@@ -158,7 +158,7 @@ export default function TimelineDndContext({
     if (drag === null) return;
     if (drag.kind === "row") {
       const slot = trackRow(drag, event);
-      // one update per slot (every 36 px), not one per pointer move
+      // one update per slot (every row), not one per pointer move
       setPreview((prev) => (prev !== null && prev.kind === "row" && prev.barId === drag.barId && prev.slot === slot ? prev : { barId: drag.barId, kind: "row", label: drag.label, slot }));
       return;
     }
