@@ -163,6 +163,10 @@ class UserSsoBindingTest {
             assertTrue(event.hasKeyValue("userId", target.toLong()))
             assertTrue(event.hasKeyValue("linked", true))
             assertFalse(event.formattedMessage.contains("secret-subject"))
+            assertTrue(
+                event.keyValuePairs.orEmpty().none { "secret-subject" in it.value.toString() },
+                "no key-value carries the opaque subject",
+            )
 
             admin.putJson("/api/v1/users/$target/sso", SsoIdentityUpdateRequest("secret-subject"))
             assertEquals(1, capture.events.count { it.message == "user.sso_link_changed" })

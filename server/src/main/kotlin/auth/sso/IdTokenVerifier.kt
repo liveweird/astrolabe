@@ -22,6 +22,9 @@ class IdTokenRejectedException(val reason: String) : RuntimeException("ID token 
 
 private const val MIN_RSA_BITS = 2048
 private const val JWKS_TTL_MILLIS = 60 * 60 * 1000L
+
+/** Past its hour a withdrawn signing key is served for at most this long while the keys endpoint errors (discovery keeps a day). */
+internal const val JWKS_MAX_STALE_MILLIS = 10 * 60 * 1000L
 private const val CLOCK_LEEWAY_SECONDS = 60L
 private const val MAX_ID_TOKEN_LENGTH = 16 * 1024
 private const val MAX_SUBJECT_LENGTH = 255
@@ -33,7 +36,7 @@ class IdTokenVerifier(
     private val clock: Clock = Clock.systemUTC(),
 ) {
     private class Jwks(val keys: Map<String, RSAPublicKey?>)
-    private val jwks = StaleServingCache(JWKS_TTL_MILLIS, clock::millis) { fetchJwks() }
+    private val jwks = StaleServingCache(JWKS_TTL_MILLIS, clock::millis, JWKS_MAX_STALE_MILLIS) { fetchJwks() }
 
     suspend fun verify(raw: String, expectedNonce: String): VerifiedIdToken {
         if (raw.length > MAX_ID_TOKEN_LENGTH) throw invalid()

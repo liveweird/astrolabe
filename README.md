@@ -211,6 +211,8 @@ class-data-sharing (AppCDS) archive, and setting it drops the archive. Build-tim
 | `REFRESH_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP refresh bucket (blank = 30). |
 | `READY_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP bucket on `GET /api/v1/ready` (blank = 60; the kubelet probes 12/min). |
 | `PASSWORD_RESET_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP reset bucket; blank follows the mode (5 prod / 100 dev). |
+| `SSO_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP bucket on the single sign-on start and exchange; blank follows the mode (30 prod / 1000 dev). |
+| `SSO_CALLBACK_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP bucket on the single sign-on callback; blank follows the mode (30 prod / 1000 dev). |
 | `JIRA_TEST_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP bucket on the Jira Test connection and Peek (blank = 10, a number 1..100 pins it; each Test makes up to ~10 outbound calls). `docker-compose.yaml` and the OrbStack overlay pin 30 for the e2e suite. |
 | `FLOW_TEST_RATE_LIMIT_PER_MINUTE` | *(blank)* | Per-IP bucket on the Flow Test connection (blank = 10, a number 1..100 pins it). Wired on compose and Kubernetes (30 for the e2e suite). |
 | `FLOW_INSECURE_ORIGINS` | *(blank)* | **Development only.** Comma-separated exact `http://host[:port]` origins a Flow connection may name (the compose/Kubernetes-overlay `flow-stub`, port 8097; `docker-compose.yaml` sets `http://flow-stub:8080`, the overlay ConfigMap the same; a real Flow is `http://flow-app:8084` on compose through the `docker-compose.real-flow.yaml` override, `http://app.flow.svc.cluster.local:8084` in the cluster; `host.docker.internal` does not work on OrbStack, its address is in the never-allowed `0.0.0.0/8`). On compose a value in the HOST environment wins and an empty value disables the stub. Production startup **refuses** a non-blank value. Such a host may resolve to a loopback, private or docker address, never to a link-local (metadata), any-local, multicast, `0.0.0.0/8`, `::/96`, `::ffff:0:0:0/96`, 6to4 or Teredo one. A TLS Flow behind a private CA uses `FLOW_ALLOWED_HOSTS` / `FLOW_ALLOWED_CIDRS` / `FLOW_CA_BUNDLE` instead. |
@@ -303,6 +305,8 @@ Okta sign-in is optional. Configure a separate [OIDC Web Application](https://de
 | `SSO_REDIRECT_URI` | The registered callback URI. Defaults to `MAIL_APP_URL` plus `/api/v1/login/sso/callback`. |
 | `SSO_LABEL` | Provider name on the button. Defaults to `Okta`. |
 | `SSO_SCOPES` | Space-separated OIDC scopes including `openid`, the default. |
+
+Upgrading from 2.3.0: `SSO_ISSUER` is now compared verbatim with the discovery document's `issuer` (2.3.0 trimmed a trailing `/`), so set it exactly as Okta publishes it, and re-bind any user whose binding was stored under the trimmed value; a mismatch fails sign-in as `issuer_mismatch` in the audit log.
 
 Production requires HTTPS for the issuer and callback. After restarting, sign in with an Astrolabe administrator password and go to **Users → Edit → Single sign-on**. Bind the exact OIDC subject (`sub`) Okta issues to the existing user for this client. Only active regular users with email MFA disabled can use Okta. Okta assignment alone does not create an Astrolabe account or grant any Astrolabe roles.
 

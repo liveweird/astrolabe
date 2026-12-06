@@ -1,9 +1,13 @@
 package ch.nokillswit.auth.sso
 
+import io.ktor.util.AttributeKey
 import java.security.MessageDigest
 import java.util.LinkedHashMap
 
 internal const val MAX_SSO_HANDOFF_CODE_LENGTH = 43
+
+/** Test seam (like [SsoHttpKey]): a store with small capacities, read when the first request needs it. */
+internal val SsoStoresKey = AttributeKey<SsoStores>("SsoStores")
 
 internal class SsoHandoff(
     val userId: UInt,
@@ -19,6 +23,7 @@ internal class SsoStores(
     private val maxHandoffs: Int = 10_000,
     private val maxSeen: Int = 10_000,
 ) {
+    /** A full store: the route answers an audited `429` (the in-memory saturation idiom, `security.md`), never a redirect. */
     class CapacityExceededException : RuntimeException()
 
     private val handoffs = LinkedHashMap<String, SsoHandoff>()

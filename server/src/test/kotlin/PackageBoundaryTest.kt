@@ -256,6 +256,16 @@ class PackageBoundaryTest {
     }
 
     @Test
+    fun `plugins never name the single sign-on package that itself imports plugins`() {
+        val pluginSources = mainSources.filter { it.parentFile.name == "plugins" }
+        assertTrue(pluginSources.isNotEmpty(), "the scan saw no plugins sources")
+        val offenders = pluginSources
+            .filter { file -> forbiddenReferences(file.readText(), listOf("auth.sso")).isNotEmpty() }
+            .map { it.name }
+        assertEquals(emptyList(), offenders)
+    }
+
+    @Test
     fun `infra never references a feature package outside the composition root`() {
         val infra = infraSources()
         assertTrue(infra.size > 20, "the scan saw only ${infra.size} infra sources")

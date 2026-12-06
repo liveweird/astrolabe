@@ -5,6 +5,7 @@ import ch.nokillswit.auth.authResponse
 import ch.nokillswit.authz.NotFoundException
 import ch.nokillswit.authz.UnauthorizedException
 import ch.nokillswit.plugins.JwtConfigKey
+import ch.nokillswit.plugins.SSO_CALLBACK_PATH
 import ch.nokillswit.plugins.RateLimits
 import ch.nokillswit.users.Feature
 import ch.nokillswit.users.UserRole
@@ -52,14 +53,14 @@ fun Application.configureSso() {
     monitor.subscribe(ApplicationStopped) { defaultHttp?.close() }
     val discovery = SsoDiscovery(config, { http.value })
     val stateCookie = SsoStateCookie(jwt.secret, Clock.systemUTC())
-    val stores = SsoStores()
+    val stores = lazy { attributes.getOrNull(SsoStoresKey) ?: SsoStores() }
     val flow = SsoFlow(
         config,
         { http.value },
         discovery,
         IdTokenVerifier(config, discovery, { http.value }),
         stateCookie,
-        stores,
+        { stores.value },
         users,
         onUnexpected = { log.warn("SSO flow failed unexpectedly ({})", it.javaClass.name) },
     )
@@ -93,6 +94,8 @@ fun Application.configureSso() {
                     call.respondRedirect(ssoErrorLocation(failure.error))
                 }
             }
+        }
+        rateLimit(RateLimitName(RateLimits.SSO_CALLBACK)) {
             get(SSO_CALLBACK_PATH) {
                 call.response.header(HttpHeaders.CacheControl, "no-store")
                 val query = call.request.queryParameters
@@ -107,25 +110,28 @@ fun Application.configureSso() {
                     call.respondRedirect(ssoErrorLocation(failure.error))
                 }
             }
+        }
+        rateLimit(RateLimitName(RateLimits.SSO)) {
             post(SSO_EXCHANGE_PATH) {
                 val request = call.receive<SsoExchangeRequest>()
                 if (request.code.length > MAX_SSO_HANDOFF_CODE_LENGTH) {
                     throw BadRequestException("code must be at most $MAX_SSO_HANDOFF_CODE_LENGTH characters")
                 }
-                fun reject(): Nothing {
-                    audit("login.sso_failure", "reason" to "handoff_invalid")
+                fun reject(reason: String, userId: UInt? = null): Nothing {
+                    if (userId == null) {
+                        audit("login.sso_failure", "reason" to reason)
+                    } else {
+                        audit("login.sso_failure", "reason" to reason, "userId" to userId.toLong())
+                    }
                     throw UnauthorizedException("Invalid or expired sign-in code")
                 }
-                val attempt = flow.open(call.request.cookies[cookieName]) ?: reject()
-                val handoff = stores.consumeIfBound(request.code, bindHash(attempt.bind)) ?: reject()
+                val attempt = flow.open(call.request.cookies[cookieName]) ?: reject("handoff_invalid")
+                val handoff = stores.value.consumeIfBound(request.code, bindHash(attempt.bind)) ?: reject("handoff_invalid")
                 call.clearAttemptCookie()
-                val user = users.read(handoff.userId)
-                if (
-                    user == null || user.credentialRevision != handoff.credentialRevision || user.role != UserRole.USER ||
-                    Feature.MFA !in user.disabledFeatures
-                ) {
-                    reject()
-                }
+                val user = users.read(handoff.userId) ?: reject("handoff_user_unavailable", handoff.userId)
+                if (user.credentialRevision != handoff.credentialRevision) reject("handoff_credentials_changed", handoff.userId)
+                if (user.role != UserRole.USER) reject("handoff_role_not_allowed", handoff.userId)
+                if (Feature.MFA !in user.disabledFeatures) reject("handoff_mfa_enabled", handoff.userId)
                 audit("login.sso_success", "userId" to handoff.userId.toLong())
                 call.respond(HttpStatusCode.OK, jwt.authResponse(handoff.userId, user))
             }

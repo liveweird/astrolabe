@@ -1,5 +1,7 @@
 package ch.nokillswit.auth.sso
 
+import ch.nokillswit.hasKeyValue
+import ch.nokillswit.withAuditCapture
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import com.sun.net.httpserver.HttpServer
@@ -15,6 +17,8 @@ import java.time.ZoneOffset
 import java.util.Base64
 import java.util.Date
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,11 +61,40 @@ class SsoProtocolTest {
         assertEquals("openid", configured.scopes)
         assertFailsWith<SsoConfigException> { config("sso.scopes" to "profile") }
         assertFailsWith<SsoConfigException> { config("sso.issuer" to "http://127.0.0.1:18090") }
+        val slashed = "https://tenant.okta.test/oauth2/default/"
+        assertEquals(slashed, assertNotNull(config("sso.issuer" to slashed)).issuer)
         assertFailsWith<SsoConfigException> { config("sso.issuer" to "https://user:secret@tenant.okta.test") }
         assertFailsWith<SsoConfigException> {
             config("sso.redirectUri" to "https://astrolabe.test/wrong")
         }
         assertEquals("http", assertNotNull(config("sso.issuer" to "http://127.0.0.1:18090", development = true)).issuerOrigin.scheme)
+    }
+
+    @Test
+    fun `production refuses an IP-literal issuer that the guarded DNS would never see`() {
+        listOf(
+            "https://127.0.0.1", "https://169.254.169.254", "https://10.0.0.5:8443/oauth2", "https://[::1]", "https://[2001:db8::1]/x",
+            "https://2130706433",
+        ).forEach { issuer ->
+            val failure = assertFailsWith<SsoConfigException>(issuer) { config("sso.issuer" to issuer) }
+            assertTrue("must name a DNS host" in failure.message.orEmpty(), failure.message)
+        }
+        // java.net.URI yields no host for a dotted name whose last label is numeric, so the URL check refuses these first.
+        listOf("https://0x7f.1", "https://127.1", "https://tenant.okta.test.1").forEach { issuer ->
+            val failure = assertFailsWith<SsoConfigException>(issuer) { config("sso.issuer" to issuer) }
+            assertTrue("absolute https URL" in failure.message.orEmpty(), failure.message)
+        }
+        assertNotNull(config("sso.issuer" to "https://tenant1.okta.test:8443/oauth2"))
+        assertNotNull(config("sso.issuer" to "http://127.0.0.1:18090", development = true))
+        assertNotNull(config("sso.issuer" to "https://[::1]:8443", development = true))
+    }
+
+    @Test
+    fun `the IP-literal rule itself covers addresses and numeric last labels`() {
+        listOf("127.0.0.1", "[::1]", "2130706433", "0x7f.1", "127.1", "tenant.okta.test.1").forEach { assertTrue(isIpLiteralHost(it), it) }
+        assertFalse(isIpLiteralHost("tenant.okta.test."))
+        assertFalse(isIpLiteralHost("tenant1.okta.test"))
+        assertFalse(isIpLiteralHost("1tenant.okta.test"))
     }
 
     @Test
@@ -120,12 +153,18 @@ class SsoProtocolTest {
         val attempt = cookie.newAttempt()
         val sealed = cookie.seal(attempt)
         assertEquals(attempt.state, cookie.open(sealed)?.state)
-        assertNull(cookie.open(sealed.dropLast(1) + if (sealed.last() == 'A') "B" else "A"))
+        // The first signature character carries six full bits; the last carries two unused ones, so flipping it can decode alike.
+        val (payload, signature) = sealed.split('.')
+        assertNull(cookie.open("$payload.${flipped(signature.first())}${signature.drop(1)}"))
+        assertNull(cookie.open("${flipped(payload.first())}${payload.drop(1)}.$signature"))
+        assertNull(cookie.open(payload), "a missing signature")
         assertNull(SsoStateCookie("another-secret", clock).open(sealed))
         val expiredClock = Clock.fixed(now.plusSeconds(601), ZoneOffset.UTC)
         assertNull(SsoStateCookie("jwt-secret", expiredClock).open(sealed))
         assertEquals(43, pkceChallenge(attempt.verifier).length)
     }
+
+    private fun flipped(char: Char) = if (char == 'A') 'B' else 'A'
 
     @Test
     fun `state and handoff stores are bounded single use and browser binding survives storage`() {
@@ -149,15 +188,77 @@ class SsoProtocolTest {
     }
 
     @Test
-    fun `production transport rejects a private literal before connecting`() = runBlocking<Unit> {
-        val privateConfig = assertNotNull(
-            config(
-                "sso.issuer" to "https://127.0.0.1",
-                "sso.redirectUri" to "https://astrolabe.test/api/v1/login/sso/callback",
-            ),
-        )
-        GuardedSsoHttp(privateConfig).use { http ->
-            assertFailsWith<SsoHttpException> { http.getJson("https://127.0.0.1/.well-known/openid-configuration") }
+    fun `production transport refuses a name that resolves to a private address and audits it`() = runBlocking<Unit> {
+        val loopbackName = assertNotNull(config("sso.issuer" to "https://localhost"))
+        withAuditCapture { capture ->
+            GuardedSsoHttp(loopbackName).use { http ->
+                assertFailsWith<SsoHttpException> { http.getJson("https://localhost/.well-known/openid-configuration") }
+            }
+            val blocked = capture.events.single { it.message == "outbound.blocked" }
+            assertTrue(blocked.hasKeyValue("scheme", "https"))
+            assertTrue(blocked.hasKeyValue("host", "localhost"))
+        }
+    }
+
+    @Test
+    fun `a URL off the issuer origin is refused and audited with scheme and host only`() = runBlocking<Unit> {
+        val oidc = assertNotNull(config())
+        withAuditCapture { capture ->
+            GuardedSsoHttp(oidc).use { http ->
+                assertFailsWith<SsoHttpException> { http.getJson("https://other.okta.test/keys?secret=1") }
+                assertFailsWith<SsoHttpException> { http.getJson("https://user@tenant.okta.test/keys") }
+            }
+            val events = capture.events.filter { it.message == "outbound.blocked" }
+            assertEquals(2, events.size)
+            assertTrue(events[0].hasKeyValue("scheme", "https") && events[0].hasKeyValue("host", "other.okta.test"))
+            assertTrue(events.none { event -> event.keyValuePairs.orEmpty().any { "secret" in it.value.toString() } })
+        }
+    }
+
+    @Test
+    fun `a discovered endpoint off the issuer origin is audited as an outbound refusal`() = runBlocking<Unit> {
+        val oidc = assertNotNull(config())
+        val http = object : SsoHttp {
+            override suspend fun getJson(url: String) = SsoHttpResponse(
+                200,
+                """{"issuer":"${oidc.issuer}","authorization_endpoint":"https://evil.example/authorize",""" +
+                    """"token_endpoint":"${oidc.issuer}/token","jwks_uri":"${oidc.issuer}/keys"}""",
+            )
+            override suspend fun postForm(url: String, fields: Map<String, String>, basicAuth: Pair<String, String>) = error("not used")
+        }
+        withAuditCapture { capture ->
+            assertFailsWith<SsoUpstreamException> { SsoDiscovery(oidc, { http }).endpoints() }
+            val blocked = capture.events.single { it.message == "outbound.blocked" }
+            assertTrue(blocked.hasKeyValue("host", "evil.example"))
+        }
+    }
+
+    @Test
+    fun `provider calls beyond the concurrency bound are refused at once`() = runBlocking<Unit> {
+        val release = java.util.concurrent.CountDownLatch(1)
+        val entered = java.util.concurrent.CountDownLatch(1)
+        val server = HttpServer.create(InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), 0)
+        val issuer = "http://127.0.0.1:${server.address.port}/issuer"
+        server.createContext("/issuer/slow") { exchange ->
+            entered.countDown()
+            release.await(10, java.util.concurrent.TimeUnit.SECONDS)
+            exchange.sendResponseHeaders(200, 2)
+            exchange.responseBody.use { it.write("{}".toByteArray()) }
+        }
+        server.start()
+        try {
+            val oidc = assertNotNull(config("sso.issuer" to issuer, development = true))
+            GuardedSsoHttp(oidc, maxConcurrentCalls = 1).use { http ->
+                val first = async(Dispatchers.IO) { http.getJson("$issuer/slow") }
+                assertTrue(entered.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                assertTrue(assertFailsWith<SsoHttpException> { http.getJson("$issuer/slow") }.busy, "saturation is flagged busy")
+                release.countDown()
+                assertEquals(200, first.await().status)
+                assertEquals(200, http.getJson("$issuer/slow").status, "the permit is released")
+            }
+        } finally {
+            release.countDown()
+            server.stop(0)
         }
     }
 
@@ -263,6 +364,29 @@ class SsoProtocolTest {
         assertFailsWith<SsoUpstreamException> { load(document(jwks = "https://user@tenant.okta.test/keys")) }
         assertFailsWith<SsoUpstreamException> { load(document(jwks = "${oidc.issuer}/keys#fragment")) }
         assertFailsWith<SsoUpstreamException> { load(document(token = "https://tenant.okta.test:8443/token")) }
+    }
+
+    @Test
+    fun `discovery of a slash-ending issuer asks the trimmed well-known URL and compares the issuer verbatim`() = runBlocking<Unit> {
+        val slashed = "https://tenant.okta.test/oauth2/default/"
+        val oidc = assertNotNull(config("sso.issuer" to slashed))
+        val requested = mutableListOf<String>()
+        fun http(issuerClaim: String) = object : SsoHttp {
+            override suspend fun getJson(url: String): SsoHttpResponse {
+                requested += url
+                return SsoHttpResponse(
+                    200,
+                    """{"issuer":"$issuerClaim","authorization_endpoint":"${slashed}authorize","token_endpoint":"${slashed}token",""" +
+                        """"jwks_uri":"${slashed}keys"}""",
+                )
+            }
+            override suspend fun postForm(url: String, fields: Map<String, String>, basicAuth: Pair<String, String>) = error("not used")
+        }
+        val accepted = http(slashed)
+        assertEquals("${slashed}token", SsoDiscovery(oidc, { accepted }).endpoints().tokenEndpoint)
+        assertEquals(listOf("https://tenant.okta.test/oauth2/default/.well-known/openid-configuration"), requested)
+        val unslashed = http(slashed.trimEnd('/'))
+        assertFailsWith<SsoIssuerMismatchException> { SsoDiscovery(oidc, { unslashed }).endpoints() }
     }
 
     @Test

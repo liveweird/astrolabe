@@ -3,12 +3,17 @@ package ch.nokillswit.auth.sso
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 
-private const val MAX_STALE_MILLIS = 24 * 60 * 60 * 1000L
+internal const val DEFAULT_MAX_STALE_MILLIS = 24 * 60 * 60 * 1000L
 private const val RETRY_INTERVAL_MILLIS = 60 * 1000L
 
+/**
+ * A single-flight cache that keeps serving the last good value for [maxStaleMillis] past its [ttlMillis] while the loader fails.
+ * Keep [maxStaleMillis] short for what must not outlive its withdrawal (the signing keys).
+ */
 internal class StaleServingCache<T : Any>(
     private val ttlMillis: Long,
     private val clock: () -> Long,
+    private val maxStaleMillis: Long = DEFAULT_MAX_STALE_MILLIS,
     private val loader: suspend () -> T,
 ) {
     private data class Entry<T>(val value: T, val loadedAt: Long)
@@ -30,7 +35,7 @@ internal class StaleServingCache<T : Any>(
                 val current = entry
                 val age = current?.let { now - it.loadedAt }
                 if (current != null && age != null && age < ttlMillis && !wantFresh(current.value)) return current.value
-                val fallback = current?.takeIf { age != null && age < ttlMillis + MAX_STALE_MILLIS }?.value
+                val fallback = current?.takeIf { age != null && age < ttlMillis + maxStaleMillis }?.value
                 flight?.let { return@synchronized Triple(false, it, fallback) }
                 if (fallback != null && now - lastAttempt < RETRY_INTERVAL_MILLIS) return fallback
                 val created = CompletableDeferred<Outcome<T>>()
@@ -44,22 +49,21 @@ internal class StaleServingCache<T : Any>(
                 is Outcome.Failed -> return fallback ?: throw outcome.cause
                 Outcome.Abandoned -> continue
             }
+            var outcome: Outcome<T> = Outcome.Abandoned
             try {
                 val loaded = loader()
-                synchronized(lock) {
-                    entry = Entry(loaded, clock())
-                    flight = null
-                }
-                currentFlight.complete(Outcome.Loaded(loaded))
+                synchronized(lock) { entry = Entry(loaded, clock()) }
+                outcome = Outcome.Loaded(loaded)
                 return loaded
             } catch (cancelled: CancellationException) {
-                synchronized(lock) { flight = null }
-                currentFlight.complete(Outcome.Abandoned)
                 throw cancelled
             } catch (failure: Exception) {
-                synchronized(lock) { flight = null }
-                currentFlight.complete(Outcome.Failed(failure))
+                outcome = Outcome.Failed(failure)
                 return fallback ?: throw failure
+            } finally {
+                // Whatever ended the load (a value, a failure, a cancellation or an Error) releases the flight and wakes its waiters.
+                synchronized(lock) { flight = null }
+                currentFlight.complete(outcome)
             }
         }
     }

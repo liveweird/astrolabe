@@ -1,6 +1,6 @@
 package ch.nokillswit
 
-import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
+import ch.nokillswit.plugins.SSO_CALLBACK_PATH
 import ch.nokillswit.plugins.installRequestTelemetry
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode

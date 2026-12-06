@@ -76,6 +76,8 @@ class NumericConfigBoundsTest {
         assertRefused("security.rateLimit.passwordResetPerMinute", "-5", "abc")
         assertRefused("security.rateLimit.jiraTestPerMinute", "0", "-1", "abc", "101")
         assertRefused("security.rateLimit.flowTestPerMinute", "0", "-1", "abc", "101")
+        assertRefused("security.rateLimit.ssoPerMinute", "0", "-1", "abc")
+        assertRefused("security.rateLimit.ssoCallbackPerMinute", "0", "-1", "abc")
     }
 
     @Test

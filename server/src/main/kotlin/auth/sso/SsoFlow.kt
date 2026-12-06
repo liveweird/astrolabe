@@ -1,7 +1,9 @@
 package ch.nokillswit.auth.sso
 
-import ch.nokillswit.users.UserService
+import ch.nokillswit.audit.audit
+import ch.nokillswit.authz.TooManyRequestsException
 import ch.nokillswit.infra.catchingFailures
+import ch.nokillswit.users.UserService
 import io.ktor.http.URLBuilder
 import java.security.MessageDigest
 
@@ -28,7 +30,7 @@ internal class SsoFlow(
     private val discovery: SsoDiscovery,
     private val verifier: IdTokenVerifier,
     private val cookies: SsoStateCookie,
-    private val stores: SsoStores,
+    private val stores: () -> SsoStores,
     private val users: UserService,
     private val onUnexpected: (Throwable) -> Unit = {},
 ) {
@@ -61,13 +63,13 @@ internal class SsoFlow(
         if (code.isNullOrEmpty() || code.length > MAX_AUTHORIZATION_CODE_LENGTH) {
             throw SsoFlowException("authorization_code_invalid", SSO_ERROR_FAILED)
         }
-        if (!stores.firstUse(attempt.state, attempt.exp)) {
+        if (!stores().firstUse(attempt.state, attempt.exp)) {
             throw SsoFlowException("state_invalid", SSO_ERROR_FAILED, clearCookie = false)
         }
         val token = verifier.verify(exchangeCode(code, attempt), attempt.nonce)
         val (userId, user) = users.findSsoUser(config.issuer, token.subject)
             ?: throw SsoFlowException("identity_not_linked", SSO_ERROR_NOT_ALLOWED)
-        SsoCallbackResult(stores.issue(userId, user.credentialRevision, bindHash(attempt.bind)))
+        SsoCallbackResult(stores().issue(userId, user.credentialRevision, bindHash(attempt.bind)))
     }
 
     private suspend fun exchangeCode(code: String, attempt: SsoAttempt): String {
@@ -89,8 +91,13 @@ internal class SsoFlow(
         throw when (cause) {
             is SsoFlowException -> cause
             is IdTokenRejectedException -> SsoFlowException(cause.reason, SSO_ERROR_FAILED)
-            is SsoHttpException, is SsoUpstreamException -> SsoFlowException("idp_unavailable", SSO_ERROR_FAILED)
-            is SsoStores.CapacityExceededException -> SsoFlowException("handoff_capacity", SSO_ERROR_FAILED)
+            is SsoHttpException -> SsoFlowException(if (cause.busy) "idp_busy" else "idp_unavailable", SSO_ERROR_FAILED)
+            is SsoIssuerMismatchException -> SsoFlowException("issuer_mismatch", SSO_ERROR_FAILED)
+            is SsoUpstreamException -> SsoFlowException("idp_unavailable", SSO_ERROR_FAILED)
+            is SsoStores.CapacityExceededException -> {
+                audit("login.sso_capacity_rejected")
+                TooManyRequestsException("Too many sign-ins are in progress - try again later")
+            }
             else -> {
                 onUnexpected(cause)
                 SsoFlowException("internal_error", SSO_ERROR_FAILED)

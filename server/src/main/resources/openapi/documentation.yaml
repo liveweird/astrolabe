@@ -223,7 +223,8 @@ paths:
         neither server logs nor a Referer), and every failure redirects to
         `/login#sso_error=<cancelled|expired|failed|not_allowed>`; the precise reason goes to
         the audit trail only. The attempt cookie is kept on success (the exchange needs it) and
-        cleared when a failed request proves it owns the attempt. Rate-limited per client IP.
+        cleared when a failed request proves it owns the attempt. Rate-limited per client IP with its own
+        callback bucket (a throttled call answers `429`); a full pending sign-in store answers `429` too.
       security: []
       parameters:
         - name: code

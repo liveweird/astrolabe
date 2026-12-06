@@ -8,8 +8,15 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import org.slf4j.LoggerFactory
 
-class SsoUpstreamException(message: String) : RuntimeException(message)
+open class SsoUpstreamException(message: String) : RuntimeException(message)
+
+/** The discovery document names another issuer than the configured one (compared verbatim, a trailing slash included). */
+class SsoIssuerMismatchException : SsoUpstreamException("Discovery issuer mismatch")
+
+private val log = LoggerFactory.getLogger("ch.nokillswit.auth.sso")
+private const val MAX_LOGGED_ISSUER_LENGTH = 200
 class SsoEndpoints(val authorizationEndpoint: String, val tokenEndpoint: String, val jwksUri: String)
 
 class SsoDiscovery(
@@ -21,10 +28,16 @@ class SsoDiscovery(
     suspend fun endpoints(): SsoEndpoints = cache.get()
 
     private suspend fun fetch(): SsoEndpoints {
-        val response = http().getJson("${config.issuer}/.well-known/openid-configuration")
+        val response = http().getJson("${config.issuer.trimEnd('/')}/.well-known/openid-configuration")
         if (response.status != 200) throw SsoUpstreamException("Discovery returned a non-success status")
         val document = parseObject(response.body) ?: throw SsoUpstreamException("Discovery document is invalid")
-        if (document.string("issuer") != config.issuer) throw SsoUpstreamException("Discovery issuer mismatch")
+        val discovered = document.string("issuer")
+        if (discovered != config.issuer) {
+            // Both values are non-secret; the discovered one is the provider's text, so it is cut short and stripped of control characters.
+            val shown = discovered?.filterNot(Char::isISOControl)?.take(MAX_LOGGED_ISSUER_LENGTH)
+            log.warn("SSO discovery issuer mismatch: configured issuer {}, discovered issuer {}", config.issuer, shown)
+            throw SsoIssuerMismatchException()
+        }
         return SsoEndpoints(
             endpoint(document, "authorization_endpoint"),
             endpoint(document, "token_endpoint"),
@@ -36,6 +49,7 @@ class SsoDiscovery(
         val value = document.string(name) ?: throw SsoUpstreamException("Discovery is missing $name")
         val uri = runCatching { URI(value) }.getOrNull()
         if (uri == null || !config.issuerOrigin.matches(uri) || uri.rawUserInfo != null || uri.rawFragment != null) {
+            auditSsoOriginRefusal(uri)
             throw SsoUpstreamException("Discovery $name is not on the configured issuer origin")
         }
         return value

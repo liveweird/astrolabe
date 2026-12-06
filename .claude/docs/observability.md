@@ -64,6 +64,9 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
   `login.mfa_capacity_rejected` (the pending challenge store is full → 429, no code sent) /
   `login.mfa_send_failed` (email/errorType).
 - `login.sso_success` identifies the linked `userId` when the one-time exchange issues a session. `login.sso_failure` records a fixed failure reason. The events never carry a subject, token, code, state, nonce or full URL.
+  The callback's reasons: `state_invalid`, `idp_error`, `authorization_code_invalid`, `token_exchange_failed`, `id_token_invalid`, `idp_unavailable` (the provider is unreachable or answers badly), `idp_busy` (all 8 provider-call permits are taken: saturation, not an outage), `issuer_mismatch` (the discovery document's `issuer` is not the configured one; a WARN names both), `identity_not_linked`, `internal_error`.
+  The exchange's: `handoff_invalid`, and with the linked `userId` `handoff_user_unavailable`, `handoff_credentials_changed`, `handoff_role_not_allowed`, `handoff_mfa_enabled`.
+  `login.sso_capacity_rejected` (no fields) is a full state or handoff store answering `429`. A request to a URL off the issuer origin (a discovered endpoint, a caller URL) is the guard's `outbound.blocked` (scheme, host).
 - The OIDC callback's OpenTelemetry server span retains the route and status. Query attributes are redacted before the span is exported because the provider sends its authorization code and state there.
 - `user.sso_link_changed` records the affected `userId`, acting `byUserId` and whether the identity remains `linked`. Only actual binding changes emit it.
 - `logout`.
@@ -267,7 +270,7 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
 - `crypto.reencrypted` (rows/label/rotating — the boot-time encryption-at-rest backfill, `infra/db/Bootstrap.kt`: `rows` the rows wrapped or, with `rotating` true, re-encrypted under the current key, `label` the owning service's noun (`Jira API token`); emitted only when a pass touched rows, so an idempotent re-boot emits nothing; counts and a noun, never a value; `security.md` "Encryption at rest").
 - `authz.denied` (every 403, from the `ForbiddenException` handler in `plugins/ErrorHandling.kt`,
   with method/path/byUserId/detail — `path` is the request path only, never the query string).
-- `rate_limit.exceeded` (bucket/method/path/suppressed, plus `byUserId` on the per-USER buckets `telemetry`, `jira-bind`, `jira-import`, `password-change`, `sync-run`, `schedule-proposal-save` and `schedule-proposal-run` — a token bucket (`plugins/RateLimits.kt`: per-IP login, refresh,
+- `rate_limit.exceeded` (bucket/method/path/suppressed, plus `byUserId` on the per-USER buckets `telemetry`, `jira-bind`, `jira-import`, `password-change`, `sync-run`, `schedule-proposal-save` and `schedule-proposal-run` — a token bucket (`plugins/RateLimits.kt`: per-IP login, sso, sso-callback, refresh,
   password-reset, password-reset-confirm, mfa, ready, jira-test, flow-test; per-user telemetry, jira-bind, jira-import, password-change, sync-run, schedule-proposal-save, schedule-proposal-run) rejected the request with a 429, emitted from the 429 status handler in
   `plugins/ErrorHandling.kt`; `bucket` is stamped by the bucket's own `requestKey`. **Coalesced**
   (`RateLimitAuditThrottle`): at most ONE event per bucket per 60 s, `suppressed` counting the rejections folded into it
@@ -279,7 +282,7 @@ The catalog of every audit event, by area. What binds a new one is "Rules".
   query string. The per-account lockout's 429s are their own `login.lockout`/`login.rejected_locked` events and do not
   emit this).
 - `outbound.blocked` (scheme/host ONLY — never the full URL) — a rejection by `infra/outbound/OutboundGuard.kt`'s host
-  allow-list or address-range check ONLY, emitted by `GuardedDns` and the origin interceptor (`auditBlockedOutbound`) on the guarded client's every outbound call (the Jira sync and the Flow sync, `flow/Flow.kt`, are the consumers; `security.md` "Outbound HTTP calls"). A DNS failure (the resolver throwing, or an empty answer, for an allow-listed host) is
+  allow-list or address-range check ONLY, emitted by `GuardedDns` and the origin interceptor (`auditBlockedOutbound`) on the guarded client's every outbound call (the Jira sync, the Flow sync, `flow/Flow.kt`, and the SSO provider transport, `auth/sso/SsoHttp.kt`, are the consumers; `security.md` "Outbound HTTP calls"). The SSO consumer also emits it itself, scheme and host only, for a URL off the issuer origin that its own check refuses (`auditSsoOriginRefusal`). A DNS failure (the resolver throwing, or an empty answer, for an allow-listed host) is
   not a rejection and emits no audit event: `GuardedDns` logs a WARN per attempt, `DNS resolution failed for allow-listed outbound host
   <host>` (logger `ch.nokillswit.outbound`, host only) and the call is retried like any other IO failure.
 

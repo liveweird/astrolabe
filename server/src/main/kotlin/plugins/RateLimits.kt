@@ -70,7 +70,16 @@ internal class RateLimitAuditThrottle(
  */
 object RateLimits {
     const val LOGIN = "login"
+    /**
+     * `GET /api/v1/login/sso/start` and `POST /api/v1/login/sso/exchange`, per IP: 30/min in production, 1000/min in development
+     * (the [LOGIN] idiom), pinnable via `security.rateLimit.ssoPerMinute`. A sign-in spends two tokens here and one in [SSO_CALLBACK].
+     */
     const val SSO = "sso"
+    /**
+     * `GET /api/v1/login/sso/callback`, per IP, its OWN bucket (the redirect target is the route that costs an identity-provider round
+     * trip): the [SSO] defaults, pinnable via `security.rateLimit.ssoCallbackPerMinute`.
+     */
+    const val SSO_CALLBACK = "sso-callback"
     const val REFRESH = "refresh"
     const val PASSWORD_RESET = "password-reset"
     const val MFA = "mfa"
@@ -187,7 +196,14 @@ object RateLimits {
         "security.rateLimit.loginPerMinute",
         if (developmentMode) LOGIN_PER_MINUTE_DEVELOPMENT else LOGIN_PER_MINUTE_PRODUCTION,
     )
-    internal fun Application.ssoLimit() = if (developmentMode) LOGIN_PER_MINUTE_DEVELOPMENT else SSO_PER_MINUTE_PRODUCTION
+    internal fun Application.ssoLimit() = configuredLimit(
+        "security.rateLimit.ssoPerMinute",
+        if (developmentMode) LOGIN_PER_MINUTE_DEVELOPMENT else SSO_PER_MINUTE_PRODUCTION,
+    )
+    internal fun Application.ssoCallbackLimit() = configuredLimit(
+        "security.rateLimit.ssoCallbackPerMinute",
+        if (developmentMode) LOGIN_PER_MINUTE_DEVELOPMENT else SSO_PER_MINUTE_PRODUCTION,
+    )
     internal fun Application.refreshLimit() = configuredLimit("security.rateLimit.refreshPerMinute", DEFAULT_REFRESH_PER_MINUTE)
     internal fun Application.readyLimit() = configuredLimit("security.rateLimit.readyPerMinute", DEFAULT_READY_PER_MINUTE)
     internal fun Application.passwordResetLimit() = configuredLimit(
@@ -261,6 +277,7 @@ internal fun Application.perIpBuckets(): Map<String, Int> = with(RateLimits) {
     mapOf(
         LOGIN to loginLimit(),
         SSO to ssoLimit(),
+        SSO_CALLBACK to ssoCallbackLimit(),
         REFRESH to refreshLimit(),
         PASSWORD_RESET to passwordResetLimit(),
         MFA to mfaLimit(),

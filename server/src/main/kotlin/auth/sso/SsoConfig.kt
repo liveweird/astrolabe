@@ -1,15 +1,15 @@
 package ch.nokillswit.auth.sso
 
 import ch.nokillswit.infra.mail.mailAppUrl
+import ch.nokillswit.plugins.SSO_CALLBACK_PATH
+import ch.nokillswit.plugins.SSO_PATH_PREFIX
 import io.ktor.server.application.*
 import io.ktor.server.config.ApplicationConfig
 import io.ktor.util.AttributeKey
 import java.net.URI
 
 const val MAX_SSO_ISSUER_LENGTH = 512
-internal const val SSO_PATH_PREFIX = "/api/v1/login/sso"
 internal const val SSO_START_PATH = "$SSO_PATH_PREFIX/start"
-internal const val SSO_CALLBACK_PATH = "$SSO_PATH_PREFIX/callback"
 internal const val SSO_EXCHANGE_PATH = "$SSO_PATH_PREFIX/exchange"
 internal const val LOGIN_OPTIONS_PATH = "/api/v1/login/options"
 
@@ -54,6 +54,9 @@ class SsoConfig internal constructor(
                 throw SsoConfigException("sso.clientSecret must be at most $MAX_CLIENT_SECRET_LENGTH characters without control characters")
             }
             requireUrl("sso.issuer", issuer, development)
+            if (!development && isIpLiteralHost(URI(issuer).host)) {
+                throw SsoConfigException("sso.issuer must name a DNS host, not an IP address, in production")
+            }
             if (issuer.length > MAX_SSO_ISSUER_LENGTH) {
                 throw SsoConfigException("sso.issuer must be at most $MAX_SSO_ISSUER_LENGTH characters")
             }
@@ -67,7 +70,7 @@ class SsoConfig internal constructor(
             if ("openid" !in scopeParts || scopeParts.any { !SCOPE_TOKEN.matches(it) }) {
                 throw SsoConfigException("sso.scopes must be space-separated scope tokens including openid")
             }
-            return SsoConfig(label, issuer.trimEnd('/'), clientId, clientSecret, redirect, scopeParts.joinToString(" "), development)
+            return SsoConfig(label, issuer, clientId, clientSecret, redirect, scopeParts.joinToString(" "), development)
         }
 
         private fun required(value: String, property: String, environment: String): String {
@@ -86,6 +89,18 @@ class SsoConfig internal constructor(
         }
     }
 }
+
+private val NUMERIC_LABEL = Regex("""(0[xX][0-9a-fA-F]*|[0-9]+)""")
+
+/**
+ * True for a host a resolver is never asked about: an IPv6 literal (`[::1]`), a dotted IPv4 literal, or any name whose last label
+ * is numeric. Such a host reaches OkHttp as a literal, never `GuardedDns`, so the public-address check of the guarded transport would
+ * not run for it. `java.net.URI` yields no host for a dotted name whose last label is numeric (`0x7f.1`, `127.1`: a
+ * hostname's last label must start with a letter), so [SsoConfig.fromConfig] refuses those first as "not an absolute URL"; the single
+ * all-digit spelling (`2130706433`) does get a host and is caught here, and the dotted rule is the backstop should the parser change.
+ */
+internal fun isIpLiteralHost(host: String): Boolean =
+    host.startsWith("[") || host.contains(':') || NUMERIC_LABEL.matches(host.trimEnd('.').substringAfterLast('.'))
 
 internal data class Origin(val scheme: String, val host: String, val port: Int) {
     fun matches(uri: URI): Boolean = scheme.equals(uri.scheme, true) && host.equals(uri.host, true) && port == uri.effectivePort()

@@ -1,7 +1,6 @@
 package ch.nokillswit.plugins
 
 import ch.nokillswit.getOpenTelemetry
-import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.path
@@ -12,6 +11,13 @@ import io.opentelemetry.sdk.OpenTelemetrySdk
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * The OIDC route prefix and callback, the one path whose query (the provider's code and state) the server span must not carry.
+ * They live here, in `plugins/`, so the plugin names no feature package; `auth/sso/` imports them from here.
+ */
+internal const val SSO_PATH_PREFIX = "/api/v1/login/sso"
+internal const val SSO_CALLBACK_PATH = "$SSO_PATH_PREFIX/callback"
 
 /**
  * Upper bound on how long the SDK-closing hook waits for Ktor's own stop. The budget it sits in: Ktor's
