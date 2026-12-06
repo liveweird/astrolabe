@@ -29,7 +29,7 @@ Brand: deep cyan (the `astrolabe` colour tuple in `web/src/theme.ts`, `primarySh
 
 Gradle wrapper: `./gradlew`. JDK 21 toolchain is required
 (auto-provisioned via foojay-resolver; the local dev JDK is pinned in `mise.toml` —
-`temurin-21.0.13+9.0.LTS`, Node 24.22.3). Run `mise install` once, then `mise exec -- <command>`
+`temurin-21.0.13.1+2.0.LTS`, Node 24.22.3). Run `mise install` once, then `mise exec -- <command>`
 or activate mise. If `./gradlew` resolves the wrong JDK, point it explicitly: `JAVA_HOME=$(mise where java) ./gradlew build`.
 
 - All local gates, timed like CI: `scripts/gates.sh [server|web|e2e|all]` (stops at the first failure; `ASTROLABE_FORKS=N` test forks, default 2, CI runs 2; `.claude/docs/build-times.md`)
