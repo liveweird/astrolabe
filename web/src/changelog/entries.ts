@@ -17,6 +17,32 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.3.1",
+    date: "2026-12-06",
+    en: `**Fixes: Okta sign-in tightened, large text sizes, and a server that stays responsive**
+
+- **Okta-only accounts:** while Okta sign-in is on, an account linked to Okta signs in only through Okta. Its password, password reset and password change stay closed until the link is removed (or Okta sign-in is turned off). Email MFA no longer prevents a link.
+- **Okta sessions last at most 12 hours** from the Okta sign-in (the administrator can change the limit); then you sign in through Okta again.
+- **Users:** a "Linked to Okta" column and filter; saving a link explains exactly why it was refused (single sign-on off, an administrator account, or an identity linked to someone else).
+- **Large text sizes:** the Gantts' rows grow with the browser's text size, so names are no longer cut off; the Today marker and the week strip's numbers stay readable.
+- **Errors show sooner:** a request the browser gives up on after 30 seconds shows its error instead of being tried twice more, and a database that stops answering now gets an error within about a minute instead of a page that never loads.
+- **Busy, not slow:** when several schedule proposals are computed at once, an extra one is told "busy, try again" instead of slowing everything down.
+- **Jira:** a disabled connection is ignored everywhere; an imported item whose parent cannot be read goes under the default parent you named; the Jira dialogs open faster.
+- **Plans and capacity:** a saved cross-team run shows its projects' current spans; a capacity acknowledgement ends when a new public holiday or a connection's time-zone change makes it out of date.
+- **Lists:** People, Users and Feature flags say when a filter matches nothing; Public holidays and Capacity pools show every row and use the full page width.`,
+    pl: `**Poprawki: ściślejsze logowanie przez Oktę, duże rozmiary tekstu i serwer, który nie przestaje odpowiadać**
+
+- **Konta tylko z Oktą:** gdy logowanie przez Oktę jest włączone, konto powiązane z Oktą loguje się wyłącznie przez Oktę. Hasło, jego reset i zmiana pozostają wyłączone, dopóki powiązanie nie zostanie usunięte (albo logowanie przez Oktę wyłączone). Włączone MFA przez e-mail nie blokuje już powiązania.
+- **Sesja z Okty trwa najwyżej 12 godzin** od zalogowania przez Oktę (administrator może zmienić ten limit); potem logujesz się przez Oktę ponownie.
+- **Użytkownicy/czki:** kolumna i filtr „Powiązane z Oktą”; przy zapisie powiązania widać dokładnie, dlaczego go odrzucono (logowanie jednokrotne wyłączone, konto administratora albo tożsamość powiązana z kimś innym).
+- **Duże rozmiary tekstu:** wiersze wykresów Gantta rosną razem z rozmiarem tekstu w przeglądarce, więc nazwy nie są już ucinane; znacznik dnia dzisiejszego i liczby na pasku tygodni pozostają czytelne.
+- **Błędy szybciej:** żądanie, na które przeglądarka przestaje czekać po 30 sekundach, od razu pokazuje błąd zamiast dwóch kolejnych prób, a gdy baza danych przestaje odpowiadać, błąd pojawia się w około minutę zamiast strony, która nigdy się nie wczytuje.
+- **Zajęty, nie wolny:** gdy kilka propozycji harmonogramu liczy się naraz, kolejna dostaje komunikat „zajęte, spróbuj ponownie” zamiast spowalniać wszystko.
+- **Jira:** wyłączone połączenie jest wszędzie pomijane; importowany element, którego rodzica nie da się odczytać, trafia pod wskazanego domyślnego rodzica; okna dialogowe Jiry otwierają się szybciej.
+- **Plan i przepustowość:** zapisany przebieg międzyzespołowy pokazuje bieżące zakresy projektów; potwierdzenie odchylenia przepustowości wygasa, gdy nowe święto albo zmiana strefy czasowej połączenia czyni je nieaktualnym.
+- **Listy:** Osoby, Użytkownicy/czki i Flagi funkcji mówią, gdy filtr niczego nie znajduje; Święta państwowe i Pule przepustowości pokazują wszystkie wiersze na pełnej szerokości strony.`,
+  },
+  {
     version: "2.3.0",
     date: "2026-12-01",
     en: `**Optional Okta sign-in**

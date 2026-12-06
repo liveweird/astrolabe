@@ -1,6 +1,6 @@
 # Product backlog
 
-Updated 2026-11-29 (2.1.0 tagged; 2.2.0 built on `rel/2.2`, not yet merged). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
+Updated 2026-12-06 (2.3.0 tagged; 2.3.1 built on `rel/2.3.1`, not yet merged). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
 - [README.md](README.md);
 - the [application changelog](web/src/changelog/entries.ts);
 - the topic guides under `.claude/docs/`.
@@ -51,7 +51,7 @@ Each increment gets its own plan (architect) before implementation. The domain s
 - [new] **The Polish decimal comma (2.2).** Figures print "7.5" in Polish; a locale-aware number format would read "7,5" and needs the one number-format util, the tests and the e2e texts to follow together.
 - [new] **Polish week labels (2.2).** The labels read "W48" in both languages because they are built language-neutral; a Polish abbreviation ("T48") would need a language-aware builder shared by the timeline header, the load strip and the tests.
 - [new] **The 24 px target spacing below a 125% text size (2.2, WCAG 2.5.8).** The name link and the owner or program link of a two-line Gantt name cell sit 24 px apart (centre to centre) from a 125% text size; at the default size a 36 px row holds them 17 px apart, 20 px at 110% and 22 px at 120%, and no hit area fixes that without growing the row. They rely on the equivalent control today (each row menu's "Open <name>" items). Closing it means a taller default row, or moving one of the two links out of the cell.
-- [new] **What a 200% text size still clips in the Gantts (2.3.1).** Only the body rows grow with the text: the header rows stay 28 px, the load strip's line height and rows 36 px, the Today tag's line height 16 px, and `.timelineRowGhost` 28 px with overflow hidden, so their text can still clip at a large size.
+- [new] **What a 200% text size still clips in the Gantts (2.3.1).** Only the body rows grow with the text: the header rows stay 28 px, the load strip's line height and rows 36 px, the Today tag's line height 16 px, and `.timelineRowGhost` 28 px with overflow hidden, so their text can still clip at a large size. Seen on the 2.3.1 check at 200%: the Today tag's top is cut, and at the Roadmap's Quarter zoom the month labels are cut short sideways (`2027-0`) because a month column keeps its width.
 - [new] **The trays follow the hidden columns (1.34).** Hiding columns changes only the Gantt: the Unscheduled tray and the tables beside it keep their own columns.
 - [new] **The Roadmap's rank can be hidden (1.34 D1 b).** In Prioritization the rank and the project name stay, as the mode's subject and the grid's row header (`focusRow` and the row header are bound to the first column); only Flags hides.
 - [new] **The account menu's language and theme as `Menu.RadioItem` (1.34).** Mantine 9.8.2 ships the menu's checkbox and radio items (`menuitemcheckbox`, `menuitemradio`, `aria-checked`); the columns menu uses the checkbox ones, and `UserMenu` still draws its language and theme choices as plain items with `closeMenuOnClick={false}`.

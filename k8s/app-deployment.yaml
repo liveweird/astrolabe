@@ -183,6 +183,9 @@ spec:
               value: ""
             - name: SSO_SCOPES
               value: ""
+            # An Okta-started session ends this many hours after the Okta sign-in (1..720; blank refuses startup).
+            - name: SSO_SESSION_MAX_HOURS
+              value: "12"
           # Local render placeholder. apply-local.sh substitutes an immutable per-build tag
           # before kubectl sees the manifest; OrbStack shares Docker's image store.
           image: astrolabe-app:local-build

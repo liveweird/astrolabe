@@ -13,6 +13,26 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.3.1 — fixes: Okta-only accounts, the Okta session cap, the post-release review, large text sizes, resilience
+
+The user's request of 2026-12-06 ("any bugs, gaps, performance issues, inconsistencies worth doing now?", then "1-5"): a red CI, an independent security audit and an Opus review of the 2.3.0 Okta sign-in (merged unreviewed), the open bugs, the accessibility gaps and the performance and resilience items; plus a WHY for the breached gate times. Built on `rel/2.3.1` in ten slices, each reviewed (the auth ones by Opus). No migration (schema 39, as since 2.3.0).
+
+The user's answers:
+
+- **Jira:** a DISABLED connection is ignored everywhere (staleness, deviations, the import and link dialogs).
+- **Jira import:** a child whose parent cannot be read goes to the named default parent on both paths, else `NO_PARENT`.
+- **D1, Okta-only:** the password door is closed exactly while the Okta door is open (SSO enabled, the binding at the configured issuer, role USER): password login, reset and own change are refused; linking no longer needs email MFA off; unlinking, disabling SSO or changing the issuer reopens the password. The review's two lockouts (an administrator's binding left by 2.3.0; every linked user after SSO is turned off) decided the "while Okta can let them in" reading over "whenever a binding is stored".
+- **D2, the session cap:** Okta-started sessions end 12 h after the Okta sign-in (`SSO_SESSION_MAX_HOURS`, 1..720; no token outlives it); `ssoLinked` (the D1 state, never the subject) and a Users column and filter.
+
+- **Defaults taken:**
+  - `scheduling.kernel.maxConcurrent` 2: a third concurrent proposal or check answers `503 schedule-busy` with `Retry-After: 3`, never retried by the web.
+  - The response deadline 75 s (Toadie's `ResponseDeadline`, `product.md` "Donors"), above the 15 s statement limit and the telemetry budgets (capped by `postgres.ownQueryTimeoutCapSeconds` 60; boot-checked).
+  - SSO: the `sso` and `sso-callback` buckets 30/min in production; at most 8 provider calls at once (`idp_busy`); withdrawn signing keys served at most 10 min past their TTL while the keys endpoint fails; a production IP-literal issuer refuses boot; the issuer compared verbatim (an upgrade note in the README).
+  - The 2.3.0 changelog's Polish ("przez Oktę") was corrected in place.
+- **API (`/api/v1`), additive:** `UserResponse.ssoLinked` and the `ssoLinked` filter; typed 409s on the SSO binding PUT and the own password change; `503 schedule-busy`; a `429` on the SSO callback when its store is full.
+- **CI and times (Astrolabe WHY 4, WHY 5 in `build-times.md`):** the audit and plugin-portal fixes; the accessibility spec split into four files; `ci-times.mjs --by-cpu`; the Gradle build cache in CI; the nightly runs the Okta browser test on its own stack.
+- **Not built (BACKLOG):** what a 200% text size still clips in the Gantts; the 24 px target spacing below a 125% text size.
+
 ### v2.3.0 — optional Okta sign-in
 
 Astrolabe adds the authorization-code flow with PKCE from the Lettuce and Toadie OpenID Connect integrations. An administrator links the configured issuer's exact subject to an existing regular user. Email MFA and administrator accounts use password sign-in. V39 stores the link. Astrolabe issues and revokes its ordinary sessions. The provider flow ships disabled and sign-out is local.
