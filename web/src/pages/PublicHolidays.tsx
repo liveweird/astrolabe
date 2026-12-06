@@ -20,7 +20,6 @@ import ScrollRegion from "../components/ScrollRegion";
 import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { HOLIDAYS_QUERY_KEY } from "../hooks/useHolidays";
-import { CONTENT_MAX_WIDTH } from "../utils/layout";
 import { holidaysOfYear, holidayYears, localYear, weekdayName, yearOf } from "../utils/publicHolidays";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
 import { saveErrorMessage } from "../utils/saveError";
@@ -121,16 +120,15 @@ export default function PublicHolidays() {
       />
 
       {error && (
-        <Stack maw={CONTENT_MAX_WIDTH}>
-          <FormErrorAlert>{error}</FormErrorAlert>
-        </Stack>
+        <FormErrorAlert>{error}</FormErrorAlert>
       )}
       {holidays.isError && <ErrorAlert error={holidays.error} />}
 
       {holidays.isLoading ? (
         <LoadingBlock />
       ) : holidays.data ? (
-        <Stack gap="sm" maw={CONTENT_MAX_WIDTH}>
+        // Full-bleed like the other registry tables (People, Teams): the table reaches the header's right edge, under the "New holiday" button.
+        <Stack gap="sm">
           <Group align="flex-end" gap="md" wrap="wrap">
             <Select
               label={t("calendar.year")}

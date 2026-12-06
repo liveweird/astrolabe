@@ -10,6 +10,7 @@
   "editUser": "Edytuj konto",
   "changePasswordTitle": "Zmiana hasła",
   "noUsers": "Brak kont",
+  "noMatch": "Żadne konto nie pasuje do filtrów",
   "clearEmailFilter": "Wyczyść filtr e-maila",
   "clearRoleFilter": "Wyczyść filtr roli",
   "rolePlain": "Zwykłe konto",

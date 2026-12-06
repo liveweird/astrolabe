@@ -259,25 +259,22 @@ SSO in `security.md`.
 
 The rules are in `web/CLAUDE.md` "Error handling"; the wiring:
 
-- **Boundaries** (`components/ErrorBoundary.tsx`): `RouteErrorBoundary` wraps the `<Outlet />` inside `AppShell.Main` (the header and nav survive; it is keyed by
+- **Boundaries** (`components/ErrorBoundary.tsx`): `RouteErrorBoundary` wraps the `<Outlet />` inside `AppShell.Main` (the header and nav survive; keyed by
   `location.pathname`, so navigating anywhere recovers). The plain `ErrorBoundary` in `main.tsx` is the last resort and only catches crashes of the shell itself.
-  The one deliberate third mount is the telemetry panel's: `App.tsx` wraps the right-hand `AppShell.Aside` in its own `ErrorBoundary` with `fallback={<TelemetryPanelCrash onClose={closePanel} />}`, outside every route boundary.
-  The panel's open flag (`astrolabe.viewSettings.telemetry.panelOpen`) survives a reload, so a render crash inside it would come back on every load with no way to switch it off; "Close panel" clears the flag (the account menu opens it again).
+  The one deliberate third mount is the telemetry panel's: `App.tsx` wraps `AppShell.Aside` in its own `ErrorBoundary` (`fallback={<TelemetryPanelCrash/>}`), outside every route boundary.
+  Its open flag (`astrolabe.viewSettings.telemetry.panelOpen`) survives a reload, so a crash would recur on every load; "Close panel" clears the flag (the menu reopens it).
 - **Chunk-load recovery**: `vite:preloadError` (a redeploy 404s the old hashed chunks); the once-a-minute key `astrolabe.chunkReloadedAt` lives in sessionStorage.
 - **Query retry policy**: the `QueryClient` in `main.tsx` uses `shouldRetryQuery` (`api/http.ts`); the rule is in `web/CLAUDE.md`. The database time-out is the
-  `500` whose problem `type` is `urn:astrolabe:problem:database-timeout` (`DATABASE_TIMEOUT_PROBLEM`, `isDatabaseTimeout(err)` in `api/http.ts`).
-  - Not retried because the server already spent its whole statement limit (15 s by default, `persistence.md`) on a database that is not answering: a stuck
-    read says so after about 15 s instead of about 93 (30 s a try, three tries).
-  - A browser-side `TimeoutError` (the server sent nothing for 30 s) is still retried.
-  - `loadErrorMessage` and `saveErrorMessage` answer `common.error.timeout` ("The request timed out. Try again.") for it before any status branch, so a page's
-    own `500` wording never shows over it; a kept document stays on screen under the alert, as for any failed re-read.
-  - The sentence never claims that nothing was saved: the cancelled transaction is rolled back, but an earlier committed step of the same request (a
-    create's re-read) may stay, so a retry of a save can meet a `409`.
+  `500` of problem `type` `urn:astrolabe:problem:database-timeout` (`DATABASE_TIMEOUT_PROBLEM`, `isDatabaseTimeout(err)` in `api/http.ts`).
+  - Not retried because the server already spent its whole statement limit (15 s by default, `persistence.md`) on a database that is not answering: a stuck read says so after about 15 s, not 93 (30 s × 3 tries).
+  - A browser `TimeoutError` (nothing for 30 s) is not retried either (`isTimeoutError`; `queryTimeout.test.ts`); a network error and other `5xx` keep two retries.
+  - `loadErrorMessage` and `saveErrorMessage` answer `common.error.timeout` ("The request timed out. Try again.") for both before any status branch, so a page's own `500` wording never shows over it; a kept document stays under the alert, as for any failed re-read.
+  - The sentence never claims that nothing was saved: the cancelled transaction is rolled back, but an earlier committed step of the same request (a create's re-read) may stay, so a retry of a save can meet a `409`.
 - **Messages**: `error.message` is the internal `API <status>` / the browser's "Failed to fetch"; the mappers (`saveErrorMessage`'s `keys`: per-status keys + a `failed` fallback) and
   the two alerts (`ErrorAlert`: `error`, optional `title`) are `web/CLAUDE.md` "Error handling".
-- **Toasts**: the `@mantine/notifications` host is mounted in `main.tsx` (top-center, autoClose 2500, limit 3), deliberately not in App, so unit tests never
-  mount it; top-center because bottom-right would cover `PaginationBar` and form footers, and top-right the header cluster. `showSuccessToast(t("<area>.toast.*"))`
-  in `utils/toast.tsx` is the only writer (green; the close X's accessible name, `common.action.closeNotification`, is set there too, at show time).
+- **Toasts**: the `@mantine/notifications` host is mounted in `main.tsx` (top-center, autoClose 2500, limit 3), not in App, so unit tests never
+  mount it; top-center because bottom-right would cover `PaginationBar` and form footers, top-right the header cluster. `showSuccessToast(t("<area>.toast.*"))`
+  in `utils/toast.tsx` is the only writer (green; the close X's accessible name, `common.action.closeNotification`, is set there at show time).
 
 ### The deploy check
 
@@ -302,22 +299,19 @@ The rule (a Reload notice, never an automatic reload): `web/CLAUDE.md` "Error ha
 The template and its rules (the chrome, the colour vocabulary, delete, the entity name as the way into its page, row actions): `web/CLAUDE.md` "Shared
 list-page building blocks". The pieces behind them were copied from Lettuce (`pages/Users.tsx` is the reference page).
 
-- `SortHeader`'s own `Table.Th` carries `aria-sort` (why it is never wrapped); its button inherits the cell's 12 px font and line height (Mantine's own is 16 px), `minHeight: 24`.
+- `SortHeader`'s own `Table.Th` carries `aria-sort` (why it is never wrapped); its button inherits the cell's 12 px font and line height, `minHeight: 24`.
 - **`useClampPage`** (`hooks/usePagedSort.ts`): when a SETTLED answer's `total` falls below the current page (a delete emptied the last page, a filter narrowed it elsewhere) it returns to the last real page; a failed or placeholder (`keepPreviousData`) answer never moves the user.
 - `PaginationBar` is empty at `total` 0.
-- `FilterPanel` is collapsed by default, remembers open or closed per view, and badges the number of active filters; `ClearableTextInput` debounces.
+- **A filtered list with no rows says `<area>.noMatch`** (People, Users, Feature flags, Teams, Roadmap, dependencies, Jira bindings), not the empty text: the DEBOUNCED filters decide; a kept empty placeholder answer shows the loading row.
+- `FilterPanel` is collapsed by default, remembers open or closed per view, and badges the active filters; `ClearableTextInput` debounces.
 - **A filter select is complete, or says what it lacks.** The team options are ALL teams: `api/teams.ts` `listEveryTeam` reads pages of 100 by name until
   they reach `total` or a page is empty, at most 20 pages, and `hooks/useTeamOptions.ts` answers `{ teams, settled }` under the one key
-  `["teams","options"]`, so every team write still refreshes it. The Jira import preview's per-row Team select reads the same hook (null, so no select,
-  until it has settled).
-- The project options are every project of the plan view (`utils/planNames.ts` `projectOptions`: two of one name carry their program, as the program pick
-  does). An id from a link that a SETTLED list does not hold is one more option, "Team 12" / "Project 12"; while a read runs or failed the field is blank,
-  because nothing is said about a team or project from data that has not arrived.
+  `["teams","options"]`, so every team write refreshes it. The Jira import preview's per-row Team select reads the same hook (no select until it has settled).
+- The project options are every project of the plan view (`utils/planNames.ts` `projectOptions`: two of one name carry their program). An id from a link that a SETTLED list does not hold is one more option, "Team 12" / "Project 12"; while a read runs or failed the field is blank: nothing is said from data that has not arrived.
 - `PlanFilterSelect` owns its plan read (a panel's fields mount only while it is open); `TeamSelect` / `ProjectSelect` stay the dialogs' search-as-you-type pickers.
-- **Refresh after a mutation** (`refreshQueriesAfterMutation`, `utils/queryRefresh.ts`) cancels before it invalidates because a newly keyed initial fetch has no cached data
-  even when `keepPreviousData` displays rows, so default invalidation alone may reuse a pre-mutation response.
-- **`ConfirmActionModal`** is the non-destructive sibling of `ConfirmDeleteModal` (Lettuce's, ported with the feature-flags bulk actions): a message plus a
-  neutral cancel and a confirm button whose `loading` blocks cancel/close while the action runs.
+- **Refresh after a mutation** (`refreshQueriesAfterMutation`, `utils/queryRefresh.ts`) cancels before it invalidates: a newly keyed initial fetch has no cached data
+  even when `keepPreviousData` shows rows, so invalidation alone may reuse a pre-mutation response.
+- **`ConfirmActionModal`** is the non-destructive sibling of `ConfirmDeleteModal` (ported with the feature-flags bulk actions): a message, a neutral cancel and a confirm button whose `loading` blocks cancel/close while the action runs.
 
 ### Focus after a delete
 
@@ -2037,7 +2031,7 @@ The co-located `People*.test.tsx`, `PersonDetails.test.tsx`, `PersonSelect.test.
 ## Public holidays
 
 `/public-holidays` is a leaf of the Teams and capacity section after People (`IconCalendarOff`, palette "Public holidays" / PL "Święta państwowe") that **everyone sees** (reads are open, like Teams and
-People; the dictionary is global and read by every timeline). The page is a year `Select`, one table per year (date, weekday, name; a plain `Table` in a `ScrollRegion`) and, for an ADMIN only, a header "New holiday" button (`HolidayEditorModal`), a row menu (Delete) and the Polish preset button (`POST /public-holidays/apply-preset`). The dictionary is handed to `Timeline`'s `holidays` prop.
+People; the dictionary is global, every timeline reads it). The page is a year `Select`, one table per year (date, weekday, name; a plain `Table` in a `ScrollRegion`, full-bleed like People) and, for an ADMIN only, a header "New holiday" button (`HolidayEditorModal`), a row menu (Delete) and the Polish preset button (`POST /public-holidays/apply-preset`). The dictionary is handed to `Timeline`'s `holidays` prop.
 
 Files: `pages/PublicHolidays.tsx`, `components/HolidayEditorModal.tsx`; `api/calendar.ts` (`listPublicHolidays` unwraps `{items}`); `hooks/useHolidays.ts`; `utils/publicHolidays.ts`, `utils/calendarLinks.ts`;
 `locales/{en,pl}/calendar.json` (`calendar.*`).

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Box, Button, Group, Menu, Stack, Table, Text, VisuallyHidden } from "@mantine/core";
+import { Badge, Button, Group, Menu, Stack, Table, Text, VisuallyHidden } from "@mantine/core";
 import { IconChartPie, IconPencil, IconPlus, IconStar, IconTrash } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { capacityPoolUsage, deleteCapacityPool, isCapacityPoolDefault, isCapacityPoolInUse, listCapacityPools, makeCapacityPoolDefault, type CapacityPool } from "../api/capacityPools";
@@ -19,7 +19,6 @@ import ScrollRegion from "../components/ScrollRegion";
 import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { POOLS_QUERY_KEY } from "../hooks/usePools";
-import { CONTENT_MAX_WIDTH } from "../utils/layout";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
 import { saveErrorMessage } from "../utils/saveError";
 import { showSuccessToast } from "../utils/toast";
@@ -114,16 +113,14 @@ export default function CapacityPools() {
       />
 
       {actionError && (
-        <Stack maw={CONTENT_MAX_WIDTH}>
-          <FormErrorAlert>{actionError}</FormErrorAlert>
-        </Stack>
+        <FormErrorAlert>{actionError}</FormErrorAlert>
       )}
       {pools.isError && <ErrorAlert error={pools.error} title={t("pools.loadFailed")} />}
 
       {pools.isLoading ? (
         <LoadingBlock />
       ) : pools.data ? (
-        <Box maw={CONTENT_MAX_WIDTH}>
+        <>
           {rows.length > 0 ? (
             <ScrollRegion label={t("pools.tableAria")} minWidth={520}>
               <Table aria-label={t("pools.tableAria")}>
@@ -185,7 +182,7 @@ export default function CapacityPools() {
           ) : (
             <EmptyState icon={IconChartPie} label={t("pools.empty")} />
           )}
-        </Box>
+        </>
       ) : null}
 
       {editorTarget !== null && (

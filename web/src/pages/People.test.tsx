@@ -113,6 +113,44 @@ describe("People page", () => {
     expect(empty.closest("td")).toHaveAttribute("colspan", String(screen.getAllByRole("columnheader").length));
   });
 
+  test("a filter that matches nobody says so, instead of claiming the registry is empty", async () => {
+    mockFetch.mockImplementation((url: string) => {
+      const empty = { ...PAGE, items: [], total: 0 };
+      return Promise.resolve(jsonResponse(200, url.includes("name=zzz") ? empty : PAGE));
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("anna@example.com");
+    await user.click(screen.getByRole("button", { name: /filters/i }));
+    await user.type(screen.getByLabelText("Name"), "zzz");
+    const noMatch = await screen.findByText("No person matches the filters");
+    expect(noMatch.closest("td")).toHaveAttribute("colspan", String(screen.getAllByRole("columnheader").length));
+    expect(screen.queryByText("No people yet")).not.toBeInTheDocument();
+  });
+
+  test("clearing a no-match filter never flashes the empty-registry text while the full list loads", async () => {
+    localStorage.setItem("astrolabe.viewSettings.people.filter.name", JSON.stringify("zzz"));
+    let release!: (response: Response) => void;
+    const full = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    mockFetch.mockImplementation((url: string) =>
+      url.includes("name=zzz") ? Promise.resolve(jsonResponse(200, { ...PAGE, items: [], total: 0 })) : full,
+    );
+    const user = userEvent.setup();
+    renderPage();
+    expect(await screen.findByText("No person matches the filters")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /filters/i }));
+    await user.click(screen.getByRole("button", { name: "Clear name filter" }));
+    await waitFor(() => expect(mockFetch.mock.calls.some(([url]) => typeof url === "string" && !url.includes("name="))).toBe(true));
+    expect(screen.queryByText("No people yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("No person matches the filters")).not.toBeInTheDocument();
+
+    release(jsonResponse(200, PAGE));
+    expect(await screen.findByText("anna@example.com")).toBeInTheDocument();
+  });
+
   test("an admin creates a person with a login and lands on their page", async () => {
     serve(mockFetch, {
       "POST /api/v1/people": { status: 201, body: { id: 9, name: "Ola", email: "ola@example.com", userId: 12, userEmail: "cara@example.com", createdAt: 1, updatedAt: 2 } },

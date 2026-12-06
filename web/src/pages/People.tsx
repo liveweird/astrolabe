@@ -50,6 +50,8 @@ export default function People() {
     placeholderData: keepPreviousData,
   });
   useClampPage(page, pageSize, setPage, data, isPlaceholderData);
+  // The previous (empty) answer kept while the next loads is no verdict on the new filter: a loading row, not the empty text.
+  const awaitingAnswer = isPlaceholderData && data?.items.length === 0;
 
   // A list row carries every field of the detail, so it is the editor's target as it stands.
   const [editorTarget, setEditorTarget] = useState<PersonResponse | "new" | null>(null);
@@ -95,13 +97,13 @@ export default function People() {
         errorTitle={t("people.loadFailed")}
         error={error}
         isError={isError}
-        isLoading={isLoading}
-        hasData={Boolean(data)}
+        isLoading={isLoading || awaitingAnswer}
+        hasData={Boolean(data) && !awaitingAnswer}
         rowCount={data?.items.length ?? 0}
         columnCount={columnCount}
         scrollMinWidth={PEOPLE_MIN_WIDTH}
         emptyIcon={IconAddressBook}
-        emptyLabel={t("people.empty")}
+        emptyLabel={debouncedName.trim() ? t("people.noMatch") : t("people.empty")}
         header={
           <Table.Tr>
             <SortHeader field="name" label={t("common.field.name")} activeField={sortField} activeDir={sortDir} onToggle={toggleSort} />

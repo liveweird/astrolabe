@@ -5,6 +5,7 @@
   "createTitle": "New person",
   "editTitle": "Edit person",
   "empty": "No people yet",
+  "noMatch": "No person matches the filters",
   "loadFailed": "Could not load the people",
   "backToPeople": "Back to people",
   "detailIntro": "One person in the plan: their email and login, the teams they manage, and the work streams, programs and projects they own. Everyone can see this page; administrators edit the person.",

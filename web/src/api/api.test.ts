@@ -126,9 +126,12 @@ describe("ApiError and helpers", () => {
     expect(shouldRetryQuery(0, new ApiError(502, { type: PROBLEM_TYPE.databaseTimeout }))).toBe(true);
     expect(isDatabaseTimeout(new ApiError(502, { type: PROBLEM_TYPE.databaseTimeout }))).toBe(false);
     expect(isDatabaseTimeout(new Error("x"))).toBe(false);
-    expect(shouldRetryQuery(0, new DOMException("t", "TimeoutError"))).toBe(true);
-    expect(shouldRetryQuery(1, new DOMException("t", "TimeoutError"))).toBe(true);
-    expect(shouldRetryQuery(2, new DOMException("t", "TimeoutError"))).toBe(false);
+    expect(shouldRetryQuery(0, new TypeError("Failed to fetch"))).toBe(true);
+  });
+
+  test("shouldRetryQuery never retries the browser's own 30 s deadline", () => {
+    expect(shouldRetryQuery(0, new DOMException("t", "TimeoutError"))).toBe(false);
+    expect(shouldRetryQuery(1, new DOMException("t", "TimeoutError"))).toBe(false);
   });
 
   test("safeJson returns null for a non-JSON body", async () => {

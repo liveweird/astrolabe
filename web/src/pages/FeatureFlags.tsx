@@ -45,6 +45,8 @@ export default function FeatureFlags() {
   const queryClient = useQueryClient();
   const filters = useFeatureFlagFilters();
   const { feature, debounced } = filters;
+  // The empty body speaks for the slice the table shows (the debounced filters and the state pick).
+  const filtered = filters.state != null || debounced.name.trim() !== "" || debounced.email.trim() !== "";
   const [error, setError] = useState<string | null>(null);
   // The row whose toggle PUT is in flight — its switch disables until the refetch lands.
   const [pendingId, setPendingId] = useState<number | null>(null);
@@ -70,6 +72,8 @@ export default function FeatureFlags() {
     enabled: admin,
   });
   useClampPage(page, pageSize, setPage, data, isPlaceholderData);
+  // The previous (empty) answer kept while the next loads is no verdict on the new filters: a loading row, not the empty text.
+  const awaitingAnswer = isPlaceholderData && data?.items.length === 0;
 
   const bulkState = useFeatureFlagBulk({
     feature,
@@ -139,7 +143,7 @@ export default function FeatureFlags() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {isLoading && !data ? (
+            {(isLoading && !data) || awaitingAnswer ? (
               <TableLoadingRow colSpan={columnCount} />
             ) : data && data.items.length > 0 ? (
               data.items.map((u) => (
@@ -155,7 +159,7 @@ export default function FeatureFlags() {
             ) : !isError ? (
               <Table.Tr>
                 <Table.Td colSpan={columnCount}>
-                  <EmptyState icon={IconUsers} label={t("users.noUsers")} />
+                  <EmptyState icon={IconUsers} label={t(filtered ? "users.noMatch" : "users.noUsers")} />
                 </Table.Td>
               </Table.Tr>
             ) : null}

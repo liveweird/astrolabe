@@ -302,6 +302,22 @@ describe("FeatureFlags page", () => {
     expect(last[0]).toBe("/api/v1/users/2/features");
   });
 
+  test("a filter that matches nobody says so, instead of 'No users'", async () => {
+    mockFetch.mockImplementation((url: string) =>
+      url.startsWith("/api/v1/users")
+        ? Promise.resolve(url.includes("name=zzz") ? usersPage([], 0) : usersPage(ROWS))
+        : Promise.resolve(jsonResponse(404, {})),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("alice@example.com");
+    await user.click(screen.getByRole("button", { name: /filters/i }));
+    await user.type(screen.getByLabelText("Name"), "zzz");
+    const noMatch = await screen.findByText("No user matches the filters");
+    expect(noMatch.closest("td")).toHaveAttribute("colspan", String(screen.getAllByRole("columnheader").length));
+    expect(screen.queryByText("No users")).not.toBeInTheDocument();
+  });
+
   test("the empty state spans every column", async () => {
     mockFetch.mockImplementation((url: string) =>
       url.startsWith("/api/v1/users")

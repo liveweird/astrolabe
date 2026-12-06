@@ -37,8 +37,8 @@ Read the page's section before changing the page; a new how-it-works paragraph g
 - **Focus on navigation**: `hooks/useFocusMainOnNavigation.ts` owns the focus of `#main-content` when the PATHNAME changes (never for a query/filter change,
   never on the first render, never over a focus already inside main); a page's own `autoFocus` must keep working.
 - **Page chrome**: every page is a `Stack gap="md"` starting with `components/PageHeader.tsx` (`title` is the `order={2}` heading tests locate; `actions?` is
-  the ONE place a page's primary "New …" button lives; `facts?` stays visible under the title; `description?` (free text) is never on the page: it opens from the "About this page" info button, tests read it with `test/pageInfo.ts` `openPageInfo`). No `Container`, no page-wrapping `Paper`; widths come from `utils/layout.ts`: full-bleed lists,
-  `Box maw={CONTENT_MAX_WIDTH}` for registry tables and the changelog, `Paper withBorder p="xl" maw={FORM_MAX_WIDTH}` (left-aligned) for simple field forms. The
+  the ONE place a page's primary "New …" button lives; `facts?` stays visible under the title; `description?` (free text) is never on the page: it opens from the "About this page" info button, tests read it with `test/pageInfo.ts` `openPageInfo`). No `Container`, no page-wrapping `Paper`; widths come from `utils/layout.ts`: full-bleed lists and registry tables (People, Teams, Users, Public holidays, Capacity pools),
+  `Box maw={CONTENT_MAX_WIDTH}` for the changelog and a connection's sections, `Paper withBorder p="xl" maw={FORM_MAX_WIDTH}` (left-aligned) for simple field forms. The
   one spinner is `components/LoadingBlock.tsx`; `RecordLoadState` is every detail page's ONE not-found / load-failed state (the record kind as the h2, "← Back to …" above it); `EmptyState` takes the Tabler icon COMPONENT (mechanics: web-internals "Page chrome"). **Every page toolbar is size `xs`, from ONE shared constant** (`TOOLBAR_CONTROL_SIZE`, `utils/toolbarSize.ts`), never a per-page literal.
 - **One heading outline everywhere**: the `PageHeader` title is the h2, a page's cards/sections are h3 (`<Title order={3} size="h4">`), their inner blocks h4;
   every `Table` has an accessible name (`aria-label`, the words of the heading above it or a `<area>.tableAria` key); page tests pin the outline with
@@ -72,7 +72,7 @@ a non-home page. Mechanics: web-internals "Transport and session layer".
   never white-screen the app, and no per-page boundaries (the telemetry panel's aside carries the one deliberate third: web-internals "Error boundaries, chunk reload and toasts"). `pages/NotFound.tsx` is the LAST `path="*"` child.
 - **Chunk-load recovery** (`vite:preloadError` in `main.tsx`) reloads at most once a minute (`astrolabe.chunkReloadedAt`), so a missing chunk reaches the ErrorBoundary instead of looping.
 - **Deploy check**: the shell and the three public pages (`AuthCard`) re-read `index.html`'s `astrolabe-build` meta on mount, on focus and every 5 minutes and show the Reload notice (`UpdateBanner`) when it differs from the bundle's commit; never an automatic reload, never a toast (web-internals "The deploy check").
-- **Query retry**: `shouldRetryQuery` (`api/http.ts`) NEVER retries a 4xx, a malformed answer or a `database-timeout` `500`, and retries transient failures at most twice.
+- **Query retry**: `shouldRetryQuery` (`api/http.ts`) NEVER retries a 4xx, a malformed answer, a `database-timeout` `500` or the browser's own 30 s `TimeoutError`, and retries transient failures at most twice.
 - **Messages**: never render `error.message`; map statuses to i18n keys through `utils/saveError.ts` (`saveErrorMessage(err, t, keys)` for mutations,
   `loadErrorMessage(err, t)` for loads). Errors render inline as `color="red" variant="light"` Alerts — never as toasts: a failed QUERY through
   `components/ErrorAlert.tsx`, a form/action failure (an already-mapped string) through `components/FormErrorAlert.tsx`; never an inline

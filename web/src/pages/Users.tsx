@@ -54,6 +54,8 @@ export default function Users() {
 
   const [debouncedName] = useDebouncedValue(nameFilter, FILTER_DEBOUNCE_MS);
   const [debouncedEmail] = useDebouncedValue(emailFilter, FILTER_DEBOUNCE_MS);
+  // The empty body speaks for the slice the table shows (the debounced filters), never for a keystroke not yet applied.
+  const filtered = debouncedName.trim() !== "" || debouncedEmail.trim() !== "" || roleFilter !== "";
 
   const { page, setPage, pageSize, setPageSize, sortField, sortDir, sortParam, toggleSort } =
     usePagedSort<SortField>("name", [debouncedName, debouncedEmail, roleFilter], {
@@ -76,6 +78,8 @@ export default function Users() {
     enabled: admin,
   });
   useClampPage(page, pageSize, setPage, data, isPlaceholderData);
+  // The previous (empty) answer kept while the next loads is no verdict on the new filters: a loading row, not the empty text.
+  const awaitingAnswer = isPlaceholderData && data?.items.length === 0;
 
   // "Create a person" is offered for a login whose row says no ACTIVE person links to it (`personId`, read with the list).
   // The failure is inline, tied to the view it happened in (a filter, sort or page change drops it) and cleared when
@@ -192,7 +196,7 @@ export default function Users() {
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {isLoading && !data ? (
+            {(isLoading && !data) || awaitingAnswer ? (
               <TableLoadingRow colSpan={columnCount} />
             ) : data && data.items.length > 0 ? (
               data.items.map((user) => (
@@ -216,7 +220,7 @@ export default function Users() {
                 <Table.Td colSpan={columnCount}>
                   <EmptyState
                     icon={IconUsers}
-                    label={t("users.noUsers")}
+                    label={t(filtered ? "users.noMatch" : "users.noUsers")}
                   />
                 </Table.Td>
               </Table.Tr>

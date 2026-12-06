@@ -136,6 +136,18 @@ describe("Users page", () => {
     expect(screen.getByRole("menuitem", { name: "Reset password for Bob Basic" })).toBeInTheDocument();
   });
 
+  test("a filter that matches nobody says so, instead of 'No users'", async () => {
+    setupMocks(mockFetch, (url) => (url.includes("name=zzz") ? usersPage([], 0) : usersPage(SEED_USERS)));
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("Alice Admin");
+    await user.click(screen.getByRole("button", { name: /filters/i }));
+    await user.type(screen.getByLabelText("Name"), "zzz");
+    const noMatch = await screen.findByText("No user matches the filters");
+    expect(noMatch.closest("td")).toHaveAttribute("colspan", String(screen.getAllByRole("columnheader").length));
+    expect(screen.queryByText("No users")).not.toBeInTheDocument();
+  });
+
   test("the role filter refetches with role=", async () => {
     setupMocks(mockFetch, () => usersPage(SEED_USERS));
     const user = userEvent.setup();
