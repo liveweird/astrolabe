@@ -132,7 +132,8 @@ class StatementTimeoutAnswerTest {
         try {
             val response = withPlanStateExclusive { withTimeout(30_000) { admin.get("/api/v1/views/plan?probe=secret-value") } }
             assertEquals(HttpStatusCode.InternalServerError, response.status)
-            val expected = "Statement cancelled by the database time limit while processing GET /api/v1/views/plan"
+            val expected = "Statement cancelled by the database time limit or the database did not answer " +
+                "while processing GET /api/v1/views/plan"
             val warnings = capture.events.filter { it.message.startsWith("Statement cancelled") }
             assertEquals(1, warnings.size, "exactly one line: ${warnings.map { it.message }}")
             val line = warnings.single()

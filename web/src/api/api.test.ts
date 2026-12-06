@@ -5,6 +5,7 @@ import {
   authedFetch,
   buildQuery,
   isDatabaseTimeout,
+  isScheduleBusy,
   isTimeoutError,
   jsonRequest,
   shouldRetryQuery,
@@ -132,6 +133,16 @@ describe("ApiError and helpers", () => {
   test("shouldRetryQuery never retries the browser's own 30 s deadline", () => {
     expect(shouldRetryQuery(0, new DOMException("t", "TimeoutError"))).toBe(false);
     expect(shouldRetryQuery(1, new DOMException("t", "TimeoutError"))).toBe(false);
+  });
+
+  test("isScheduleBusy is the typed 503 only; the retry policy never retries it, and still retries an untyped 503", () => {
+    const busy = new ApiError(503, { type: PROBLEM_TYPE.scheduleBusy, status: 503 });
+    expect(isScheduleBusy(busy)).toBe(true);
+    expect(isScheduleBusy(new ApiError(503, { type: "about:blank", status: 503 }))).toBe(false);
+    expect(isScheduleBusy(new ApiError(500, { type: PROBLEM_TYPE.scheduleBusy }))).toBe(false);
+    expect(isScheduleBusy(new Error("x"))).toBe(false);
+    expect(shouldRetryQuery(0, busy)).toBe(false);
+    expect(shouldRetryQuery(0, new ApiError(503, { type: "about:blank", status: 503 }))).toBe(true);
   });
 
   test("safeJson returns null for a non-JSON body", async () => {

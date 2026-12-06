@@ -4,9 +4,11 @@ import ch.nokillswit.audit.audit
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.ForbiddenException
 import ch.nokillswit.authz.NotFoundException
+import ch.nokillswit.authz.ServiceBusyException
 import ch.nokillswit.authz.TooManyRequestsException
 import ch.nokillswit.authz.TypedBadRequestException
 import ch.nokillswit.authz.UnauthorizedException
+import ch.nokillswit.infra.db.DatabaseResponseTimeoutException
 import io.ktor.server.auth.jwt.JWTPrincipal
 import io.ktor.server.auth.principal
 import io.ktor.http.HttpStatusCode
@@ -74,6 +76,13 @@ internal fun Throwable.isCharacterNotInRepertoire(): Boolean = hasSqlState(PG_CH
 
 internal fun Throwable.isQueryCanceled(): Boolean = hasSqlState(PG_QUERY_CANCELED)
 
+/**
+ * The database's time limit in either form: the server's own cancel ([isQueryCanceled], 57014) or the client-side response deadline
+ * (`DatabaseResponseTimeoutException`, `infra/db/ResponseDeadline.kt`: a database that did not answer at all). Both answer the same
+ * typed `500`; the deadline's own WARN (one per discarded connection) tells them apart in the log.
+ */
+internal fun Throwable.isDatabaseTimeout(): Boolean = isQueryCanceled() || anyInChain { it is DatabaseResponseTimeoutException }
+
 // Per-constraint 409 wording: Postgres names the violated unique index in its error message
 // ('duplicate key value violates unique constraint "uq_…"'), so the detail can say WHAT
 // already exists instead of the generic fallback. Keyed by the partial unique indexes the
@@ -128,16 +137,26 @@ private suspend fun ApplicationCall.respondDbFailure(cause: Throwable) = when {
     cause.isUniqueViolation() -> respondConflict(cause)
     cause.isCharacterNotInRepertoire() ->
         respondProblem(HttpStatusCode.BadRequest, "Text must not contain the NUL character")
-    cause.isQueryCanceled() -> respondQueryTimedOut()
+    cause.isDatabaseTimeout() -> respondQueryTimedOut(cause)
     else -> respondInternalError(cause)
 }
 
-// A statement cancelled by the statement timeout is the limit doing its job, not a defect: ONE WARN with the method and the path - no
-// exception, so no SQL text, bound value or stack reaches the log, and never the query string - instead of respondInternalError's
-// ERROR with its trace. It answers the existing, cross-cutting `500` with a type of its own: a new status would have to be declared and
-// covered on every operation (`CROSS_CUTTING_STATUSES`). No audit event: a failure, not a security event.
-private suspend fun ApplicationCall.respondQueryTimedOut() {
-    application.log.warn("Statement cancelled by the database time limit while processing ${request.local.method.value} ${request.path()}")
+// A statement cancelled by the statement timeout (or an exchange the response deadline gave up on) is the limit doing its job, not a
+// defect: ONE WARN with the method and the path - no exception, so no SQL text, bound value or stack reaches the log, and never the
+// query string - instead of respondInternalError's ERROR with its trace. It answers the existing, cross-cutting `500` with a type of
+// its own: a new status would have to be declared and covered on every operation (`CROSS_CUTTING_STATUSES`).
+// No audit event: a failure, not a security event. A deadline that fires on a write (a non-GET) leaves it IN DOUBT: it may have
+// committed, and no audit line exists for it (`observability.md`), so the WARN says so.
+private suspend fun ApplicationCall.respondQueryTimedOut(cause: Throwable) {
+    val method = request.local.method.value
+    val inDoubt = if (cause.anyInChain { it is DatabaseResponseTimeoutException } && method != "GET" && method != "HEAD") {
+        "; the write may have committed"
+    } else {
+        ""
+    }
+    application.log.warn(
+        "Statement cancelled by the database time limit or the database did not answer while processing $method ${request.path()}$inDoubt",
+    )
     respondProblem(
         HttpStatusCode.InternalServerError,
         "The database did not answer in time. Try again shortly.",
@@ -150,7 +169,7 @@ private suspend fun ApplicationCall.respondQueryTimedOut() {
 // see "JWT model" in .claude/docs/security.md).
 internal suspend fun ApplicationCall.respondInternalError(cause: Throwable) {
     // The catch-all and the access check's failed read (plugins/Security.kt) reach here without passing respondDbFailure.
-    if (cause.isQueryCanceled()) return respondQueryTimedOut()
+    if (cause.isDatabaseTimeout()) return respondQueryTimedOut(cause)
     application.log.error("Unhandled exception while processing ${request.local.method.value} ${request.path()}", cause)
     respondProblem(HttpStatusCode.InternalServerError, "An unexpected error occurred")
 }
@@ -224,6 +243,15 @@ fun Application.configureErrorHandling() {
         }
         exception<TooManyRequestsException> { call, cause ->
             call.respondProblem(HttpStatusCode.TooManyRequests, cause.message ?: "Too many requests", type = cause.problemType)
+        }
+        // A bounded resource is full (the schedule kernel's permits): `503` + `Retry-After`, the problem `type` the SPA reads. ONE WARN
+        // with the method and the path (no exception, so no stack): an operational refusal, not a security event, so no audit line; the
+        // per-user run bucket bounds how often one login can reach it.
+        exception<ServiceBusyException> { call, cause ->
+            val method = call.request.local.method.value
+            call.application.log.warn("Refused with 503 (${cause.problemType}) while processing $method ${call.request.path()}")
+            call.response.headers.append(HttpHeaders.RetryAfter, cause.retryAfterSeconds.toString())
+            call.respondProblem(HttpStatusCode.ServiceUnavailable, cause.message, type = cause.problemType)
         }
         // The global RequestBodyLimit plugin (plugins/Http.kt) rejects oversized bodies with
         // this exception; give the 413 the RFC 7807 body every other error carries.

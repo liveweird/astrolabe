@@ -22,7 +22,7 @@ private class StoredSchedule(val teamId: UInt, val span: DaySpan?, val scheduleR
  * `milestones.start_date/end_date/schedule_revision` beside [MilestoneService.schedule] and keeps its per-milestone optimistic
  * concurrency, but a stale item is SKIPPED (the rest are written) instead of failing the call.
  */
-class TeamScheduleService(private val database: R2dbcDatabase) {
+class TeamScheduleService(private val database: R2dbcDatabase, private val kernel: ScheduleKernelGate) {
     /**
      * Applies [request] under the plan lock, in this order: the whole-batch shape is validated (400, before the lock) -> the team is
      * re-read and its row locked `FOR SHARE` (gone = 404) -> [guard] (the manager as of the lock: 403, nothing written, no bump) ->
@@ -155,7 +155,7 @@ class TeamScheduleService(private val database: R2dbcDatabase) {
         val exempt = items.map { it.milestoneId }.filter { stored[it]?.teamId in acceptIds }
         val stale = digests.structure != token.digests.structure ||
             reschedulesOutsideBatch(teamIds, expectedRevision, exempt) ||
-            (digests.holidays != token.digests.holidays && !lookedAgain(token, items) { asOf -> snapshot.freshSpans(asOf) })
+            (digests.holidays != token.digests.holidays && !lookedAgain(token, items) { asOf -> kernel.run { snapshot.freshSpans(asOf) } })
         if (stale) {
             throw ConflictException(
                 "The plan changed since the proposal (another milestone of one of the teams, a pin, a capacity period, a link or a " +
@@ -171,7 +171,11 @@ class TeamScheduleService(private val database: R2dbcDatabase) {
      * is decoded from [token] (null = a day no proposal could carry: false), [fresh] runs the kernel ONCE on the snapshot the check
      * just loaded and answers the spans it gives by milestone id, and the items must equal them ([acceptsOnlyFreshDates]).
      */
-    private fun lookedAgain(token: ScopeToken, items: List<ValidatedBatchItem>, fresh: (LocalDate) -> Map<UInt, DaySpan>): Boolean {
+    private suspend fun lookedAgain(
+        token: ScopeToken,
+        items: List<ValidatedBatchItem>,
+        fresh: suspend (LocalDate) -> Map<UInt, DaySpan>,
+    ): Boolean {
         val asOf = token.asOf() ?: return false
         return acceptsOnlyFreshDates(items, fresh(asOf))
     }

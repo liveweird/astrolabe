@@ -141,7 +141,8 @@ object RateLimits {
      * `POST /api/v1/schedule-proposals` (the run) and `POST /api/v1/schedule-proposals/accept` (`planning/CrossTeamScheduleRoutes.kt`):
      * 30/min per SIGNED-IN USER in every mode, ONE bucket for the two (both run the cross-team kernel, the accept under the plan lock on
      * its look-again path). Since 1.33 any login may run any team set, so one account is bounded. The check rides none (debounced,
-     * view-class cost). A bucket bounds the rate, not the concurrency. It rides the route node: it runs before the guard and the body,
+     * view-class cost). A bucket bounds the rate, not the concurrency (the kernel's permits do: `planning/ScheduleKernelGate.kt`). It rides
+     * the route node: it runs before the guard and the body,
      * and a refused call spends a token too.
      */
     const val SCHEDULE_PROPOSAL_RUN = "schedule-proposal-run"

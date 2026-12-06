@@ -60,3 +60,14 @@ class TooManyRequestsException(
     message: String = "Too many requests",
     val problemType: String = "about:blank",
 ) : RuntimeException(message)
+
+/**
+ * A request refused because a bounded resource is momentarily full, not because anything is wrong with it (the schedule kernel's
+ * permits, `planning/ScheduleKernelGate.kt`): `503` with [problemType] (an `urn:astrolabe:problem:…` URI the client tells from other
+ * 503s without reading prose) and a `Retry-After` of [retryAfterSeconds]. Nothing was written, so the same request may simply be repeated.
+ */
+class ServiceBusyException(
+    message: String,
+    val problemType: String,
+    val retryAfterSeconds: Int,
+) : RuntimeException(message)

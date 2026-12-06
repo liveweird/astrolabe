@@ -2,6 +2,7 @@ package ch.nokillswit
 
 import ch.nokillswit.planning.CrossTeamProposalService
 import ch.nokillswit.planning.PlanActor
+import ch.nokillswit.planning.ScheduleKernelGate
 import kotlinx.coroutines.runBlocking
 import java.util.UUID
 import kotlin.test.Test
@@ -25,7 +26,10 @@ class RunnableTeamsTest {
                 managedTeamIds = setOf(first, second, third),
             )
 
-            val result = CrossTeamProposalService(sharedDatabaseForTests()).runnableTeams(actor, limit = 2)
+            // The list never runs the kernel; the gate is only the constructor's.
+            val result = ScheduleKernelGate(1).use { gate ->
+                CrossTeamProposalService(sharedDatabaseForTests(), gate).runnableTeams(actor, limit = 2)
+            }
 
             assertEquals(listOf(first, second), result.items.map { it.id })
             assertTrue(result.truncated)

@@ -40,7 +40,7 @@ class SavedProposalSaved(val summary: SavedProposalSummary, val prunedIds: List<
  * hard-deleted; the newest [MAX_SAVED_PROPOSALS] are kept. Reads are every signed-in user's; the caller's rights come from the
  * pure [PlanPermissions] over the actor the route resolved.
  */
-class SavedProposalService(private val database: R2dbcDatabase) {
+class SavedProposalService(private val database: R2dbcDatabase, private val kernel: ScheduleKernelGate) {
     object SavedProposals : UIntIdTable("saved_schedule_proposals") {
         val name = varchar("name", length = MAX_SAVED_PROPOSAL_NAME_LENGTH)
         val asOf = localDate("as_of")
@@ -94,7 +94,7 @@ class SavedProposalService(private val database: R2dbcDatabase) {
                     problemType = STALE_SCOPE_PROBLEM,
                 )
             }
-            val proposal = snapshot.assembleProposal(revision, command.asOf)
+            val proposal = snapshot.assembleProposal(revision, command.asOf, kernel)
             val moves = proposal.teams.flatMap { it.moves }.associateBy { it.milestoneId }
             val foreign = command.selected.filter { it !in moves }
             if (foreign.isNotEmpty()) {

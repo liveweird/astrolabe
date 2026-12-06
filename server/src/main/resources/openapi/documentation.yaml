@@ -2985,12 +2985,12 @@ paths:
         nothing is written and the plan revision does not move. Any authenticated caller: everything a run reads is readable by
         every login, so the document is the same whoever asks (what the caller may accept is `GET /schedule-proposals/teams`).
         Order, because the team set is in the body: the body decodes first, `teamIds` shape `400` (one to 50, none twice), every
-        listed team active else `404` (naming the missing ids), then `asOf` `400`. Teams are placed in dependency order (a team holding a link's
-        predecessor before the one holding its successor; a cycle is broken by the team with the most movable milestones, then by
+        listed team active else `404` (naming the missing ids), then `asOf` `400`. Teams are placed in dependency order (a link's
+        predecessor team before its successor's; a cycle is broken by the team with the most movable milestones, then by
         name), each by the per-team rules with the teams placed so far held fixed, and the round repeats until a pass changes
         nothing an earlier-placed team reads, at most five times. `passes` is the number made; `settled` is false when the limit
         was hit (the last pass's dates stand and the links still failing are in `dependencies`). Pinned milestones are fixed
-        everywhere. A run over one team equals that team's proposal, its `scopeHash` apart.
+        everywhere. A run over one team equals that team's proposal, its `scopeHash` apart. Busy: `503` with `Retry-After`.
       requestBody:
         required: true
         content:
@@ -3011,6 +3011,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ScheduleBusy' }
   /api/v1/schedule-proposals/accept:
     post:
       tags: [plan]
@@ -3057,6 +3058,7 @@ paths:
               schema: { $ref: '#/components/schemas/ProblemDetail' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ScheduleBusy' }
   /api/v1/schedule-proposals/check:
     post:
       tags: [plan]
@@ -3145,7 +3147,7 @@ paths:
         save's lock is won (`403`), and `409`, nothing stored: `expectedRevision` above the plan revision
         (`urn:astrolabe:problem:stale-revision`), or the plan the run read changed (`urn:astrolabe:problem:stale-scope`); a team
         deleted meanwhile is `404`; a selected id that is not a move of the run is `400`. The newest 20 proposals are kept: any save
-        removes the older ones, whoever saved them.
+        removes the older ones, whoever saved them. `503` with `Retry-After` when the computation is busy.
       requestBody:
         required: true
         content:
@@ -3177,6 +3179,7 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ScheduleBusy' }
   /api/v1/saved-schedule-proposals/{id}:
     parameters:
       - $ref: '#/components/parameters/ResourceId'
@@ -4670,7 +4673,7 @@ components:
 
   headers:
     RetryAfter:
-      description: Whole seconds to wait before retrying. Sent by the rate-bucket 429s only, never by an account-lockout 429.
+      description: Whole seconds to wait before retrying. Sent by the rate-bucket 429s and the `503` of a busy schedule computation, never by an account-lockout 429.
       schema: { type: integer }
     ViewETag:
       description: >-
@@ -4827,6 +4830,16 @@ components:
         saves) is exhausted, the account is locked out on `/login`, or the wrong-current-password lock of a password change is active. The body is a
         `ProblemDetail`. Every rate-bucket `429` carries `Retry-After`; the lockout and lock `429`s do not (the wait is not a bucket
         window).
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    ScheduleBusy:
+      description: >-
+        Every permit of the schedule computation is taken (`type` `urn:astrolabe:problem:schedule-busy`; at most two cross-team computations run at
+        once by default, `SCHEDULING_KERNEL_MAX_CONCURRENT`) and nothing was computed or written; the answer carries `Retry-After` (whole seconds)
+        and the same request may be repeated. Answered only after the checks that do not need the kernel's result.
       headers:
         Retry-After: { $ref: '#/components/headers/RetryAfter' }
       content:
@@ -8786,7 +8799,7 @@ components:
           description: |
             A URI reference identifying the problem type: `about:blank` unless a problem names its own. The complete list, one per line
             (status, when):
-            - `urn:astrolabe:problem:already-bound` (409) - a bind finds its target taken: the node or team already has a link, or the Jira issue or Flow team is already linked elsewhere
+            - `urn:astrolabe:problem:already-bound` (409) - a bind's target is taken: the node or team already has a link, or the Jira issue or Flow team is linked elsewhere
             - `urn:astrolabe:problem:baseline-limit` (409) - a baseline create at the cap of 100 active baselines: delete one first
             - `urn:astrolabe:problem:capacity-pool-default` (409) - a delete of the default capacity pool: make another pool the default first
             - `urn:astrolabe:problem:capacity-pool-in-use` (409) - a delete of a capacity pool an active project, milestone override or capacity period still names; the detail counts them
@@ -8794,23 +8807,24 @@ components:
             - `urn:astrolabe:problem:capacity-pool-name-taken` (409) - an active capacity pool already has this name (case-insensitively)
             - `urn:astrolabe:problem:database-timeout` (500) - a statement the database cancelled at its time limit: try again shortly
             - `urn:astrolabe:problem:dependency-cycle` (409) - a dependency that would close a cycle; `cycle` lists the entities
-            - `urn:astrolabe:problem:jira-mapping-invalid` (409) - the connection's stored mapping no longer fits the site's discovery: an administrator must fix it
+            - `urn:astrolabe:problem:jira-mapping-invalid` (409) - the stored mapping no longer fits the site's discovery: an administrator must fix it
             - `urn:astrolabe:problem:jira-not-discovered` (409) - a mapping or import needs a discovery and no passing Test connection has stored one
             - `urn:astrolabe:problem:jira-root-unusable` (409) - the linked Jira item a rooted import starts from cannot be used
             - `urn:astrolabe:problem:jira-token-unreadable` (409) - the stored Jira API token cannot be decrypted: enter it again
-            - `urn:astrolabe:problem:jira-upstream` (502) - Jira did not answer a Peek or an import read; the detail names the failure code only
+            - `urn:astrolabe:problem:jira-upstream` (502) - Jira did not answer a Peek or an import read; the detail names the code only
             - `urn:astrolabe:problem:last-admin` (409) - the last active administrator cannot be demoted or deleted
             - `urn:astrolabe:problem:milestone-unscheduled` (409) - a pin of an unscheduled milestone
             - `urn:astrolabe:problem:outline-not-ready` (409) - an outline apply while the saved draft still has blockers
-            - `urn:astrolabe:problem:password-change-locked` (429) - the self password change is locked after repeated wrong current passwords
-            - `urn:astrolabe:problem:person-email-taken` (409) - an active person already has this email (a person create or update, or a user create with `alsoCreatePerson`)
+            - `urn:astrolabe:problem:password-change-locked` (429) - the self password change is locked after wrong current passwords
+            - `urn:astrolabe:problem:person-email-taken` (409) - an active person already has this email (a person write, or a user create with `alsoCreatePerson`)
             - `urn:astrolabe:problem:person-login-taken` (409) - another active person is already linked to this login
             - `urn:astrolabe:problem:run-in-progress` (409) - a sync run of this kind is already unfinished for the connection
-            - `urn:astrolabe:problem:stale-deviations` (409) - an acknowledge whose fingerprint is no longer the binding's, or whose binding has no deviation
+            - `urn:astrolabe:problem:schedule-busy` (503) - no free schedule-computation permit
+            - `urn:astrolabe:problem:stale-deviations` (409) - an acknowledge whose fingerprint is stale, or whose binding has no deviation
             - `urn:astrolabe:problem:stale-outline-preview` (409) - an outline apply whose confirmed preview no longer matches the project's milestones
-            - `urn:astrolabe:problem:stale-revision` (409) - a stale `expectedRevision` (a ranking, schedule, team-order, plan-order or outline PUT or apply, or a batch schedule from a future revision; an outline's must match exactly)
+            - `urn:astrolabe:problem:stale-revision` (409) - a stale `expectedRevision` (a ranking, schedule, team-order, plan-order or outline write, or a batch schedule from a future revision; an outline's must match exactly)
             - `urn:astrolabe:problem:stale-scope` (409) - a batch accept or proposal save whose plan changed since its proposal (a pin flip too)
-            - `urn:astrolabe:problem:unknown-baseline` (400) - a view's `?baseline=` names a baseline that is unknown or deleted: clear the pick and reload
+            - `urn:astrolabe:problem:unknown-baseline` (400) - a view's `?baseline=` names an unknown or deleted baseline: clear the pick and reload
         title:
           type: string
           description: Short, human-readable summary of the problem type.

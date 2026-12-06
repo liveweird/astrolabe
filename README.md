@@ -283,6 +283,12 @@ class-data-sharing (AppCDS) archive, and setting it drops the archive. Build-tim
 | `POSTGRES_POOL_MAX_IDLE_SECONDS` | `600` | How long an idle pooled connection may sit before recycling (1..86400). |
 | `POSTGRES_POOL_IDLE_IN_TRANSACTION_TIMEOUT_SECONDS` | `300` | PostgreSQL's `idle_in_transaction_session_timeout` on every pooled connection: a session left idle inside an open transaction is ended and its locks released (0 = off, else up to 86400; `.claude/docs/persistence.md` "Connection pool"). |
 | `POSTGRES_STATEMENT_TIMEOUT_SECONDS` | `15` | PostgreSQL's `statement_timeout` for every statement on the application's pool (except a transaction with its own budget, the telemetry reads, and Flyway): one the database does not finish in time (a lock wait, a runaway query) is cancelled and the request answers a `500` of type `urn:astrolabe:problem:database-timeout` (0 = off, else up to 300; `.claude/docs/persistence.md` "Connection pool"). |
+| `SCHEDULING_KERNEL_MAX_CONCURRENT` | `2` | How many cross-team schedule computations (the run, the accept's look-again, the proposal save) may run at once, on a pool of that many threads (1..16); a further one answers `503` with `Retry-After` at once (`.claude/docs/scheduling.md` "The kernel gate"). |
+| `POSTGRES_CONNECT_TIMEOUT_SECONDS` | `10` | The TCP connect alone to PostgreSQL (1..600). |
+| `POSTGRES_POOL_MAX_VALIDATION_SECONDS` | `5` | Every pooled connection is validated with a round trip when acquired; one that does not answer in this long is discarded (1..60). |
+| `POSTGRES_POOL_MAX_CREATE_SECONDS` | `10` | How long creating a new connection (connect plus handshake) may take (1..600). |
+| `POSTGRES_RESPONSE_TIMEOUT_SECONDS` | `75` | Client-side deadline on every exchange with the database: a database that does not answer at all (frozen, black-holed) fails the request with the same `500` of type `urn:astrolabe:problem:database-timeout` and the connection is discarded. 0 = off, else it must exceed a non-zero `POSTGRES_STATEMENT_TIMEOUT_SECONDS` and `POSTGRES_OWN_QUERY_TIMEOUT_CAP_SECONDS` (up to 3600; `.claude/docs/persistence.md` "Response deadline: every exchange below the pool"). |
+| `POSTGRES_OWN_QUERY_TIMEOUT_CAP_SECONDS` | `60` | The ceiling of every statement timeout a transaction assigns itself (the telemetry reads, 15 to 60 s by sample interval; the heavy storage reads, 30 s): telemetry clamps its budgets to it, and `POSTGRES_RESPONSE_TIMEOUT_SECONDS` must exceed it (1 to 300). |
 
 ## Sign in with Okta
 

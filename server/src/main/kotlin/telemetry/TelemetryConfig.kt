@@ -1,6 +1,7 @@
 package ch.nokillswit.telemetry
 
 import ch.nokillswit.infra.config.requireConfigInt
+import ch.nokillswit.infra.db.OWN_QUERY_TIMEOUT_CAP_KEY
 import ch.nokillswit.plugins.telemetrySampleIntervalSeconds
 import io.ktor.server.config.ApplicationConfig
 
@@ -21,6 +22,8 @@ data class TelemetryConfig(
     val sampleIntervalSeconds: Int,
     /** How often the cluster section measures storage sizes (read by the storage collector). */
     val storageIntervalSeconds: Int,
+    /** The ceiling of every `queryTimeout` below (`postgres.ownQueryTimeoutCapSeconds`); the response deadline out-waits it. */
+    val queryTimeoutCapSeconds: Int = MAX_STATEMENT_TIMEOUT_SECONDS,
 ) {
     val sampleIntervalMillis: Long get() = sampleIntervalSeconds * 1000L
 
@@ -29,7 +32,9 @@ data class TelemetryConfig(
      * interval, so a statement is always cancelled well inside the tick's own `interval / 2` budget.
      */
     val statementTimeoutSeconds: Int
-        get() = (sampleIntervalSeconds / 4).coerceIn(MIN_STATEMENT_TIMEOUT_SECONDS, MAX_STATEMENT_TIMEOUT_SECONDS)
+        get() = (sampleIntervalSeconds / 4)
+            .coerceIn(MIN_STATEMENT_TIMEOUT_SECONDS, MAX_STATEMENT_TIMEOUT_SECONDS)
+            .coerceAtMost(queryTimeoutCapSeconds)
 
     /**
      * The budget of a tick's HEAVY phase (the storage collector, which runs after the cluster transaction has
@@ -39,7 +44,9 @@ data class TelemetryConfig(
 
     /** One heavy statement's timeout (whole seconds): 30 s, at most three quarters of [heavyBudgetMillis] (18 s at a 60 s interval). */
     val heavyStatementTimeoutSeconds: Int
-        get() = minOf(MAX_HEAVY_STATEMENT_TIMEOUT_SECONDS.toLong(), heavyBudgetMillis * 3 / 4 / 1000).toInt().coerceAtLeast(1)
+        get() = minOf(MAX_HEAVY_STATEMENT_TIMEOUT_SECONDS.toLong(), heavyBudgetMillis * 3 / 4 / 1000)
+            .toInt()
+            .coerceIn(1, queryTimeoutCapSeconds)
 }
 
 /** The longest statement a heavy collector (the storage sizes) may run, whole seconds. */
@@ -58,5 +65,8 @@ fun readTelemetryConfig(config: ApplicationConfig): TelemetryConfig {
         storageIntervalSeconds = requireConfigInt(
             config, "telemetry.storageIntervalSeconds", min = MIN_STORAGE_INTERVAL_SECONDS, max = MAX_STORAGE_INTERVAL_SECONDS,
         ),
+        queryTimeoutCapSeconds = config.propertyOrNull(OWN_QUERY_TIMEOUT_CAP_KEY)
+            ?.let { requireConfigInt(config, OWN_QUERY_TIMEOUT_CAP_KEY, min = 1, max = 300) }
+            ?: MAX_STATEMENT_TIMEOUT_SECONDS,
     )
 }

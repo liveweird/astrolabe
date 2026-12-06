@@ -269,7 +269,12 @@ class ConnectionPoolTest {
 
     @Test
     fun `statementTimeoutSeconds 0 turns the limit off and boots`() = testApplication {
-        configureApp("postgres.pool.applicationName" to "pool-stmt-${UUID.randomUUID()}", "postgres.statementTimeoutSeconds" to "0")
+        configureApp(
+            "postgres.pool.applicationName" to "pool-stmt-${UUID.randomUUID()}",
+            "postgres.statementTimeoutSeconds" to "0",
+            // A non-zero response deadline requires a non-zero statement limit (boot-checked, DatabaseFreezeTest).
+            "postgres.responseTimeoutSeconds" to "0",
+        )
         startApplication()
         assertEquals(listOf("0"), showStatementTimeout(application.attributes[R2dbcDatabaseKey]))
     }

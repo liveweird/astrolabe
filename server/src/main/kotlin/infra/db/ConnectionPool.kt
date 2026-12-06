@@ -11,6 +11,7 @@ import io.r2dbc.postgresql.PostgresqlConnectionFactoryProvider
 import io.r2dbc.spi.ConnectionFactories
 import io.r2dbc.spi.ConnectionFactoryOptions
 import io.r2dbc.spi.Option
+import io.r2dbc.spi.ValidationDepth
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabase
 import org.jetbrains.exposed.v1.r2dbc.R2dbcDatabaseConfig
 import java.time.Duration
@@ -31,13 +32,21 @@ val PoolStatsKey = AttributeKey<() -> PoolSnapshot?>("PoolStats")
  * (`infra/config/`, ported from Lettuce), so a malformed or out-of-range bound refuses startup
  * with a config-error message naming the key, before any connection is attempted.
  */
+/** The config key of the ceiling on every transaction-assigned `queryTimeout` (read by `readTelemetryConfig` too). */
+const val OWN_QUERY_TIMEOUT_CAP_KEY = "postgres.ownQueryTimeoutCapSeconds"
+
 private data class PoolBounds(
     val maxSize: Int,
     val initialSize: Int,
     val maxAcquireTimeSeconds: Long,
     val maxIdleTimeSeconds: Long,
     val idleInTransactionTimeoutSeconds: Long,
+    val maxValidationTimeSeconds: Long,
+    val maxCreateConnectionTimeSeconds: Long,
+    val connectTimeoutSeconds: Long,
     val statementTimeoutSeconds: Int,
+    val responseTimeoutSeconds: Long,
+    val ownQueryTimeoutCapSeconds: Int,
     val applicationName: String,
 )
 
@@ -48,8 +57,28 @@ private fun readPoolBounds(config: ApplicationConfig): PoolBounds {
     val maxIdleTimeSeconds = requireConfigLong(config, "postgres.pool.maxIdleTimeSeconds", min = 1, max = 86400)
     // 0 = off (PostgreSQL's own meaning); see DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT for the default and why.
     val idleInTransactionTimeoutSeconds = requireConfigLong(config, "postgres.pool.idleInTransactionTimeoutSeconds", min = 0, max = 86400)
+    // The hung-database bounds (application.yaml explains each; persistence.md "Connection pool", ported from Toadie).
+    val maxValidationTimeSeconds = requireConfigLong(config, "postgres.pool.maxValidationTimeSeconds", min = 1, max = 60)
+    val maxCreateConnectionTimeSeconds = requireConfigLong(config, "postgres.pool.maxCreateConnectionTimeSeconds", min = 1, max = 600)
+    val connectTimeoutSeconds = requireConfigLong(config, "postgres.connectTimeoutSeconds", min = 1, max = 600)
     // The per-statement limit of EVERY pooled transaction (0 = off); see [connectPooledDatabase] for how and why it is set there.
     val statementTimeoutSeconds = requireConfigInt(config, "postgres.statementTimeoutSeconds", min = 0, max = 300)
+    // The client-side response deadline (ResponseDeadline.kt); 0 = off. It must out-wait the server's own statement_timeout, or a
+    // healthy long statement would be discarded as a hung one before the server cancels it; and with statement_timeout off a LIVE
+    // lock wait longer than the deadline would be discarded while its backend keeps waiting, the freed slot opening another
+    // backend (a lock convoy past maxSize), so a non-zero deadline requires a non-zero statement timeout.
+    val responseTimeoutSeconds = requireConfigLong(config, "postgres.responseTimeoutSeconds", min = 0, max = 3600)
+    // The ceiling of every `queryTimeout` a transaction assigns ITSELF (the telemetry reads and the sync reads under them): the
+    // telemetry budgets are clamped to it (`readTelemetryConfig`), so the deadline needs to out-wait only this and the pool default.
+    val ownQueryTimeoutCapSeconds = requireConfigInt(config, OWN_QUERY_TIMEOUT_CAP_KEY, min = 1, max = 300)
+    check(
+        responseTimeoutSeconds == 0L ||
+            (statementTimeoutSeconds > 0 && responseTimeoutSeconds > maxOf(statementTimeoutSeconds, ownQueryTimeoutCapSeconds)),
+    ) {
+        "Config \"postgres.responseTimeoutSeconds\" ($responseTimeoutSeconds) must be 0 (off) or greater than a non-zero " +
+            "\"postgres.statementTimeoutSeconds\" ($statementTimeoutSeconds) and than \"$OWN_QUERY_TIMEOUT_CAP_KEY\" " +
+            "($ownQueryTimeoutCapSeconds)"
+    }
     // application_name = astrolabe on every pooled connection by default (deliberate — ops can count
     // this instance's own connections in pg_stat_activity, and ConnectionPoolTest relies on it);
     // overridable per test application instance so overlapping test apps sharing the
@@ -57,7 +86,8 @@ private fun readPoolBounds(config: ApplicationConfig): PoolBounds {
     val applicationName = config.propertyOrNull("postgres.pool.applicationName")?.getString() ?: "astrolabe"
     return PoolBounds(
         maxSize, initialSize, maxAcquireTimeSeconds, maxIdleTimeSeconds, idleInTransactionTimeoutSeconds,
-        statementTimeoutSeconds, applicationName,
+        maxValidationTimeSeconds, maxCreateConnectionTimeSeconds, connectTimeoutSeconds, statementTimeoutSeconds,
+        responseTimeoutSeconds, ownQueryTimeoutCapSeconds, applicationName,
     )
 }
 
@@ -90,6 +120,11 @@ internal fun Application.connectPooled(): R2dbcDatabase {
         .option(ConnectionFactoryOptions.USER, config.property("postgres.user").getString())
         .option(ConnectionFactoryOptions.PASSWORD, config.property("postgres.password").getString())
         .option(PostgresqlConnectionFactoryProvider.APPLICATION_NAME, bounds.applicationName)
+        // The driver bounds it CAN offer: the TCP connect (Netty's default is 30 s) and TCP keepalive. Keepalive uses the OS defaults
+        // (about 2 h before the first probe), a slow fuse; the acquire-time REMOTE validation and ResponseDeadline.kt are what detect
+        // a database that does not answer. The driver has no socket READ timeout.
+        .option(ConnectionFactoryOptions.CONNECT_TIMEOUT, Duration.ofSeconds(bounds.connectTimeoutSeconds))
+        .option(PostgresqlConnectionFactoryProvider.TCP_KEEPALIVE, true)
         .build()
     val (database, pool) = connectPooledDatabase(options, bounds)
     monitor.subscribe(ApplicationStopped) { pool.dispose() }
@@ -123,6 +158,9 @@ internal const val PREPARED_STATEMENT_CACHE_QUERIES = 256
  * guard's job.
  */
 internal val DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT: Duration = Duration.ofMinutes(5)
+
+private const val DEFAULT_MAX_VALIDATION_SECONDS = 5L
+private const val DEFAULT_MAX_CREATE_SECONDS = 10L
 
 private const val IDLE_IN_TRANSACTION_TIMEOUT = "idle_in_transaction_session_timeout"
 
@@ -169,6 +207,9 @@ internal fun connectPooledDatabase(
     maxIdleTime: Duration,
     idleInTransactionTimeout: Duration = DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT,
     statementTimeoutSeconds: Int = 0,
+    maxValidationTime: Duration = Duration.ofSeconds(DEFAULT_MAX_VALIDATION_SECONDS),
+    maxCreateConnectionTime: Duration = Duration.ofSeconds(DEFAULT_MAX_CREATE_SECONDS),
+    responseTimeout: Duration = Duration.ZERO,
 ): Pair<R2dbcDatabase, ConnectionPool> {
     // Bound the driver's prepared-statement cache (its default is unbounded, and every cached text stays a
     // named server-side statement for the connection's life): see PREPARED_STATEMENT_CACHE_QUERIES.
@@ -185,9 +226,16 @@ internal fun connectPooledDatabase(
     // The detaching one ends the subscriber chain reactor-netty keeps on each channel at its bridge, so it never reaches the pool's
     // borrower and the creating caller's frame (DetachingConnectionFactory.kt); it is OUTERMOST so an
     // orphan it closes is the decorated connection, whose close reaches the socket guard.
+    // The response deadline sits between them: it poisons one physical connection (ResponseDeadline.kt) and is outside the statement
+    // cache so it also bounds the cache's own SET; a zero deadline returns the inner connection unwrapped.
     val rawFactory = DetachingConnectionFactory(
-        StatementTimeoutCachingConnectionFactory(
-            LeakedSocketClosingConnectionFactory(ConnectionFactories.get(withIdleInTransactionTimeout(cached, idleInTransactionTimeout))),
+        ResponseDeadlineConnectionFactory(
+            StatementTimeoutCachingConnectionFactory(
+                LeakedSocketClosingConnectionFactory(
+                    ConnectionFactories.get(withIdleInTransactionTimeout(cached, idleInTransactionTimeout)),
+                ),
+            ),
+            responseTimeout,
         ),
     )
     val pool = ConnectionPool(
@@ -200,6 +248,14 @@ internal fun connectPooledDatabase(
             // fails LOCAL validation (closed by a Postgres/pod restart). `.claude/docs/persistence.md`.
             .maxAcquireTime(maxAcquireTime)
             .maxIdleTime(maxIdleTime)
+            // Every acquire validates with a bounded round trip (SELECT 1): a frozen or server-killed connection fails validation and
+            // is discarded (the pool returns its slot before the driver's close(), which is local, so the slot is free while the frozen
+            // socket lingers until the thaw) and a new one is created, itself bounded by maxCreateConnectionTime. A statement ALREADY in
+            // flight when the network black-holes is bounded by ResponseDeadline.kt, whose poison makes validate(LOCAL) answer false, so
+            // the release invalidates the connection. `.claude/docs/persistence.md` "Connection pool".
+            .validationDepth(ValidationDepth.REMOTE)
+            .maxValidationTime(maxValidationTime)
+            .maxCreateConnectionTime(maxCreateConnectionTime)
             .build(),
     )
     val databaseConfig = R2dbcDatabaseConfig.Builder().apply {
@@ -228,4 +284,7 @@ private fun connectPooledDatabase(options: ConnectionFactoryOptions, bounds: Poo
     maxIdleTime = Duration.ofSeconds(bounds.maxIdleTimeSeconds),
     idleInTransactionTimeout = Duration.ofSeconds(bounds.idleInTransactionTimeoutSeconds),
     statementTimeoutSeconds = bounds.statementTimeoutSeconds,
+    maxValidationTime = Duration.ofSeconds(bounds.maxValidationTimeSeconds),
+    maxCreateConnectionTime = Duration.ofSeconds(bounds.maxCreateConnectionTimeSeconds),
+    responseTimeout = Duration.ofSeconds(bounds.responseTimeoutSeconds),
 )

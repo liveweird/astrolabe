@@ -21,7 +21,7 @@ private const val MAX_RUNNABLE_TEAMS = 1_000
  * Reads `Teams`, the plan tables, `RoadmapEntries`, the order tables, `CapacityPeriods`, `Dependencies` and `PublicHolidays` (the
  * per-team proposal's tables, `ScheduleProposalService`), writes nothing.
  */
-class CrossTeamProposalService(private val database: R2dbcDatabase) {
+class CrossTeamProposalService(private val database: R2dbcDatabase, private val kernel: ScheduleKernelGate) {
     /**
      * The run over [teamIds] as of [asOf], or null when a team is missing or deleted by the time the snapshot reads it (the route's 404).
      *
@@ -38,7 +38,7 @@ class CrossTeamProposalService(private val database: R2dbcDatabase) {
             val names = activeTeamNames(teamIds)
             if (names.size != teamIds.size) return@suspendTransaction null
             val snapshot = loadCrossTeamSnapshot(names)
-            snapshot.assembleProposal(revision, asOf)
+            snapshot.assembleProposal(revision, asOf, kernel)
         }
 
     /**
@@ -92,12 +92,17 @@ class CrossTeamProposalService(private val database: R2dbcDatabase) {
  * The run's document over this snapshot as of [asOf] (`revision` is the snapshot's own, read first): [ScheduleKernels.proposeMany], its
  * post-check over the run's final dates, one block per team in placement order, the projects whose span moves and the run's `scopeHash`.
  * Reads only the link ends ([proposalLinks]) and the names of those projects ([proposalProjects]), inside the caller's transaction; the
- * run endpoint and the proposal save ([SavedProposalService]) build the document through here, so a saved one is the run's own.
+ * run endpoint and the proposal save ([SavedProposalService]) build the document through here, so a saved one is the run's own. The
+ * kernel runs behind [kernel]'s permit.
  */
-internal suspend fun CrossTeamSnapshot.assembleProposal(revision: Long, asOf: LocalDate): CrossTeamProposal {
+internal suspend fun CrossTeamSnapshot.assembleProposal(revision: Long, asOf: LocalDate, kernel: ScheduleKernelGate): CrossTeamProposal {
     val inputs = inputs(asOf)
-    val result = ScheduleKernels.proposeMany(inputs)
-    val checks = ScheduleKernels.postCheckMany(inputs, result)
+    // The placement and its post-check are the CPU-bound part: on the gate's pool behind a permit (`503` when none is free), over the
+    // inputs this snapshot already read, so the caller's transaction and what it sees are untouched.
+    val (result, checks) = kernel.run {
+        val placed = ScheduleKernels.proposeMany(inputs)
+        placed to ScheduleKernels.postCheckMany(inputs, placed)
+    }
     val snapshots = teams.associateBy { it.teamId }
     return CrossTeamProposal(
         revision = revision,

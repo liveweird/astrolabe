@@ -409,7 +409,7 @@ both registration loops in `plugins/RateLimits.kt` apply (a new bucket inherits 
   at its next tick (`SchedulePolicy`: the connection's `changedAt` is newer than its newest run); that run is ADMIN-only (so is the
   edit), at most one per tick per connection, and a scheduled run re-asks an answered readable gone item at most once per
   `jira.censusHours`. Tests: `SyncRunBucketTest`.
-- **`schedule-proposal-run`**: per user, ahead of body and guard; ONE bucket for the run and the accept (both run the kernel, the accept under the lock via the look-again path); the check has none. Rate, not concurrency (`BACKLOG.md`).
+- **`schedule-proposal-run`**: per user, ahead of body and guard; ONE bucket for the run and the accept (both run the kernel, the accept under the lock via the look-again path); the check has none. A bucket bounds the rate; the concurrency is the kernel gate's permits (`503`, `scheduling.md` "The kernel gate").
 
 ### The Jira import bucket
 

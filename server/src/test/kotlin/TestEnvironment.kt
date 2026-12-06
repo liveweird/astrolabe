@@ -70,6 +70,9 @@ fun TestApplicationBuilder.configureApp(vararg overrides: Pair<String, String>) 
                 // (the plan lock, a held row) into a failure. The tests of the limit itself override it (`StatementTimeoutAnswerTest`,
                 // `ConnectionPoolTest`), and one pins the shipped default. `sharedDatabaseForTests()` and the tests' own pools keep 0.
                 "postgres.statementTimeoutSeconds" to "60",
+                // The shipped client-side response deadline is 20 s over the 15 s limit; with the suite's 60 s limit it must stay above
+                // it (boot-checked), so 90. The tests of the deadline itself override both (`ConnectionPoolTest`).
+                "postgres.responseTimeoutSeconds" to "90",
                 *overrides,
             )
         )
@@ -491,3 +494,10 @@ suspend fun awaitLockWait(queryFragment: String, waiters: Int = 1) = withTimeout
         }
     }
 }
+
+/**
+ * Whether this or a cause is the client-side response deadline (`infra/db/ResponseDeadline.kt`, SQLSTATE 08006), what a frozen
+ * database raises after `postgres.responseTimeoutSeconds`; never `isQueryCanceled()`, which is the server's own cancel.
+ */
+fun Throwable.isResponseTimeout(): Boolean =
+    generateSequence(this) { it.cause }.any { it is ch.nokillswit.infra.db.DatabaseResponseTimeoutException }

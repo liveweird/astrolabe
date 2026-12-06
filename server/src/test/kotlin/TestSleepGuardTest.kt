@@ -75,6 +75,10 @@ class TestSleepGuardTest {
                 "two 100 ms polls of pg_stat_activity until a pool's backends are gone, and the 50 ms pace of the saturation observation " +
                     "loop: the observable is a database catalog, no signal exists",
             ),
+            "DatabaseFreezeTest.kt" to Allowed(
+                1,
+                "the thaw watchdog's real timer: it must fire after 15 s whatever the test does, to turn a hang into a failure",
+            ),
             "GcTestSupport.kt" to Allowed(1, "pauses between forced GCs: a weak reference clears when the collector says, not on a signal"),
             "JiraImportSupport.kt" to Allowed(
                 1,

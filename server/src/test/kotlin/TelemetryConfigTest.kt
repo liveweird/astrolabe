@@ -29,6 +29,25 @@ class TelemetryConfigTest {
     }
 
     @Test
+    fun `no telemetry transaction budget exceeds the own-query cap the response deadline out-waits`() {
+        // The relation the response deadline's boot check relies on (postgres.ownQueryTimeoutCapSeconds): every interval, every cap.
+        val intervals = listOf(60, 90, 120, 180, 300, 600, 900, 1200, 1800)
+        for (cap in listOf(1, 10, 30, 60, 300)) {
+            for (interval in intervals) {
+                val config = parsed("telemetry.sampleIntervalSeconds" to "$interval", "postgres.ownQueryTimeoutCapSeconds" to "$cap")
+                assertTrue(config.statementTimeoutSeconds in 1..cap, "interval $interval cap $cap: ${config.statementTimeoutSeconds}")
+                val heavy = config.heavyStatementTimeoutSeconds
+                assertTrue(heavy in 1..cap, "interval $interval cap $cap: $heavy")
+            }
+        }
+        // The shipped cap (60) is the shipped light-read maximum, and the shipped response deadline sits above it.
+        assertEquals(60, parsed().queryTimeoutCapSeconds)
+        val yaml = ApplicationConfig("application.yaml")
+        val deadline = yaml.property("postgres.responseTimeoutSeconds").getString().toInt()
+        assertTrue(deadline > yaml.property("postgres.ownQueryTimeoutCapSeconds").getString().toInt())
+    }
+
+    @Test
     fun `the range edges are accepted`() {
         assertEquals(60, parsed("telemetry.sampleIntervalSeconds" to "60").sampleIntervalSeconds)
         assertEquals(15, parsed("telemetry.sampleIntervalSeconds" to "60").statementTimeoutSeconds)

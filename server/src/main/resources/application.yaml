@@ -317,6 +317,15 @@ sync:
     # false = no scheduler loop (runs start only from "Refresh now"). The test harness turns it off, as it does the telemetry sampler.
     enabled: "$SYNC_SCHEDULER_ENABLED:true"
 
+scheduling:
+  kernel:
+    # How many cross-team runs may compute at once (1..16): `POST /schedule-proposals`, the cross-team accept's look-again and the proposal
+    # save run the CPU-bound placement on a pool of this many threads behind this many permits (planning/ScheduleKernelGate.kt,
+    # `.claude/docs/scheduling.md` "The kernel gate"). With none free the request answers `503` + `Retry-After` (`urn:astrolabe:problem:schedule-busy`)
+    # at once, nothing written. The per-user `schedule-proposal-run` bucket bounds the rate; this bounds the concurrency, so a burst cannot hold
+    # every request thread. A run measured 0.2-0.35 s on the 15-team sample, so 2 serves a burst without letting it take the other cores.
+    maxConcurrent: "$SCHEDULING_KERNEL_MAX_CONCURRENT:2"
+
 web:
   # When set, the server serves the built React SPA from this directory (static
   # assets + SPA fallback to index.html). Empty in local dev, where Vite serves
@@ -362,6 +371,19 @@ postgres:
   # cancel is never run) or Flyway's own JDBC connection. A transaction that sets its own `queryTimeout` (the telemetry reads)
   # keeps it. Set through Exposed's defaultQueryTimeout (infra/db/ConnectionPool.kt), never a driver option, a SET or a SET LOCAL.
   statementTimeoutSeconds: "$POSTGRES_STATEMENT_TIMEOUT_SECONDS:15"
+  # The TCP connect alone (the driver's connectTimeout; Netty's default is 30 s), 1..600.
+  connectTimeoutSeconds: "$POSTGRES_CONNECT_TIMEOUT_SECONDS:10"
+  # Client-side deadline on every exchange with the database (infra/db/ResponseDeadline.kt, ported from Toadie), 0..3600: the driver has no
+  # read timeout and a frozen server never runs its own statement cancel, so an exchange already on the wire when the server froze would
+  # wait for the thaw. A request then fails with the same typed 500 as a cancelled statement (`urn:astrolabe:problem:database-timeout`) and
+  # its connection is discarded. Must exceed statementTimeoutSeconds (boot-checked) so the server's own cancel wins on a live server, and a
+  # non-zero value requires a non-zero statementTimeoutSeconds; 0 = off. It must also exceed ownQueryTimeoutCapSeconds (below). 75 s is
+  # above the 60 s cap and the 15 s statement limit. `.claude/docs/persistence.md` "Response deadline: every exchange below the pool".
+  responseTimeoutSeconds: "$POSTGRES_RESPONSE_TIMEOUT_SECONDS:75"
+  # The ceiling of every `queryTimeout` a transaction assigns ITSELF (the telemetry reads, 15..60 s by interval, the heavy storage reads
+  # 30 s, the sync reads under them): telemetry clamps its budgets to it (`readTelemetryConfig`), and responseTimeoutSeconds must exceed
+  # it, so the deadline never discards a healthy statement running under its own budget. 1..300.
+  ownQueryTimeoutCapSeconds: "$POSTGRES_OWN_QUERY_TIMEOUT_CAP_SECONDS:60"
   # Bounded R2DBC connection pool (infra/db/ConnectionPool.kt, `.claude/docs/persistence.md`
   # "Connection pool") — a plain r2dbc:postgresql:// connect opens one PostgreSQL backend
   # per suspendTransaction with nothing capping how many run at once. Sizing assumes a
@@ -384,3 +406,9 @@ postgres:
     # server ends a session left idle inside an open transaction, releasing its locks. 300 s is ~8x
     # the longest legitimate gap — see "Connection pool" in persistence.md.
     idleInTransactionTimeoutSeconds: "$POSTGRES_POOL_IDLE_IN_TRANSACTION_TIMEOUT_SECONDS:300"
+    # Bounding a database that accepts or holds connections but never answers: every acquire validates the connection with a round trip
+    # (ValidationDepth.REMOTE), failing after this many seconds (1..60), so a frozen or server-killed connection is discarded instead of
+    # handed to a request.
+    maxValidationTimeSeconds: "$POSTGRES_POOL_MAX_VALIDATION_SECONDS:5"
+    # Creating a new connection (TCP connect + startup/auth handshake) fails after this long (1..600).
+    maxCreateConnectionTimeSeconds: "$POSTGRES_POOL_MAX_CREATE_SECONDS:10"

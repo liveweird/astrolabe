@@ -22,6 +22,8 @@ export const PROBLEM_TYPE = {
   runInProgress: urn("run-in-progress"),
   /** A `500` for a statement the database cancelled at its time limit. */
   databaseTimeout: urn("database-timeout"),
+  /** A `503` for a cross-team schedule computation (the run, the accept's look-again, a proposal save) when every server permit is taken; carries `Retry-After`. */
+  scheduleBusy: urn("schedule-busy"),
   /** The last active administrator would be demoted or deleted. */
   lastAdmin: urn("last-admin"),
   /** The self password change's `429` lock after repeated wrong current passwords (the rate bucket's 429 is `about:blank`). */

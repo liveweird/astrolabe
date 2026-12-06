@@ -269,15 +269,26 @@ export function isDatabaseTimeout(err: unknown): boolean {
 }
 
 /**
+ * True for the typed `503` (`PROBLEM_TYPE.scheduleBusy`, `Retry-After`) the server answers when every permit of its cross-team schedule computation is taken: nothing was
+ * computed or written, so the page says "busy, try again" and the same action may simply be repeated.
+ */
+export function isScheduleBusy(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 503 && err.type === PROBLEM_TYPE.scheduleBusy;
+}
+
+/**
  * The QueryClient's retry policy (wired in main.tsx): never retry a 4xx — the server's
  * answer won't change, and retrying only delays the error UI (a 403 used to sit behind
- * ~7 s of backoff) — nor a malformed answer, nor a database time-out (the server has just spent its whole limit; two more tries
- * would be half a minute more of spinner and two more statements on a database that is not answering), nor the browser's own 30 s
- * deadline (`isTimeoutError`: a frozen database or network would sit behind about 93 s of spinner before the error shows); transient
- * failures (a network error, another 5xx) get up to two retries.
+ * ~7 s of backoff) — nor a malformed answer, nor a schedule-busy 503 (the page's own "busy, try again" is the answer), nor a
+ * database time-out (the server has just spent its whole limit; two more tries would be half a minute more of spinner and two
+ * more statements on a database that is not answering), nor the browser's own 30 s deadline (`isTimeoutError`: a frozen database
+ * or network would sit behind about 93 s of spinner before the error shows); transient failures (a network error, another 5xx)
+ * get up to two retries.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown): boolean {
-  if (error instanceof MalformedAnswerError || isDatabaseTimeout(error) || isTimeoutError(error)) return false;
+  if (error instanceof MalformedAnswerError || isDatabaseTimeout(error) || isTimeoutError(error) || isScheduleBusy(error)) {
+    return false;
+  }
   return failureCount < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500);
 }
 

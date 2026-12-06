@@ -81,6 +81,8 @@ import ch.nokillswit.planning.SavedProposalServiceKey
 import ch.nokillswit.planning.RoadmapViewService
 import ch.nokillswit.planning.RoadmapViewServiceKey
 import ch.nokillswit.planning.ScheduleProposalService
+import ch.nokillswit.planning.ScheduleKernelGate
+import ch.nokillswit.planning.ScheduleKernelGateKey
 import ch.nokillswit.planning.ScheduleProposalServiceKey
 import ch.nokillswit.planning.TeamLoadViewService
 import ch.nokillswit.planning.TeamLoadViewServiceKey
@@ -160,13 +162,17 @@ private fun Application.wirePlan(database: R2dbcDatabase) {
     attributes.put(RoadmapServiceKey, RoadmapService(database))
     attributes.put(TeamOrderServiceKey, TeamOrderService(database))
     attributes.put(PlanOrderServiceKey, PlanOrderService(database))
-    attributes.put(TeamScheduleServiceKey, TeamScheduleService(database))
+    // Where the cross-team kernel runs (planning/ScheduleKernelGate.kt): a few permits, then `503`; the services below share it.
+    val kernelGate = ScheduleKernelGate(requireConfigInt(environment.config, "scheduling.kernel.maxConcurrent", min = 1, max = 16))
+    attributes.put(ScheduleKernelGateKey, kernelGate)
+    monitor.subscribe(ApplicationStopped) { kernelGate.close() }
+    attributes.put(TeamScheduleServiceKey, TeamScheduleService(database, kernelGate))
     attributes.put(ScheduleProposalServiceKey, ScheduleProposalService(database))
-    attributes.put(CrossTeamProposalServiceKey, CrossTeamProposalService(database))
+    attributes.put(CrossTeamProposalServiceKey, CrossTeamProposalService(database, kernelGate))
     attributes.put(PublicHolidayServiceKey, PublicHolidayService(database))
     attributes.put(BaselineServiceKey, BaselineService(database))
     attributes.put(BaselineViewServiceKey, BaselineViewService(database))
-    attributes.put(SavedProposalServiceKey, SavedProposalService(database))
+    attributes.put(SavedProposalServiceKey, SavedProposalService(database, kernelGate))
     attributes.put(OutlineServiceKey, OutlineService(database))
     attributes.put(OutlineVersionServiceKey, OutlineVersionService(database))
 }
