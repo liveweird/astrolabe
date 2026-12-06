@@ -26,6 +26,7 @@ export type JiraBinding = Schemas["JiraBinding"];
 export type JiraBindRequest = Schemas["JiraBindRequest"];
 export type JiraLevel = JiraBindRequest["level"];
 export type JiraLinksView = Schemas["JiraLinksView"];
+export type JiraLinkConnection = Schemas["JiraLinkConnection"];
 export type JiraNodeLink = Schemas["JiraNodeLink"];
 export type JiraImportScope = Schemas["JiraImportScope"];
 export type JiraImportRoot = Schemas["JiraImportRoot"];

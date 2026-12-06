@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { DEV_CONNECTION, item, view } from "../test/deviations";
 import { jsonResponse } from "../test/http";
 import { DEVIATIONS_POLL_MS, RUN_POLL_MAX_MS } from "../utils/syncRuns";
-import { useDeviations, useJiraLinks } from "./useDeviations";
+import { useDeviations } from "./useDeviations";
 
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const URL_ = "/api/v1/views/deviations";
@@ -14,7 +14,6 @@ const running = (id = 9) => ({ ...DEV_CONNECTION, lastRun: { id, startedAt: 1, f
 
 describe("useDeviations", () => {
   let mockFetch: ReturnType<typeof vi.fn>;
-  const chipCalls = () => mockFetch.mock.calls.filter(([url]) => (url as string).startsWith(`${URL_}?projectId=7`)).length;
   const calls = () => mockFetch.mock.calls.filter(([url]) => url === URL_).length;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -75,31 +74,5 @@ describe("useDeviations", () => {
     await advance(1000);
     expect(calls()).toBe(2);
     expect(DEVIATIONS_POLL_MS).toBe(10_000);
-  });
-
-  test("the bind dialog's connections are asked for the project, only while enabled, and answered as connections[]", async () => {
-    mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(200, view({ items: [item()] }))));
-    const links = renderHook(({ enabled }) => useJiraLinks(7, enabled), { wrapper, initialProps: { enabled: false } });
-    await advance(0);
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(links.result.current).toMatchObject({ connections: null, failed: false });
-    links.rerender({ enabled: true });
-    await advance(0);
-    expect(mockFetch.mock.calls.at(-1)?.[0]).toBe(`${URL_}?projectId=7`);
-    expect(links.result.current.connections).toEqual([DEV_CONNECTION]);
-    expect(chipCalls()).toBe(1);
-  });
-
-  test("a malformed id is never asked, and a failed answer is reported as failed with a retry", async () => {
-    mockFetch.mockImplementation(() => Promise.resolve(jsonResponse(500, { title: "x", status: 500 })));
-    renderHook(() => useJiraLinks(Number.NaN, true), { wrapper });
-    await advance(0);
-    expect(mockFetch).not.toHaveBeenCalled();
-    const failing = renderHook(() => useJiraLinks(7, true), { wrapper });
-    await advance(0);
-    expect(failing.result.current).toMatchObject({ connections: null, failed: true });
-    failing.result.current.retry();
-    await advance(0);
-    expect(chipCalls()).toBe(2);
   });
 });

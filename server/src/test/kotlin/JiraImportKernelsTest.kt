@@ -1013,7 +1013,7 @@ class JiraImportKernelsTest {
     }
 
     @Test
-    fun `a child of an unreadable parent is NO_PARENT with its info even with every default, and what is under it is PARENT_SKIPPED`() {
+    fun `a child of an unreadable parent takes the default parent for its level, with its info`() {
         val issues = listOf(
             issue("200", JIRA_PROJECT, "Initiative A", parent = "100").copy(parentUnreadable = true),
             issue("300", JIRA_EPIC, "Epic A", parent = "200"),
@@ -1023,17 +1023,35 @@ class JiraImportKernelsTest {
         val everyDefault = JiraImportDefaults(programId = 7u, projectId = 7u, teamId = 10u)
         val case = ImportCase(issues, tree = stream, defaults = everyDefault)
         val preview = case.plan()
-        assertEquals(JiraImportReason.NO_PARENT, preview.row("200").item.reason, "not the default program")
+        assertEquals(JiraImportAction.CREATE, preview.row("200").item.action, "the default program takes it")
+        assertEquals(listOf(JiraImportParentKind.DEFAULT, 7u), preview.row("200").item.parent?.let { listOf(it.kind, it.nodeId) })
         assertEquals(listOf(JiraImportInfo.PARENT_UNREADABLE), preview.row("200").item.infos)
-        assertEquals(JiraImportReason.PARENT_SKIPPED, preview.row("300").item.reason)
-        assertTrue(preview.row("300").item.infos.isEmpty())
-        assertEquals(JiraImportReason.NO_PARENT, preview.row("301").item.reason, "not the default project")
+        assertEquals(JiraImportAction.CREATE, preview.row("300").item.action, "what is under a created row lands under it")
+        assertEquals(JiraImportParentKind.NEW_ROW, preview.row("300").item.parent?.kind)
+        assertEquals(JiraImportAction.CREATE, preview.row("301").item.action, "the default project takes it")
+        assertEquals(JiraImportParentKind.DEFAULT, preview.row("301").item.parent?.kind)
         assertTrue(JiraImportInfo.PARENT_UNREADABLE in preview.row("301").item.infos)
-        assertEquals(JiraImportAction.CREATE, preview.row("302").item.action, "a genuine orphan still takes the default project")
-        // Ticks taken from such a preview apply with no CHANGED: only the row that was ticked is written.
+        assertEquals(JiraImportAction.CREATE, preview.row("302").item.action, "a genuine orphan takes the default project")
+        // Ticks taken from such a preview apply with no CHANGED.
         val applied = case.applyAll()
         assertEquals(ImportApply.Write, applied.row("302").apply)
         assertTrue(applied.skips.none { it.reason == JiraImportReason.CHANGED }, "nothing in the preview is stale")
+    }
+
+    @Test
+    fun `with no default named a child of an unreadable parent is NO_PARENT with its info, and what is under it is PARENT_SKIPPED`() {
+        val issues = listOf(
+            issue("200", JIRA_PROJECT, "Initiative A", parent = "100").copy(parentUnreadable = true),
+            issue("300", JIRA_EPIC, "Epic A", parent = "200"),
+            issue("301", JIRA_EPIC, "Epic B", parent = "201").copy(parentUnreadable = true),
+        )
+        val preview = ImportCase(issues, tree = stream, defaults = JiraImportDefaults(teamId = 10u)).plan()
+        assertEquals(JiraImportReason.NO_PARENT, preview.row("200").item.reason)
+        assertEquals(listOf(JiraImportInfo.PARENT_UNREADABLE), preview.row("200").item.infos)
+        assertEquals(JiraImportReason.PARENT_SKIPPED, preview.row("300").item.reason)
+        assertTrue(preview.row("300").item.infos.isEmpty())
+        assertEquals(JiraImportReason.NO_PARENT, preview.row("301").item.reason)
+        assertTrue(JiraImportInfo.PARENT_UNREADABLE in preview.row("301").item.infos)
     }
 
     @Test

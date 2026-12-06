@@ -31,7 +31,7 @@ type SortField = (typeof SORT_FIELDS)[number];
 
 /**
  * This page's connection as the dialog's one choice. The registry row does not say whether the mapping fits the site now (`mappingOk` is the
- * deviations view's verdict), so it is taken as fitting: a stale mapping is then the SERVER's refusal, shown inline (409 `jira-mapping-invalid`).
+ * connections views' verdict), so it is taken as fitting: a stale mapping is then the SERVER's refusal, shown inline (409 `jira-mapping-invalid`).
  */
 const fixedConnection = ({ id, name, siteUrl, enabled, projectKeys, status }: JiraConnection): DeviationConnection => ({
   id,

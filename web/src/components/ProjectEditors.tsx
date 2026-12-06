@@ -1,5 +1,5 @@
 import type { ProjectView as ProjectViewDocument } from "../api/milestones";
-import type { useJiraLinks } from "../hooks/useDeviations";
+import type { useJiraPlanLinks } from "../hooks/useJiraPlanLinks";
 import { importSourceOf } from "../utils/jiraImport";
 import { rootOf } from "../utils/jiraImportRoot";
 import { isJiraEditor, type Editor } from "../utils/projectEditor";
@@ -12,7 +12,7 @@ import ProjectEditorModal from "./ProjectEditorModal";
 type ProjectEditorsProps = {
   editor: Editor | null;
   view: ProjectViewDocument;
-  links: ReturnType<typeof useJiraLinks>;
+  links: ReturnType<typeof useJiraPlanLinks>;
   onClose: () => void;
   /** A plan write was saved: the page closes the dialog and refreshes the plan and the roadmap. */
   onSaved: () => Promise<void>;

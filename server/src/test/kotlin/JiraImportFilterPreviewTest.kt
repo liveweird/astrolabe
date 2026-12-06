@@ -131,7 +131,7 @@ class JiraImportFilterPreviewTest {
     }
 
     @Test
-    fun `a chain through two left-out levels lands under the kept parents, and a parent that answers 404 is not replaced by a default`() =
+    fun `a chain through two left-out levels lands under the kept parents, a child of a 404 parent takes the default or NO_PARENT`() =
         testApplication {
             val f = importFixture("jif2", keys = listOf("IMF"))
             val admin = f.w.admin.client
@@ -142,13 +142,21 @@ class JiraImportFilterPreviewTest {
             assertEquals(listOf(JiraImportParentKind.NEW_ROW, "IMF Initiative Old"), under("IMF-14")!!.let { listOf(it.kind, it.nodeName) })
             assertEquals(JiraImportAction.CREATE, filtered.getValue("IMF-13").action)
             assertEquals(JiraLevel.PROGRAM, filtered.getValue("IMF-12").level)
+            // Filtered, the parent was read and answered 404: the child goes under the default project, with the info saying why (2.3.1).
             val unreadable = filtered.getValue("IMF-15")
-            assertEquals(JiraImportReason.NO_PARENT, unreadable.reason, "a default project does not take a child of an unreadable parent")
-            assertEquals(listOf(JiraImportInfo.PARENT_UNREADABLE), unreadable.infos)
+            assertEquals(listOf(JiraImportAction.CREATE, JiraImportParentKind.DEFAULT), listOf(unreadable.action, unreadable.parent?.kind))
+            assertEquals(f.w.projectId, unreadable.parent?.nodeId)
+            assertTrue(JiraImportInfo.PARENT_UNREADABLE in unreadable.infos)
             // Without a filter nothing was read, so nothing is known about that parent: the default project takes it, as it always did.
             val plain = admin.preview(f.connectionId, f.scope(withProject)).previewBody().byKey().getValue("IMF-15")
             assertEquals(listOf(JiraImportAction.CREATE, JiraImportParentKind.DEFAULT), listOf(plain.action, plain.parent?.kind))
+            assertEquals(f.w.projectId, plain.parent?.nodeId)
             assertTrue(JiraImportInfo.PARENT_UNREADABLE !in plain.infos, "nothing was read, so nothing is claimed")
+            // No default named: both paths skip it NO_PARENT, and no new reason exists (checkTable pins the same for every filter).
+            for (filter in listOf(both, null)) {
+                val bare = admin.preview(f.connectionId, f.scope(filter = filter)).previewBody().byKey().getValue("IMF-15")
+                assertEquals(listOf(JiraImportAction.SKIP, JiraImportReason.NO_PARENT), listOf(bare.action, bare.reason), filter.toString())
+            }
         }
 
     @Test

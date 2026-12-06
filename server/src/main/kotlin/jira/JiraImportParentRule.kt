@@ -25,7 +25,8 @@ internal class ParentLookup(val parent: Parent?, val skipped: Boolean = false, v
  * not at the project level, which makes it a genuine orphan - the default parent, else NO_PARENT. (Jira levels only rise up the chain
  * and mapped levels are never adjacent to a browsed one in between, so walking further up could never find the wanted level.)
  * A direct parent that IS in the browse but has no usable row (any skip but ALREADY_BOUND, whatever the ids' order) makes the child
- * PARENT_SKIPPED, never a default.
+ * PARENT_SKIPPED, never a default. A direct parent the filter's browse read by id and could not read
+ * ([ImportBrowsedIssue.parentUnreadable]) is no browsed row: the child takes the default parent, else NO_PARENT, as without a filter.
  *
  * THE ROOT RULE (1.15, [ImportInput.root]): an import started from a linked item writes only under that item, for every caller. Whenever
  * a row's resolved parent is an EXISTING plan node outside the root's subtree (see [isOutsideRoot]) the row is OUTSIDE_ROOT, never
@@ -50,10 +51,10 @@ internal class ImportParentRule(
     )
 
     fun parentOf(issue: ImportBrowsedIssue, level: JiraLevel): ParentLookup {
-        // The filter's browse read the parent by id and could not read it: it exists inside the import's projects, so the default parent
-        // (for a genuine orphan) is not its home either.
-        if (issue.parentUnreadable) return ParentLookup(null)
         val wanted = if (level == JiraLevel.MILESTONE) JiraLevel.PROJECT else JiraLevel.PROGRAM
+        // The filter's browse read the parent by id and could not read it: the child is placed as the unfiltered import places it, which
+        // reads no parent at all - under the default parent, else NO_PARENT. No reason of its own (2.3.1).
+        if (issue.parentUnreadable) return defaultParent(wanted)?.let { lookupOf(it, wanted) } ?: ParentLookup(null)
         val parentId = parentAtLevel(issue, wanted)
         if (parentId != null) {
             ancestorParent(parentId, wanted)?.let { return lookupOf(it, wanted) }

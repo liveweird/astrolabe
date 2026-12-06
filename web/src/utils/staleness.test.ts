@@ -27,19 +27,19 @@ describe("verifiedAt", () => {
   });
 });
 
-describe("isStaleSource - the one rule: the server's state is anything but CURRENT, or the mapping does not fit", () => {
+describe("isStaleSource - the one rule: the server's state is NEVER_SYNCED, STALE or FAILED, or the mapping does not fit; a DISABLED source is ignored", () => {
   const states: [SyncState, boolean][] = [
     ["CURRENT", false],
     ["STALE", true],
     ["NEVER_SYNCED", true],
     ["FAILED", true],
-    ["DISABLED", true],
+    ["DISABLED", false],
   ];
   test.each(states)("%s with a fitting mapping: %s", (state, stale) => {
     expect(isStaleSource({ state, mappingOk: true })).toBe(stale);
   });
-  test.each(states)("%s with a mapping that does not fit: stale", (state) => {
-    expect(isStaleSource({ state, mappingOk: false })).toBe(true);
+  test.each(states)("%s with a mapping that does not fit: stale unless disabled", (state) => {
+    expect(isStaleSource({ state, mappingOk: false })).toBe(state !== "DISABLED");
   });
   test.each(states)("%s with no mapping to judge (Flow's): the state alone", (state, stale) => {
     expect(isStaleSource({ state })).toBe(stale);

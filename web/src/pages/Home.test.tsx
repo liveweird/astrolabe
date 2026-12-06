@@ -378,7 +378,6 @@ describe("Home", () => {
       ["NEVER_SYNCED", site("NEVER_SYNCED")],
       ["STALE", site("STALE")],
       ["FAILED", site("FAILED")],
-      ["DISABLED", site("DISABLED")],
       ["a CURRENT site whose mapping does not fit", site("CURRENT", false)],
     ])("a Jira site that is %s adds the sentence to the Roadmap card", async (_name, jiraSite) => {
       stubViews({ home: homeWith({ jiraSites: [jiraSite] }) });
@@ -389,6 +388,7 @@ describe("Home", () => {
 
     test.each([
       ["a CURRENT site", [site("CURRENT")]],
+      ["a DISABLED site (ignored everywhere, 2.3.1)", [site("DISABLED")]],
       ["no site", []],
     ])("%s adds none", async (_name, jiraSites) => {
       const fetchMock = stubViews({ home: homeWith({ jiraSites }) });

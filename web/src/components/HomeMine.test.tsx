@@ -406,16 +406,16 @@ describe("HomeMine: Yours", () => {
       ["NEVER_SYNCED", site("NEVER_SYNCED")],
       ["STALE", site("STALE")],
       ["FAILED", site("FAILED")],
-      ["DISABLED", site("DISABLED")],
       ["a CURRENT site whose mapping does not fit", site("CURRENT", false)],
     ])("the Jira sentence shows for %s when the person has a row", (_name, jiraSite) => {
       renderMine(viewWith(homeMe({ projects: [PROJECT] }), { jiraSites: [jiraSite] }));
       expect(screen.getByText("Jira data may be out of date")).toBeInTheDocument();
     });
 
-    test("not for a CURRENT site, no site, a person with no row or a login without a person", () => {
+    test("not for a CURRENT or DISABLED site (2.3.1), no site, a person with no row or a login without a person", () => {
       for (const [me, jiraSites] of [
         [homeMe({ projects: [PROJECT] }), [site("CURRENT")]],
+        [homeMe({ projects: [PROJECT] }), [site("DISABLED"), site("DISABLED", false)]],
         [homeMe({ projects: [PROJECT] }), []],
         [homeMe(), [site("STALE")]],
         [null, [site("STALE")]],

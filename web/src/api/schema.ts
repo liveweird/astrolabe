@@ -6956,7 +6956,7 @@ export interface components {
             canSchedule: boolean;
             /** @description What WILL happen: the milestone is created with Jira's dates (`copyDates`, the caller may schedule, a valid span with a working day). */
             scheduled: boolean;
-            /** @description Notes on the row. `TARGET_NOT_COPIED`: a PROJECT to be created gets no target window (Jira gives one date, or an end before the start). `KEPT_AS_PARENT`: the filter would have left the item out but a read item sits under it. `PARENT_UNREADABLE`: its Jira parent answered `404` for the connection's account, so the row is skipped `NO_PARENT`. `MATCH_CONFIRMED`: a BIND through a confirmed suggestion. */
+            /** @description Notes on the row. `TARGET_NOT_COPIED`: a PROJECT to be created gets no target window (Jira gives one date, or an end before the start). `KEPT_AS_PARENT`: the filter would have left the item out but a read item sits under it. `PARENT_UNREADABLE`: its Jira parent answered `404`: the row takes the default parent, else skips `NO_PARENT`. `MATCH_CONFIRMED`: a BIND through a confirmed suggestion. */
             infos: ("NAME_TRUNCATED" | "ESTIMATE_NOT_CONVERTED" | "DATES_NOT_COPIED" | "DATES_INVALID" | "NO_WORKING_DAY" | "TARGET_NOT_COPIED" | "KEPT_AS_PARENT" | "PARENT_UNREADABLE" | "MATCH_CONFIRMED")[];
             /** @description Absent unless the row is a CREATE whose name has the same words as exactly one unlinked, unclaimed plan item of its level under the same parent (case, accents, punctuation and word order aside; the longer name may only add words); never on a redacted row. Confirm it by sending `matches` with the next preview. */
             suggestion?: components["schemas"]["JiraImportSuggestion"];

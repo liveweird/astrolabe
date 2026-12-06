@@ -4,7 +4,6 @@ import { screen, waitFor, within } from "@testing-library/react";
 import Plan from "./Plan";
 import type { PlanProgram, PlanProject, PlanView, PlanWorkStream } from "../api/plan";
 import { QueryClient } from "@tanstack/react-query";
-import { DEV_CONNECTION, view as deviationsOf } from "../test/deviations";
 import { LINK_CONNECTION, linksView, nodeLink } from "../test/jiraLinks";
 import type { JiraLinksView, JiraNodeLink } from "../api/jira";
 import { jsonResponse } from "../test/http";
@@ -91,7 +90,6 @@ const deviationCalls = (mockFetch: FetchMock) => urlsOf(mockFetch).filter((u) =>
 const linkCalls = (mockFetch: FetchMock) => urlsOf(mockFetch).filter((u) => u === LINKS_URL);
 
 let view: PlanView;
-let connections = [DEV_CONNECTION];
 // What the links read (`GET /views/jira-links`) answers; a status other than 200 makes that read fail.
 let links: JiraNodeLink[] = [];
 let linkConnections: JiraLinksView["connections"] = [LINK_CONNECTION];
@@ -106,7 +104,6 @@ function serve(mockFetch: FetchMock, mutations: Record<string, { status: number;
     if (method === "GET" && url === LINKS_URL) {
       return Promise.resolve(linksStatus === 200 ? jsonResponse(200, linksView({ connections: linkConnections, links })) : jsonResponse(linksStatus, { title: "x", status: linksStatus }));
     }
-    if (method === "GET" && url.startsWith("/api/v1/views/deviations")) return Promise.resolve(jsonResponse(200, deviationsOf({ connections, items: [] })));
     if (method === "GET" && url.startsWith("/api/v1/people?")) return Promise.resolve(jsonResponse(200, PEOPLE));
     return Promise.resolve(jsonResponse(404, { title: "x", status: 404 }));
   });
@@ -147,7 +144,6 @@ describe("Plan page", () => {
     links = [];
     linkConnections = [LINK_CONNECTION];
     linksStatus = 200;
-    connections = [DEV_CONNECTION];
     mockFetch = vi.fn();
     vi.stubGlobal("fetch", mockFetch);
     localStorage.setItem("astrolabe.auth.token", "fake-token");
@@ -536,7 +532,6 @@ describe("Plan page: Import from Jira", () => {
 
   beforeEach(() => {
     view = VIEW;
-    connections = [DEV_CONNECTION];
     links = [];
     linkConnections = [LINK_CONNECTION];
     linksStatus = 200;
@@ -551,16 +546,35 @@ describe("Plan page: Import from Jira", () => {
     localStorage.clear();
   });
 
-  test("the entry is in the stream's menu under can.edit only, and the stream's connections are asked for only after the click (the links view is the page's own read, never the deviations view)", async () => {
+  test("the entry is in the stream's menu under can.edit only, and its dialog's connections are the links view's: the page's own read, never the deviations view", async () => {
     const user = userEvent.setup();
     renderWithProviders(<Plan />);
     await findPlanTree();
     await waitFor(() => expect(linkCalls(mockFetch)).toEqual([LINKS_URL]));
-    expect(deviationCalls(mockFetch)).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Operations for Platform" }));
     await user.click(await screen.findByRole("menuitem", { name: "Import from Jira into Platform" }));
     expect(await screen.findByRole("heading", { level: 2, name: "Import from Jira" })).toBeInTheDocument();
-    expect(deviationCalls(mockFetch)).toEqual(["/api/v1/views/deviations?workStreamId=1"]);
+    expect(await screen.findByRole("combobox", { name: /^Jira connection/ })).toHaveValue("Acme Jira");
+    expect(linkCalls(mockFetch)).toEqual([LINKS_URL]);
+    expect(deviationCalls(mockFetch)).toEqual([]);
+  });
+
+  test("a page with no row that could use a link asks for the links view only after the stream's import is opened", async () => {
+    view = {
+      revision: 1,
+      workStreamOrderRevision: 0,
+      can: { createWorkStream: true, orderWorkStreams: true },
+      workStreams: [stream({ id: 1, name: "Platform", programs: [program({ id: 10, name: "Billing", can: { edit: true, delete: true, createProject: false, move: true } })] })],
+    };
+    const user = userEvent.setup();
+    renderWithProviders(<Plan />);
+    await findPlanTree();
+    expect(linkCalls(mockFetch)).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Operations for Platform" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Import from Jira into Platform" }));
+    expect(await screen.findByRole("combobox", { name: /^Jira connection/ })).toHaveValue("Acme Jira");
+    expect(linkCalls(mockFetch)).toEqual([LINKS_URL]);
+    expect(deviationCalls(mockFetch)).toEqual([]);
   });
 
   test("the dialog opens with the stream preset and read-only and the one usable connection preselected", async () => {
@@ -576,9 +590,9 @@ describe("Plan page: Import from Jira", () => {
   });
 
   test("a disabled connection, or one whose mapping does not fit, is not offered: the note says who can fix it", async () => {
-    connections = [
-      { ...DEV_CONNECTION, id: 2, name: "Off", enabled: false },
-      { ...DEV_CONNECTION, id: 3, name: "Unmapped", mappingOk: false },
+    linkConnections = [
+      { ...LINK_CONNECTION, id: 2, name: "Off", enabled: false },
+      { ...LINK_CONNECTION, id: 3, name: "Unmapped", mappingOk: false },
     ];
     const user = userEvent.setup();
     renderWithProviders(<Plan />);
@@ -603,7 +617,6 @@ describe("Plan page: Import from a linked program (1.14)", () => {
 
   beforeEach(() => {
     view = VIEW;
-    connections = [DEV_CONNECTION];
     links = [nodeLink("PROGRAM", 10, "IMC-1")];
     linkConnections = [LINK_CONNECTION];
     linksStatus = 200;

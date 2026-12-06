@@ -85,7 +85,7 @@ export default function JiraConnectionSection({ connection, readAt }: { connecti
     },
     // Either way the registry now holds a run: re-read it, and the list's own polling takes over while it is unfinished.
     // The connection's status and the registry moved with it too (a run that finished before the first poll never shows as live).
-    onSettled: () => refreshQueriesAfterMutation(queryClient, syncRunsKey("JIRA", connection.id), ["jira", "connection", connection.id], ["jira", "list"], HOME_VIEW_KEY),
+    onSettled: () => refreshQueriesAfterMutation(queryClient, syncRunsKey("JIRA", connection.id), ["jira", "connection", connection.id], ["jira", "list"], ["jira", "links"], HOME_VIEW_KEY),
   });
   // The 409 is a state, not a failure; the note stays only while the server still says a run is running.
   const alreadyRunning = alreadyRunningNoted && live;
@@ -105,7 +105,7 @@ export default function JiraConnectionSection({ connection, readAt }: { connecti
     const ended = before.live && !live;
     const moved = before.stamp !== null && newestStamp !== null && before.stamp !== newestStamp;
     if (ended || moved) {
-      void refreshQueriesAfterMutation(queryClient, ["jira", "connection", connection.id], ["jira", "list"], ["jira", "coverage", connection.id], HOME_VIEW_KEY);
+      void refreshQueriesAfterMutation(queryClient, ["jira", "connection", connection.id], ["jira", "list"], ["jira", "coverage", connection.id], ["jira", "links"], HOME_VIEW_KEY);
     }
     seen.current = { live, stamp: newestStamp ?? before.stamp };
   }, [live, newestStamp, queryClient, connection.id]);

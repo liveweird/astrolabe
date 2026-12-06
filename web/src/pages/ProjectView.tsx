@@ -39,7 +39,6 @@ import { forgetLastProject, useRememberProject } from "../hooks/useLastProject";
 import { useBaselinePick, useDropUnknownPick } from "../hooks/useBaselinePick";
 import { useCriticalPathPick } from "../hooks/useCriticalPathPick";
 import { useDialogFocus } from "../hooks/useDialogFocus";
-import { useJiraLinks } from "../hooks/useDeviations";
 import { useJiraPlanLinks } from "../hooks/useJiraPlanLinks";
 import { useJiraBarsPick } from "../hooks/useJiraBarsPick";
 import { useLocalToday } from "../hooks/useLocalToday";
@@ -99,10 +98,9 @@ function ProjectPage({ id }: { id: number }) {
   // The critical-path highlight (v0.7), remembered like the zoom: the Slack column, the bar and arrow emphasis, the badges and the Critical chain section.
   const { shown: criticalPath, setShown: setCriticalPath } = useCriticalPathPick();
   const [editor, setEditor] = useState<Editor | null>(null);
-  // What is linked comes from the view itself; the bind and the import dialogs alone need the connections to offer, asked while one is open.
-  const links = useJiraLinks(id, needsJiraConnections(editor));
-  // "Link to Jira…" is offered only where a connection can take the link: the shared links read (any signed-in user; the Plan page's), asked only of someone who may edit.
-  const jiraSites = useJiraPlanLinks(view?.project.can.edit === true);
+  // What is linked comes from the view itself. "Link to Jira…" is offered only where a connection can take the link: the shared links read (any signed-in user;
+  // the Plan page's), asked only of someone who may edit; the bind and the import dialogs offer its `connections[]` too (a dialog open asks for it regardless).
+  const jiraSites = useJiraPlanLinks(view?.project.can.edit === true || needsJiraConnections(editor));
   const canLinkJira = jiraSites.connections?.some((connection) => connection.enabled) === true;
   const [scheduling, setScheduling] = useState<Scheduling | null>(null);
   useDialogFocus(editor !== null);
@@ -318,7 +316,7 @@ function ProjectPage({ id }: { id: number }) {
       {/* v0.9: the accessible surface of the shadow bars, present while a baseline is picked. */}
       {view.baseline !== undefined && <BaselineMovement baseline={view.baseline} live={[...view.scheduled, ...view.unscheduled]} scope="project" />}
 
-      <ProjectEditors editor={editor} view={view} links={links} onClose={closeEditor} onSaved={saved} onBound={bound} />
+      <ProjectEditors editor={editor} view={view} links={jiraSites} onClose={closeEditor} onSaved={saved} onBound={bound} />
       {scheduling !== null && (
         <MilestoneScheduleModal
           milestone={scheduling.milestone}

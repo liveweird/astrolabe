@@ -14,8 +14,8 @@ import java.math.BigDecimal
  * (`fields.parent.fields.issuetype`): `JiraObservation` does not keep them, and the level of a parent that is not itself browsed
  * is resolved from them through the discovery, never from `hierarchyLevel` alone (a site may omit it on the type object).
  * [keptAsParent] (1.13.2): the import's filter would have left it out, and it was fetched by id because an item that is read sits under
- * it. [parentUnreadable]: its direct Jira parent was read by id and the connection could not read it; the planner skips it `NO_PARENT`,
- * never under a default parent.
+ * it. [parentUnreadable]: its direct Jira parent was read by id and the connection could not read it; the planner places it as it would
+ * an item whose parent was never read: under the default parent, else it skips it `NO_PARENT`.
  */
 data class ImportBrowsedIssue(
     val observation: JiraObservation,

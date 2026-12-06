@@ -9500,7 +9500,7 @@ components:
           description: >-
             Notes on the row. `TARGET_NOT_COPIED`: a PROJECT to be created gets no target window (Jira gives one date, or an end before
             the start). `KEPT_AS_PARENT`: the filter would have left the item out but a read item sits under it. `PARENT_UNREADABLE`: its
-            Jira parent answered `404` for the connection's account, so the row is skipped `NO_PARENT`. `MATCH_CONFIRMED`: a BIND through
+            Jira parent answered `404`: the row takes the default parent, else skips `NO_PARENT`. `MATCH_CONFIRMED`: a BIND through
             a confirmed suggestion.
         suggestion:
           allOf:

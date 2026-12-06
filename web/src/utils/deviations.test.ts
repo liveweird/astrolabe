@@ -313,19 +313,29 @@ describe("hasStaleSource, staleConnection and verifiedAt (the one rule: the serv
     // A fixture that flips only `enabled` keeps meaning what it says.
     expect(staleConnection({ ...ok, enabled: false })).toBe(true);
   });
-  test("an empty list is called 'no deviations' only for a read: the OLDEST finish, withheld for a STALE, disabled, unmapped, failed, never-run or in-flight connection", () => {
-    const run = ok.lastRun!;
-    expect(verifiedAt([ok])).toBe(run.finishedAt);
+  test("an empty list is called 'no deviations' only for a read: the OLDEST last success, withheld for a STALE, disabled, unmapped, failed or never-run connection", () => {
+    expect(verifiedAt([ok])).toBe(ok.status.lastSucceededAt);
     const older = connectionIn("CURRENT", { id: 2 });
-    older.lastRun = { ...run, id: 3, finishedAt: 5 };
+    older.status = { ...older.status, lastSucceededAt: 5 };
     expect(verifiedAt([ok, older])).toBe(5);
     expect(verifiedAt([])).toBeNull();
     expect(verifiedAt([ok, connectionIn("DISABLED", { id: 2 })])).toBeNull();
     expect(verifiedAt([ok, connectionIn("STALE", { id: 2 })])).toBeNull();
     expect(verifiedAt([connectionIn("CURRENT", { mappingOk: false })])).toBeNull();
-    for (const shape of ["NEVER_SYNCED", "NEVER_SYNCED_RUNNING", "FAILED", "FAILED_RUNNING", "FAILED_ABANDONED", "FAILED_INTERRUPTED", "CURRENT_RUNNING"] as const) {
+    for (const shape of ["NEVER_SYNCED", "NEVER_SYNCED_RUNNING", "FAILED", "FAILED_RUNNING", "FAILED_ABANDONED", "FAILED_INTERRUPTED"] as const) {
       expect(verifiedAt([connectionIn(shape)])).toBeNull();
     }
+  });
+  test("a routine refresh in flight on a CURRENT connection keeps the claim dated by its last success (it never blinks to 'so far')", () => {
+    const running = connectionIn("CURRENT_RUNNING");
+    expect(running.lastRun?.outcome).toBeNull();
+    expect(verifiedAt([running])).toBe(running.status.lastSucceededAt);
+    expect(verifiedAt([running])).toBe(verifiedAt([ok]));
+  });
+  test("the claim is dated by the last success, not the newest run's finish: a newest run that finished later does not move it", () => {
+    const later = connectionIn("CURRENT");
+    later.lastRun = { ...later.lastRun!, finishedAt: (later.status.lastSucceededAt ?? 0) + 1_000 };
+    expect(verifiedAt([later])).toBe(later.status.lastSucceededAt);
   });
 });
 

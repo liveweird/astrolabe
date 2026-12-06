@@ -26,8 +26,8 @@ export type JiraMarks = {
   warnings: number;
   infos: number;
   /**
-   * Some site a marked node links through is not `CURRENT`, or its mapping does not fit (1.16): the figures above are the last observation and may be
-   * out of date. The one rule of the Deviations page's banner too (`isStaleSource`); only a DISABLED connection differs there (the banner skips it).
+   * Some site a marked node links through is `NEVER_SYNCED`, `STALE` or `FAILED`, or its mapping does not fit (1.16): the figures above are the last
+   * observation and may be out of date. The one rule of the Deviations page's banner too (`isStaleSource`); a DISABLED site is ignored by both (2.3.1).
    */
   stale: boolean;
 };

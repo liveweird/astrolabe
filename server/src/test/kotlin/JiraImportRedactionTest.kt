@@ -172,4 +172,25 @@ class JiraImportRedactionTest {
             }
         }
     }
+
+    @Test
+    fun `a non-admin never sees PARENT_UNREADABLE, on a CREATE or a BIND row either, filtered or not`() {
+        val milestones = listOf(node(31u, "Bound later", 30u))
+        val unreadable = listOf(
+            issue("400", JIRA_EPIC, "Created epic", parent = "99999", team = "Platform").copy(parentUnreadable = true),
+            issue("410", JIRA_EPIC, "Bound later", parent = "99999", team = "Platform").copy(parentUnreadable = true),
+        )
+        val withMilestone = ImportTree(tree.programs, tree.projects, milestones)
+        val plan = ImportCase(unreadable, tree = withMilestone, defaults = JiraImportDefaults(projectId = 30u, teamId = null)).plan()
+        val actions = listOf("400", "410").map { plan.row(it).item.action }
+        assertEquals(listOf(JiraImportAction.CREATE, JiraImportAction.BIND), actions)
+        for (id in listOf("400", "410")) {
+            assertTrue(JiraImportInfo.PARENT_UNREADABLE in plan.row(id).item.infos, "the ADMIN's plan keeps it: $id")
+        }
+        for (filterActive in listOf(false, true)) {
+            val shown = redactForNonAdmin(plan, filterActive).items
+            assertEquals(2, shown.size)
+            assertTrue(shown.none { JiraImportInfo.PARENT_UNREADABLE in it.infos }, "filterActive=$filterActive")
+        }
+    }
 }

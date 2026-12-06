@@ -126,7 +126,7 @@ export function entryRows(entry: CapacityEntry): readonly CapacityDeviation[] {
 
 /**
  * Whether what a connection's teams show may be out of date: it is disabled, or the shared rule (`isStaleSource`: its derived state is anything but
- * CURRENT; Flow has no mapping to fit) says so, read off the server's `status` (nothing is judged on the client's clock).
+ * CURRENT or DISABLED; Flow has no mapping to fit) says so, read off the server's `status` (nothing is judged on the client's clock).
  */
 export function staleFlowConnection(connection: Pick<CapacityDeviationConnection, "enabled" | "status">): boolean {
   return !connection.enabled || isStaleSource(connection.status);

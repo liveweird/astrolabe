@@ -267,6 +267,7 @@ describe("Jira connection page", () => {
   test("Refresh now is disabled while a run is running (the polled list's verdict) and comes back when it ends, re-reading the connection", async () => {
     const world = serve(mockFetch, { runs: [run({ id: 5, outcome: null, finishedAt: null, running: true })] });
     const queryClient = clientWithKeptHome();
+    queryClient.setQueryData(["jira", "links"], { connections: [], links: [], truncated: false });
     renderPage(undefined, queryClient);
     const button = await screen.findByRole("button", { name: "Refresh now" });
     await waitFor(() => expect(button).toBeDisabled());
@@ -277,8 +278,8 @@ describe("Jira connection page", () => {
     world.runs = [run({ id: 5, outcome: "SUCCEEDED", running: false })];
     await waitFor(() => expect(button).toBeEnabled(), { timeout: 6_000 });
     await waitFor(() => expect(connectionReads()).toBeGreaterThan(before));
-    // A run that ends while the page is open moved Home's Jira side too.
-    expect(homeReadIsStale(queryClient)).toBe(true);
+    // A run that ends while the page is open moved Home's Jira side too, and the links view's `mappingOk` (the dialogs' connections).
+    expect([homeReadIsStale(queryClient), queryClient.getQueryState(["jira", "links"])?.isInvalidated]).toEqual([true, true]);
   });
 
   describe("an open page follows the server without a reload", () => {

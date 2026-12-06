@@ -7,11 +7,14 @@ import type { SyncState } from "../api/sync";
  */
 
 /**
- * THE staleness rule (1.17), read by the Jira chips and the plan pages' line (a site), the Deviations banner and dated claim (a connection) and
- * Flow's section: a source may be out of date when the SERVER's derived state is anything but `CURRENT` (never synced, failed, stale, disabled), or
- * its mapping does not fit the site (`mappingOk: false`; Flow has no mapping and passes none). Nothing is judged on the client's clock.
+ * THE staleness rule (1.17, 2.3.1), read by the Jira chips and the plan pages' line (a site), the Deviations banner and dated claim (a connection) and
+ * Flow's section: a source may be out of date when the SERVER's derived state is `NEVER_SYNCED`, `STALE` or `FAILED`, or its mapping does not fit the
+ * site (`mappingOk: false`; Flow has no mapping and passes none). A DISABLED source is ignored everywhere (its own row says "Disabled"; nobody
+ * refreshes it on purpose), so the chips, the plan pages' line and the banner agree; a dated "no deviations" claim still withholds on one (`verifiedAt`
+ * callers). Nothing is judged on the client's clock.
  */
 export function isStaleSource(source: { state: SyncState; mappingOk?: boolean }): boolean {
+  if (source.state === "DISABLED") return false;
   return source.state !== "CURRENT" || source.mappingOk === false;
 }
 

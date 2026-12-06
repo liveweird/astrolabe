@@ -68,8 +68,13 @@ describe("stale", () => {
   const staleOf = (sites: JiraSite[], links: JiraLink[]) =>
     projectMarks({ jiraSites: sites, project: project(), scheduled: links.map((l, i) => milestone(i + 1, { jira: l })), unscheduled: [] }).stale;
 
-  test.each(["NEVER_SYNCED", "STALE", "FAILED", "DISABLED"] as const)("a linked node behind a %s site is stale", (state) => {
+  test.each(["NEVER_SYNCED", "STALE", "FAILED"] as const)("a linked node behind a %s site is stale", (state) => {
     expect(staleOf([site({ state })], [link(1, "E2E-3")])).toBe(true);
+  });
+
+  test("a DISABLED site is ignored, whatever its mapping (2.3.1: the banner's rule)", () => {
+    expect(staleOf([site({ state: "DISABLED" })], [link(1, "E2E-3")])).toBe(false);
+    expect(staleOf([site({ state: "DISABLED", mappingOk: false })], [link(1, "E2E-3")])).toBe(false);
   });
 
   test("a CURRENT site whose mapping does not fit is stale", () => {

@@ -549,7 +549,7 @@ builder (`roadmapFilteredPath`, `projectUnscheduledPath`, `teamsWarningPath`).
 ### The Deviations card
 
 - **"May be out of date" follows the page each figure links to.** The Roadmap card shows `JiraStaleNote` while `jiraSites.some(isStaleSource)` (the plan pages' fold: plan-wide, a
-  DISABLED site counts, `mappingOk: false` counts).
+  `mappingOk: false` counts; a DISABLED site does not, 2.3.1).
 - **The figures are the OPEN deviation counts** (`hooks/useOpenDeviationCounts.ts`): `GET /views/deviations?acknowledged=true` and `GET /views/capacity-deviations?acknowledged=true`,
   keyed `["jira","deviations","totals"]` and `["flow","deviations","totals"]` (under the prefixes the existing refresh helpers invalidate), `staleTime` 60 s. No new endpoint, no plan or
   roadmap read.
@@ -673,7 +673,7 @@ Files:
   - ONLY a milestone's `can.schedule` (its team's manager or an ADMIN) makes its bar editable and shows its Schedule button, handles and schedule menu items; the project's owner reads read-only bars (`role="img"`).
 - **Import from Jira…:** a header button (`ProjectJiraImportButton`, `components/JiraChips.tsx`, beside Link/Unlink) shown with the project's `can.createMilestone` AND only while the
   view says the project is linked (`marks`, not a request).
-  - `Editor` has `{kind: "jiraImport"}`; `needsJiraConnections(editor)` enables `useJiraLinks` for it as for the bind dialog (the connections are asked only after the click).
+  - `Editor` has `{kind: "jiraImport"}`; `needsJiraConnections(editor)` enables the links read (`useJiraPlanLinks`) for it as for the bind dialog.
   - `ProjectEditors` mounts `JiraImportModal` rooted at the project: `ImportRoot` comes from the shared `rootOf("PROJECT", project, project.jira)` (`utils/jiraImportRoot.ts`, the Plan page's too; level PROJECT,
     so the project's owner is sent) through `importSourceOf(links)` (`utils/jiraImport.ts`). An apply refreshes `["plan"]`.
 - Deleting the project states the milestone count (it cascades). Rules mirror the server in `utils/milestoneForm.ts`; a 409 on save marks the name field.
@@ -812,7 +812,7 @@ All from the view, no request of their own; the bars, the Jira window, `jiraPage
 - A tray milestone's appended row (`jiraRows`/`baselineRows` in `ProjectTimelineRows.tsx`) has a menu for whoever may schedule THAT milestone (its own `can.schedule`; none when Jira's two dates are reversed): `JiraRowMenu`, one item "Schedule
   on Jira's dates", whose click is `actions.scheduleOnJira`. The page writes the link's REAL dates (`jiraScheduleDates`) through `schedule.commit(..., { announce: true })`, the one write
   path, and a taken change moves the focus to the milestone's own row (`useRowMenuFocus(timelineRef).keep`, the Timeline's `focusRow`).
-- The row menu's Link/Unlink item and the header button read the view; the bind dialog asks for its `connections[]` when it opens (`useJiraLinks`).
+- The row menu's Link/Unlink item and the header button read the view; the bind dialog's `connections[]` are the links view's (`useJiraPlanLinks`).
 
 The schedule proposal: `proposals-web.md` "The project page".
 
@@ -963,8 +963,8 @@ default**, shared by all four timeline pages; rendered only when the view lists 
 
 - The flag panel phrases `JIRA_DEVIATION` as "Jira {{key}}: " + the Deviations page's sentence for `flag.deviation` with an icon-only link to the issue through the view's `jiraSites`
   (`JiraKeyLink`; the URL is never per row), and `JIRA_MILESTONES` as "{{count}} milestones deviate from Jira"; the icons and counts stay severity-driven.
-- **The currency line.** While `view.jiraSites.some(isStaleSource)` (`utils/staleness.ts`: a site's `state` is not `CURRENT`, or `mappingOk` is false; a DISABLED site counts, as on the
-  chips) the facts line ends with the chips' dimmed "Jira data may be out of date" (`JiraStaleNote` in `JiraChips.tsx`, key `deviations.chip.stale`), INSIDE the `role="group"` after the
+- **The currency line.** While `view.jiraSites.some(isStaleSource)` (`utils/staleness.ts`: a site's `state` is `NEVER_SYNCED`, `STALE` or `FAILED`, or `mappingOk` is false; a DISABLED site is ignored, as on the
+  chips and the banner) the facts line ends with the chips' dimmed "Jira data may be out of date" (`JiraStaleNote` in `JiraChips.tsx`, key `deviations.chip.stale`), INSIDE the `role="group"` after the
   badges (nothing under it moves).
   - It is about the PLAN, not the rows on screen: `jiraSites` lists every site a project or milestone binding of the whole document links through and a project's milestone roll-up does
     not say which, so no filter, program pick or fold narrows it. It shows with the "Jira dates" toggle off; a plan with no binding lists no site and says nothing.
@@ -1486,8 +1486,8 @@ The page never implies the data is fresh (the chips on the project and team page
   (`deviations.totals.stillInJira_*`), each hidden at 0. `totals.bindings` is never worded as "how many are linked": it counts only deviating bindings unless `all` applies.
 - **The empty list is told apart**: no connection (an ADMIN gets the link to Administration, Jira; anyone else is told an administrator has to add one), nothing linked (asked by
   `GET /integrations/jira/bindings?pageSize=1` `total`, only when it decides the wording), the filters match nothing (+ "Clear the filters").
-- An empty list is a claim about a READ and is DATED ("No deviations in the data read at 2026-11-06 10:01 (UTC)"; `verifiedAt`: the oldest finish among the connections), withheld under the
-  staleness predicate above and when the newest run did not SUCCEED (a routine refresh in flight included) - a disabled connection may hold bindings nobody refreshes - else "No deviations in
+- An empty list is a claim about a READ and is DATED ("No deviations in the data read at 2026-11-06 10:00 (UTC)"; `verifiedAt`: the oldest `status.lastSucceededAt`, the START of the last successful run, among the connections, as Flow's twin reads it), withheld under the
+  staleness predicate above and when a connection has no success yet (a routine refresh in flight does NOT withhold it, 2.3.1) - a disabled connection may hold bindings nobody refreshes - else "No deviations in
   the data read so far".
 - A project or team scope whose own `totals.bindings` is 0 (with `all` in force, that is every link in scope) reads "Nothing here is linked", never "no items match". While a new filter's
   answer is on its way (`isPlaceholderData`) the kept answer belongs to the OLD filters, so a busy status stands in for any empty-state claim.
@@ -1497,8 +1497,8 @@ The page never implies the data is fresh (the chips on the project and team page
 `components/JiraBindDialog.tsx`, `JiraBindNodePicker.tsx` (used on the connection page and the project page): `POST /integrations/jira/bindings`. It works for a plan OWNER who is no
 administrator, for whom the connection registry is forbidden, so it asks for nothing itself: the `source` prop is what the page has.
 
-- The connection page's own connection (fixed; `mappingOk` is taken as true there, a stale mapping is the server's inline 409), or the project page's `useJiraLinks` `connections[]` (asked
-  only while the dialog is open: a pending or failed answer is the dialog's own note, with Retry; `useJiraLinks(projectId, enabled)` in `hooks/useDeviations.ts`, `GET /views/deviations?projectId=`, is used only for this).
+- The connection page's own connection (fixed; `mappingOk` is taken as true there, a stale mapping is the server's inline 409), or the project page's `useJiraPlanLinks` `connections[]` (`GET /views/jira-links`, 2.3.1; a pending or failed
+  answer is the dialog's own note, with Retry).
 - Only `enabled` connections are offered, exactly one is preselected (with two or more and none chosen, a note says why Link is disabled), one with `mappingOk: false` is marked "(mapping
   needs fixing)" and refuses the link in words, none says so plainly (an ADMIN gets the link to Jira, anyone else is told an administrator has to add one).
 - `target` fixes the node (project header, milestone row menu: no picker); `connectionId` fixes the connection (the connection page). Otherwise a level select and a picker: programs, projects
@@ -1619,7 +1619,7 @@ A `ClearableTextInput` "Search the preview" above the table (page state, nothing
 
 **The modal is connection-source driven**, `JiraBindDialog`'s contract: props `{ source: ImportSource, initialWorkStreamId?, onClose }` (`utils/jiraImport.ts`: `ImportConnection` =
 `{id, name, siteUrl, projectKeys}`, a `JiraConnection` is structurally one; `ImportSource` = `{connections | null, failed, retry}`). The connection page passes `{connections: [connection]}`; the Plan page
-passes the deviations view's `connections[]` filtered to `enabled && mappingOk` (`usableImportConnections`).
+passes the links view's `connections[]` (`useJiraPlanLinks`) filtered to `enabled && mappingOk` (`usableImportConnections`).
 
 - The scope step opens with `JiraImportConnectionField` (loading text / a failed alert with Retry / the "none usable" note / the Select, read-only when exactly one; reusing
   `jira.bind.connection|loading|loadFailed|retry`); the modal preselects exactly one, and changing the connection resets the Jira-project keys to the new one's.
@@ -1629,8 +1629,7 @@ passes the deviations view's `connections[]` filtered to `enabled && mappingOk` 
   a linked project's page header. The stream's (`PlanActions.importFromJira`, `PlanRowMenu`) is a `Menu.Item` "Import from Jira…" (aria "Import from Jira into {name}") under
   `can.edit`, after Close/Reopen. The connection page's button beside "Link a node…" is disabled until the connection is enabled and has a stored discovery.
 - `hooks/usePlanJiraImport.ts` holds the Plan page's import state (`importing`: a stream, a program with its link OR a project with its link; `usePlanDialogs` calls
-  `useDialogFocus(jiraImport.modal !== null)`) and reads the connections with `useJiraConnections({workStreamId}, importing is a stream)` (`hooks/useDeviations.ts`, key
-  `["jira","deviations","connections",filter]`; `useJiraLinks` is its one-line project wrapper) - the request appears only after the click. Every mount site keys the modal by its source
+  `useDialogFocus(jiraImport.modal !== null)`) and reads the connections from `useJiraPlanLinks(wantsLinks || importing is a stream)` (key `["jira","links"]`, `GET /views/jira-links`, shared with the rooted entries; 2.3.1) - a stream's import asks for it at the click when no entry already did. Every mount site keys the modal by its source
   (`stream:<id>`, `program:<id>`, `project:<id>`), so its form state never carries over.
 
 ### The rooted import
@@ -1673,14 +1672,13 @@ never per row), so the chip is exactly as current as the view and any refresh of
 - The project page's facts row (inside `ProjectFacts`, so nothing under it shifts) has "Jira: E2E-1" (the project's own key), "N milestones linked to Jira" and the count (a link to
   `/deviations?projectId=`, orange with a warning, gray otherwise; "No deviations seen" at zero, never "in line"); the team page the same count line (`/deviations?teamId=`); nothing at all
   while nothing is linked.
-- **The qualifier.** `JiraMarks.stale` (`marksOf`) is true when some site a MARKED node links through has `state !== "CURRENT"` (so `NEVER_SYNCED`, `STALE`, `FAILED` and `DISABLED` all count) or
+- **The qualifier.** `JiraMarks.stale` (`marksOf`) is true when some site a MARKED node links through has `state` `NEVER_SYNCED`, `STALE` or `FAILED` (`DISABLED` does not count, 2.3.1) or
   `mappingOk === false`, read off the view's own `jiraSites[{connectionId, siteUrl, state, mappingOk}]`; a site no marked node uses, a link whose connection is not in `jiraSites` and a
   document with no mark say nothing. Both chips (`DeviationCount` in `JiraChips.tsx`) render `deviations.chip.stale` as plain dimmed text after the count badge, inside the `role="group"`,
   at ANY count (three deviations read from a connection that failed last night are as doubtful as none); not an `Alert` and not orange - the Deviations page's banner is the warning, the chip
   only qualifies.
-- **One rule with the banner**: both read `isStaleSource` (`utils/staleness.ts`), so, except for a DISABLED site, a chip never qualifies a figure the page it links to leaves unwarned. The
-  Roadmap's facts line (both modes) reads the same rule over ALL the document's sites ("Roadmap", "Programs"). What still differs is deliberate: a DISABLED site counts on the chip, while
-  the banner skips a disabled connection (its own row says "Disabled" with a note) so a retired connection raises no permanent banner.
+- **One rule with the banner**: both read `isStaleSource` (`utils/staleness.ts`), so a chip never qualifies a figure the page it links to leaves unwarned. The
+  Roadmap's facts line (both modes) reads the same rule over ALL the document's sites ("Roadmap", "Programs"). A DISABLED site is ignored by all of them (2.3.1; its own row says "Disabled").
 - **Honest limit:** `CURRENT` means the newest run succeeded and, for a polled connection, not long ago; a manual-only connection stays `CURRENT` after any success however old (its "Last run"
   is on the Deviations page).
 

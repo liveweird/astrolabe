@@ -5,7 +5,7 @@ import { Route, Routes } from "react-router-dom";
 import ProjectView from "./ProjectView";
 import type { ProjectView as ProjectViewDocument } from "../api/milestones";
 import type { JiraLink } from "../api/roadmap";
-import { DEV_CONNECTION, view as deviationsView } from "../test/deviations";
+import { DEV_CONNECTION } from "../test/deviations";
 import { jsonResponse } from "../test/http";
 import { previewOf } from "../test/jiraImport";
 import { renderWithProviders } from "../test/render";
@@ -54,7 +54,6 @@ beforeEach(() => {
     if (method === "GET" && url === "/api/v1/views/project/7") return Promise.resolve(jsonResponse(200, project));
     if (method === "GET" && url === "/api/v1/views/jira-links") return Promise.resolve(jsonResponse(200, jiraLinks));
     if (method === "GET" && url === "/api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: [] }));
-    if (method === "GET" && url === "/api/v1/views/deviations?projectId=7") return Promise.resolve(jsonResponse(200, deviationsView({ items: [] })));
     if (method === "POST" && url === "/api/v1/integrations/jira/connections/1/import-preview") {
       previews.push(JSON.parse(init?.body as string));
       return Promise.resolve(jsonResponse(200, previewOf([])));
@@ -72,7 +71,7 @@ afterEach(() => {
 });
 
 describe("the project page's Import from Jira…", () => {
-  test("a linked project the caller may add milestones to has the button beside Unlink; nothing asks for the connections until it is clicked", async () => {
+  test("a linked project the caller may add milestones to has the button beside Unlink; the connections come from the links view alone, never the deviations", async () => {
     renderPage();
     await screen.findByRole("button", { name: "Unlink from Jira" });
     expect(importButton()).toBeInTheDocument();
@@ -93,12 +92,13 @@ describe("the project page's Import from Jira…", () => {
     expect(gets(/views\/deviations/)).toBe(0);
   });
 
-  test("the dialog opens rooted at the project: the connections are asked for then, the note names the key and the project, no owner or work stream is asked", async () => {
+  test("the dialog opens rooted at the project: the connections are the links view's, read already, the note names the key and the project, no owner or work stream is asked", async () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole("button", { name: "Import from Jira…" }));
     const dialog = await screen.findByRole("dialog", { name: "Import from Jira" });
-    await waitFor(() => expect(gets(/views\/deviations\?projectId=7/)).toBe(1));
+    expect(gets(/views\/jira-links/)).toBe(1);
+    expect(gets(/views\/deviations/)).toBe(0);
     expect(within(dialog).getByRole("note")).toHaveTextContent("Importing what Jira lists under E2E-1 into the project “Invoices”: its milestones.");
     expect(within(dialog).queryByRole("combobox", { name: "Owner of the new items" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("combobox", { name: /^Work stream/ })).not.toBeInTheDocument();

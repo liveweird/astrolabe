@@ -484,8 +484,16 @@ describe("Deviations page - empty states", () => {
     bindingsTotal = 4;
     doc = view({ items: [] });
     renderPage();
-    expect(await screen.findByText("No deviations in the data read at 2026-11-06 10:01 (UTC).")).toBeInTheDocument();
+    expect(await screen.findByText("No deviations in the data read at 2026-11-06 10:00 (UTC).")).toBeInTheDocument();
     expect(screen.queryByText(/agree with Jira/)).not.toBeInTheDocument();
+  });
+
+  test("a routine refresh running on a CURRENT connection keeps the dated claim (dated by its last success), it never blinks to 'so far'", async () => {
+    bindingsTotal = 4;
+    doc = view({ items: [], connections: [connectionIn("CURRENT_RUNNING")] });
+    renderPage();
+    expect(await screen.findByText("No deviations in the data read at 2026-11-06 10:00 (UTC).")).toBeInTheDocument();
+    expect(screen.queryByText("No deviations in the data read so far.")).not.toBeInTheDocument();
   });
 
   test("no dated claim for a mapping that does not fit, a disabled connection, or a failed last run", async () => {

@@ -239,7 +239,7 @@ describe("Roadmap page: the facts line says the Jira data may be out of date", (
     expect(within(await facts()).queryByText(STALE)).toBeNull();
   });
 
-  test.each(["NEVER_SYNCED", "STALE", "FAILED", "DISABLED"] as const)("a %s site adds the sentence inside the group, after the badges", async (state) => {
+  test.each(["NEVER_SYNCED", "STALE", "FAILED"] as const)("a %s site adds the sentence inside the group, after the badges", async (state) => {
     view = viewOf({ jiraSites: [site({ state })] });
     renderWithProviders(<Roadmap />);
     const group = await facts();
@@ -249,6 +249,12 @@ describe("Roadmap page: the facts line says the Jira data may be out of date", (
     expect(badge.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // plain dimmed text: not an alert and not a link
     expect(note.closest('[role="alert"], [role="note"], a')).toBeNull();
+  });
+
+  test("a DISABLED site is ignored: no sentence, whatever its mapping (2.3.1)", async () => {
+    view = viewOf({ jiraSites: [site({ state: "DISABLED" }), site({ connectionId: 3, state: "DISABLED", mappingOk: false })] });
+    renderWithProviders(<Roadmap />);
+    expect(within(await facts()).queryByText(STALE)).toBeNull();
   });
 
   test("a mapping that does not fit adds it on a CURRENT site", async () => {

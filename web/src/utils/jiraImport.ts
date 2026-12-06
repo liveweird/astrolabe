@@ -227,7 +227,7 @@ export const emptyScope = (allKeys: readonly string[], workStreamId?: number, ow
 });
 
 /**
- * What the import modal needs of a connection: the connection page's `JiraConnection` is structurally one, and so is a deviations view's
+ * What the import modal needs of a connection: the connection page's `JiraConnection` is structurally one, and so is a links view's
  * `connections[]` row (every signed-in user may read it, unlike the ADMIN-only registry).
  */
 export type ImportConnection = { id: number; name: string; siteUrl: string; projectKeys: readonly string[] };
@@ -336,7 +336,7 @@ export function toApplyRequest(
 type OfferedConnection = ImportConnection & { enabled: boolean; mappingOk: boolean };
 const usableImportConnections = (connections: readonly OfferedConnection[]): ImportConnection[] => connections.filter((connection) => connection.enabled && connection.mappingOk);
 
-/** A deviations-view connections read (`useJiraConnections`) or the links view's (`useJiraPlanLinks`) as the import modal's source: only the usable connections are offered. */
+/** The links view's connections read (`useJiraPlanLinks`) as the import modal's source: only the usable connections are offered. */
 export const importSourceOf = (read: { connections: readonly OfferedConnection[] | null; failed: boolean; retry: () => void }): ImportSource => ({
   ...read,
   connections: read.connections === null ? null : usableImportConnections(read.connections),

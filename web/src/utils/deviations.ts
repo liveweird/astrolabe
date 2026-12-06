@@ -216,7 +216,7 @@ export function ageText(observedAt: number, now: number, t: TFunction): string {
 
 /**
  * Whether what a connection's items show may be out of date: it is disabled, or the one rule (`isStaleSource`) says so, read off the server's
- * derived state: anything but CURRENT (never synced, failed, stale; a first run or a retry in flight is still the old state) or a mapping that
+ * derived state: anything but CURRENT or DISABLED (never synced, failed, stale; a first run or a retry in flight is still the old state) or a mapping that
  * does not fit the site (no level or estimate is compared). A routine refresh in flight on a CURRENT connection is not stale.
  * @public a unit test calls it directly (knip's production run sees no importer)
  */
@@ -230,13 +230,14 @@ export function hasStaleSource(connections: readonly DeviationConnection[]): boo
 }
 
 /**
- * When an empty list may be called "no deviations in the data read at T": the OLDEST finish among the connections' newest runs, and only when
- * there is a connection and none is stale (every one enabled, CURRENT, its mapping fitting) and every newest run SUCCEEDED. A disabled connection
+ * When an empty list may be called "no deviations in the data read at T": the OLDEST `status.lastSucceededAt` among the connections (the server's own
+ * stamp of the last SUCCESSFUL run, as Flow's twin reads it, so a routine refresh in flight never blinks the claim to "so far"), and only when
+ * there is a connection and none is stale (every one enabled, CURRENT, its mapping fitting) and every one has such a success. A disabled connection
  * may hold bindings nobody refreshes, so one anywhere withholds the claim. A connection polls only while it has an interval, is enabled and was
  * tested (a manual-only one re-reads when an administrator asks), so the claim is dated, never in the present tense.
  */
 export function verifiedAt(connections: readonly DeviationConnection[]): number | null {
-  return verifiedConnectionsAt(connections, staleConnection, ({ lastRun }) => (lastRun?.outcome === "SUCCEEDED" ? (lastRun.finishedAt ?? lastRun.startedAt ?? 0) : null));
+  return verifiedConnectionsAt(connections, staleConnection, ({ status }) => status.lastSucceededAt);
 }
 
 /** Whether a listed line is OPEN: not currently acknowledged (a stale stamp - the line changed since - is open again). */

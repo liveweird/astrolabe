@@ -6,16 +6,18 @@ import ProjectView from "./ProjectView";
 import type { Deviation } from "../api/deviations";
 import type { ProjectMilestone, ProjectView as ProjectViewDocument } from "../api/milestones";
 import type { JiraLink, PlanFlag } from "../api/roadmap";
-import { DEV_CONNECTION, detail, endLater, evidence, view as deviationsView } from "../test/deviations";
+import { DEV_CONNECTION, detail, endLater, evidence } from "../test/deviations";
 import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
 import { linksView } from "../test/jiraLinks";
 
 /** What `GET /views/jira-links` answers: a test with no Jira connection replaces it. */
 let jiraLinks = linksView();
+/** The status `GET /views/jira-links` answers with (anything but 200 fails the read). */
+let jiraLinksStatus = 200;
 
 // The Jira markers of the project page (1.3), all read from the project VIEW: the chip, the Flags column, the tray rows' icon and note, the shadow bars
-// and their toggle, the milestone menu's Link/Unlink item. The one request left is the bind dialog's `connections[]`, asked while it is open.
+// and their toggle, the milestone menu's Link/Unlink item. The one request left is the links view (`GET /views/jira-links`), the bind dialog's `connections[]` too.
 
 const BARS_KEY = "astrolabe.viewSettings.timeline.jiraBars";
 
@@ -80,7 +82,6 @@ const viewOf = (over: Partial<ProjectViewDocument> = {}, can: Partial<ProjectVie
 
 type FetchMock = ReturnType<typeof vi.fn>;
 let project: ProjectViewDocument;
-let deviations: { status: number; body: unknown };
 let post: { status: number; body: unknown };
 let del: { status: number };
 /** What a successful unlink does to the next read of the view. */
@@ -90,9 +91,8 @@ function serve(mockFetch: FetchMock) {
   mockFetch.mockImplementation((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method === "GET" && url === "/api/v1/views/project/7") return Promise.resolve(jsonResponse(200, project));
-    if (method === "GET" && url === "/api/v1/views/jira-links") return Promise.resolve(jsonResponse(200, jiraLinks));
+    if (method === "GET" && url === "/api/v1/views/jira-links") return Promise.resolve(jiraLinksStatus === 200 ? jsonResponse(200, jiraLinks) : jsonResponse(jiraLinksStatus, { title: "x", status: jiraLinksStatus }));
     if (method === "GET" && url === "/api/v1/public-holidays") return Promise.resolve(jsonResponse(200, { items: [] }));
-    if (method === "GET" && url === "/api/v1/views/deviations?projectId=7") return Promise.resolve(jsonResponse(deviations.status, deviations.body));
     if (method === "DELETE" && url.startsWith("/api/v1/integrations/jira/bindings/")) {
       if (del.status === 204) afterUnlink?.();
       return Promise.resolve(del.status === 204 ? new Response(null, { status: 204 }) : jsonResponse(del.status, { title: "x", status: del.status }));
@@ -111,11 +111,11 @@ describe("the project page's Jira markers", () => {
     localStorage.setItem("astrolabe.auth.token", "fake-token");
     localStorage.setItem("astrolabe.auth.roles", JSON.stringify(["USER"]));
     project = viewOf();
-    deviations = { status: 200, body: deviationsView({ items: [] }) };
     post = { status: 201, body: { id: 90 } };
     del = { status: 204 };
     afterUnlink = null;
     jiraLinks = linksView();
+    jiraLinksStatus = 200;
     serve(mockFetch);
   });
   afterEach(() => {
@@ -381,9 +381,9 @@ describe("the project page's Jira markers", () => {
       await user.click(screen.getByRole("button", { name: "Operations for Discovery" }));
       await user.click(await screen.findByRole("menuitem", { name: "Link to Jira…: Discovery" }));
       const dialog = await screen.findByRole("dialog", { name: "Link to Jira" });
-      // The dialog is what asks for the connections to offer, and only now.
-      await waitFor(() => expect(gets(/views\/deviations\?projectId=7/)).toBe(1));
+      // The connections it offers are the links view's, the page's own read: no deviations computation, no second request.
       expect(await within(dialog).findByRole("textbox", { name: "Plan item" })).toHaveValue("Discovery");
+      expect([gets(/views\/jira-links/), gets(/views\/deviations/)]).toEqual([1, 0]);
       expect(within(dialog).queryByRole("combobox", { name: "Plan item type" })).not.toBeInTheDocument();
       await user.type(within(dialog).getByRole("textbox", { name: "Jira issue key" }), "e2e-9");
       await user.click(within(dialog).getByRole("button", { name: "Link" }));
@@ -431,13 +431,17 @@ describe("the project page's Jira markers", () => {
     });
 
     test("a failed connections request is the dialog's own inline note with a Retry, and the page is untouched", async () => {
-      project = viewOf({}, {}, null);
-      deviations = { status: 500, body: { title: "x", status: 500 } };
+      jiraLinksStatus = 500;
       const user = userEvent.setup();
       renderPage();
-      await user.click(await screen.findByRole("button", { name: "Link to Jira…" }));
+      await timeline();
+      await user.click(screen.getByRole("button", { name: "Operations for Discovery" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Link to Jira…: Discovery" }));
       const dialog = await screen.findByRole("dialog", { name: "Link to Jira" });
-      await within(dialog).findByRole("button", { name: "Retry" });
+      jiraLinksStatus = 200;
+      await user.click(await within(dialog).findByRole("button", { name: "Retry" }));
+      expect(await within(dialog).findByRole("combobox", { name: /^Jira connection/ })).toBeInTheDocument();
+      expect(gets(/views\/deviations/)).toBe(0);
       expect(screen.getByRole("grid", { name: "Milestone timeline" })).toBeInTheDocument();
     });
 

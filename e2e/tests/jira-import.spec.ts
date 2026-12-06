@@ -3,7 +3,7 @@
 // dated in the project view and a second preview offering nothing; unticking a parent unticks what is created under it; a skipped row says how to fix
 // it (a default project); the modal's three steps pass an axe scan, light and dark; so does a five-key preview of about 1,100 rows (the virtualised table) and so
 // does the outcome's skipped-rows table, made to appear by a plan row created through the API between the preview and the apply (IMP-8 turns CHANGED);
-// and a NON-admin who owns a throwaway work stream imports from the Plan page's work-stream menu (1.10; the connection picked from the deviations view's list).
+// and a NON-admin who owns a throwaway work stream imports from the Plan page's work-stream menu (1.10; the connection picked from the links view's list).
 // 1.13.2 adds the import filter (the dialog opens with "Leave out done items" on and 365 days): the IMP scenarios run under those defaults, the 1,100-row preview
 // switches the filter off, and the stub's `IMF` project (done and quiet items, a two-round chain of left-out parents, a parent the connection cannot read) is
 // previewed and imported at the defaults and previewed with the filter off or half off.
@@ -452,7 +452,7 @@ test("admin imports the stub's IMP project tree and a re-import creates nothing"
   expect(await planOf(world)).toEqual(planned);
 });
 
-// 1.10 (decision B of 1.2): the owner of a work stream, who is no administrator, imports from the Plan page's work-stream menu. The connection comes from the deviations
+// 1.10 (decision B of 1.2): the owner of a work stream, who is no administrator, imports from the Plan page's work-stream menu. The connection comes from the links
 // view (the registry is ADMIN only): preselected when it is the only usable one, else picked in the scope step (other specs' connections may be offered too). The stream
 // is preset and read-only. A non-admin's preview redacts the skipped row (IMP-8), so only the totals are asserted for it.
 test("an owner imports from the Plan page's work-stream menu", async ({ page }) => {

@@ -34,7 +34,8 @@ internal fun JiraImportItem.isRedactedSkip(): Boolean = action == JiraImportActi
  */
 fun redactForNonAdmin(plan: ImportPlan, filterActive: Boolean = false): RedactedPreview {
     val rows = plan.rows.map { it.item }
-    val items = if (filterActive) withoutHandles(rows) else rows.map { it.blankedText() }
+    // PARENT_UNREADABLE says what the connection's account cannot read in Jira: never shown to a non-admin, on any row (2.3.1).
+    val items = (if (filterActive) withoutHandles(rows) else rows.map { it.blankedText() }).map { it.withoutUnreadableNote() }
     // A created row that fell back to the default team although Jira named a team: that name matched none (a preview has no overrides).
     // The kernel's own rule: the trimmed names, sorted, one per fold.
     val created = plan.rows.filter { it.item.action == JiraImportAction.CREATE && it.item.team?.rule == JiraImportTeamRule.DEFAULT }
@@ -46,6 +47,10 @@ fun redactForNonAdmin(plan: ImportPlan, filterActive: Boolean = false): Redacted
 /** The plain redaction (no filter): a skipped row's text goes, its key becomes its name. */
 private fun JiraImportItem.blankedText(): JiraImportItem =
     if (isRedactedSkip()) copy(summary = "", name = key(), infos = emptyList(), suggestion = null) else this
+
+/** A visible CREATE or BIND row keeps its other infos; the unreadable-parent note is the ADMIN's. */
+private fun JiraImportItem.withoutUnreadableNote(): JiraImportItem =
+    if (JiraImportInfo.PARENT_UNREADABLE in infos) copy(infos = infos - JiraImportInfo.PARENT_UNREADABLE) else this
 
 /** What a redacted row still shows: the only things its position may follow. */
 private data class Shown(val level: JiraLevel, val reason: JiraImportReason?, val typeName: String?, val hierarchyLevel: Int?)
