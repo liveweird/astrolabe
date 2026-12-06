@@ -186,14 +186,15 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
+- 2026-12-06 (PR #68 superseded): Kotlin 2.5.0 (three plugins); detekt 1.23.8, Kover, Ktor, Exposed and `core` unchanged, no code change. Metadata: 38 components added, 36 dropped, no checksum changed; the 74 new artifacts equal Central's `.sha1`. AppCDS list kept.
 - 2026-12-06 (after 2.3.1; PRs #63, #58, #50 superseded). **Taken:** Ktor 3.6.2 (catalog and plugin; moves `java-jwt` 4.6.2, `jwks-rsa` 0.24.2, `config` 1.4.10, `kotlinx-io` 0.9.3,
   `slf4j-api` 2.0.20, test-only `httpclient5` 5.6.5/`httpcore5` 5.4.4), `postgresql` 42.7.15, Gradle 9.9.3 (both checksums equal the official files), the **Reactor train 2026.0.0** (a major: core 3.9.0,
   netty 1.4.0 on Netty 4.2.20 under our 4.2.21 pin, pool 1.3.0; r2dbc and Exposed unchanged, one version per family, the whole suite green) and **Temurin 21.0.13.1+2** in every pin (`mise.toml`,
-  both Dockerfile digests, `CLAUDE.md`, the run-stack skill; `check-toolchain-pins.mjs` reads the new mise spelling; `ci.yml` keeps `21.0.13`). AppCDS list regenerated on the new image (it also gained
+  Dockerfile digests, `CLAUDE.md`, run-stack skill; `check-toolchain-pins.mjs` reads the new mise spelling; `ci.yml` keeps `21.0.13`). AppCDS list regenerated on the new image (it also gained
   the 2.3.0 sign-in classes), archive valid. **Held:** PostgreSQL 19 (#51, #49): it cannot start on the PG18 volumes (compose, k8s) without a dump-and-restore or `pg_upgrade` (BACKLOG). Open: trivy 0.76.2,
-  `commons-lang3` 3.22.0 (put back to 3.21.0). **Our code:** none. **Locks and metadata** (clean regeneration, strict cold build): `server` 123 lock lines, the buildscript and settings locks one family each;
-  565 components, 130 added, 130 dropped, no existing checksum changed. **Provenance:** 198 new artifacts equal Maven Central's checksum files, the three plugin files the Plugin Portal's; image digests equal
-  the registry's (Dependabot's two were the tag's earlier build).
+  `commons-lang3` 3.22.0 (put back to 3.21.0). **Code:** none. **Locks and metadata** (clean regeneration, strict cold build): `server` 123 lock lines, the buildscript and settings locks one family each;
+  565 components, 130 added, 130 dropped, no existing checksum changed. **Provenance:** the 198 new artifacts equal Central's checksum files, the three plugin files the Plugin Portal's; image digests equal
+  the registry's (Dependabot's were the tag's earlier build).
 - 2026-12-06 (after 2.3.1; PRs #54, #55, #56, #59, #60, #61, #65 superseded). **Taken:** the e2e group (`@axe-core/playwright` 4.14.1, `@playwright/test` 1.65.2, `@types/node` 24.19.4, `eslint` 10.16.0,
   `globals` 17.15.0, `knip` 6.50.0, `typescript-eslint` 8.74.0), vitest 5.1.2, `@testing-library/jest-dom` 8.0.0 (drops vitest < 5 only), `i18next` 27.2.9 TOGETHER with `react-i18next` 18.0.3 (one copy each;
   its changed defaults miss us: `fallbackLng` and `escapeValue: false` are set, no empty translation, `Trans` with `components` only), `actions/setup-node` 7.2.0 (`8fccf151…`, the tag's commit) and
