@@ -14,7 +14,7 @@
 // By default it BUILDS the image itself from the working tree under its own project (`docker compose -p astrolabe-cds-train build app`, the
 // image `astrolabe-cds-train-app`, removed again with the project), so the list can never be trained on a stale image. The build needs a
 // plain checkout: `COPY .git` fails in a git worktree (its .git is a file), where you pass `--image <tag>` of an image built from a
-// scratch copy instead (`--stub-image` and `--flow-stub-image` likewise name prebuilt Jira and Flow stub images; without them compose builds `astrolabe-jira-stub` and `astrolabe-flow-stub` from `sample-data/`, tags the app's own stack uses too: pass your own images when another stack of this checkout is up). `--keep` leaves the project up for inspection. The list is only written when the run looks healthy (see
+// scratch copy instead (`--stub-image` and `--flow-stub-image` likewise name prebuilt Jira and Flow stub images; without them compose builds the stubs from `sample-data/` as `astrolabe-cds-train-jira-stub` and `astrolabe-cds-train-flow-stub`, never the `astrolabe-*-stub` tags the app's own stack runs). `--keep` leaves the project up for inspection. The teardown removes the project's containers, volume and network and exactly the images this run built (`astrolabe-cds-train-*`); it never passes `--rmi` (which also removes a fixed-name image of another stack) and never touches an image given by `--image`, `--stub-image` or `--flow-stub-image` (`cds-classlist-compose.mjs`). The list is only written when the run looks healthy (see
 // `validate`): a truncated or unhealthy run never overwrites the committed file.
 // Needs Docker, Node >= 24 and free loopback ports 8590 (app) / 5941 (postgres) / 8534 (mailpit) / 8600 (the Jira stub) / 8601 (the Flow stub). Never touches another compose project.
 import { execFileSync } from "node:child_process";
@@ -22,6 +22,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { overrideYaml, ownImages, teardownCommands } from "./cds-classlist-compose.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -38,41 +39,10 @@ const override = join(work, "compose.override.yaml");
 
 mkdirSync(cdsDir);
 chmodSync(cdsDir, 0o777); // the image runs as uid 10001
-writeFileSync(
-  override,
-  `services:
-  postgres:
-    container_name: ${project}-postgres
-    ports: !override
-      - "127.0.0.1:5941:5432"
-  mailpit:
-    container_name: ${project}-mailpit
-    ports: !override
-      - "127.0.0.1:8534:8025"
-  jira-stub:${stubImage ? `\n    image: ${stubImage}\n    pull_policy: never` : ""}
-    container_name: ${project}-jira-stub
-    ports: !override
-      - "127.0.0.1:8600:8080"
-  flow-stub:${flowStubImage ? `\n    image: ${flowStubImage}\n    pull_policy: never` : ""}
-    container_name: ${project}-flow-stub
-    ports: !override
-      - "127.0.0.1:8601:8080"
-  app:${image ? `\n    image: ${image}\n    pull_policy: never` : ""}
-    container_name: ${project}-app
-    ports: !override
-      - "127.0.0.1:8590:8086"
-    volumes:
-      - ${cdsDir}:/cds
-    environment:
-      MAIL_APP_URL: ${base}
-      TELEMETRY_SAMPLE_INTERVAL_SECONDS: "60"
-      # Record every class the JVM loads; the image's own archive is switched off so the list is the full set, not what it served.
-      JAVA_OPTS: "-XX:DumpLoadedClassList=/cds/classes.lst"
-      SERVER_OPTS: ""
-`,
-);
+writeFileSync(override, overrideYaml({ project, base, cdsDir, image, stubImage, flowStubImage }));
 
-const compose = (...a) => execFileSync("docker", ["compose", "-p", project, "-f", join(root, "docker-compose.yaml"), "-f", override, ...a], { stdio: ["ignore", "inherit", "inherit"] });
+const composeFiles = [join(root, "docker-compose.yaml"), override];
+const compose = (...a) => execFileSync("docker", ["compose", "-p", project, ...composeFiles.flatMap((f) => ["-f", f]), ...a], { stdio: ["ignore", "inherit", "inherit"] });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (m) => console.log(`[cds-classlist] ${m}`);
 // A run is only worth committing when it looks like the real thing (a half-started or half-failed run would write a truncated list).
@@ -272,10 +242,13 @@ try {
   ok = true;
 } finally {
   if (!flag("--keep")) {
-    try { compose("down", "-v", "--rmi", "local", "--remove-orphans"); } catch { /* best effort: the project is throwaway */ }
+    // Never `--rmi`: compose would also remove the fixed-name stub images the main stack runs (see cds-classlist-compose.mjs). Only this run's own images go.
+    for (const command of teardownCommands({ project, files: composeFiles, image, stubImage, flowStubImage })) {
+      try { execFileSync("docker", command, { stdio: ["ignore", "inherit", "inherit"] }); } catch { /* best effort: the project is throwaway */ }
+    }
     rmSync(work, { recursive: true, force: true });
   } else {
-    log(`--keep: project ${project} is still up (app ${base}); remove it with: docker compose -p ${project} down -v --rmi local`);
+    log(`--keep: project ${project} is still up (app ${base}); remove it with: docker compose -p ${project} down -v (its images, ${ownImages({ project, image, stubImage, flowStubImage }).join(", ") || "none"}, with docker image rm); never add --rmi, it also removes the image tags of other stacks`);
   }
 }
 process.exit(ok ? 0 : 1);
