@@ -17,6 +17,16 @@ type Props = {
 
 const replaceBrowserLocation = (destination: string) => window.location.replace(destination);
 
+/** What went wrong, kept as a key so the words are translated at render and follow a language switch. */
+type CallbackError = "missingCode" | "invalidCode" | "throttled" | "exchangeFailed";
+
+const ERROR_KEYS: Record<CallbackError, "auth.ssoMissingCode" | "auth.ssoInvalidCode" | "auth.ssoThrottled" | "auth.ssoExchangeFailed"> = {
+  missingCode: "auth.ssoMissingCode",
+  invalidCode: "auth.ssoInvalidCode",
+  throttled: "auth.ssoThrottled",
+  exchangeFailed: "auth.ssoExchangeFailed",
+};
+
 export default function SsoCallback({ replaceLocation = replaceBrowserLocation }: Props = {}) {
   const { t } = useTranslation();
   const location = useLocation();
@@ -27,7 +37,7 @@ export default function SsoCallback({ replaceLocation = replaceBrowserLocation }
   // SessionBoundary remount. The browser address bar is the only credential source: once its
   // fragment is scrubbed, no remounted callback can exchange the code a second time.
   const [code] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("code") ?? "");
-  const [error, setError] = useState<string | null>(() => code ? null : t("auth.ssoMissingCode"));
+  const [error, setError] = useState<CallbackError | null>(() => code ? null : "missingCode");
   const [requestSession] = useState(getSessionSnapshot);
 
   useEffect(() => {
@@ -62,22 +72,22 @@ export default function SsoCallback({ replaceLocation = replaceBrowserLocation }
       (reason: unknown) => {
         if (!mounted.current) return;
         if (reason instanceof ApiError && reason.status === 401) {
-          setError(t("auth.ssoInvalidCode"));
+          setError("invalidCode");
         } else if (reason instanceof ApiError && reason.status === 429) {
-          setError(t("auth.ssoThrottled"));
+          setError("throttled");
         } else {
-          setError(t("auth.ssoExchangeFailed"));
+          setError("exchangeFailed");
         }
       },
     );
     return () => { mounted.current = false; };
-  }, [code, location.pathname, location.search, navigate, replaceLocation, requestSession, t]);
+  }, [code, location.pathname, location.search, navigate, replaceLocation, requestSession]);
 
   return (
     <AuthCard title={t("auth.ssoCompletingTitle")}>
       {error ? (
         <Stack>
-          <FormErrorAlert>{error}</FormErrorAlert>
+          <FormErrorAlert>{t(ERROR_KEYS[error])}</FormErrorAlert>
           <Anchor component={RouterLink} to="/login" ta="center" underline="always">
             {t("auth.backToSignIn")}
           </Anchor>

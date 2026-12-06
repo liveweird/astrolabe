@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { act, renderWithProviders, screen, waitFor } from "../test/render";
 import { jsonResponse } from "../test/http";
+import i18n from "../i18n";
 import SsoCallback from "./SsoCallback";
 import SessionBoundary from "../components/SessionBoundary";
 
@@ -23,7 +24,9 @@ const SESSION = {
 };
 
 describe("SsoCallback", () => {
-  afterEach(() => {
+  afterEach(async () => {
+    // The language first: switching it may write the stored choice that the clear below must remove.
+    await i18n.changeLanguage("en");
     vi.unstubAllGlobals();
     sessionStorage.clear();
     localStorage.clear();
@@ -107,6 +110,23 @@ describe("SsoCallback", () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/login");
+  });
+
+  test("the failure text follows a language switch made after it appeared", async () => {
+    window.history.replaceState(null, "", "/login/sso#code=rejected-code");
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(jsonResponse(401, { title: "Rejected", status: 401 }))));
+    vi.stubGlobal("__APP_COMMIT__", "unknown");
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/login/sso" element={<RoutedCallback />} />
+      </Routes>,
+      { route: "/login/sso#code=rejected-code" },
+    );
+    expect(await screen.findByText("This sign-in link is invalid, expired, or has already been used.")).toBeInTheDocument();
+
+    await act(async () => { await i18n.changeLanguage("pl"); });
+    expect(await screen.findByText("Ten link logowania jest nieprawidłowy, wygasł lub został już użyty.")).toBeInTheDocument();
   });
 
   test("does not overwrite a session that changed while the exchange was pending", async () => {

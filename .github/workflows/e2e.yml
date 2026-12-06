@@ -93,12 +93,14 @@ jobs:
       # it saved (every nightly rebuilt the Gradle installDist layer, where dependency download and compile share one
       # layer, so a key hit saved ~20 s and the ~1 GB restore/export and the repo cache quota cost more; the same held for `images`).
       - name: Build images
+        id: build
         run: docker compose build
 
       # Every service that defines a healthcheck must report healthy — postgres and app declare theirs in
       # docker-compose.yaml, mailpit ships one in its image; `--wait` fails the step (with
       # the failing service named) instead of leaving the wait to the first Playwright step.
       - name: Start the stack
+        id: stack
         run: docker compose up -d --wait --wait-timeout 300
 
       - name: Run E2E
@@ -112,17 +114,60 @@ jobs:
         working-directory: e2e
         run: node scripts/flaky-summary.mjs >> "$GITHUB_STEP_SUMMARY"
 
+      # The Okta sign-in browser test (sso.spec.ts) skips unless E2E_SSO=1 and needs its own disposable stack: the same compose file plus
+      # e2e/compose.sso.yaml (its own project name `astrolabe-sso`, container names and host ports 15437/18029/18086/18096/18097/18098, so it
+      # lives beside the stack above) and a stub identity provider (e2e/stub-idp, a node:alpine container in the app's network namespace).
+      # It never reaches a real provider and needs no secret: the client secret in that file is a fixed placeholder for the stub. The image
+      # was built by "Build images" above (same context and Dockerfile, so this `--build` is a layer-cache hit), so the start step runs only
+      # when "Build images" and "Start the stack" succeeded. Both SSO steps run after a red "Run E2E" too, so one failure does not hide the
+      # other, and they sit below the flaky summary because a Playwright run clears test-results/, where that summary's report lives.
+      # Each has a `ci-steps` budget row (build-times.md).
+      - name: Start the SSO stack
+        id: sso-stack
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.stack.outcome == 'success' }}
+        run: docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml up -d --build --wait --wait-timeout 300
+
+      # Only that one spec, on the SSO stack's ports, only when that stack came up. Its evidence is kept apart from the main run's: its own HTML
+      # report folder (`playwright-report-sso`, uploaded with the main one below; `--reporter` replaces the config's list, so no JSON report
+      # overwrites the flaky summary's) and its own `--output` folder, so its traces survive on a failure (uploaded by the step after the upload).
+      - name: Run SSO E2E
+        if: ${{ !cancelled() && steps.sso-stack.outcome == 'success' }}
+        working-directory: e2e
+        env:
+          PLAYWRIGHT_HTML_REPORT: playwright-report-sso
+          PLAYWRIGHT_HTML_OPEN: never
+          E2E_SSO: "1"
+          E2E_BASE_URL: http://localhost:18086
+          E2E_MAILPIT_URL: http://localhost:18029
+          E2E_JIRA_STUB_URL: http://localhost:18096
+          E2E_FLOW_STUB_URL: http://localhost:18097
+        run: npx playwright test sso.spec.ts --reporter=list,html --output=test-results-sso
+
       # Container logs make a red nightly diagnosable without reproducing it.
       - name: Stack logs
         if: failure()
-        run: docker compose logs --no-color --tail 200
+        run: |
+          docker compose logs --no-color --tail 200
+          docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml logs --no-color --tail 200
 
       - name: Upload report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
-          path: e2e/playwright-report/
+          path: |
+            e2e/playwright-report/
+            e2e/playwright-report-sso/
+          retention-days: 7
+
+      # The SSO run's traces and screenshots, only when it failed (the main run's travel inside its HTML report).
+      - name: Upload the SSO run's traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-sso-test-results
+          path: e2e/test-results-sso/
+          if-no-files-found: ignore
           retention-days: 7
 
       # The nightly CVE check (checkup 2, 2A5): ci.yml's `images` scan runs only on a master push, so an

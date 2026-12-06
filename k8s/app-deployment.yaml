@@ -160,6 +160,29 @@ spec:
                   name: astrolabe-secrets
                   key: SMTP_PASSWORD
                   optional: true
+            # Optional Okta (OIDC) sign-in for existing accounts; off by default (README "Sign in with Okta", security.md "Single sign-on").
+            # Set SSO_ENABLED to "true" plus SSO_ISSUER, SSO_CLIENT_ID and the client secret to turn it on; a missing or blank required
+            # value then refuses startup. Production needs https for the issuer and the callback. SSO_REDIRECT_URI blank = MAIL_APP_URL plus
+            # /api/v1/login/sso/callback; SSO_LABEL blank = "Okta"; SSO_SCOPES blank = "openid". The client secret comes from the Secret
+            # (key SSO_CLIENT_SECRET, see k8s/secret.yaml); `optional: true` leaves it UNSET while SSO is off.
+            - name: SSO_ENABLED
+              value: "false"
+            - name: SSO_ISSUER
+              value: ""
+            - name: SSO_CLIENT_ID
+              value: ""
+            - name: SSO_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: astrolabe-secrets
+                  key: SSO_CLIENT_SECRET
+                  optional: true
+            - name: SSO_REDIRECT_URI
+              value: ""
+            - name: SSO_LABEL
+              value: ""
+            - name: SSO_SCOPES
+              value: ""
           # Local render placeholder. apply-local.sh substitutes an immutable per-build tag
           # before kubectl sees the manifest; OrbStack shares Docker's image store.
           image: astrolabe-app:local-build

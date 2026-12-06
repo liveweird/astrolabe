@@ -75,7 +75,7 @@
   "ssoConfiguredIssuer": "Configured issuer",
   "ssoLinkedIssuer": "Linked issuer",
   "ssoSubject": "Provider subject",
-  "ssoSubjectHint": "Copy the exact Okta subject. It is case-sensitive, contains no spaces, and is not an email address.",
+  "ssoSubjectHint": "Copy the exact subject from the identity provider. It is case-sensitive, contains no spaces, and is not an email address.",
   "ssoDisabledHint": "Single sign-on is currently disabled. You can still remove the existing link.",
   "ssoSubjectRequired": "Enter the provider subject, or use Remove SSO link to unlink",
   "ssoSubjectTooLong": "The provider subject must be at most 255 characters",

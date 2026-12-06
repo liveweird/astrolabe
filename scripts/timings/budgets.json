@@ -87,6 +87,16 @@
         "alarm": 540,
         "why": "Measured 2026-11-05: 4m48s in one run (6953b44, 113 tests): the Playwright specs alone against a running stack"
       },
+      "e2e/Start the SSO stack": {
+        "target": 90,
+        "alarm": 240,
+        "why": "ESTIMATE, set 2026-12-06 before the step landed (2.3.1; not measured, no run exists): `docker compose up --build --wait` of the disposable SSO stack (postgres, app, mailpit, the two stubs, the stub identity provider). The image is the one `Build images` made, so the build is layer-cache hits; the rest is the JVM boot + Flyway of a second app (the main stack's `Start the stack` target is 30 s) plus a node:alpine pull. Replace with the median of the first ten green nightlies"
+      },
+      "e2e/Run SSO E2E": {
+        "target": 30,
+        "alarm": 120,
+        "why": "ESTIMATE, set 2026-12-06 before the step landed (2.3.1; not measured, no run exists): one test (sso.spec.ts: two redirects through the stub provider, one sign-out, one password sign-in) plus Playwright start and the global-setup readiness checks. Replace with the median of the first ten green nightlies"
+      },
       "server/Build and test (Gradle)": {
         "target": 600,
         "alarm": 1080,

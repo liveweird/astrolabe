@@ -1,7 +1,7 @@
 import { apiAsAdmin, expect, loginViaForm, signOut, test, uniqueText } from "./helpers";
 
 test("an explicitly linked Okta identity signs in at the requested page", async ({ page }) => {
-  test.skip(process.env.E2E_SSO !== "1", "Requires the isolated SSO stack documented in the e2e README");
+  test.skip(process.env.E2E_SSO !== "1", "Needs the disposable SSO stack and E2E_SSO=1: see e2e/scenarios/sso.md (Run against the disposable provider)");
   const { api } = await apiAsAdmin();
   const subject = uniqueText("e2e-okta");
   const email = `${subject}@astrolabe.local`;

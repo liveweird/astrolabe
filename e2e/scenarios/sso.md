@@ -28,3 +28,5 @@ E2E_SSO=1 E2E_BASE_URL=http://localhost:18086 E2E_MAILPIT_URL=http://localhost:1
 ```
 
 From the repository root, remove the disposable stack with `docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml down --volumes`.
+
+The nightly `e2e.yml` does the same after the main run, in its steps "Start the SSO stack" and "Run SSO E2E" (host ports 18086, 18029, 18096 and 18097); the spec skips on any other stack because `E2E_SSO` is unset.

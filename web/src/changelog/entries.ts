@@ -23,9 +23,9 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
 
 - An administrator can link an existing regular user to an Okta identity. Once configured, users with a link can sign in with Okta and return to the page they originally opened.
 - Password sign-in remains available. Removing a link ends the user's Astrolabe sessions.`,
-    pl: `**Opcjonalne logowanie przez Okta**
+    pl: `**Opcjonalne logowanie przez Oktę**
 
-- Administrator może powiązać istniejące konto zwykłego użytkownika z tożsamością Okta. Po skonfigurowaniu użytkownik z powiązanym kontem może zalogować się przez Okta i wrócić na pierwotnie otwartą stronę.
+- Administrator może powiązać istniejące konto zwykłego użytkownika z tożsamością Okta. Po skonfigurowaniu użytkownik z powiązanym kontem może zalogować się przez Oktę i wrócić na pierwotnie otwartą stronę.
 - Nadal można logować się hasłem. Usunięcie powiązania kończy sesje użytkownika w Astrolabe.`,
   },
   {

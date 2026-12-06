@@ -312,7 +312,7 @@ Production requires HTTPS for the issuer and callback. After restarting, sign in
 
 Removing or changing a link ends the user's Astrolabe sessions. This also happens when a linked user becomes an administrator or enables email MFA. Astrolabe sign-out ends the local session. An active Okta session may let the browser sign in again. To revoke Okta access to Astrolabe immediately, remove the binding or delete the local account. Setting `SSO_ENABLED=false` disables new Okta sign-ins and existing Astrolabe sessions follow their usual lifetime and revocation rules.
 
-For deployment, set the variables on the app container and supply the client secret through a secret reference. Configure ingress access logs to omit the callback query, which carries the provider's one-time code and state. The [isolated browser-test stack](e2e/README.md#okta-browser-test) exercises sign-in without an Okta tenant.
+For deployment, set the variables on the app container and supply the client secret through a secret reference. Configure ingress access logs to omit the callback query, which carries the provider's one-time code and state. The [isolated browser-test stack](e2e/scenarios/sso.md#run-against-the-disposable-provider) exercises sign-in without an Okta tenant.
 
 ## Useful Gradle tasks
 

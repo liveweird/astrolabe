@@ -1,6 +1,7 @@
 // Drift guard for the toolchain pins that no Dependabot ecosystem moves together (node built-ins only;
 // see .claude/docs/dependencies.md "CI toolchain pins and scans"):
-//   node: mise.toml == .nvmrc == every `FROM node:<v>-…` in the Dockerfile
+//   node: mise.toml == .nvmrc == every `FROM node:<v>-…` in the Dockerfile == the `image: node:<v>-…` of e2e/compose.sso.yaml (tag AND digest:
+//         Dependabot's docker-compose ecosystem watches only `/`, so that copy moves by hand with the Dockerfile's)
 //   java: mise.toml (temurin-<v>+…) == every `java-version:` in ci.yml == every `eclipse-temurin:<v>_…` in the Dockerfile,
 //         the Docker tag including mise's respin (temurin-21.0.12+101 → 21.0.12.1)
 // Run from anywhere: node scripts/check-toolchain-pins.mjs — exits 1 with one line per mismatch.
@@ -15,6 +16,7 @@ const all = (text, re) => [...text.matchAll(re)].map((m) => m[1]);
 const mise = read("mise.toml");
 const dockerfile = read("Dockerfile");
 const ci = read(".github/workflows/ci.yml");
+const ssoCompose = read("e2e/compose.sso.yaml");
 
 const misePin = (tool) => mise.match(new RegExp(`^${tool}\\s*=\\s*"([^"]+)"`, "m"))?.[1];
 const problems = [];
@@ -36,6 +38,11 @@ if (!java) problems.push(`mise.toml: cannot read the java patch version from "${
 if (node) {
   expect(".nvmrc", node, "mise.toml node", [read(".nvmrc").trim().replace(/^v/, "")]);
   expect("Dockerfile node tag", node, "mise.toml node", all(dockerfile, /^FROM node:([\d.]+)-/gm));
+  expect("e2e/compose.sso.yaml node tag", node, "mise.toml node", all(ssoCompose, /^\s*image:\s*node:([\d.]+)-/gm));
+  const digests = all(dockerfile, /^FROM node:[\d.]+-[\w.-]+@(sha256:[0-9a-f]{64})/gm);
+  if (digests.length > 0) {
+    expect("e2e/compose.sso.yaml node digest", digests[0], "the Dockerfile's node digest", all(ssoCompose, /^\s*image:\s*node:[\d.]+-[\w.-]+@(sha256:[0-9a-f]{64})/gm));
+  }
 }
 if (java) {
   // setup-java resolves a patch to its newest respin, so ci.yml names the patch only; the Docker tag names the respin.
@@ -44,7 +51,7 @@ if (java) {
 }
 
 if (problems.length) {
-  console.error("Toolchain pins have drifted apart — bump mise.toml, .nvmrc, ci.yml and the Dockerfile together:");
+  console.error("Toolchain pins have drifted apart — bump mise.toml, .nvmrc, ci.yml, the Dockerfile and e2e/compose.sso.yaml together:");
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }

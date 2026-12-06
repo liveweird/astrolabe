@@ -36,7 +36,7 @@ node scripts/timings/ci-times.mjs --tsv                 # raw rows: created, sha
 
 `--steps JOB` also shows each step's target/alarm and an `over target`/`OVER ALARM` flag when the step has a
 row under `ci-steps` in `budgets.json` (keys `<job>/<step name>`, the names the workflow gives its steps; today
-the nightly `e2e` job's five steps and three `ci` ones).
+the nightly `e2e` job's seven steps and three `ci` ones).
 
 Per job: latest, median of the last 5, median of the 5 before, min/max, the budget, and flags —
 `TREND +N%` (recent median more than 25 % above the previous one and, once the median is 60 s or more, by at least 10 s too — below that the rule is relative-only),
@@ -101,7 +101,8 @@ public-repo `ubuntu-24.04` (4 vCPU, 16 GB, on CPUs of two speeds: WHY 3); local 
 | CI `images` (plain `docker compose build`, no layer cache, + Trivy) | 3.5 min | 6 min |
 | CI `k8s-static` | 20 s | 45 s |
 | CI steps: `server/Build and test (Gradle)`; `web/Install dependencies`; `e2e-static/Install dependencies` | 10 min; 30 s; 30 s | 18 min; 1 min; 1 min |
-| CI `e2e` (nightly) and its five steps (`ci-steps`): the 1.0.0 figures, waiting for ten green nights | 8 min | 15 min |
+| CI `e2e` (nightly) and its first five steps (`ci-steps`): the 1.0.0 figures, waiting for ten green nights (the job row does not count the two SSO steps yet: WHY 5) | 8 min | 15 min |
+| CI step `e2e/Start the SSO stack`; `e2e/Run SSO E2E` (2.3.1; the Okta browser test on its disposable stack, `ci.md`): estimates until ten green nights exist | 1.5 min; 30 s | 4 min; 2 min |
 | local `server-build` (`cleanTest check :server:installDist`, `-Pforks=2` by `gates.sh`) | 4 min | 6 min |
 | local `server-test` | 3 min | 5 min |
 | local `web-gates` | 45 s | 1.5 min |
@@ -312,6 +313,12 @@ Run ids 45289698488, 45289967710, 45292433612, 45293476642, 45293853827, 4529395
 `e2e-static` run #287 took 6m06s, 300 s of it a stalled checkout fetch: it counts as 66 s. **Kept:** the rule would loosen the row and it was not breached. **Waiting:** the nightly `ci.e2e` and its five `e2e/` steps (7 green nightlies on the final workflow, 2026-11-16 to 23: median 12m31s, slowest 16m49s; three short), and the local `server-test` and `e2e-playwright` (no recorded series).
 
 **The two-fork trial.** The `server` median of 9m51s is 31 % under the 14m16s of the 1.23.0 sample and no red run of the window failed in the `server` job, so two forks stay.
+
+### Astrolabe WHY 5: the SSO steps of the nightly (2026-12-06, 2.3.1)
+
+**Symptom.** None yet: `e2e.yml` gained "Start the SSO stack" and "Run SSO E2E" (the Okta browser test on its disposable stack, `ci.md`), so the nightly job takes longer by their sum.
+**Cause and figure.** The two `ci-steps` rows are estimates (1.5 min and 30 s targets), not measurements; the job row `ci.e2e` (8 min / 15 min) is the 1.0.0 figure, already above its alarm (WHY 3: median 12m31s over seven nights).
+**Outcome.** No raise: the job row waits for ten green nights on the final workflow, which now include the SSO steps; replace the two estimates and re-baseline `ci.e2e` then (the rule in "Rules"). Until then a nightly over `ci.e2e`'s alarm is not read as an SSO regression unless one of the two step rows is itself over its alarm.
 
 ## Review cadence
 

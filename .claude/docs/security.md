@@ -69,7 +69,11 @@ The k8s overlay `k8s/local/front-door.yaml` and compose run it; each item is the
 - `MAIL_APP_URL` may be `http://` (`infra/mail/Mail.kt`); `MFA_CODE_TTL_SECONDS=0` accepted (`auth/AuthRoutes.kt`);
 - the Jira stub host (`jira.stubBaseUrl`) may be a non-https origin and a private address (`jira/Jira.kt`), and the Flow origins of
   `flow.insecureOrigins` may be plain http on a loopback or docker address (`flow/Flow.kt`); production refuses a non-blank value
-  of either at boot.
+  of either at boot;
+- single sign-on, four relaxations (`auth/sso/`): an `http://` issuer and callback URI (`SsoConfig.kt`; production requires https for both);
+  an issuer host that resolves to a loopback, private or docker address (`isDevelopmentFixtureAddress`, `SsoHttp.kt`; production accepts public
+  addresses only, and the host-allow-list and origin rules still apply); the attempt cookie without `Secure` and without the `__Host-`
+  name prefix (`SsoRoutes.kt`); and the `sso` and `sso-callback` buckets at 1000/min instead of 30/min (`plugins/RateLimits.kt`).
 
 The malformed-key and malformed-`MAIL_APP_URL` refusals hold in any mode.
 
@@ -338,6 +342,8 @@ with the generic `429` problem, `Retry-After` and the coalesced `rate_limit.exce
 | `password-reset` | IP | 5/min production, 100/min development | `security.rateLimit.passwordResetPerMinute`, `$PASSWORD_RESET_RATE_LIMIT_PER_MINUTE` |
 | `password-reset-confirm` | IP | 10/min every mode | not configurable |
 | `mfa` | IP | 10/min every mode | hardcoded |
+| `sso` | IP | 30/min production, 1000/min development | `security.rateLimit.ssoPerMinute`, `$SSO_RATE_LIMIT_PER_MINUTE`: the SSO start and exchange |
+| `sso-callback` | IP | 30/min production, 1000/min development | `security.rateLimit.ssoCallbackPerMinute`, `$SSO_CALLBACK_RATE_LIMIT_PER_MINUTE`: the provider's redirect back |
 | `jira-test` | IP | 10/min default, every mode; bounded `1..100` | `security.rateLimit.jiraTestPerMinute`, `$JIRA_TEST_RATE_LIMIT_PER_MINUTE` |
 | `flow-test` | IP | 10/min default, every mode; bounded `1..100` | `security.rateLimit.flowTestPerMinute`, `$FLOW_TEST_RATE_LIMIT_PER_MINUTE` |
 | `ready` | IP | 60/min both modes | `security.rateLimit.readyPerMinute`, `$READY_RATE_LIMIT_PER_MINUTE` |
@@ -493,7 +499,7 @@ The SSO start and exchange share the per-IP `sso` bucket and the callback rides 
 The options endpoint is unbucketed and credential-free. The state store and the handoff store hold 10,000 entries each; a full store answers the callback with the audited `429` saturation idiom (`login.sso_capacity_rejected`), never a redirect.
 A state claims its slot only after it matches the signed attempt cookie and the request carries a code, and at most 8 provider calls run at once (a ninth is refused as an unreachable provider).
 The issuer is compared verbatim against the discovery document's `issuer` (a trailing slash is part of it; only the discovery URL drops it). In production an IP-literal issuer host (an address, a bracketed IPv6, a numeric last label) refuses boot: OkHttp never hands a literal to the guarded DNS, so the public-address check would not run.
-Signing keys are cached for an hour and, while the keys endpoint errors, for at most 10 minutes more (discovery keeps a day).
+Signing keys are cached for an hour and, while the keys endpoint errors, for at most 10 minutes more (discovery keeps a day). All four responses use `Cache-Control: no-store`; pending attempts and handoffs are instance-local and expire, and restarting the instance discards in-flight sign-ins.
 
 Only administrators can change a user's binding. User association uses the exact issuer and subject. An email claim never grants access. Unlinking, replacing a binding, promotion to administrator, or enabling email MFA on a linked user advances the account's credential revision in the same transaction. Both password and SSO sessions for that account end. Repeated identical writes leave the revision alone. Sign-out uses Astrolabe's normal local revocation. Disabling the issuer blocks new SSO sign-ins. Previously issued Astrolabe tokens retain their ordinary lifetime and revocation rules.
 
@@ -572,8 +578,9 @@ validators feature-local and enforce them **after** the authz guard (403 wins ov
 
 ## Outbound HTTP calls
 
-The SSRF posture. The consumers are the Jira sync (`jira/`) and the Flow sync (`flow/`); every server-initiated HTTP call (a sync, a
-webhook, anything) goes through `infra/outbound/`.
+The SSRF posture. The consumers are the Jira sync (`jira/`), the Flow sync (`flow/`) and the Okta sign-in (`auth/sso/`: discovery, token
+and signing-key calls to the one configured issuer origin, public addresses only, a development fixture address in development mode);
+every server-initiated HTTP call (a sync, a webhook, anything) goes through `infra/outbound/`.
 
 ### The guard
 

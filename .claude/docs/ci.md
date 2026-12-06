@@ -20,7 +20,7 @@ Owns: the CI jobs and what each gates, the failure alerting, local gates vs CI, 
   - `npm audit` (high+) on `e2e/`, the full tree (the `web` job audits `web/` with `--omit=dev`).
 - `k8s-static`: kubeconform over `k8s/` and `k8s/local/`; the app deployment pinned to one replica with strategy `Recreate` (the in-memory lockout and MFA state assumes one pod); the front-door ConfigMap pinned (the app Deployment's refs as an explicit list of key names, not a count; the base `k8s/front-door.yaml` stays the production posture and `apply-local.sh`'s render carries exactly one `astrolabe-front-door` ConfigMap).
 - `images`: an image build plus a Trivy scan, on `master` pushes and on every pull request that changes more than Markdown (the `changes` job decides, as for `server`).
-- `e2e.yml`, the blackbox Playwright suite, runs nightly and on demand, and re-scans its image with the same Trivy gate.
+- `e2e.yml`, the blackbox Playwright suite, runs nightly and on demand, and re-scans its image with the same Trivy gate. After the main run it starts a second, disposable stack (`docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml`: its own host ports 15437, 18029, 18086 and 18096-18098, a stub identity provider, never a real one) and runs only `sso.spec.ts` on it with `E2E_SSO=1` (`e2e/scenarios/sso.md`); both steps have `ci-steps` rows (`build-times.md`).
 - Dependabot (`.github/dependabot.yml`) checks every workspace, Actions and container manifests weekly (`dependencies.md`, `dependency-reproducibility.md`).
 - The job time budgets: `build-times.md` "Budgets".
 
