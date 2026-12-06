@@ -32,6 +32,14 @@ subprojects {
     version = "1.0.0-SNAPSHOT"
 }
 
+// CI runs Gradle with `--build-cache` for the compile tasks (`ci.yml`, Astrolabe WHY 4). A test run is the gate itself (a real Postgres, Docker, the stubs, a clock): it must never be replayed
+// from a cache entry, whatever its declared inputs say, in any project (a future `:core` test included). Without `--build-cache` (every local run) this changes nothing.
+allprojects {
+    tasks.withType<Test>().configureEach {
+        outputs.cacheIf("a test run is the gate and is never replayed from the build cache") { false }
+    }
+}
+
 // The settings plugins DSL resolves before project buildscript locking is available. Resolve
 // the same marker here using the shared version property so its implementation enters the
 // root lockfile and the vulnerability scan without adding it to the application classpath.

@@ -92,7 +92,7 @@ the week of 01-13 loads 1 + 2 = 3 of 10 (the server's answer agrees; checked by 
 ## Not covered here (and why)
 
 - **The unplaced rows ("no capacity after …", "no room within the 520-week horizon"), the link badges and the "resolves" text** — the server
-  tests pin every verdict and the web unit tests render each row; `accessibility.spec.ts` scans the open proposal with a conflict and a resolved
+  tests pin every verdict and the web unit tests render each row; `accessibility-detail.spec.ts` scans the open proposal with a conflict and a resolved
   link on the page.
 - **The 403/404 matrix of the proposal and batch routes** — covered by the server tests (`ScheduleProposalTest`, `TeamScheduleBatchTest`); here only
   the visible consequence (no button for the owner).

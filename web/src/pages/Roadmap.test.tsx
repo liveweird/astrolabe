@@ -14,6 +14,9 @@ import { ONE_POOL, TWO_POOLS } from "../test/capacityPools";
 import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
 
+// `userEvent.setup({ delay: null })` skips user-event's `setTimeout(0)` pause after each action: the tests await the DOM themselves,
+// and under a fake clock the pause waits for the clock's next tick (Astrolabe WHY 4).
+
 type FetchMock = ReturnType<typeof vi.fn>;
 
 const PICK_KEY = "astrolabe.viewSettings.planning.programPick";
@@ -252,7 +255,7 @@ describe("Roadmap page", () => {
   });
 
   test("the zoom is remembered under its own key", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await user.click(screen.getByText("Year"));
@@ -261,7 +264,7 @@ describe("Roadmap page", () => {
   });
 
   test("an editor gets a drag handle on every project row and the full menu per ranked row", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(document.querySelectorAll("[data-row-handle]")).toHaveLength(4);
@@ -284,7 +287,7 @@ describe("Roadmap page", () => {
   });
 
   test("Move up PUTs the complete new order with the view's revision, reorders at once, announces it and the menu keeps focus", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openMenu(user, "Audit");
@@ -300,7 +303,7 @@ describe("Roadmap page", () => {
   });
 
   test("the revision from a successful save is the next save's expectedRevision", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openMenu(user, "Invoices");
@@ -314,7 +317,7 @@ describe("Roadmap page", () => {
   });
 
   test("Move to top and Move to bottom, and the ends of the ranked block disable what cannot move", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openMenu(user, "Invoices");
@@ -332,7 +335,7 @@ describe("Roadmap page", () => {
   });
 
   test("Rank appends an unranked project at the end; Unrank takes a ranked one out", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openMenu(user, "Ledger");
@@ -352,7 +355,7 @@ describe("Roadmap page", () => {
 
   test("a stale 409 says the roadmap changed, rolls the list back and reloads the view", async () => {
     putStatus = { status: 409, body: STALE };
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     const before = gets(mockFetch);
@@ -366,7 +369,7 @@ describe("Roadmap page", () => {
   });
 
   test("a saved move is forgotten: a later failed pointer drag does not pull the focus back to that row", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openMenu(user, "Audit");
@@ -385,7 +388,7 @@ describe("Roadmap page", () => {
 
   test("any other failure rolls the optimistic order back with an inline alert (403 says it is not allowed; 400 and 500 have their own words)", async () => {
     putStatus = { status: 403 };
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openMenu(user, "Audit");
@@ -414,7 +417,7 @@ describe("Roadmap page", () => {
       if ((init?.method ?? "GET") === "PUT") return new Promise<Response>((resolve) => resolvers.push(resolve));
       return inner(url, init);
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openMenu(user, "Audit");
@@ -484,7 +487,7 @@ describe("Roadmap page: filters and the program pick", () => {
   }
 
   test("the filters narrow the rows, the facts line and the flag panel together, and are remembered", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { unmount } = renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openFilters(user);
@@ -502,7 +505,7 @@ describe("Roadmap page: filters and the program pick", () => {
   });
 
   test("team, owner and flagged-only: a team matches projects with milestones on it", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openFilters(user);
@@ -525,7 +528,7 @@ describe("Roadmap page: filters and the program pick", () => {
   });
 
   test("the program pick narrows the rows and is stored under the ONE shared key; an unknown stored id is ignored", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openFilters(user);
@@ -545,7 +548,7 @@ describe("Roadmap page: filters and the program pick", () => {
   test("a move under a filter is relative to the VISIBLE ranked rows: the hidden rows keep their order", async () => {
     // Only Platform's projects show: Invoices and Audit (Taxes is hidden between them). Move Audit up = above Invoices.
     localStorage.setItem("astrolabe.viewSettings.roadmap.filter.workStream", "1");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(rowLabels()).toEqual(["Invoices", "Audit"]);
@@ -586,7 +589,7 @@ describe("Roadmap page: the filters in the address", () => {
   });
 
   test("?ownerPersonId= narrows as the panel does and the panel shows the owner selected", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />, { route: "/roadmap?ownerPersonId=6" });
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(rowLabels()).toEqual(["Taxes", "Unranked", "Ledger"]);
@@ -595,7 +598,7 @@ describe("Roadmap page: the filters in the address", () => {
   });
 
   test("?teamId= narrows as the panel does and the panel shows the team selected", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />, { route: "/roadmap?teamId=2" });
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(rowLabels()).toEqual(["Taxes"]);
@@ -617,7 +620,7 @@ describe("Roadmap page: the filters in the address", () => {
 
   test("a change on a linked view is remembered as the whole shown state", async () => {
     localStorage.setItem(WS_KEY, "2");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />, { route: "/roadmap?flagged=true" });
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openFiltersPanel(user);
@@ -642,7 +645,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
   test("?unranked=true over a remembered pick lists every unranked project and no ranked row; the switch reads on and the memory is intact", async () => {
     localStorage.setItem(PICK_KEY, JSON.stringify([10]));
     localStorage.setItem(WS_KEY, "1");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderAt("/roadmap?unranked=true");
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(rowLabels()).toEqual(["Unranked", "Ledger"]);
@@ -657,7 +660,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
   });
 
   test("?severity=WARNING lists the projects with a warning and the select shows it; INFO lists the ones with an info", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { unmount } = renderAt("/roadmap?severity=WARNING");
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(rowLabels()).toEqual(["Invoices", "Taxes"]);
@@ -671,7 +674,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
   });
 
   test("the select and the switch rewrite the address by replace, narrow the rows and are remembered", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderAt("/roadmap");
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openFiltersPanel(user);
@@ -701,7 +704,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
   });
 
   test("the filter badge counts the new filters, and the flag panel still lists the infos of the rows shown with its own control", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderAt("/roadmap?severity=WARNING&unranked=false");
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(screen.getByRole("button", { name: /^Filters/ })).toHaveTextContent("1");
@@ -722,7 +725,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
     });
 
     test("the row leaves at once, the PUT is the appended order, the page says so and the focus lands on the next row's menu button", async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderAt("/roadmap?unranked=true");
       await screen.findByRole("grid", { name: "Roadmap timeline" });
       expect(rowLabels()).toEqual(["Unranked", "Ledger", "Mortgage", "Zoning"]);
@@ -736,7 +739,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
     });
 
     test("the last row hands the focus to the previous one", async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderAt("/roadmap?unranked=true");
       await screen.findByRole("grid", { name: "Roadmap timeline" });
       await openMenu(user, "Zoning");
@@ -748,7 +751,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
 
     test("Rank of the only unranked row: the empty state shows, the page says the rank and the Filters button has the focus", async () => {
       view = viewOf({ unranked: [LEDGER] });
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderAt("/roadmap?unranked=true");
       await screen.findByRole("grid", { name: "Roadmap timeline" });
       await openMenu(user, "Ledger");
@@ -766,7 +769,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
     ])("%s on that Rank brings the row back and the focus returns to its menu button", async (_name, status, saysSo) => {
       view = viewOf({ unranked: [LEDGER] });
       putStatus = status;
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderAt("/roadmap?unranked=true");
       await screen.findByRole("grid", { name: "Roadmap timeline" });
       await openMenu(user, "Ledger");
@@ -779,7 +782,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
 
     test("a Rank of a middle row that is rolled back returns the focus from the neighbour to the row", async () => {
       putStatus = { status: 403 };
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderAt("/roadmap?unranked=true");
       await screen.findByRole("grid", { name: "Roadmap timeline" });
       await openMenu(user, "Mortgage");
@@ -798,7 +801,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
         if ((init?.method ?? "GET") === "PUT") return new Promise<Response>((resolve) => resolvers.push(resolve));
         return inner(url, init);
       });
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderAt("/roadmap?unranked=true");
       await screen.findByRole("grid", { name: "Roadmap timeline" });
       await openMenu(user, "Ledger");
@@ -816,7 +819,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
     });
 
     test("without the filter the ranked row keeps the focus on its own menu button (unchanged)", async () => {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       renderAt("/roadmap");
       await screen.findByRole("grid", { name: "Roadmap timeline" });
       await openMenu(user, "Mortgage");
@@ -829,7 +832,7 @@ describe("Roadmap page: unranked projects only and the flag severity", () => {
 
 describe("Roadmap page: flags", () => {
   test("the panel lists every flag in words, warnings first, behind a disclosure; Show in timeline focuses the row", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(screen.queryByRole("table", { name: "Flags of the projects shown" })).toBeNull();
@@ -849,7 +852,7 @@ describe("Roadmap page: flags", () => {
   });
 
   test("the severity filter narrows the list with counts in its labels, leaves the row icons alone, and an empty slice says so", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await user.click(screen.getByRole("button", { name: "Show the 4 flags" }));
@@ -877,7 +880,7 @@ describe("Roadmap page: flags", () => {
 
   test("a severity with no flags shows a short line instead of an empty table", async () => {
     view = viewOf({ ranked: [{ position: 1, project: TAXES }], unranked: [] });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await user.click(screen.getByRole("button", { name: "Show the 1 flag" }));
@@ -933,7 +936,7 @@ describe("Roadmap page: arrows", () => {
 describe("Roadmap page: without rights and the empty states", () => {
   test("without can.editRank the page reads: no handles, no ranking items in the menu, read-only bars", async () => {
     view = viewOf({ can: { editRank: false } });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(rowLabels()).toEqual(["Invoices", "Taxes", "Audit", "Unranked", "Ledger"]);
@@ -949,7 +952,7 @@ describe("Roadmap page: without rights and the empty states", () => {
 
   test("a viewer with no right still has the project's Dependencies in the row menu: the text path of the arrows, an in-page action (not a link) whose effect is pinned in Roadmap.dependencies.test.tsx", async () => {
     view = viewOf({ can: { editRank: false } });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(<Roadmap />);
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openMenu(user, "Taxes");
@@ -998,7 +1001,7 @@ describe("Roadmap page: the pool filter", () => {
   const openFiltersPanel = async (user: ReturnType<typeof userEvent.setup>) => user.click(await screen.findByRole("button", { name: /^Filters/ }));
 
   test("a registry of one pool draws no Pool field", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderAt("/roadmap");
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openFiltersPanel(user);
@@ -1008,7 +1011,7 @@ describe("Roadmap page: the pool filter", () => {
 
   test("two pools: the select lists them, says whose pool it reads, narrows the rows, is written to the address and remembered, and its clear button undoes it", async () => {
     pools = TWO;
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderAt("/roadmap");
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     await openFiltersPanel(user);
@@ -1028,7 +1031,7 @@ describe("Roadmap page: the pool filter", () => {
 
   test("?poolId= is shown as written, the select reads it, and the memory is not written", async () => {
     pools = TWO;
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderAt("/roadmap?poolId=1");
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(rowLabels()).toEqual(["Invoices", "Audit"]);
@@ -1059,7 +1062,7 @@ describe("Roadmap page: the pool filter", () => {
       return answer(url, init);
     });
     pools = TWO;
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderAt("/roadmap?poolId=2");
     await screen.findByRole("grid", { name: "Roadmap timeline" });
     expect(rowLabels()).toEqual(["Taxes", "Unranked", "Ledger"]);

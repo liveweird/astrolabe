@@ -114,7 +114,7 @@
   the rollback, the dialog's validation and its Clear button, the Programs page's copy of every gesture** - pinned by `Roadmap.window.test.tsx`,
   `Programs.window.test.tsx` and `targetWindowUpdate.test.ts`; the draw and the move run here against the real layout (the pointer going
   through the span bar is the part a unit test cannot show), the real handle resize is the project view's scenario.
-- **Flags with real data** - the flag icons and panel are scanned with a drifting fixture project and a violated link by `accessibility.spec.ts`.
+- **Flags with real data** - the flag icons and panel are scanned with a drifting fixture project and a violated link by `accessibility-detail.spec.ts`.
 - **The clicks on Home's two flag badges** (`severity=WARNING` / `INFO`) - vitest (`Home.test.tsx`) pins the hrefs; step 3 opens the address a badge writes. The focus after Rank under "Unranked projects only", the Info severity, the filter chain's combinations and the remembered keys - pinned by `Roadmap.test.tsx`, `roadmapRows.test.ts`, `roadmapFilterParams.test.ts` and `useRoadmapFilters.test.tsx`; the Polish text (vitest).
 
 ## Scenario: the Roadmap opens in the mode last used, and a link that names a mode shows it without changing it

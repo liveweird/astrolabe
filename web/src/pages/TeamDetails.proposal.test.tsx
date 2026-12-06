@@ -14,6 +14,8 @@ import { ONE_POOL, TWO_POOLS } from "../test/capacityPools";
 
 // The schedule proposal on the team page: the button, the preview mode on the timeline (read-only, second bars, appended rows, the
 // proposed load), the notes, and (C5) the Proposed schedule section - accept selected, the outcome and stale notes, Discard.
+// `userEvent.setup({ delay: null })` skips user-event's `setTimeout(0)` pause after each action: the tests await the DOM themselves,
+// and under a fake clock the pause waits for the clock's next tick (Astrolabe WHY 4).
 
 const TOKEN_KEY = "astrolabe.auth.token";
 const ROLES_KEY = "astrolabe.auth.roles";
@@ -232,7 +234,7 @@ describe("the Propose schedule button", () => {
   });
 
   test("POSTs the viewer's local calendar day and opens the preview", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     expect(proposalPosts()).toEqual([{ asOf: localIsoDate() }]);
     expect(proposeButton()).toBeDisabled();
@@ -242,7 +244,7 @@ describe("the Propose schedule button", () => {
 
 describe("the preview", () => {
   test("proposal bars beside the current ones, rows appended for the tray's milestones, the proposed load in the strip, no idle bands", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     expect(proposalBars()).toHaveLength(2);
     expect(screen.getByRole("img", { name: "Proposed: tp-b, 2027-06-14 to 2027-06-16, read-only" })).toBeInTheDocument();
@@ -261,7 +263,7 @@ describe("the preview", () => {
   });
 
   test("the page is read-only: bars without handles, no row menu schedule or order items, tray Schedule disabled, no Reset order, no capacity edits", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     // before: all of it is there
@@ -286,7 +288,7 @@ describe("the preview", () => {
   });
 
   test("Discard closes the preview without a request and brings the page back as it was", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     const before = mockFetch.mock.calls.length;
     await user.click(screen.getByRole("button", { name: "Discard" }));
@@ -306,7 +308,7 @@ describe("the preview", () => {
       200,
       proposalOf({ moves: [], unchanged: [], unplaced: [{ milestoneId: 3, name: "tp-tray", projectId: 7, projectName: "Invoices", poolId: 1, reason: "NO_ROOM" }] }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     expect(screen.getByText("0 moves · 0 newly scheduled · 0 stay · 1 could not be placed")).toBeInTheDocument();
     expect(screen.getByText("no room within the 520-week horizon")).toBeInTheDocument();
@@ -318,7 +320,7 @@ describe("the preview", () => {
 describe("a proposal that opens nothing", () => {
   test("nothing to propose: a dismissible note, said in the status region; no preview", async () => {
     proposalAnswer = jsonResponse(200, proposalOf({ moves: [], unchanged: [1, 2], unplaced: [], weeks: [] }));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Propose schedule" }));
@@ -343,7 +345,7 @@ describe("a proposal that opens nothing", () => {
         weeks: [],
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Propose schedule" }));
@@ -353,7 +355,7 @@ describe("a proposal that opens nothing", () => {
 
   test("a refused request reads in words, inline, and opens nothing; a new request clears it", async () => {
     proposalAnswer = () => jsonResponse(403, { title: "Forbidden", status: 403 });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Propose schedule" }));
@@ -379,7 +381,7 @@ describe("a weekend asOf", () => {
         weeks: [],
       }),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Propose schedule" }));
@@ -390,7 +392,7 @@ describe("a weekend asOf", () => {
 describe("read-only while a proposal is requested or open", () => {
   test("a tray Schedule and the row menu's items during the request window are refused out loud, with no PUT", async () => {
     const release = heldProposal();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Propose schedule" }));
@@ -419,7 +421,7 @@ describe("read-only while a proposal is requested or open", () => {
       unscheduled: [TRAYED, rollout],
     });
     const release = heldProposal();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     const timeline = await screen.findByRole("grid", { name: "Team milestone timeline" });
     const dashedRow = () => within(timeline).getAllByRole("row").find((row) => row.textContent?.includes("(unscheduled; dates from Jira)")) as HTMLElement;
@@ -446,7 +448,7 @@ describe("read-only while a proposal is requested or open", () => {
 
   test("a schedule dialog that is open when the proposal resolves is gone, stays gone after Discard, and nothing can be written", async () => {
     const release = heldProposal();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Operations for tp-a" }));
@@ -463,7 +465,7 @@ describe("read-only while a proposal is requested or open", () => {
 
   test("an open Reset-order confirm is closed the same way and does not come back", async () => {
     const release = heldProposal();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Reset order" }));
@@ -478,7 +480,7 @@ describe("read-only while a proposal is requested or open", () => {
 
   test("an open capacity editor is closed when a proposal is requested and does not come back", async () => {
     const release = heldProposal();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Add period" }));
@@ -492,7 +494,7 @@ describe("read-only while a proposal is requested or open", () => {
 
   test("with no capacity period the hint to add one is hidden while previewing and back after Discard", async () => {
     view = viewOf({ capacity: { periods: [] } });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     expect(screen.getByText(/Add a period to compare/)).toBeInTheDocument();
@@ -505,7 +507,7 @@ describe("read-only while a proposal is requested or open", () => {
   });
 
   test("the row appended for a tray milestone has a kebab named apart from the tray row's", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     expect(screen.getAllByRole("button", { name: "Operations for tp-tray" })).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Operations for tp-tray (proposed row)" })).toBeInTheDocument();
@@ -518,7 +520,7 @@ describe("focus", () => {
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled as unknown as typeof original;
     try {
-      const user = userEvent.setup();
+      const user = userEvent.setup({ delay: null });
       await openPreview(user);
       const heading = screen.getByRole("heading", { level: 3, name: "Proposed schedule" });
       await waitFor(() => expect(heading).toHaveFocus());
@@ -542,7 +544,7 @@ describe("focus", () => {
 describe("a refetch under an open proposal", () => {
   test("a plan refetch (another tab's write) does not discard it: the bars stay and the view is re-read", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage(client);
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Propose schedule" }));
@@ -564,7 +566,7 @@ describe("the Proposed schedule section", () => {
   const acceptButton = (count: number) => screen.getByRole("button", { name: `Accept selected (${count})` });
 
   test("an h3 right under the timeline, before the Unscheduled tray; absent without a proposal", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     expect(headingOutline().map(([, text]) => text)).not.toContain("Proposed schedule");
@@ -589,7 +591,7 @@ describe("the Proposed schedule section", () => {
 
   test("Accept selected sends exactly the selected moves with the proposal's revision, then the outcome note replaces the section", async () => {
     batchAnswer = jsonResponse(200, { revision: 11, accepted: [2], skipped: [] });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(screen.getByRole("checkbox", { name: "Accept tp-tray" }));
     expect(acceptButton(1)).toBeEnabled();
@@ -611,7 +613,7 @@ describe("the Proposed schedule section", () => {
 
   test("a skipped milestone is named in the outcome note, with the server's reason in words", async () => {
     batchAnswer = jsonResponse(200, { revision: 11, accepted: [2], skipped: [{ milestoneId: 3, reason: "STALE" }] });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(acceptButton(2));
     const note = await screen.findByRole("note");
@@ -623,7 +625,7 @@ describe("the Proposed schedule section", () => {
 
   test("a whole-batch stale refusal closes the preview, says so in a note and reloads the view", async () => {
     batchAnswer = jsonResponse(409, { type: "urn:astrolabe:problem:stale-revision", title: "Conflict", status: 409, detail: "stale" });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     const reads = () => mockFetch.mock.calls.filter(([url]) => url === "/api/v1/views/team/1").length;
     const before = reads();
@@ -638,7 +640,7 @@ describe("the Proposed schedule section", () => {
 
   test("a stale-scope refusal swaps in a fresh preview with the ticks kept, an orange note, and the focus on the new section's heading", async () => {
     batchAnswer = jsonResponse(409, { type: "urn:astrolabe:problem:stale-scope", title: "Conflict", status: 409, detail: "scope" });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(screen.getByRole("checkbox", { name: "Accept tp-tray" }));
     proposalAnswer = jsonResponse(200, proposalOf({ revision: 11, scopeHash: "d".repeat(64) }));
@@ -657,7 +659,7 @@ describe("the Proposed schedule section", () => {
 
   test("a stale-scope refusal whose fresh proposal arrives BEFORE the plan refetch still ends with Discard enabled and the heading focused", async () => {
     batchAnswer = jsonResponse(409, { type: "urn:astrolabe:problem:stale-scope", title: "Conflict", status: 409, detail: "scope" });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     // From here on the view's refetch (the refresh after the refusal) is held, so the fresh proposal resolves first.
     const served = mockFetch.getMockImplementation() as (url: string, init?: RequestInit) => Promise<Response>;
@@ -681,7 +683,7 @@ describe("the Proposed schedule section", () => {
 
   test("another failure stays inline with the preview open and the selection kept", async () => {
     batchAnswer = jsonResponse(403, { title: "Forbidden", status: 403 });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(screen.getByRole("checkbox", { name: "Accept tp-tray" }));
     await user.click(acceptButton(1));
@@ -702,7 +704,7 @@ describe("the Proposed schedule section", () => {
       new Promise<Response>((resolve) => {
         release = resolve;
       });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(acceptButton(2));
     await waitFor(() => expect(batchPosts()).toHaveLength(1));
@@ -718,7 +720,7 @@ describe("the Proposed schedule section", () => {
   });
 
   test("Discard closes the section without a batch and gives the focus back to Propose", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.queryByRole("table", { name: "Proposed schedule moves" })).toBeNull();
@@ -727,7 +729,7 @@ describe("the Proposed schedule section", () => {
   });
 
   test("Accept all and Accept none are announced as 'N of M selected'", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(screen.getByRole("checkbox", { name: "Accept all" }));
     expect(screen.getByRole("checkbox", { name: "Accept tp-b" })).not.toBeChecked();
@@ -764,7 +766,7 @@ describe("the ticked-subset check (1.8)", () => {
     const broken = link(1, end(2, "tp-b"), end(50, "Checkout page"), "OK", "VIOLATED");
     const old = link(4, end(60, "Design"), end(61, "Build"), "VIOLATED", "VIOLATED");
     proposalAnswer = jsonResponse(200, proposalOf({ dependencies: [broken, old] }));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     // every move ticked: the proposal's own verdicts and load, and no request however long we wait
     expect(within(rowOf("tp-b")).getByText("would violate: Invoices › Checkout page must start on 2027-06-17 or later")).toBeInTheDocument();
@@ -807,7 +809,7 @@ describe("the ticked-subset check (1.8)", () => {
     proposalAnswer = jsonResponse(200, proposalOf({ dependencies: [fine] }));
     const violated = link(1, end(2, "tp-b"), end(3, "tp-tray"), "OK", "VIOLATED");
     checkAnswer = jsonResponse(200, { teams: [{ teamId: 1, weeks: [week("2027-06-07", 4)], weeksTruncated: false, dependencies: [violated] }] });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     expect(screen.queryByText(/would be violated/)).toBeNull();
     expect(within(rowOf("tp-tray")).queryByText("Conflict")).toBeNull();
@@ -820,7 +822,7 @@ describe("the ticked-subset check (1.8)", () => {
   });
 
   test("the dashed bars follow the ticks: an unticked move loses its bar but keeps its row and its table entry, and ticking it again brings the bar back", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     expect(proposalBars()).toHaveLength(2);
     await user.click(screen.getByRole("checkbox", { name: "Accept tp-tray" }));
@@ -843,7 +845,7 @@ describe("the ticked-subset check (1.8)", () => {
     const broken = link(1, end(2, "tp-b"), end(50, "Checkout page"), "OK", "VIOLATED");
     proposalAnswer = jsonResponse(200, proposalOf({ dependencies: [broken] }));
     checkAnswer = jsonResponse(500, { title: "Internal Server Error", status: 500 });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(screen.getByRole("checkbox", { name: "Accept tp-tray" }));
     expect(await screen.findByText("The ticked moves could not be checked; the warnings describe all moves.")).toBeInTheDocument();
@@ -865,7 +867,7 @@ describe("the ticked-subset check (1.8)", () => {
         : jsonResponse(200, { teams: [{ teamId: 1, weeks: [week("2027-06-14", 3)], weeksTruncated: false, dependencies: [] }] });
     };
     batchAnswer = jsonResponse(403, { title: "Forbidden", status: 403 });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(screen.getByRole("checkbox", { name: "Accept tp-tray" }));
     await waitFor(() => expect(checkPosts()).toHaveLength(1));
@@ -880,7 +882,7 @@ describe("the ticked-subset check (1.8)", () => {
 
   test("a successful subset accept sends no further check request", async () => {
     batchAnswer = jsonResponse(200, { revision: 11, accepted: [2], skipped: [] });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await openPreview(user);
     await user.click(screen.getByRole("checkbox", { name: "Accept tp-tray" }));
     await waitFor(() => expect(checkPosts()).toHaveLength(1));
@@ -903,7 +905,7 @@ describe("pools in a proposal (2.0)", () => {
   };
 
   test("a preview whose weeks name two pools offers the strip's Load picker (the page's own weeks name one) and the moves name their pools", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     poolsAnswer = TWO_POOLS;
     proposalAnswer = jsonResponse(200, proposalOf({ weeks: [POOLED_WEEK], moves: [move(2, "tp-b", { poolId: 2, to: { start: "2027-06-14", end: "2027-06-16" } }), move(3, "tp-tray")] }));
     renderPage();
@@ -923,7 +925,7 @@ describe("pools in a proposal (2.0)", () => {
   });
 
   test("a proposal over one pool keeps the strip and the table as they were", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     poolsAnswer = TWO_POOLS;
     await openPreview(user);
     expect(screen.queryByRole("combobox", { name: "Load" })).toBeNull();
@@ -932,7 +934,7 @@ describe("pools in a proposal (2.0)", () => {
   });
 
   test("the pools on offer are those of the page's weeks AND the preview's: a preview of one pool keeps the picker and the pick, and closing it changes nothing", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     poolsAnswer = TWO_POOLS;
     view = viewOf({ weeks: [POOLED_WEEK] });
     proposalAnswer = jsonResponse(200, proposalOf({ weeks: [{ ...week("2027-06-07", 9), poolId: 1 }] }));

@@ -1194,7 +1194,7 @@ The schedule proposal: `proposals-web.md` "The Roadmap overview".
 
 ### Tests
 
-The page's co-located tests (`Programs*.test.tsx`, `utils/programsTree.test.ts`), the e2e `roadmap-overview.spec.ts` and the axe scans in `accessibility.spec.ts`.
+The page's co-located tests (`Programs*.test.tsx`, `utils/programsTree.test.ts`), the e2e `roadmap-overview.spec.ts` and the axe scans in `accessibility-detail`.
 
 ## Dependencies
 
@@ -1952,7 +1952,7 @@ An observed snapshot with `sprintsComplete: false` shows refresh guidance and di
 ### Tests
 
 The co-located `TeamDetails.test.tsx` (the page against a fetch-mock server that applies the order and schedule PUTs; the wrapped `DndContext` hands it the bar drop and the row drop; "the menu button
-keeps focus" through a real Move) and its `TeamDetails.pin|proposal|baseline|jira|flow.test.tsx` siblings (the others serve `READ_ONLY_PANEL`), the `Team*`, `ProposalTable`, `CapacityImportModal`, `FlowTeamLinkDialog`, `FlowRosterPanel` and hook tests; fixtures in `test/flow.ts`; the real browser is `e2e/tests/team-view.spec.ts` and `accessibility.spec.ts`.
+keeps focus" through a real Move) and its `TeamDetails.pin|proposal|baseline|jira|flow.test.tsx` siblings (the others serve `READ_ONLY_PANEL`), the `Team*`, `ProposalTable`, `CapacityImportModal`, `FlowTeamLinkDialog`, `FlowRosterPanel` and hook tests; fixtures in `test/flow.ts`; the real browser is `e2e/tests/team-view.spec.ts` and `accessibility-detail`.
 
 
 ## Capacity pools
@@ -2369,7 +2369,7 @@ The rules (restrained cyan, neutral defaults, success green, overlay close names
   - No teal for success because its tints are near-identical to the brand's: `theme.test.ts` pins the CIEDE2000 distance between the brand and success tints (≥ 10) and fills (≥ 20).
 - **Surfaces** (`light-dark()`, `Table.extend`: `web/CLAUDE.md`). **The table hover tint is theme-owned and AA-tested too** (`tableHover` in `themeVariables.ts`, applied by `table.table` in `theme.module.css` as `--table-hover-color`; light gray-1 `#f1f3f5`, dark dark-6
   `#2e2e2e`, because Mantine's own dark-5 left dimmed text at 4.44:1): `theme.test.ts` pins that every table ink clears 4.5:1 on it in both schemes and that it stays ≥ 1.1:1 against the row. The e2e
-  axe scan of hovered rows is in `accessibility.spec.ts`.
+  axe scan of hovered rows is in `accessibility-detail`.
 - A soft diffuse `shadows` scale and tightened heading sizes; Inter is bundled (`@fontsource-variable/inter`, imported in `main.tsx`): same-origin for the CSP `font-src 'self'`, the system stack the
   fallback.
 - **Overlay accessibility** (pinned by the e2e axe sweep over dialogs): `OneTimePasswordModal` is the one dialog with `withCloseButton={false}`. An OPEN row menu is scanned too (the `accessibility`

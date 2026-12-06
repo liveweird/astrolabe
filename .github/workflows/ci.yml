@@ -93,6 +93,22 @@ jobs:
           # and tests on the JDK the repo was verified on; bump the three together.
           java-version: 21.0.13
           cache: gradle
+      # Gradle's build cache for the COMPILE tasks (Astrolabe WHY 4): the job spent about 3 min compiling before the first test, every run from scratch, also when only web/ or e2e/ changed
+      # (the `changes` job skips the server job for Markdown-only pull requests only). Gradle's cache entries are content-addressed (task inputs -> outputs), so which archive this step
+      # restores can only change how many tasks hit, never what a hit contains; the key below (sources, build files, lockfiles) just picks the best archive: an exact hit when
+      # core/ and server/ are unchanged, else the latest one (core/ and the untouched tasks still hit). Dependency verification and locking are not involved: the compile classpath is resolved
+      # and checked against gradle/verification-metadata.xml BEFORE a task's cache key is computed, and `--dependency-verification strict` stays on the build command. The test tasks are never
+      # cached (build.gradle.kts), so the gate itself always runs. The cache lives in ~/gradle-build-cache (ASTROLABE_BUILD_CACHE_DIR, read by settings.gradle.kts), NOT in ~/.gradle/caches/build-cache-1:
+      # `setup-java`'s `cache: gradle` archives all of ~/.gradle/caches under a key without the sources, saved from any branch or pull request, so the default directory would be archived twice and
+      # a pull request would write into it. Only a push to master saves THIS archive (the step after the build); a pull request reads what master wrote and writes nothing. NOT measured: the saving
+      # is expected for the commits that leave core/ and server/ alone (a web- or e2e-only commit: all the compile and detekt tasks hit), and is nil for one that changes server sources;
+      # read the "Build and test (Gradle)" step of the first runs of each kind (`ci-times.mjs --steps server`).
+      - name: Restore the Gradle build cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/gradle-build-cache
+          key: gradle-build-cache-${{ runner.os }}-${{ hashFiles('core/src/**', 'server/src/**', '**/*.gradle.kts', 'gradle/libs.versions.toml', '**/*gradle.lockfile') }}
+          restore-keys: gradle-build-cache-${{ runner.os }}-
       # The test Postgres image downloads while Gradle compiles instead of inside the first fork's container
       # start (the `postgres` fixture cost was 12-15 s per fork on CI against ~4 s with a cached image, measured in Flow).
       # Backgrounded on purpose: the runner reaps it at job end, and the Docker daemon joins Testcontainers'
@@ -116,7 +132,13 @@ jobs:
       # `-Pforks=2`: two parallel test JVMs, each with its own Testcontainers Postgres (`.claude/docs/testing.md` "Parallel forks";
       # `-Xmx512m` x 2 forks + 2 Postgres fit the 16 GB / 4 vCPU runner). Named so `ci-times.mjs --steps server` can carry a budget row for it.
       - name: Build and test (Gradle)
-        run: ./gradlew --dependency-verification strict check :server:installDist --no-daemon --stacktrace -Pforks="$TEST_FORKS"
+        run: ASTROLABE_BUILD_CACHE_DIR="$HOME/gradle-build-cache" ./gradlew --dependency-verification strict --build-cache check :server:installDist --no-daemon --stacktrace -Pforks="$TEST_FORKS"
+      - name: Save the Gradle build cache (master only)
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/gradle-build-cache
+          key: gradle-build-cache-${{ runner.os }}-${{ hashFiles('core/src/**', 'server/src/**', '**/*.gradle.kts', 'gradle/libs.versions.toml', '**/*gradle.lockfile') }}
       # Time visibility, never a gate: the slowest test classes/cases go to the job summary, and a
       # ::warning:: annotation fires when the test time exceeds the `ci.server-tests` alarm in
       # scripts/timings/budgets.json. Uses the runner's preinstalled node (>= 20; the script needs 18+,

@@ -115,7 +115,7 @@ overlap only warns), and a new `m3` (2 MD) is scheduled 2043-01-19..01-21.
   `baselineOverlay.test.ts`); `roadmap.spec.ts` owns the ranking and writing it here would race it. The comparison page's rank sentence is asserted in the
   two-baseline scenario only. A deleted "now" baseline (the typed 400 that drops `against`) is covered by `BaselineCompare.against.test.tsx`.
 - **The roadmap and programs overlays** — the web unit tests (`Roadmap.baseline.test.tsx`, `Programs.baseline.test.tsx`); the axe scans in
-  `accessibility.spec.ts` cover the team page, the registry and the comparison page.
+  `accessibility-baselines.spec.ts` cover the team page, the registry and the comparison page.
 - **A baseline taken before 1.26 ("not captured") and the Links and Capacity sections under "Compare against"** — the server tests (`BaselineViewTest`) and the web unit tests (`BaselineCompare.frozen.test.tsx`, `BaselineLinksSection.test.tsx`, `BaselineCapacitySection.test.tsx`); a pre-1.26 header cannot be made through the API.
 - **The project page's overlay and Movement section, the comparison page's "Show on timeline" / "Show on the roadmap" and the "(latest)" label** — the web
   unit tests (`ProjectView.baseline.test.tsx`, `BaselineCompare.test.tsx`, `BaselinePicker.test.tsx`).

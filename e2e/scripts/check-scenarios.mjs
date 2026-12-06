@@ -1,8 +1,8 @@
 // The scenario-parity gate (2026-08 review round): every spec has its scenario file and every
 // test() title appears as a `## Scenario:` heading VERBATIM — and vice versa (the compiler
 // contract in scenarios/README.md, previously verified by hand at every checkup).
-// accessibility.spec.ts is the registered exception: its titles are a template literal
-// instantiated per page, so its scenario keeps a placeholder heading (see scenarios/README.md).
+// The four accessibility specs are the registered exception: their titles are template literals instantiated per page, so their scenarios keep a placeholder heading
+// (see scenarios/README.md). Their lint rule `sonarjs/assertions-in-tests` is off (the assert lives in the shared `scan()`), so every test body must call `scan(` here instead.
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -10,7 +10,12 @@ import { dirname, join } from "node:path";
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const testsDir = join(root, "tests");
 const scenariosDir = join(root, "scenarios");
-const SKIP = new Set(["accessibility.spec.ts"]);
+const ACCESSIBILITY_SPECS = new Set([
+  "accessibility.spec.ts",
+  "accessibility-detail.spec.ts",
+  "accessibility-integrations.spec.ts",
+  "accessibility-baselines.spec.ts",
+]);
 
 // Matches a top-level test declaration's double-quoted title (also when the title starts on
 // the next line); modifier calls (`test.skip(`, `test.only(`) don't match — they are preceded by a dot.
@@ -22,6 +27,20 @@ const fail = (msg) => {
   failures += 1;
   console.error(`✗ ${msg}`);
 };
+
+/** The `test(` declarations of a source whose body (to the closing `});` at the declaration's own indentation) holds no `scan(` call. */
+function testsWithoutScan(src) {
+  const lines = src.split("\n");
+  const missing = [];
+  lines.forEach((line, i) => {
+    const m = /^(\s*)test\(/.exec(line);
+    if (!m) return;
+    let end = i + 1;
+    while (end < lines.length && !lines[end].startsWith(`${m[1]}});`)) end += 1;
+    if (!lines.slice(i, end + 1).some((l) => l.includes("scan("))) missing.push(`line ${i + 1}`);
+  });
+  return missing;
+}
 
 const specs = readdirSync(testsDir).filter((f) => f.endsWith(".spec.ts"));
 const scenarioFiles = new Set(
@@ -36,7 +55,10 @@ for (const spec of specs) {
     continue;
   }
   scenarioFiles.delete(scenarioName);
-  if (SKIP.has(spec)) continue;
+  if (ACCESSIBILITY_SPECS.has(spec)) {
+    for (const name of testsWithoutScan(readFileSync(join(testsDir, spec), "utf8"))) fail(`${spec}: a test body never calls scan(: ${name}`);
+    continue;
+  }
 
   const src = readFileSync(join(testsDir, spec), "utf8");
   const titles = [...src.matchAll(TITLE_RE)].map((m) => m[1]);

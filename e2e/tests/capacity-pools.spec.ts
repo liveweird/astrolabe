@@ -4,7 +4,7 @@
 // the team page's Load picker and the pool-over mark of a week over in one pool and not in total, a schedule proposal that places each milestone against its own pool's lane,
 // and the Prioritization pool filter.
 // Owns: the pool registry's writes that other specs could see: this spec is the only one that creates or edits pools in a way another spec's rows may meet (any other spec may
-// create and delete its own non-default pools, e.g. `accessibility.spec.ts`'s `e2e-axe-pool-*`). NO spec in the parallel project moves the default pool: that one test lives in
+// create and delete its own non-default pools, e.g. `accessibility-baselines.spec.ts`'s `e2e-axe-pool-*`). NO spec in the parallel project moves the default pool: that one test lives in
 // `capacity-pools-default.spec.ts`, which runs alone after every other file. Every pool this spec creates carries a unique `e2e-pool-*` name and is deleted by the afterEach, AFTER
 // the rows that name it (a pool in use answers 409, which fails the teardown: it would be this spec's own leak). No assertion reads the registry's size or relies on a pool this spec did not create (the original default
 // is read when needed, never assumed; the worlds name their pools explicitly, so the default is in no split or project of theirs except where the test says so). The proposal and the

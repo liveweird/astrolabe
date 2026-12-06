@@ -100,5 +100,5 @@ Own plan as in the first scenario; the program pick is set to its two programs.
 - **Editing the target window** - the band's move, the draw and the dialog are the same project row on this page as on the Roadmap: the real-layout
   gestures run in the roadmap's scenario, this page's own write path (the tree's cache, the roll-up counts that follow a cleared drift, the refusal)
   is pinned by `Programs.window.test.tsx`.
-- **Flags with real data in the axe scan** - `accessibility.spec.ts` scans the tree with the fixture program opened (drift flag icon, the bundle
+- **Flags with real data in the axe scan** - `accessibility-detail.spec.ts` scans the tree with the fixture program opened (drift flag icon, the bundle
   arrow of a violated milestone link), light and dark.

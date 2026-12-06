@@ -74,7 +74,7 @@ Every login previews ONE cross-team run on the tree (the run, rights and section
 - **Lock** (`useProposalLock`, request to Discard): the RANKING and the target windows, because the rank is each team's default order. `proposal.guard` wraps the window commit (band, draw, the dialog's Save and Clear, the menu's Clear), `rankingChange` (the menu's Move, Move to top / bottom, Rank, Unrank) and `onReorder`; a refusal says "A proposal is open, so the schedule is read-only" in the page's status region and a visible note.
   `preview.locked` also takes the row handle, the menu's ranking and window items and the draw surface away. Dependencies stay UNLOCKED (as on the overview: an edit stales the accept, and the page says so).
 - **Accept** as on the overview, for the teams the viewer manages (a viewer who manages none previews: "This is a preview", no check asked). **No Save, no saved list, and `?proposal=` is ignored** (`useSavedRun`/`useSavedVerdict` `enabled: false`: nothing is read, nothing opens). Switching the mode discards the run (the body unmounts); `RoadmapModes` already drops `proposal`.
-- **Strings:** `roadmap.proposal.{requesting,intro,tooMany}` word the ranking's lock and the filters; every other string is `programs.proposal.*`. Tests: `Roadmap.proposal.test.tsx`, `RoadmapModes.test.tsx`; e2e `roadmap-proposal.spec.ts`, `accessibility.spec.ts`.
+- **Strings:** `roadmap.proposal.{requesting,intro,tooMany}` word the ranking's lock and the filters; every other string is `programs.proposal.*`. Tests: `Roadmap.proposal.test.tsx`, `RoadmapModes.test.tsx`; e2e `roadmap-proposal.spec.ts`, `accessibility-detail.spec.ts`.
 
 ## The cross-team run
 

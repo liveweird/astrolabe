@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // GitHub Actions job durations for the `ci` (and `e2e`) workflows, with trend and budget flags.
 // Read-only: `gh run list` / `gh run view` only. Needs an authenticated `gh` and node >= 18.
-// Budgets come from budgets.json (the one place). See .claude/docs/build-times.md.
+// Budgets come from budgets.json (the one place). `--by-cpu` also reads each job's runner CPU (cached) and reports per CPU bucket. See .claude/docs/build-times.md.
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -17,6 +17,7 @@ import {
   fmtDur,
   table,
 } from "./lib.mjs";
+import { cpuBucket, loadCache, parseCpu, saveCache } from "./runner-cpu.mjs";
 
 const execFileAsync = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,8 @@ const USAGE = `Usage: node scripts/timings/ci-times.mjs [options]
   --workflows LIST   comma-separated workflow names (default ci,e2e)
   --tsv              print the raw rows (created, sha, event, branch, job, seconds) instead of the table
   --steps JOB        also print the slowest steps of JOB in its latest successful run
+  --by-cpu           also report each job's medians per runner CPU bucket (fast / mid / slow, from the "Runner facts" step of the job's log,
+                     fetched once per job with gh and cached in ~/.cache/astrolabe/ci-runner-cpu.json); --tsv then gains a cpu column
   --repo OWNER/NAME  passed to gh as -R (default: the repository of the current directory)
   -h, --help`;
 
@@ -37,6 +40,7 @@ const { values: opts } = parseArgs({
     workflows: { type: "string", default: "ci,e2e" },
     tsv: { type: "boolean", default: false },
     steps: { type: "string" },
+    "by-cpu": { type: "boolean", default: false },
     repo: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
@@ -68,6 +72,12 @@ function listRuns(workflow, extra) {
   const args = ["run", "list", "--workflow", workflow, "--json", RUN_FIELDS, ...extra];
   if (opts.branch) args.push("--branch", opts.branch);
   return gh(args);
+}
+
+async function ghText(args) {
+  const full = opts.repo ? [...args, "-R", opts.repo] : args;
+  const { stdout } = await execFileAsync("gh", full, { maxBuffer: 256 * 1024 * 1024 });
+  return stdout;
 }
 
 async function jobsOf(run) {
@@ -121,7 +131,7 @@ async function collect(workflow) {
   successful.forEach((run, i) => {
     const ok = jobLists[i].filter((j) => j.conclusion === "success" && j.startedAt && j.completedAt);
     for (const j of ok) {
-      rows.push({ run, job: j.name, seconds: seconds(j.startedAt, j.completedAt) });
+      rows.push({ run, job: j.name, jobId: j.databaseId, seconds: seconds(j.startedAt, j.completedAt) });
     }
     if (workflow === "ci" && ok.length > 0) {
       const start = Math.min(...ok.map((j) => Date.parse(j.startedAt)));
@@ -147,13 +157,75 @@ async function collect(workflow) {
   return { workflow, successful, rows, walls, others };
 }
 
+/**
+ * Sets `row.cpu` (the CPU model) and `row.bucket` on every job row: from the cache, else from the job's log ("Runner facts"; an expired log is cached as "?",
+ * any other failure leaves the job in the "unknown" bucket for this run only).
+ */
+async function attachCpu(all) {
+  const cache = loadCache();
+  const rows = all.flatMap((c) => c.rows).filter((r) => r.jobId !== undefined);
+  const missing = [...new Set(rows.filter((r) => cache[r.jobId] === undefined).map((r) => r.jobId))];
+  if (missing.length > 0) console.error(`reading the runner CPU of ${missing.length} job log(s) (cached afterwards)...`);
+  let failed = 0;
+  await pool(missing, 6, async (id) => {
+    try {
+      cache[id] = parseCpu(await ghText(["run", "view", "--job", String(id), "--log"])) ?? "?";
+    } catch (err) {
+      // A log past its retention answers HTTP 410/404 (read from gh's stderr only: the message carries the job id, which may contain "404"): remember it.
+      // Anything else (network, a 5xx, rate limit) is never cached and is asked again next time.
+      if (/\bHTTP (404|410)\b|logs? (has|have )?expired/i.test(String(err.stderr ?? ""))) cache[id] = "?";
+      else failed += 1;
+    }
+  });
+  if (missing.length > 0) saveCache(cache);
+  if (failed > 0) console.error(`${failed} job log(s) could not be read (bucket "unknown"); run again to retry them`);
+  for (const r of rows) {
+    r.cpu = cache[r.jobId] ?? "?";
+    r.bucket = cpuBucket(r.cpu);
+  }
+}
+
 function tsv(all) {
-  const lines = ["created\tsha\tevent\tbranch\tjob\tseconds"];
+  const lines = [`created\tsha\tevent\tbranch\tjob\tseconds${opts["by-cpu"] ? "\tcpu" : ""}`];
   const rows = all.flatMap((c) => c.rows).sort((a, b) => a.run.createdAt.localeCompare(b.run.createdAt));
-  for (const { run, job, seconds: s } of rows) {
-    lines.push([run.createdAt, run.headSha.slice(0, 7), run.event, run.headBranch, job, Math.round(s)].join("\t"));
+  for (const row of rows) {
+    const { run, job, seconds: s } = row;
+    lines.push([run.createdAt, run.headSha.slice(0, 7), run.event, run.headBranch, job, Math.round(s), ...(opts["by-cpu"] ? [row.cpu] : [])].join("\t"));
   }
   return lines.join("\n");
+}
+
+/**
+ * The same medians per job AND runner CPU bucket, so a TREND compares like with like: a bucket's rows hold only the runs that drew that kind of runner
+ * (`(run wall)` has no single runner and is not listed). The legend names the models behind each bucket.
+ */
+function byCpuReport(c) {
+  const groups = new Map();
+  const models = new Map();
+  for (const r of [...c.rows].sort((a, b) => a.run.createdAt.localeCompare(b.run.createdAt))) {
+    const key = `${r.job}\t${r.bucket}`;
+    if (!groups.has(key)) groups.set(key, { job: r.job, bucket: r.bucket, samples: [] });
+    groups.get(key).samples.push(r.seconds);
+    if (!models.has(r.bucket)) models.set(r.bucket, new Set());
+    models.get(r.bucket).add(r.cpu);
+  }
+  const order = { fast: 0, mid: 1, slow: 2 };
+  const rank = (b) => order[b] ?? 3;
+  const rows = [...groups.values()]
+    .map((g) => {
+      const budget = budgetFor("ci", g.job);
+      return { ...g, budget, a: analyse(g.samples, budget) };
+    })
+    .sort((x, y) => x.job.localeCompare(y.job) || rank(x.bucket) - rank(y.bucket) || x.bucket.localeCompare(y.bucket));
+  const header = ["job", "cpu", ...ANALYSIS_HEADER.slice(1)];
+  const body = rows.map((g) => {
+    const [, ...rest] = analysisRow(g.job, g.a, g.budget);
+    return [g.job, g.bucket, ...rest];
+  });
+  const legend = [...models]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+    .map(([bucket, set]) => `  ${bucket}: ${[...set].map((m) => (m === "?" ? "no CPU line or log gone" : m)).join("; ")}`);
+  return ["", `${c.workflow} per runner CPU (n = runs that drew that CPU; "median 5" / "prev 5" within the bucket):`, table(header, body, ["l", "l", ...ANALYSIS_ALIGN.slice(1)]), ...legend].join("\n");
 }
 
 function report(c) {
@@ -176,6 +248,8 @@ function report(c) {
   });
   analysed.sort((x, y) => y.a.recent - x.a.recent);
   out.push(table(ANALYSIS_HEADER, analysed.map((x) => analysisRow(x.job, x.a, x.budget)), ANALYSIS_ALIGN));
+
+  if (opts["by-cpu"]) out.push(byCpuReport(c));
 
   const counted = {};
   for (const r of c.others) counted[r.conclusion || r.status] = (counted[r.conclusion || r.status] || 0) + 1;
@@ -239,6 +313,7 @@ const all = [];
 for (const workflow of opts.workflows.split(",").map((w) => w.trim()).filter(Boolean)) {
   all.push(await collect(workflow));
 }
+if (opts["by-cpu"]) await attachCpu(all);
 
 if (opts.tsv) {
   console.log(tsv(all));

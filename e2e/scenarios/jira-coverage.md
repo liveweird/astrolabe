@@ -36,7 +36,7 @@
      badge end inside epic one's cell.
 5. They scan the page with axe (WCAG A/AA, `color-contrast` included), light, then dark (`page.emulateMedia({ colorScheme })`, the `data-mantine-color-scheme`
    attribute confirms each).
-   - *Expected*: no violations in either scheme. (Scanned here because only this world has stories; `accessibility.spec.ts`'s Jira world binds `E2E-4`, which has none.)
+   - *Expected*: no violations in either scheme. (Scanned here because only this world has stories; `accessibility-integrations.spec.ts`'s Jira world binds `E2E-4`, which has none.)
 
 ## Scenario: the Deviations page lists the work Jira has that the plan does not, and the reverse
 

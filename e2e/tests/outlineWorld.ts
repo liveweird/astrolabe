@@ -1,4 +1,4 @@
-// The outline worlds (`outline.spec.ts`, `accessibility.spec.ts`), seeded through the admin API: a project the OWNER login owns, a team, an optional
+// The outline worlds (`outline.spec.ts`, `accessibility-baselines.spec.ts`), seeded through the admin API: a project the OWNER login owns, a team, an optional
 // READER login that owns nothing, milestones, and a draft outline written (and applied) through the API, so a test drives only what it is about.
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext } from "@playwright/test";

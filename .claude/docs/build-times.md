@@ -9,7 +9,7 @@ test harness (fixtures, forks, Kover) or anything that makes a gate slower.
 > would mislead here. The method and the budget mechanics below are kept. **The budgets in `scripts/timings/budgets.json` were measured at the 1.0.0 re-baseline** ("Astrolabe WHY 1" below) and **re-baselined on 2026-11-24** ("Astrolabe WHY 3"); each row's `why` holds its figure. Flow's `~/Sources/flow/.claude/docs/build-times.md` is the donor for any technique (statement-timeout cache, batched inserts,
 > fork balancing, the ESLint cache, AppCDS): read its WHY before re-inventing one, port it when the same symptom shows up.
 >
-> **"WHY n" in a code or workflow comment** means this file's own series, cited as `Astrolabe WHY n` (the series below: 1 to 3). Flow's numbering (its WHY 27, 48, 51 ...) is never cited from code here: a comment gives the one-line reason, and the donor entry is read in Flow's file when a technique is ported.
+> **"WHY n" in a code or workflow comment** means this file's own series, cited as `Astrolabe WHY n` (the series below: 1 to 5). Flow's numbering (its WHY 27, 48, 51 ...) is never cited from code here: a comment gives the one-line reason, and the donor entry is read in Flow's file when a technique is ported.
 
 ## Rules
 
@@ -32,6 +32,7 @@ node scripts/timings/ci-times.mjs --branch master       # the trunk only (PR noi
 node scripts/timings/ci-times.mjs --steps web           # + the slowest steps of that job's latest run
 node scripts/timings/ci-times.mjs --workflows e2e --steps e2e   # the nightly's per-step rows (build / start / specs)
 node scripts/timings/ci-times.mjs --tsv                 # raw rows: created, sha, event, branch, job, seconds
+node scripts/timings/ci-times.mjs --by-cpu --branch master   # + the medians per job AND runner CPU bucket (below)
 ```
 
 `--steps JOB` also shows each step's target/alarm and an `over target`/`OVER ALARM` flag when the step has a
@@ -43,6 +44,10 @@ Per job: latest, median of the last 5, median of the 5 before, min/max, the budg
 `over target`, `OVER ALARM`. A `(run wall)` row is the time to green. Runs that were not successful
 are listed separately (cancelled/failed counts, and `TIMEOUT?` for a job stopped right at a
 `timeout-minutes` value — those never enter the medians).
+
+**`--by-cpu`** (Astrolabe WHY 4) answers "was it the code or the runner?": every job's log has a "Runner facts" line with the CPU, and the same job runs on CPUs up to 1.6 times apart, so a median over a mixed draw can move with the draw alone.
+The flag reads that line once per job (`gh run view --job <id> --log`, 6 in flight, cached in `${XDG_CACHE_HOME:-~/.cache}/astrolabe/ci-runner-cpu.json`, so only a new job costs a call; a log past its retention is cached as gone) and adds a second table per workflow, rows per job and bucket, with the usual median, previous, min, max and flags computed WITHIN the bucket, so a `TREND` there compares like with like.
+The buckets are `CPU_CLASSES` in `scripts/timings/runner-cpu.mjs`: `fast` (Xeon 6975P/6973P), `mid` (Xeon 8370C/8573C, EPYC 9V45/9V74), `slow` (EPYC 7763); a CPU no class knows is a bucket named by its model, so a new runner type shows up. The legend lists the models behind each bucket, `--tsv` gains a `cpu` column, and `(run wall)` has no single runner and is not split. A re-baseline (Rules) takes its ten runs per bucket from this.
 
 **Local — `node scripts/timings/local-times.mjs`:**
 
@@ -314,9 +319,30 @@ Run ids 45289698488, 45289967710, 45292433612, 45293476642, 45293853827, 4529395
 
 **The two-fork trial.** The `server` median of 9m51s is 31 % under the 14m16s of the 1.23.0 sample and no red run of the window failed in the `server` job, so two forks stay.
 
+### Astrolabe WHY 4: web, e2e and server over their figures at 9588744 (status check, 2026-12-06)
+
+**Symptom.** At `9588744`: `web` 5m45s (was 3m48s, +51%); nightly `e2e` 16m53s (was 12m17s, over the alarm); `server` 11m42s; `images` 3m40s; local `web-gates` 1m02s (previously 44s).
+
+**Evidence.** The runner CPU is in each job's Runner facts step; fast Xeon 6975P against slow EPYC 7763.
+- Web on the same CPU: 3,887 -> 5,192 tests, file-time sum 5m55s -> 10m11s (91 -> 118 ms a test), the pool, outline and proposal pages heaviest (ProjectView 18 -> 27 s, TeamDetails 12 -> 20 s, Roadmap 9.3 -> 17 s).
+- e2e: `accessibility.spec.ts` was 7.2-11.7 min of a 7.8-12.3 min Playwright run (94-97%), 340 tests on 4 workers, EPYC 7763 ~1.6x slower than 9V45.
+- Server: span/sum 0.507, weights drift 35 of 378 classes, ~3 min of compile before the tests.
+- Local `web-gates`: 41-45 s when quiet.
+
+**Cause.** Real growth in web per-test cost and in e2e count; the e2e critical path is one file; the rest is CPU-mix noise in medians of five.
+
+**Outcome.** No budget was raised; e2e and web are re-baselined only after ten runs per CPU bucket (Rules; `ci-times.mjs --by-cpu` gives the buckets).
+- **e2e:** the 119-test axe sweep is four files, `accessibility.spec.ts` (32), `-detail` (33), `-integrations` (28: Jira, Flow), `-baselines` (26), titles unchanged. Each describe owns its world, so four workers share what one carried; the critical path should drop to a third (read the next nightly).
+- **CPU mix:** `ci-times.mjs --by-cpu` ("How to measure"), with the buckets in `scripts/timings/runner-cpu.mjs`.
+- **Server compile:** `--build-cache` on the `server` job's Gradle step with an `actions/cache` archive of `~/gradle-build-cache` (outside `~/.gradle/caches`, which `setup-java` archives too; `ci.md`, `ci.yml` has the reasoning). Checked locally: with the build directories deleted, every compile and `detekt` task came `FROM-CACHE` (24 s against a cold 7m41s; not CI); `:server:test` reports "Caching disabled".
+  NOT measured on CI: the saving is for runs that leave `core/` and `server/` alone (all compile and detekt tasks hit) and nil for one that changes server sources; judge it from the "Build and test (Gradle)" step of the next runs of each kind (`--steps server`) and drop it if it saves nothing.
+- **Web tests:** the five heavy files (`ProjectView`, `TeamDetails`, `TeamDetails.proposal`, `Roadmap`, `Programs.saved`) were profiled and A/B-timed (six alternating `--maxWorkers=1` pairs on a loaded machine: only the paired direction counts).
+  - Where the time goes (`ProjectView.test.tsx`): app code under 3 %; React's development build, Mantine's style props and happy-dom's `getByRole` cost the rest. A median test is a render, so only fewer renders or lighter components would cut it.
+  - What changed: `userEvent.setup({ delay: null })` in four files (no assertion touched; the per-action `setTimeout(0)` waits for a fake clock's next tick). `Programs.saved` 9.9 s -> 7.3 s (6 of 6 pairs); the four together about 8 %. `ProjectView` showed no gain and is unchanged.
+
 ### Astrolabe WHY 5: the SSO steps of the nightly (2026-12-06, 2.3.1)
 
-**Symptom.** None yet: `e2e.yml` gained "Start the SSO stack" and "Run SSO E2E" (the Okta browser test on its disposable stack, `ci.md`), so the nightly job takes longer by their sum.
+**Symptom.** None yet: `e2e.yml` gained "Start the SSO stack" and "Run SSO E2E" (`ci.md`), so the nightly takes longer by their sum.
 **Cause and figure.** The two `ci-steps` rows are estimates (1.5 min and 30 s targets), not measurements; the job row `ci.e2e` (8 min / 15 min) is the 1.0.0 figure, already above its alarm (WHY 3: median 12m31s over seven nights).
 **Outcome.** No raise: the job row waits for ten green nights on the final workflow, which now include the SSO steps; replace the two estimates and re-baseline `ci.e2e` then (the rule in "Rules"). Until then a nightly over `ci.e2e`'s alarm is not read as an SSO regression unless one of the two step rows is itself over its alarm.
 
@@ -326,4 +352,4 @@ Run ids 45289698488, 45289967710, 45292433612, 45293476642, 45293853827, 4529395
 - The `slow-tests` output of the CI job summary is the first stop when the `server` job regresses: a new class or case near the top of the list is almost always the cause.
 - Refresh `server/test-weights.tsv` (after a full green run: `node scripts/timings/local-times.mjs test-weights`) whenever the fork-balance block of `slow-tests --forks N --weights server/test-weights.tsv` warns and at every milestone check; commit it with the run's date in its header.
 - **Re-baselining a row** (first done in Astrolabe WHY 3) needs ten green master runs on the unchanged workflow (the nightly: ten green nights or dispatches; local: ten green `gates.sh` runs): target = their median rounded up to 30 s, alarm = the larger of 1.5 x target and 1.2 x the slowest run, rounded up to a minute.
-  Bucket the runs by the CPU the "Runner facts" step logs and name the buckets in the entry: the whole mix's median sets the target, the slowest run the alarm. A row the rule would loosen but that was never breached keeps its numbers. A step stalled outside the job's work (a checkout waiting minutes on GitHub) counts net of the stall, said in the entry. With fewer than ten runs a row keeps its figures and its `why` says so.
+  Bucket the runs by the CPU the "Runner facts" step logs (`ci-times.mjs --by-cpu`) and name the buckets in the entry: the whole mix's median sets the target, the slowest run the alarm. A row the rule would loosen but that was never breached keeps its numbers. A step stalled outside the job's work (a checkout waiting minutes on GitHub) counts net of the stall, said in the entry. With fewer than ten runs a row keeps its figures and its `why` says so.

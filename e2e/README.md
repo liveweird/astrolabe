@@ -6,7 +6,7 @@ Owns: how to run the suite against a named stack, the parallel state-ownership r
 
 - The tests treat the app as a **blackbox**: a real Chromium against the whole stack (SPA + server + Flyway + Postgres) served single-origin, **a stack you started and named** (see "Run"). The package is fully isolated from `web/`: it imports none of the app source and only speaks HTTP/DOM.
 - **Playwright runs only against a stack somebody named.** The suite starts, builds, stops and tears down nothing, and never removes a service or a volume. Tests clean up only the records they own; existing data stays intact.
-- **A new or behaviorally changed test lands with its scenario file and its line in "What's covered" in the same commit.** The scenario file is the design, the line is the coverage map. `npm run check:scenarios` enforces the parity mechanically (both directions, orphan files included); `accessibility.spec.ts` is its registered skip.
+- **A new or behaviorally changed test lands with its scenario file and its line in "What's covered" in the same commit.** The scenario file is the design, the line is the coverage map. `npm run check:scenarios` enforces the parity mechanically (both directions, orphan files included); the four accessibility specs (`accessibility*.spec.ts`) are its registered skip ([`scenarios/README.md`](scenarios/README.md): the parameterized-title carve-out), and every test body must call `scan(` (checked there).
 - **Every spec file owns its server-side state exclusively.** The serial unit is the spec file; different files run concurrently. Each spec's scenario file declares its **Owns** line ("nothing — read-only" when applicable); a new or edited spec satisfies the rulebook in "Parallel execution".
 - Artifacts are unique-named, and list asserts are filter- or sort-anchored, never bare page-1 assumptions. A plan-wide figure is asserted as present, never as a value: four workers share the plan.
 - Every e2e-created entity's name and every e2e-created user's email contains `e2e`, and nothing that must SURVIVE runs is ever named that way. Each spec deletes its own state, so the rule is satisfied by self-cleanup; add a `sweep-residue` global-setup pass if aborted runs start leaving residue that self-cleanup misses.
@@ -35,13 +35,11 @@ export E2E_BASE_URL=http://localhost:<app> E2E_MAILPIT_URL=http://localhost:<mai
 npm test                      # checks the named stack answers, runs the specs, leaves the stack intact
 ```
 
-- All four variables are required, each an absolute `http(s)` URL (`target.ts` is the one reader of them; no other file under `e2e/`
-  holds a host URL). With one missing, blank or malformed, `global-setup.ts` refuses to run before it makes a single request and names
-  each variable at fault. When the app named by `E2E_BASE_URL` does not answer `/api/v1/ready`, it fails with "not ready: start that
-  stack first". **The suite starts, builds, stops and tears down nothing** (no `docker` command lives in `stack.ts` or `global-setup.ts`),
-  and it never removes a service or a volume.
+- All four variables are required, each an absolute `http(s)` URL (`target.ts` is their one reader). With one missing, blank or malformed, `global-setup.ts` refuses to run before it makes a single request and names
+  each variable at fault. When `E2E_BASE_URL` does not answer `/api/v1/ready`, it fails with "not ready: start that
+  stack first". It runs no `docker` command (the Rules above).
 - The nightly `e2e.yml` builds the image and starts the stack in their own workflow steps (so the time is attributable per step,
-  `.claude/docs/build-times.md`) and sets the four variables to that stack's ports (8086, 8029, 8096, 8097); `sso.spec.ts` gets its own (18086, 18029, 18096, 18097).
+  `.claude/docs/build-times.md`) and sets the four variables to that stack's ports (8086, 8029, 8096, 8097; `sso.spec.ts`: 18086, 18029, 18096, 18097).
 - `E2E_JIRA_STUB_URL` (the stack's `jira-stub`: WireMock over the sample Jira dataset; the compose default is host port 8096) is the admin API
   `jira-sync.spec.ts` flips the `jira-day2` scenario through (`PUT /__admin/scenarios/jira-day2/state`; the app itself reaches the stub as `jira-stub:8080`
   over the compose network, so this URL is only the spec's own handle on it). Name the stub of the same stack as `E2E_BASE_URL`. Without a stub the
@@ -67,9 +65,6 @@ npm run check:scenarios       # spec ↔ scenario parity: files exist, test() ti
 npm run test:setup            # the refusal without a named stack, the readiness check, the source pins
 ```
 
-`accessibility.spec.ts` is `check:scenarios`' registered skip — the parameterized-title
-carve-out in [`scenarios/README.md`](scenarios/README.md).
-
 Reports/artifacts land in `playwright-report/` and `test-results/` (git-ignored). In CI the config also writes `test-results/results.json`, which `scripts/flaky-summary.mjs` turns into the nightly's list of tests that needed a retry.
 
 ## Parallel execution
@@ -77,6 +72,7 @@ Reports/artifacts land in `playwright-report/` and `test-results/` (git-ignored)
 The suite runs on **4 workers by default** (`E2E_WORKERS` overrides; the `e2e.yml` `workflow_dispatch` form has a `workers` input for A/B runs; `E2E_WORKERS=1` restores
 fully-serial behavior). The serial unit is the **spec file** (`fullyParallel: false` — a file's
 tests may be order-dependent); different files run concurrently. That is only sound because every spec file owns its server-side state exclusively (Rules).
+The axe sweep is four files (`accessibility*.spec.ts`): one file held one worker for 94-97 % of the Playwright span (Astrolabe WHY 4). `-detail` and `-baselines` both rank projects, each its own, retried on a stale ranking.
 `--repeat-each` copies of `roadmap.spec.ts` race on the one global ranking, which other specs append to as well (its change helper retries a stale answer up to 30 times): run it with `E2E_WORKERS=1`. Copies of `public-holidays` and `jira-import` take turns on their locks (below).
 
 ### The holiday dictionary and the far-off years
@@ -92,9 +88,9 @@ tests may be order-dependent); different files run concurrently. That is only so
 |---|---|
 | 2040 | `public-holidays` (the only writer of holidays) |
 | 2041 | `critical-path` |
-| 2042 | `schedule-proposal`; `accessibility`'s open-proposal world |
+| 2042 | `schedule-proposal`; `accessibility-detail`'s open-proposal world |
 | 2043 | `baselines` |
-| 2044 | `jira-sync`, `jira-acknowledge`; `accessibility`'s Jira world (the stub's `E2E` project is dated there) |
+| 2044 | `jira-sync`, `jira-acknowledge`; `accessibility-integrations`' Jira world (the stub's `E2E` project is dated there) |
 | 2045 | `jira-import`, `jira-import-children` (the stub's `IMP`, `IMF` and `IMC` projects are dated there) |
 | 2046 | `jira-coverage` (the stub's `COV` project; 2046-03-05 is a Monday) |
 | 2047 | `flow-sync`, `flow-capacity-deviation`, `flow-capacity-acknowledge` (the stub's "E2E Flow Team": six two-week sprints from Monday 2047-01-07, ten working days each) |
@@ -115,7 +111,7 @@ would shift their figures. This is a rule, not a guard: a fail-fast check on 202
 ### The capacity pool registry
 
 - The pool list is **global state**, like the holiday dictionary. `capacity-pools.spec.ts` creates, renames and deletes pools others could meet, under unique `e2e-pool-*` names, in the afterEach AFTER the rows that name them (a pool in use answers 409 and fails the teardown).
-  Any other spec may create and delete its own non-default pools (`accessibility.spec.ts`: `e2e-axe-pool-*`, in its beforeAll and afterAll). No spec asserts how many pools exist; one that needs two in play names its own and passes `poolId` / `pools` explicitly.
+  Any other spec may create and delete its own non-default pools (`accessibility-baselines.spec.ts`: `e2e-axe-pool-*`, in its beforeAll and afterAll). No spec asserts how many pools exist; one that needs two in play names its own and passes `poolId` / `pools` explicitly.
 - **No spec in the parallel `chromium` project moves the default pool**: a move would put the projects and periods other files create meanwhile in a pool with 0 % share and flake their proposal and load assertions.
   `capacity-pools-default.spec.ts` (Make default on a second pool and back) runs in the second project, `chromium-default-pool` (`dependencies: ["chromium"]`, which has `testIgnore` for it): alone, after every other file; a failed first project skips it (`--no-deps --project=chromium-default-pool` runs it alone). Its afterEach restores the default through the API.
 - The pool figures are dated in 2051 (a team from Monday 2051-01-02); no holiday is written there and a proposal is only previewed, so no holiday lock.
@@ -128,9 +124,9 @@ would shift their figures. This is a rule, not a guard: a fail-fast check on 202
 | `jira-import-stub` | `jira-import` alone | no other spec imports the stub's `IMP` project; it only serialises `--repeat-each` copies, which would race on the global "IMP Program" name |
 | `flow-stub-scenario` | `flow-sync`, `flow-capacity-deviation`, `flow-capacity-acknowledge` | the second and third flip the stub's `flow-day2` (and reset it; the third flips it again in its last scenario, to day one and back to day two), the first asserts day one's figures of the same "E2E Flow Team", so the three files take turns |
 
-- `accessibility`'s Flow describe uses "Axe Flow Team", which day two leaves alone, and needs no lock.
+- `accessibility-integrations`' Flow describe uses "Axe Flow Team", which day two leaves alone, and needs no lock.
 - The stub is one process with one scenario state. `jira-sync` alone flips `jira-day2` (`test.describe.configure({ mode: "serial" })`; the beforeAll resets the scenario to `Started`, the afterAll resets it even after a failure) and needs no lock:
-  every other spec's figures are independent of the stub's scenario state. The only other specs that bind the `E2E` project, `accessibility`'s Jira scans and `jira-acknowledge`, bind `E2E-4`, `E2E-5` and `E2E-2`, which exist in both states and read the same; `E2E-6` (deleted) and `E2E-10` (moved to `OUT-6`) are `jira-sync`'s alone.
+  every other spec's figures are independent of the stub's scenario state. The only other specs that bind the `E2E` project, `accessibility-integrations`' Jira scans and `jira-acknowledge`, bind `E2E-4`, `E2E-5` and `E2E-2`, which exist in both states and read the same; `E2E-6` (deleted) and `E2E-10` (moved to `OUT-6`) are `jira-sync`'s alone.
 - Every connection these specs create is manual-only (`pollIntervalMinutes: null`, so the scheduler never touches it) except `jira-polling`'s one polled connection, which has no bindings.
   A polling connection of the stack's own that runs during `jira-sync.spec.ts`'s flip would read its linked items as gone until its next poll; it flags them on the timelines meanwhile and self-heals.
   Outbound permits (2) are shared by the stack, so a bind that meets a scheduled run may queue a few seconds.
@@ -140,16 +136,16 @@ would shift their figures. This is a rule, not a guard: a fail-fast check on 202
 
 - **Jira Test connection and Peek** share one per-IP bucket across the whole suite (10 a minute by default, 30 on the e2e stacks: `JIRA_TEST_RATE_LIMIT_PER_MINUTE` in `docker-compose.yaml` and `k8s/local/front-door.yaml`).
   The calls are per worker start of a file, not per run: a failed test restarts the worker and runs its beforeAll again, and `testJiraConnectionViaApi` waits a 429 out once. Calls per start: `jira-sync` 6 (a retried serial group starts again and spends its six again: CI runs with `retries: 2`),
-  `jira-import` 4 (the file's connection, the five-key preview test's, one for each of its two `IMF` tests), `accessibility` 1 (the Jira describe), `jira-import-children` 1, `jira-polling` 1, `jira-coverage` 1, `jira-acknowledge` 1:
+  `jira-import` 4 (the file's connection, the five-key preview test's, one for each of its two `IMF` tests), `accessibility-integrations` 1 (the Jira describe), `jira-import-children` 1, `jira-polling` 1, `jira-coverage` 1, `jira-acknowledge` 1:
   a clean run of the seven spends 15 of the 30 a minute (more than the default 10, which is why the e2e stacks raise it). No accessibility scan presses either button; `jira-sync` axe-scans the result tables it shows at no extra call.
 - **The `flow-test` bucket** (Test connection on a Flow connection) is its own per-IP bucket, apart from Jira's (10 a minute by default, 30 on the e2e stacks: `FLOW_TEST_RATE_LIMIT_PER_MINUTE` in `docker-compose.yaml` and `k8s/local/front-door.yaml`).
-  Per worker start: `flow-sync` 2 (the beforeAll's API test and the first scenario's UI test), `accessibility`'s Flow describe 1, `flow-capacity-deviation` 1, `flow-capacity-acknowledge` 1, so a clean run spends 5 of the 30 a minute.
+  Per worker start: `flow-sync` 2 (the beforeAll's API test and the first scenario's UI test), `accessibility-integrations`' Flow describe 1, `flow-capacity-deviation` 1, `flow-capacity-acknowledge` 1, so a clean run spends 5 of the 30 a minute.
 - **The `sync-run` bucket** (Refresh now, `POST /integrations/sync/runs`, Jira and Flow together) is a per-USER bucket of 10 a minute, so a run asked by a spec is counted against the account that asks.
   The seed administrator is shared by every file and a full run makes about 15 manual runs, so a spec that asks for a run through the API (`refreshJiraConnectionViaApi`, `refreshFlowConnectionViaApi`) or by pressing the button as an administrator does it as an administrator of its own:
   `apiAsThrowawayAdmin(prefix)` (a unique `ADMIN` user, signed in, with its credentials for a browser `login` and a `dispose()` that deletes it), made in the file's beforeAll and disposed in its afterAll.
   The tally, per account, each well under 10 even when a restarted worker runs its beforeAll again: `jira-coverage` 2 (the beforeAll's and the third scenario's), `jira-sync` 3 (the three `refreshAsAdmin` presses, in the throwaway's browser),
   `flow-sync` 1 API run (its one button press, the first scenario's, stays the seed administrator's: 1), `flow-capacity-deviation` 2 (the beforeAll's and the second scenario's),
-  `flow-capacity-acknowledge` 4 (the beforeAll's two, day one's read and day two's, and the same two in the last scenario), `accessibility` 1 per describe that asks (Jira pages, Flow pages).
+  `flow-capacity-acknowledge` 4 (the beforeAll's two, day one's read and day two's, and the same two in the last scenario), `accessibility-integrations` 1 per describe that asks (Jira pages, Flow pages).
   A new spec that asks for a run adds its line here.
 
 ## What's covered
@@ -158,9 +154,9 @@ One line a spec: what it proves. The design (actors, owned state, numbered steps
 
 ### Accounts, shell and shared chrome
 
-- [`accessibility.spec.ts`](scenarios/accessibility.md) — axe WCAG A/AA scans (`color-contrast` included) of the login screen and every authenticated list, form and detail page, the open menus, dialogs and page descriptions, the person page's lists, the timeline overlays (proposal, baseline, critical path, the team page's critical chain) and the Jira and Flow pages and the capacity pools (the registry with two pools, the period editor's split, the team page's Load picker on a pool) and the outline, in light and dark and at a mobile width; each describe on an API-seeded world of its own.
+- [`accessibility.spec.ts`](scenarios/accessibility.md), [`-detail`](scenarios/accessibility-detail.md), [`-integrations`](scenarios/accessibility-integrations.md), [`-baselines`](scenarios/accessibility-baselines.md) — axe WCAG A/AA scans, light and dark, each describe on a world of its own: the list pages, menus, mobile shell and person page; detail pages, modals, timeline overlays and open proposals (`-detail`); the Jira and Flow pages (`-integrations`); baselines, pools and the outline (`-baselines`).
 - [`auth.spec.ts`](scenarios/auth.md) — login, logout, invalid credentials and a guarded deep link with query and hash; an explicit sign-out from a non-home protected page returns the next sign-in to Home, also while server revocation is delayed.
-- [`sso.spec.ts`](scenarios/sso.md) — Okta sign-in against a stub provider (`E2E_SSO=1`, run nightly): a linked user lands on the exact Teams URL asked for; unlinked, the identity is refused.
+- [`sso.spec.ts`](scenarios/sso.md) — Okta sign-in, stub provider (`E2E_SSO=1`): a linked user lands on the Teams URL asked for; unlinked, refused.
 - [`shell.spec.ts`](scenarios/shell.md) — the icon rail collapses and expands the navbar and remembers it across a reload; the account menu's theme items switch and persist the color scheme; the tab title names the page and a navigation moves the focus to `#main-content`; Tab closes the open account menu; Home's three links reach their pages; a page's description opens from its info button and Escape closes it, the focus back on the button; the deploy notice shows once a newer build is served, survives a navigation and goes after Reload.
 - [`changelog.spec.ts`](scenarios/changelog.md) — the what's-new dot on a fresh device leads to the changelog via the version stamp and clears once read.
 - [`i18n.spec.ts`](scenarios/i18n.md) — the synced per-user language: a throwaway user switches to Polish, the choice survives a reload and a wiped-device re-login (the tab title follows), and the admin's English flips it back.
@@ -261,10 +257,10 @@ path is throttled.
 - **The authz matrix** — covered by the server tests (`GuardsTest`, `AnonymousAccessTest`); E2E
   asserts only user-visible consequences.
 - **Dark-mode rendering** — the palette is theme-owned (`web/src/theme.ts`); `shell.spec.ts`
-  asserts the color-scheme attribute switches and persists, and `accessibility.spec.ts` scans the
+  asserts the color-scheme attribute switches and persists, and the accessibility specs scan the
   page sets in the dark scheme (contrast), but no e2e asserts rendered colors, and there is no
   visual-regression suite.
 - **Responsive / cross-browser / visual automation** — the suite deliberately runs a single
   **Desktop Chrome (chromium) project** only, with no mobile project or screenshot comparison;
   layout relies on Mantine semantics plus the role/label-based locators every spec uses.
-  Accessibility gets the `accessibility.spec.ts` axe smoke.
+  Accessibility gets the `accessibility*.spec.ts` axe smoke.

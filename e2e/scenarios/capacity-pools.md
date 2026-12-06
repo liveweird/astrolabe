@@ -3,7 +3,7 @@
 - **Spec**: [tests/capacity-pools.spec.ts](../tests/capacity-pools.spec.ts)
 - **Actors**: the seed administrator (drives the pages and seeds through the API); one throwaway regular user (reads the registry)
 - **Owns** (exclusive server-side state): the pool registry's writes that other specs could see - the registry is global state, like the holiday dictionary. Any other spec may create and delete its own
-  non-default pools (`accessibility.spec.ts`'s describe: `e2e-axe-pool-*`, deleted in its afterAll). Each pool this spec creates has a unique `e2e-pool-*` name and is deleted by the afterEach, after the rows that
+  non-default pools (`accessibility-baselines.spec.ts`'s describe: `e2e-axe-pool-*`, deleted in its afterAll). Each pool this spec creates has a unique `e2e-pool-*` name and is deleted by the afterEach, after the rows that
   name it (a pool in use answers 409, which fails the teardown). **No spec in the parallel project moves the default pool**: that one test lives in
   [capacity-pools-default.spec.ts](../tests/capacity-pools-default.spec.ts), which runs alone after every other file. The default is read from the API when a test needs it, never assumed, and no assertion reads the
   registry's size or relies on a pool this spec did not create. The worlds (a team, a lead, a work stream, a program, a project or two, milestones; `e2e-pool-<label>-*`) name their own two pools and are removed

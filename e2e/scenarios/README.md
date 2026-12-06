@@ -34,6 +34,6 @@ Rules:
 - **The `## Scenario:` heading must equal the `test()` title verbatim** — that is the
   traceability link, greppable in both directions. One `## Scenario` section per test in the file.
   The registered exception: a spec that generates tests from a list (today only
-  `accessibility.spec.ts`, one `test(`\`${path} has no WCAG A/AA violations\``)` per page) keeps a
+  the four `accessibility*.spec.ts` files, one `test(`\`${path} has no WCAG A/AA violations\``)` per page) keeps a
   single scenario section whose heading uses the template placeholder (`<path>`), since there is
   no literal title to mirror.

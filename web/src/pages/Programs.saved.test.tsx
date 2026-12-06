@@ -13,6 +13,8 @@ import { localIsoDate } from "../utils/isoDate";
 
 // A saved cross-team proposal on the Roadmap overview (1.33): `?proposal=<id>` opens the stored run in the overview's own run - the state, the stored ticks and check, who may
 // tick and accept, Propose again, Close - and the ways it does not open (gone, unreadable, malformed, failed).
+// `userEvent.setup({ delay: null })` skips user-event's `setTimeout(0)` pause after each action: the tests await the DOM themselves,
+// and under a fake clock the pause waits for the clock's next tick (Astrolabe WHY 4).
 
 const TODAY = localIsoDate();
 // Alpha moves a1 and a2 (11, 12), Beta b1 (21), Gamma g1 (31); three of the four were ticked, so a stored check exists (Alpha's week lighter).
@@ -160,7 +162,7 @@ describe("a saved proposal the viewer may accept", () => {
   });
 
   test("a changed tick asks the server's live check; the stored ticks are the stored check again with no further request", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await user.click(screen.getByRole("checkbox", { name: "Accept g1" }));
     await waitFor(() => expect(posts(CHECK_URL)).toHaveLength(1));
@@ -171,7 +173,7 @@ describe("a saved proposal the viewer may accept", () => {
   });
 
   test("Accept posts the STORED revision, scope token and teams with the ticked moves, naming the ticked teams; the run closes, the outcome is said and the parameter leaves the address", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await user.click(screen.getByRole("checkbox", { name: "Accept g1" }));
     await user.click(screen.getByRole("button", { name: "Accept selected (2)" }));
@@ -187,7 +189,7 @@ describe("a saved proposal the viewer may accept", () => {
   test("the manager of one run team: only that team's stored ticks stay tickable and the accept names that team alone", async () => {
     rights = [TEAMS[1]];
     record = { ...CURRENT, selectedMilestoneIds: [11, 12, 21, 31], selectedCount: 4, check: null };
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     expect(screen.getByRole("button", { name: "Accept selected (1)" })).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Accept selected (1)" }));
@@ -197,7 +199,7 @@ describe("a saved proposal the viewer may accept", () => {
 
   test("a stale scope on the accept re-proposes the same teams: the fresh run keeps the ticks and says it is not the saved one; the saved heading stays", async () => {
     acceptAnswer = jsonResponse(409, STALE_SCOPE);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await user.click(screen.getByRole("button", { name: "Accept selected (3)" }));
     await waitFor(() => expect(posts(RUN_URL)).toHaveLength(1));
@@ -211,7 +213,7 @@ describe("a saved proposal the viewer may accept", () => {
   });
 
   test("Propose again asks for the stored teams with the ticks kept; Discard of that fresh run ends it and the parameter", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await user.click(screen.getByRole("button", { name: "Propose again" }));
     await waitFor(() => expect(posts(RUN_URL)).toHaveLength(1));
@@ -223,7 +225,7 @@ describe("a saved proposal the viewer may accept", () => {
   });
 
   test("Close ends the run and takes the parameter out of the address, nothing is written; the focus returns to Propose", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await user.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(where()).toBe("?mode=overview"));
@@ -240,7 +242,7 @@ describe("a saved proposal the viewer may accept", () => {
 describe("a saved proposal the viewer may only read", () => {
   test("a plan that changed: the Changed badge with its words, the stored ticks read-only, no Accept and no Save, the names are not links; Propose again opens a fresh run", async () => {
     record = CHANGED;
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     expect(document.querySelector('[data-state="CHANGED"]')).toHaveTextContent("Changed");
     expect(screen.getByText(/The plan changed after it was saved/)).toBeInTheDocument();
@@ -304,7 +306,7 @@ describe("the record changing under an open run", () => {
 
   test("an accept refused as stale (the plan's revision moved) ends the run and the parameter leaves the address", async () => {
     acceptAnswer = jsonResponse(409, STALE_REVISION);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await user.click(screen.getByRole("button", { name: "Accept selected (3)" }));
     await waitFor(() => expect(posts(ACCEPT_URL)).toHaveLength(1));
@@ -315,7 +317,7 @@ describe("the record changing under an open run", () => {
 
   test("Back out of the saved address closes the run it opened", async () => {
     localStorage.setItem(OPEN, "true");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <>
         <Programs />
@@ -334,7 +336,7 @@ describe("the record changing under an open run", () => {
 
   test("deleting the open proposal from the list closes its run and takes the parameter out of the address", async () => {
     localStorage.setItem(OPEN, "true");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await user.click(await screen.findByRole("button", { name: "Delete Q1 plan" }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
@@ -349,7 +351,7 @@ describe("the record changing under an open run", () => {
 
 describe("a saved run against the current pick and address", () => {
   test("projects the run moves that the pick hides are counted in a note whose button shows every program", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened("/roadmap?mode=overview&programId=11&proposal=5");
     expect(screen.getByText("2 of the projects this proposal moves are outside the current pick")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show every program" }));
@@ -442,7 +444,7 @@ describe("a saved proposal that does not open", () => {
 
   test("another failure is worded by its status; Dismiss clears the note", async () => {
     record = jsonResponse(500, { title: "Boom", status: 500 });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <>
         <Programs />
@@ -474,7 +476,7 @@ describe("opening from the list", () => {
       [`POST ${CHECK_URL}`]: { teams: STORED_CHECK.teams, projects: STORED_CHECK.projects },
     });
     vi.stubGlobal("fetch", mockFetch);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderWithProviders(
       <>
         <Programs />
@@ -525,7 +527,7 @@ describe("opening a saved proposal lands on its top (1.37)", () => {
 
   test("once per opening: a refetch of the record and a tick leave the focus where the user put it", async () => {
     const queryClient = freshClient();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened(undefined, queryClient);
     await waitFor(() => expect(heading()).toHaveFocus());
     const landings = scrolled.mock.calls.length;
@@ -573,7 +575,7 @@ describe("opening a saved proposal lands on its top (1.37)", () => {
   });
 
   test("Propose again is a new opening and lands on the heading again, with a changed plan and with the plan unchanged (the same run), once each", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await waitFor(() => expect(heading()).toHaveFocus());
     const landed = () => scrolled.mock.calls.length;
@@ -598,7 +600,7 @@ describe("opening a saved proposal lands on its top (1.37)", () => {
     runGate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await user.click(screen.getByRole("button", { name: "Propose again" }));
     await waitFor(() => expect(posts(RUN_URL)).toHaveLength(1));
@@ -611,7 +613,7 @@ describe("opening a saved proposal lands on its top (1.37)", () => {
   });
 
   test("Close and the same name again land again", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
     await user.click(screen.getByRole("button", { name: "Close" }));
@@ -623,7 +625,7 @@ describe("opening a saved proposal lands on its top (1.37)", () => {
   });
 
   test("the list row of the open proposal carries aria-current and the mark, only that row; Close clears it", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await opened();
     expect(listRow()).toHaveAttribute("aria-current", "true");
     expect(listRow().className).toMatch(/rowCurrent/);

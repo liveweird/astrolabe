@@ -248,7 +248,7 @@ Files: `e2e/tests/dependencies.spec.ts`; prefix `e2e-dep-*`.
 
 - Seeded per test (the `project-view.spec.ts` helpers, copied): a project OWNER login (the person who owns the program, so both projects), a team MANAGER login (owning nothing), a team the manager manages, a login-less lead's work stream, one program, two projects A and B with one milestone each (February 2027, no holiday). The second scenario creates the link through `POST /projects/{B}/dependencies` as the admin; the first through the dialog.
 - Teardown deletes the projects first (their milestones and links cascade), then program, stream, team, people, users (`deleteViaApi`, reverse creation order).
-- `accessibility.spec.ts`'s fixture adds a second project `e2e-axe-linked` with a violated FS link into the fixture project's scheduled milestone, so the project-view scan covers the table, the red badge, the ghost row and the arrow, plus the dependency dialog scan.
+- `accessibility-detail`'s fixture adds a second project `e2e-axe-linked` with a violated FS link into the fixture project's scheduled milestone, so the project-view scan covers the table, the red badge, the ghost row and the arrow, plus the dependency dialog scan.
 
 ### The e2e Home world
 
@@ -286,7 +286,7 @@ Files: `e2e/tests/team-view.spec.ts`; prefix `e2e-tv-*`.
 - The same seeding as the project view's (the helpers copied): a project OWNER login, a team MANAGER login (owning nothing), a team the manager manages, a login-less lead's work stream and program, one project owned by the owner, and two milestones of the team (`e2e-tv-ms-a-*`, `e2e-tv-ms-b-*`; February 2027).
 - The capacity scenario creates its one period through the dialog (a WEDNESDAY, 2027-02-03) and schedules through the UI; the order and read-only scenarios schedule through the API with the TEAM view's plan revision.
 - Teardown deletes the project first (the milestones and the team's order rows go with it), then program, stream, team (its capacity periods go with it), people, users.
-- `accessibility.spec.ts`'s fixture team carries one capacity period (0.5 MD/week, WIP limit 1), so its two overlapping milestones make the team page show the overload column, the dashed WIP chip and the orange and red badges in both schemes.
+- `accessibility-detail`'s fixture team carries one capacity period (0.5 MD/week, WIP limit 1), so its two overlapping milestones make the team page show the overload column, the dashed WIP chip and the orange and red badges in both schemes.
 
 ### The e2e holiday and chain worlds
 
@@ -295,7 +295,7 @@ Files: `e2e/tests/public-holidays.spec.ts`, `e2e/tests/critical-path.spec.ts`.
 - `public-holidays` writes holidays in **2040 only** (a sweep by date before its first test and in its afterAll). Its calendar test seeds a project pair there and adds a holiday on the Monday 2040-02-06, which turns "needs 2040-02-06" into "needs 2040-02-07".
 - `critical-path` seeds in **2041**, which no spec writes holidays in: three projects X, Y, P under one OWNER login, a chain `x1` -FS-> `y1` -FS-> `p1` in P plus an unlinked `p2` in P. On P's page `y1` is a ghost row (slack 0); the Critical chain lists only `x1` (hops 2: a member beyond the ghost rows; never filter by hops) and week 2 is a 5-working-day idle gap (P's, and its team's: P's milestones are on their own team).
 - Further tests reuse the same world: the team page of P's team (read as the administrator), the roadmap narrowed to the world's program with the program pick (the two bundle arrows `bundle:<X>-<Y>` and `bundle:<Y>-<P>`, five `data-critical` elements) and the overview mode narrowed the same way (folded, the program's bar is the one `data-critical` and has no arrow).
-- `accessibility.spec.ts`'s fixture adds a chain project (`c0` -> `c1` -> the fixture milestone) so the toggle-on scan has zero-slack links.
+- `accessibility-detail`'s fixture adds a chain project (`c0` -> `c1` -> the fixture milestone) so the toggle-on scan has zero-slack links.
 
 ### The e2e schedule-proposal world
 
@@ -303,7 +303,7 @@ Files: `e2e/tests/schedule-proposal.spec.ts`; prefix `e2e-sp-*`. Year **2042** (
 
 - Seeded per test (the team-view helpers, copied): a project OWNER login, a team MANAGER login, a team whose FIRST capacity period starts Monday 2042-01-06 (the real clock is the proposal's `asOf`, but nothing can land before the first day with capacity, so the dates do not depend on today), two unscheduled milestones `a`, `b`, one scheduled `c` and the link `b -FS-> c`.
 - The pin test pins `c`, discards, unpins and proposes again.
-- `accessibility.spec.ts` seeds a second 2042 pair (`e2e-axe-prop-*`: two moves, one link the proposal would violate, one it resolves) in its own describe (and a second copy in the detail-pages block, for the hovered-row scan), so the fixture team's page does not stretch to 2042. The table's hover tint is theme-owned and AA-pinned (`web/src/theme.test.ts`); the axe cases hover a row on purpose.
+- `accessibility-detail` seeds a second 2042 pair (`e2e-axe-prop-*`: two moves, one link the proposal would violate, one it resolves) in its own describe (and a second copy in the detail-pages block, for the hovered-row scan), so the fixture team's page does not stretch to 2042. The table's hover tint is theme-owned and AA-pinned (`web/src/theme.test.ts`); the axe cases hover a row on purpose.
 - **A holiday written while a proposal is open.** The helpers of both proposal specs take the answer whatever its status and assert the 200 with the problem body as the message (a bare wait for an OK answer would time out after 30 s with nothing to read). A holiday written by `public-holidays.spec.ts` while a proposal was open refuses the accept with 409 `urn:astrolabe:problem:stale-scope` (the page then re-proposes and sends no second accept), and a holiday change refuses only an accept whose dates it changes (`scheduling.md` "The auto-proposal").
 
 ### The e2e cross-team world
@@ -314,7 +314,7 @@ Files: `e2e/tests/roadmap-proposal.spec.ts` (the Roadmap overview, 1.33); prefix
   EVERY overview run narrows to the world's own program (`?mode=overview&programId=`): the run covers the teams of the shown projects, and the plan is shared. Each team has ONE capacity period from Monday 2048-01-06 (no WIP limit); `x1` on X is scheduled, `y1` on Y unscheduled, link `x1 -FS-> y1`.
 - The plan revision is shared with every parallel spec, so the accept test asserts the answer's revision is ABOVE the run's, never an exact bump. The spec holds the lock `holiday-dictionary` (a run's scope hash covers the holiday dictionary).
 - The fifth test SAVES a proposal through the page (`e2e-ct-saved-*`) and registers its delete first in the teardown: the saved table holds the newest 20 for everyone and any save evicts the oldest, so it never relies on another row, clears none, and saves once (10 a minute per login).
-- `accessibility.spec.ts` scans the overview with an open proposal over its 2042 proposal world (the page is gone since 1.33).
+- `accessibility-detail` scans the overview with an open proposal over its 2042 proposal world (the page is gone since 1.33).
 
 ### The e2e project-proposal world
 
@@ -333,9 +333,9 @@ Files: `e2e/tests/team-run.spec.ts` (the team page's "Plan together with", 1.38)
 
 ### The e2e capacity-pools world
 
-Files: `e2e/tests/capacity-pools.spec.ts` (prefix `e2e-pool-*`; the registry tests also `e2e-pool-read-*`), `e2e/tests/capacity-pools-default.spec.ts` (`e2e-pool-default-*`), the pools describe of `e2e/tests/accessibility.spec.ts` (`e2e-axe-pool-*`). Year **2051** for the figures (a team from Monday 2051-01-02; no holiday written, a proposal only previewed, no lock).
+Files: `e2e/tests/capacity-pools.spec.ts` (prefix `e2e-pool-*`; the registry tests also `e2e-pool-read-*`), `e2e/tests/capacity-pools-default.spec.ts` (`e2e-pool-default-*`), the pools describe of `accessibility-baselines` (`e2e-axe-pool-*`). Year **2051** for the figures (a team from Monday 2051-01-02; no holiday written, a proposal only previewed, no lock).
 
-- **Who touches pools.** The registry is global and never empty (the seeded default). `capacity-pools.spec.ts` owns the pool writes other specs could see; any other spec may create and delete its own non-default pools (`accessibility.spec.ts`'s describe creates two and deletes them last in its afterAll). A spec needing two pools in play names its own and passes `poolId`/`pools` explicitly; none asserts how many pools exist.
+- **Who touches pools.** The registry is global and never empty (the seeded default). `capacity-pools.spec.ts` owns the pool writes other specs could see; any other spec may create and delete its own non-default pools (`accessibility-baselines`'s describe creates two and deletes them last in its afterAll). A spec needing two pools in play names its own and passes `poolId`/`pools` explicitly; none asserts how many pools exist.
 - **No spec in the parallel project moves the default.** Every project and period another file creates reads it, so a move while they run lands their rows in a pool with 0 % share and flakes their proposal and load assertions. The one test that moves it (`capacity-pools-default.spec.ts`) runs in the second Playwright project `chromium-default-pool` (`dependencies: ["chromium"]`, which `testIgnore`s that file), i.e. alone after every other file; its afterEach restores the default through the API whatever failed.
 - **A world** (seeded per test through the admin API, removed in the afterEach, the plan rows first, then the pools): two pools A and B (never the default), a lead, a team, a work stream, a program, a project (its pool named), milestones (an override named where wanted) and the team's capacity periods with an explicit `pools` split. The default is read from the API where a test needs it, never assumed.
 - **The figures** are counted in the scenario file: the load world (10 MD/week split 60/40, a 5 MD milestone in B: 5 of B's 4 is over, 5 of 10 in total is not) and the placement world (A alone from 2051-01-02, 50/50 from 2051-02-06: A's milestone on the first day, B's waits for B's share).
@@ -349,7 +349,7 @@ Files: `e2e/tests/baselines.spec.ts`; prefix `e2e-bl-*`. Year **2043** (2043-01-
 - **Baselines are plan-wide shared state** (up to 100 active, each a copy of the WHOLE plan, other specs' rows included), so each test takes its OWN baseline (a unique `e2e-bl-*` name, through the UI in scenario 1, otherwise the API) and soft-deletes it in the afterEach (before the project: the teardown list runs in reverse), and no step counts rows, asserts the list is empty or reads a total: every assertion is anchored on P's milestones, rows or the baseline's own name.
 - The pick is a browser setting (`localStorage` `timeline.baseline`), so a fresh browser context per test keeps it from every other spec. The two-baseline test ranks its own project at the end of the ranking (`updateRankingViaApi`; the page's "Unranked → rank N" is asserted, never N).
 - The 1.26 test gives T a capacity period (2043-01-05, 10 MD a week) through the ADMIN API BEFORE taking its baseline, then adds a link `m1` -> `m2` and a cut period (2043-02-02, 5 MD a week); both go with the project and the team in the afterEach, and the assertions read only P's rows and T's own group of the Capacity table.
-- `accessibility.spec.ts`'s baseline describe takes one `e2e-axe-bl-*` baseline in its `beforeAll` (a 2026 world) and soft-deletes it first in its `afterAll`; the scenario file's **Owns** line and the ledger in `e2e/README.md` carry the year.
+- `accessibility-baselines`'s baseline describe takes one `e2e-axe-bl-*` baseline in its `beforeAll` (a 2026 world) and soft-deletes it first in its `afterAll`; the scenario file's **Owns** line and the ledger in `e2e/README.md` carry the year.
 
 ### The e2e Jira world
 
@@ -397,7 +397,7 @@ Files: `e2e/tests/jira-coverage.spec.ts`; prefix `e2e-cov-*`. Year **2046** (204
 
 ### The e2e Flow world
 
-Files: `e2e/tests/flow-sync.spec.ts` (prefix `e2e-flow-*`; the Flow pages of `accessibility.spec.ts` are `e2e-axe-flow-*`), `flow-capacity-deviation.spec.ts` (`e2e-capdev-*`), `flow-capacity-acknowledge.spec.ts` (`e2e-capack-*`). Year **2047**.
+Files: `e2e/tests/flow-sync.spec.ts` (prefix `e2e-flow-*`; the Flow pages of `accessibility-integrations` are `e2e-axe-flow-*`), `flow-capacity-deviation.spec.ts` (`e2e-capdev-*`), `flow-capacity-acknowledge.spec.ts` (`e2e-capack-*`). Year **2047**.
 
 - The stub's "E2E Flow Team": sprints 90001..90006 from Monday 2047-01-07, ten working days each, 20 / 18 / 22 / 20 / 19 / 21 man-days a week; nothing writes a holiday there.
 - The stub is the compose `flow-stub` (WireMock). The APP reaches it as `E2E_FLOW_STUB_ORIGIN` (default `http://flow-stub:8080`, listed in the app's `FLOW_INSECURE_ORIGINS`) with the one public token of `sample-data/flow/expected.json`; the SPEC reads its admin API at `E2E_FLOW_STUB_URL` to fail fast when `flow-day2` or `flow-outage` is not at `Started` (`flow-sync` flips nothing).

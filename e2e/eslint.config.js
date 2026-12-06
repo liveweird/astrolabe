@@ -37,13 +37,15 @@ export default defineConfig([
     },
   },
   {
-    // accessibility.spec.ts keeps ONE `describe` ("detail pages and overlays") for the API-seeded fixture (team + plan) and every page scan that reads it, because
-    // they all share the beforeAll/afterAll seed. The seeding itself lives in tests/accessibilityWorld.ts, so the describe holds only its scans: 253 lines
-    // measured 2026-11-29 (299 before the seed moved out), under this 300 backstop with room for about two more registered scans. A backstop, not a licence to
-    // grow: a page that needs a world of its own gets its own describe (the person, baseline, proposal, Jira and outline describes already do).
-    files: ['tests/accessibility.spec.ts'],
+    // The accessibility specs (four files since Astrolabe WHY 4, so the workers share the axe sweep). accessibility-detail.spec.ts keeps ONE `describe` ("detail pages and overlays") for the API-seeded
+    // fixture (team + plan) and every page scan that reads it, because they all share the beforeAll/afterAll seed. The seeding itself lives in tests/accessibilityWorld.ts, so the describe holds only
+    // its scans: 253 lines measured 2026-12-06, under this 300 backstop with room for about two more registered scans. A backstop, not a licence to grow: a page that needs a world of its own gets
+    // its own describe (the person, baseline, proposal, Jira and outline describes already do).
+    // `sonarjs/assertions-in-tests` is off for them: a scan ends in the shared `scan()` of tests/accessibilityShared.ts, whose `expect` the rule cannot follow across a file.
+    files: ['tests/accessibility*.spec.ts'],
     rules: {
       'max-lines-per-function': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
+      'sonarjs/assertions-in-tests': 'off',
     },
   },
 ])

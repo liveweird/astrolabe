@@ -53,4 +53,4 @@
 - A TESTED manual-only connection staying unpolled: it would cost a second Test connection call of the shared bucket (10 of the 30 a minute are spent by a clean run of the Jira files already,
   and a retry of `jira-sync`'s group spends five more); the server's scheduler tests (`SchedulePolicyTest`, `SyncSchedulerTest`) pin that rule. The first scenario therefore
   claims only that an UNTESTED manual-only connection has no run.
-- An axe scan of these pages: `accessibility.spec.ts` scans the connection page's status facts, the editor's Polling controls and the Sync section in the Jira world.
+- An axe scan of these pages: `accessibility-integrations.spec.ts` scans the connection page's status facts, the editor's Polling controls and the Sync section in the Jira world.

@@ -8,6 +8,8 @@ Owns: the CI jobs and what each gates, the failure alerting, local gates vs CI, 
 
 - `changes`: lets a PR that changes only Markdown skip `server` and `images`.
 - `server`: includes the OpenAPI coverage gate, strict Gradle dependency verification (`--dependency-verification strict`) plus a lock/verification-metadata drift check.
+  - It builds with Gradle's build cache (`--build-cache`, Astrolabe WHY 4): the compile and detekt tasks are replayed from `~/gradle-build-cache` (`ASTROLABE_BUILD_CACHE_DIR`, read by `settings.gradle.kts`: outside `~/.gradle/caches`, which `setup-java` archives from any branch), restored by `actions/cache/restore` (keyed on `core/src`, `server/src`, the build files and the lockfiles, else the latest archive) and saved only by a push to master.
+    Test tasks are never cached (root `build.gradle.kts`), and the classpath is resolved and verified before a cache key exists, so strict verification stands (`dependency-reproducibility.md`).
 - `gradle-vulnerability-scan`: a HIGH/CRITICAL Gradle lockfile vulnerability scan.
 - `web`: includes the API-contract gate (`lint:api` + `check:api`).
   - `npm run lint` runs over a restored ESLint result cache (`web/.eslintcache` via `actions/cache`, keyed on the lockfile + `eslint.config.js` + the commit with a prefix restore).

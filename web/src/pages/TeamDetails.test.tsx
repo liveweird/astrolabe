@@ -16,6 +16,9 @@ import { renderWithProviders } from "../test/render";
 import { textContent } from "../test/textContent";
 import { applyTeamOrder, applyTeamSchedule } from "../utils/teamViewUpdate";
 
+// `userEvent.setup({ delay: null })` skips user-event's `setTimeout(0)` pause after each action: the tests await the DOM themselves,
+// and under a fake clock the pause waits for the clock's next tick (Astrolabe WHY 4).
+
 const TOKEN_KEY = "astrolabe.auth.token";
 const ROLES_KEY = "astrolabe.auth.roles";
 
@@ -265,7 +268,7 @@ describe("Team view page", () => {
       [3, "Idle gaps"],
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(within(await openPageInfo(userEvent.setup())).getByText("Money movers")).toBeInTheDocument();
+    expect(within(await openPageInfo(userEvent.setup({ delay: null }))).getByText("Money movers")).toBeInTheDocument();
     expect(screen.getByText(textContent("Manager: Cara New"))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open person Cara New" })).toHaveAttribute("href", "/people/12");
     const facts = screen.getByRole("group", { name: "Team facts" });
@@ -289,7 +292,7 @@ describe("Team view page", () => {
   });
 
   test("idle gaps: a hatched band per gap, a gray badge in the facts line and the table behind a disclosure; none = no band, no badge", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     view = viewOf({ idleGaps: [{ start: "2027-02-11", end: "2027-02-17", workingDays: 5 }, { start: "2027-03-01", end: "2027-03-03", workingDays: 3 }] });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
@@ -334,7 +337,7 @@ describe("Team view page", () => {
   });
 
   test("the weekly table is behind a disclosure and reads load, capacity, WIP and the verdicts in words", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     expect(screen.queryByRole("table", { name: "Weekly load of the team" })).toBeNull();
@@ -357,7 +360,7 @@ describe("Team view page", () => {
       team: { ...base.team, flags: [flag] },
       weeks: base.weeks.map((w) => (w.weekStart === "2027-02-08" ? { ...w, flowCapacity: "WARNING" as const } : w)),
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     expect(await screen.findByText("Capacity differs from Flow: 2 open differences")).toBeInTheDocument();
@@ -399,7 +402,7 @@ describe("Team view page", () => {
   test("a stranger reads the page without a single write control: no Add period, no Move items, no Schedule, no Reset, read-only bars (Propose schedule is theirs too: a preview, 1.39)", async () => {
     localStorage.setItem(ROLES_KEY, "[]");
     view = viewOf({ team: { ...viewOf().team, can: { schedule: false, editCapacity: false, editOrder: false } } });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     expect(screen.getByRole("img", { name: /^tv-a, Invoices, .*, 1 conflict, read-only$/ })).toBeInTheDocument();
@@ -414,7 +417,7 @@ describe("Team view page", () => {
   });
 
   test("an administrator edits the team from the page and the save refreshes the view", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await user.click(await screen.findByRole("button", { name: /^edit$/i }));
     const modal = await screen.findByRole("dialog");
@@ -428,7 +431,7 @@ describe("Team view page", () => {
   });
 
   test("a colour the user changed in the editor travels in the PUT; an untouched one never does (it must not overwrite another administrator's)", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await user.click(await screen.findByRole("button", { name: /^edit$/i }));
     const modal = await screen.findByRole("dialog");
@@ -495,7 +498,7 @@ describe("Team view page", () => {
 
 describe("Team view page: the order", () => {
   test("Move down PUTs the TEAM's order revision and the scheduled ids; the live region says where the row went; the menu keeps focus", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await openMenu(user, "tv-a");
@@ -516,7 +519,7 @@ describe("Team view page: the order", () => {
   });
 
   test("a listed milestone that is now unscheduled keeps its stored place in the PUT", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     // Stored order [tv-a, tv-tray (unscheduled), tv-b, tv-c]: Move tv-c to top is [tv-c, tv-tray, tv-a, tv-b] — the tray keeps INDEX 1.
     view = viewOf({ order: { custom: true, revision: 4, milestoneIds: [1, 4, 2, 3] } });
     renderPage();
@@ -531,7 +534,7 @@ describe("Team view page: the order", () => {
   });
 
   test("Move to bottom, and the ends of the list disable what cannot move", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await openMenu(user, "tv-a");
@@ -565,7 +568,7 @@ describe("Team view page: the order", () => {
       }
       return inner(url, init);
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await openMenu(user, "tv-a");
@@ -584,7 +587,7 @@ describe("Team view page: the order", () => {
 
   test("a 403 shows its own sentence inline", async () => {
     orderPut = { status: 403 };
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await openMenu(user, "tv-b");
@@ -593,7 +596,7 @@ describe("Team view page: the order", () => {
   });
 
   test("Reset order is off without a custom order; with one it confirms (naming the project rank) and PUTs the empty list", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     expect(screen.getByRole("button", { name: "Reset order" })).toBeDisabled();
@@ -722,7 +725,7 @@ describe("Team view page: scheduling", () => {
   });
 
   test("Edit schedule… from the tray's row PUTs the dates and moves the row onto the timeline", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await openMenu(user, "tv-tray");
@@ -779,7 +782,7 @@ describe("Team view page: scheduling", () => {
           })
         : inner(url, init),
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await openMenu(user, "tv-a");
@@ -811,7 +814,7 @@ describe("Team view page: scheduling", () => {
 
   test("a Move made while a schedule save runs is refused out loud (note and live region), never sent, and the note goes away with the save", async () => {
     const gate = holdSchedulePut();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     dropMove(TV_C, 1);
@@ -829,7 +832,7 @@ describe("Team view page: scheduling", () => {
 
   test("a Reset confirmed while a schedule save runs is refused: the dialog stays open and says so; confirmed again after the save it goes through", async () => {
     view = viewOf({ order: { custom: true, revision: 6, milestoneIds: [1, 2, 3] } });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await user.click(screen.getByRole("button", { name: "Reset order" }));
@@ -858,7 +861,7 @@ describe("Team view page: capacity", () => {
   }
 
   test("Add period POSTs the date (a Tuesday is fine), the man-days and a limit; an empty limit travels as null", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const dialog = await openAddDialog(user);
     expect(within(dialog).getByText(/A weekend date applies from the Monday after it/)).toBeInTheDocument();
     await user.type(within(dialog).getByRole("textbox", { name: "Effective from" }), "2027-03-02");
@@ -870,7 +873,7 @@ describe("Team view page: capacity", () => {
   });
 
   test("a WIP limit of 7 is sent as 7; a limit of 0 is refused inline before the server is asked", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const dialog = await openAddDialog(user);
     await user.type(within(dialog).getByRole("textbox", { name: "Effective from" }), "2027-03-06");
     await user.type(within(dialog).getByRole("textbox", { name: "Man-days per week" }), "10");
@@ -886,7 +889,7 @@ describe("Team view page: capacity", () => {
   });
 
   test("a missing date and missing man-days are refused on the form; a taken date (409) marks the date field", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const dialog = await openAddDialog(user);
     await user.click(within(dialog).getByRole("button", { name: "Create" }));
     expect(await within(dialog).findByText("Enter a valid date (YYYY-MM-DD)")).toBeInTheDocument();
@@ -899,7 +902,7 @@ describe("Team view page: capacity", () => {
   });
 
   test("Edit prefills the period and PUTs the full replace; clearing the limit sends null", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     await openMenu(user, "2027-02-03");
@@ -914,7 +917,7 @@ describe("Team view page: capacity", () => {
   });
 
   test("Delete confirms and DELETEs the period, then refreshes the view", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
     const before = viewGets(mockFetch);
@@ -953,7 +956,7 @@ describe("Team view page: the critical path (1.7)", () => {
   });
 
   test("on: the toggle sits after the baseline picker, the Slack column and the emphasis appear, and the choice is remembered under the project page's key", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     view = criticalView();
     const first = renderPage();
     await screen.findByRole("grid", { name: "Team milestone timeline" });
