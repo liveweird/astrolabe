@@ -193,6 +193,7 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
+- 2026-12-11 (2.3.3). **Taken:** glibc 2.39-0ubuntu8.13 (`libc6`, `libc-bin`, `locales`) as runtime-stage upgrade floors in the root `Dockerfile`: a HIGH glibc advisory in the pinned Temurin base failed the nightly Trivy scan. No lock or metadata change; the base digest is unchanged.
 - 2026-12-06 (after 2.3.1; PR #67 superseded). **Taken:** the web-minor-patch group, all 23 updates at the PR's versions: every `@mantine/*` on 9.8.3 (the lockfile holds one Mantine version,
   `@mantine/store` too), `@tabler/icons-react` 3.55.0, `@tanstack/react-query` 5.108.4, `@tanstack/react-virtual` 3.14.31, `i18next` 27.2.10, `react-router-dom` 7.18.7, `recharts` 3.11.3,
   `vite` 8.4.1 and the dev-tool patches. **Held:** nothing. **Our code:** none, no test changed. **Audit:** `web` 0 runtime, 4 moderate in the full tree (the `glob` chain below); `e2e` 0.

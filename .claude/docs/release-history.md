@@ -18,6 +18,7 @@ Newest first. Each version: its scope, the user's answers, the defaults that sti
 The user's request of 2026-12-11 (the second of the next-step list: "ship 2 as a quick 2.3.3"): the 200 % leftovers of 2.3.2. Built on `rel/2.3.3` in one reviewed slice, measured on a real stack (a probe listing every cut or covered header label at every zoom, 100/150/200 %). No migration (schema 39).
 
 - **Built (`timeline-text.md`):** at week zoom the day column grows with the text size (`dayWidthFor`: 28 px up to 125 %, 32/36/40 px at 150/175/200 %; never smaller text), the text scale read once per page and carried by the scale; a month-zoom week cell shortens "W39" to "39" where it does not fit (from 175 %); the group row's label of the cell straddling the visible left edge sticks beside the name columns (CSS sticky, `overflow: clip`) instead of hiding under them, at every text size (the Roadmap's "4").
+- **Image:** glibc 2.39-0ubuntu8.13 (libc6, libc-bin, locales) joins the runtime stage's upgrade floors: a HIGH glibc advisory in the base image failed Trivy on 2026-12-11.
 - **API:** none (`info.version` only).
 - **Not built:** a live text-size change at week zoom does not re-anchor the scroll position (a zoom change does).
 
