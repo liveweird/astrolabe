@@ -5,6 +5,7 @@ import { act } from "@testing-library/react";
 import Timeline from "./Timeline";
 import TimelineDndContext from "./TimelineDndContext";
 import type { TimelineBarData, TimelineColumn, TimelineRowData, TimelineStripData } from "../utils/timelineModel";
+import { useTimelineTextScale } from "../hooks/useTimelineTextScale";
 import { makeScale, toEpochDay } from "../utils/timelineScale";
 import { renderWithProviders, screen, within } from "../test/render";
 
@@ -14,11 +15,13 @@ import { renderWithProviders, screen, within } from "../test/render";
 const COLUMNS: TimelineColumn[] = [{ id: "name", header: "Name", width: 200 }];
 const bar = (id: number): TimelineBarData => ({ id, start: "2026-09-16", end: "2026-09-18", label: `B${id}`, describe: `B${id}`, editable: false });
 const rows = (count: number): TimelineRowData[] => Array.from({ length: count }, (_, i) => ({ id: i + 1, cells: [`Row ${i + 1}`], bars: [bar(i + 1)] }));
-const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") });
+const RANGE = { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") };
 
 const STRIP: TimelineStripData = { label: "Weekly load", render: () => null };
 
+// A page: it reads the text size ONCE and the scale carries it into the Timeline (`makeScale(…, textScale)`, as the pages do).
 function Page({ count = 3, virtualizeFrom, strip }: { count?: number; virtualizeFrom?: number; strip?: TimelineStripData }) {
+  const scale = makeScale("week", RANGE, useTimelineTextScale());
   return (
     <TimelineDndContext scale={scale} onSchedule={vi.fn(() => true)}>
       <Timeline
@@ -159,6 +162,25 @@ describe("the header rows and the load strip follow the text size", () => {
     expect(vars()).toEqual(["92px", "28px", "36px"]);
   });
 
+  const dayWidths = () => [...head().querySelectorAll<HTMLElement>("[data-timeline-header-cell]")].filter((cell) => /^\d{1,2}$/.test(cell.textContent ?? "")).map((cell) => cell.style.width);
+
+  test("the day column grows with the text: 28 px days at the default size, 40 px at 200 %, the grid as wide as its days", () => {
+    renderWithProviders(<Page />);
+    expect(new Set(dayWidths())).toEqual(new Set(["28px"]));
+    expect(grid().style.width).toBe(`${200 + 28 * 28}px`);
+  });
+
+  test("a 200 % text size makes the week zoom's day cells 40 px, so a two-digit day is not cut; a live change of the text size does the same", () => {
+    const probes = stubProbeObserver();
+    document.documentElement.style.fontSize = "32px";
+    renderWithProviders(<Page />);
+    expect(new Set(dayWidths())).toEqual(new Set(["40px"]));
+    expect(grid().style.width).toBe(`${200 + 28 * 40}px`);
+    document.documentElement.style.fontSize = "16px";
+    act(() => probes.forEach((callback) => callback()));
+    expect(new Set(dayWidths())).toEqual(new Set(["28px"]));
+  });
+
   test("a change of the text size while the page is open resizes the header too", () => {
     const probes = stubProbeObserver();
     renderWithProviders(<Page strip={STRIP} />);
@@ -191,6 +213,13 @@ describe("the stylesheet reads those heights, and the rest of the header's text 
     expect(chip).toContain("font-size: 0.625rem");
     expect(chip).toContain("line-height: 0.75rem");
     expect(chip).toContain("min-width: 0.875rem");
+  });
+
+  test("a group label can stick: the group cell and its track clip (no scroll container), the label is a sticky box", () => {
+    expect(block(".timelineHeadGroup")).toContain("overflow: clip");
+    expect(block(".timelineGroupTrack")).toContain("overflow: clip");
+    expect(block(".timelineHeadLabel")).toContain("position: sticky");
+    expect(block(".timelineHeadLabel")).toContain("display: inline-block");
   });
 
   test("the row ghost sits outside the grid, so its size is in rem: 220 x 28 px and -4 px at the default text size", () => {

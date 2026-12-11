@@ -60,6 +60,7 @@ import { linksOfMilestone } from "../utils/projectDependencies";
 import { refreshJiraAndTimelines, refreshQueriesAfterMutation } from "../utils/queryRefresh";
 import { saveErrorMessage } from "../utils/saveError";
 import { dropOutcome } from "../utils/timelineDrag";
+import { useTimelineTextScale } from "../hooks/useTimelineTextScale";
 import { defaultRange, makeScale, MILESTONE_ZOOMS, toEpochDay, type Zoom } from "../utils/timelineScale";
 
 /** The schedule dialog remembers the plan revision of the view it was opened on: its save must stale-409 if THIS milestone moved since. */
@@ -95,6 +96,8 @@ function ProjectPage({ id }: { id: number }) {
   // The "Jira dates" toggle (1.3, remembered, on by default; offered only where the view links a Jira site).
   const jiraBars = useJiraBarsPick();
   const [zoom, setZoom] = useStoredState<Zoom>("timeline.zoom", "week", isOneOf(MILESTONE_ZOOMS));
+  // The viewer's text size, read ONCE here: the scale's week day column and the Timeline's rows follow it (`scale.textScale`).
+  const textScale = useTimelineTextScale();
   // The critical-path highlight (v0.7), remembered like the zoom: the Slack column, the bar and arrow emphasis, the badges and the Critical chain section.
   const { shown: criticalPath, setShown: setCriticalPath } = useCriticalPathPick();
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -180,7 +183,7 @@ function ProjectPage({ id }: { id: number }) {
   const { window: jiraWindowNow, dates } = jiraPageRange(jiraBars.shown, planDates, [...view.scheduled, ...view.unscheduled], today);
   const grown = growSeenRange(seen, dates);
   if (grown !== null) setSeen(grown);
-  const scale = makeScale(zoom, defaultRange(seen === null ? [] : [seen.min, seen.max], today, zoom));
+  const scale = makeScale(zoom, defaultRange(seen === null ? [] : [seen.min, seen.max], today, zoom), textScale);
 
   /** The Schedule button: one calendar week from the later of today and the project's target start (the tray's pointer drop uses the same week). */
   const scheduleByButton = (milestone: ProjectMilestone) => {

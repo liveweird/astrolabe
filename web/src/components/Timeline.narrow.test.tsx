@@ -16,7 +16,7 @@ const COLUMNS: TimelineColumn[] = [
   { id: "ops", header: "Operations", width: 56, iconOnly: true },
 ];
 const ROWS: TimelineRowData[] = [{ id: 1, cells: ["A long milestone name", "Team A", (stop) => <button {...stop}>Operations for A</button>], bars: [] }];
-const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") });
+const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") }, 1);
 
 function Page() {
   const view = useTimelineColumns("project", COLUMNS);

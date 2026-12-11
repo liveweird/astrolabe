@@ -6,7 +6,6 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRovingGrid } from "../hooks/useRovingGrid";
 import { useTimelineDropZones } from "../hooks/useTimelineDropZones";
 import { useTimelineOpen } from "../hooks/useTimelineOpen";
-import { useTimelineTextScale } from "../hooks/useTimelineTextScale";
 import { useTimelineZoomAnchor } from "../hooks/useTimelineZoomAnchor";
 import { useTimelinePendingFocus } from "../hooks/useTimelinePendingFocus";
 import {
@@ -144,8 +143,9 @@ export default function Timeline({
   const scrollRef = pageScrollRef ?? ownScrollRef;
   const { active: dragging } = useDndContext();
   const leftWidth = columns.reduce((sum, column) => (hiddenColumns.has(column.id) ? sum : sum + column.width), 0);
-  // The viewer's text size (WCAG 1.4.4): the body rows, the header rows and the load strip grow with it, 36 / 28 / 36 px at the default size, so the text in them is never clipped.
-  const { textScale, probe } = useTimelineTextScale();
+  // The viewer's text size (WCAG 1.4.4), the one the page's scale was made for (`makeScale`): the body rows, the header rows and the load strip grow with it, 36 / 28 / 36 px at the default size,
+  // so the text in them is never clipped.
+  const { textScale } = scale;
   // The body row's height: ONE number for the rows (`--timeline-row`), the bars' offset, the virtualiser, the overlay's geometry and the drop arithmetic.
   const rowHeight = rowHeightFor(textScale);
   // The sticky header's height: the ONE number the drop zone, the virtualiser, the reveal and the CSS scroll margins all follow.
@@ -260,8 +260,6 @@ export default function Timeline({
 
   return (
     <Stack gap="xs">
-      {/* One rem wide and hidden: its resize is how a change of the browser's text size reaches the row height (`useTimelineTextScale`). */}
-      <span ref={probe} aria-hidden="true" style={{ position: "absolute", width: "1rem", height: 0, visibility: "hidden", pointerEvents: "none" }} />
       <TimelineToolbar zoom={scale.zoom} zooms={zooms} onZoomChange={changeZoom} onToday={scrollToToday} todayDisabled={!todayInRange}>
         {toolbar}
       </TimelineToolbar>
@@ -302,7 +300,6 @@ export default function Timeline({
             strip={strip}
             holidays={holidayByDay}
             scrollRef={scrollRef}
-            textScale={textScale}
           />
           <div role="rowgroup" style={{ position: "relative", height: bodyHeight }}>
             {bands.map((band) => (

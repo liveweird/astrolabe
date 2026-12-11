@@ -7,17 +7,21 @@ import { headerMeasure, HEAD_CELL_PAD_PX, placeToday, shownLabel } from "../util
 import { HEADER_WINDOW_THRESHOLD_PX, headerRows, headerWindow, toEpochDay, type HeaderCell, type TimelineScale } from "../utils/timelineScale";
 import classes from "../theme.module.css";
 
-function HeaderCells({ cells, scale, textScale, labelShifts }: { cells: readonly HeaderCell[]; scale: TimelineScale; textScale: number; labelShifts?: ReadonlyMap<string, number> }) {
+/**
+ * A row of header cells. With `stickyLeft` (the GROUP row) the label is an inner span that sticks `stickyLeft` px from the scroller's left edge, so the label of the cell that
+ * straddles the left columns stays beside them and is pushed out by its own cell's end (`.timelineHeadLabel`); the cell row's cells are plain text.
+ */
+function HeaderCells({ cells, scale, labelShifts, stickyLeft }: { cells: readonly HeaderCell[]; scale: TimelineScale; labelShifts?: ReadonlyMap<string, number>; stickyLeft?: number }) {
   const { t } = useTranslation();
   return cells.map((cell) => {
     const width = scale.widthOf(cell.from, cell.to);
     // the whole label, or the short form where it does not fit (`shownLabel`); the whole label is then the cell's `title`
-    const text = shownLabel(cell, width, textScale);
+    const text = shownLabel(cell, width, scale.textScale);
     const title = cell.holiday === undefined ? (text === cell.label ? undefined : cell.label) : t("timeline.holidayTitle", { name: cell.holiday });
     return (
       <div
         key={cell.key}
-        className={`${classes.timelineHeadCell} ${cell.weekend || cell.holiday !== undefined ? classes.timelineHeadWeekend : ""}`}
+        className={`${classes.timelineHeadCell} ${stickyLeft === undefined ? "" : classes.timelineHeadGroup} ${cell.weekend || cell.holiday !== undefined ? classes.timelineHeadWeekend : ""}`}
         title={title}
         data-holiday={cell.holiday === undefined ? undefined : "true"}
         data-timeline-header-cell
@@ -28,7 +32,13 @@ function HeaderCells({ cells, scale, textScale, labelShifts }: { cells: readonly
           ...(labelShifts?.has(cell.key) === true ? { paddingInlineStart: HEAD_CELL_PAD_PX + (labelShifts.get(cell.key) ?? 0) } : {}),
         }}
       >
-        {text}
+        {stickyLeft === undefined ? (
+          text
+        ) : (
+          <span className={classes.timelineHeadLabel} style={{ left: stickyLeft }} data-timeline-group-label>
+            {text}
+          </span>
+        )}
       </div>
     );
   });
@@ -49,7 +59,6 @@ export default function TimelineHeader({
   strip,
   holidays,
   scrollRef,
-  textScale,
 }: {
   scale: TimelineScale;
   columns: readonly TimelineColumn[];
@@ -62,9 +71,9 @@ export default function TimelineHeader({
   holidays?: ReadonlyMap<number, string>;
   /** The one native Timeline scroller. Only very wide tracks subscribe to its horizontal position and size. */
   scrollRef: RefObject<HTMLDivElement | null>;
-  /** The viewer's text scale (`useTimelineTextScale`): the row heights, the pill and the labels are drawn at it. REQUIRED: a forgotten pass is a type error, not a silent 100 %. */
-  textScale: number;
 }) {
+  // The viewer's text scale (`useTimelineTextScale`) the scale was made for: the row heights, the pill and the labels are drawn at it.
+  const { textScale } = scale;
   const { t } = useTranslation();
   const windowed = scale.totalWidth > HEADER_WINDOW_THRESHOLD_PX;
   const [viewport, setViewport] = useState(() => ({ scrollLeft: 0, width: window.innerWidth }));
@@ -97,14 +106,14 @@ export default function TimelineHeader({
   const todayWord = t("timeline.todayTag");
   // The header text is `xs` (0.75 rem) in the page's font: measured once per text size, so the pill and the labels are placed by their real widths (the estimate stands where nothing can measure).
   const measure = useMemo(() => headerMeasure(textScale), [textScale]);
-  const placement = todayVisible ? placeToday(groups, scale, todayDay, todayWord, textScale, measure) : null;
+  const placement = todayVisible ? placeToday(groups, scale, todayDay, todayWord, measure) : null;
 
   return (
     <div role="rowgroup" className={classes.timelineHead}>
       <div className={classes.timelineHeadRow} aria-hidden="true">
         <div className={classes.timelineLeft} style={{ width: leftWidth }} />
-        <div className={classes.timelineTrack} style={trackStyle}>
-          <HeaderCells cells={groups} scale={scale} textScale={textScale} labelShifts={placement?.labelShifts} />
+        <div className={`${classes.timelineTrack} ${classes.timelineGroupTrack}`} style={trackStyle}>
+          <HeaderCells cells={groups} scale={scale} labelShifts={placement?.labelShifts} stickyLeft={leftWidth + HEAD_CELL_PAD_PX} />
           {todayVisible && (
             <span className={classes.timelineTodayTag} style={{ left: scale.xOf(todayDay) + scale.dayWidth / 2 + (placement?.pillShift ?? 0) }}>
               {todayWord}
@@ -128,7 +137,7 @@ export default function TimelineHeader({
           )}
         </div>
         <div className={classes.timelineTrack} style={trackStyle} aria-hidden="true">
-          <HeaderCells cells={cells} scale={scale} textScale={textScale} />
+          <HeaderCells cells={cells} scale={scale} />
         </div>
       </div>
       {strip !== undefined && (

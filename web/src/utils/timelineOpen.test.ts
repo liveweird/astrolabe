@@ -5,7 +5,7 @@ import { makeScale, toEpochDay } from "./timelineScale";
 
 // A year of Mondays-to-Sundays at 28 px a day (10,000 px). Today is 2026-06-10; the scroller is 1,000 px wide with a 200 px pane, so the visible grid is 800 px
 // and a quarter of it 200 px.
-const WEEK = makeScale("week", { from: toEpochDay("2026-01-05"), to: toEpochDay("2026-12-27") });
+const WEEK = makeScale("week", { from: toEpochDay("2026-01-05"), to: toEpochDay("2026-12-27") }, 1);
 const TODAY = toEpochDay("2026-06-10");
 const VIEWPORT = 1000;
 const PANE = 200;
@@ -120,7 +120,7 @@ describe("openScrollLeft", () => {
   });
 
   test("the range's start clamps the today rule at 0", () => {
-    const early = makeScale("week", { from: TODAY - 7, to: TODAY + 200 });
+    const early = makeScale("week", { from: TODAY - 7, to: TODAY + 200 }, 1);
     expect(openScrollLeft(early, TODAY, [], 1800, 200)).toBe(0);
   });
 

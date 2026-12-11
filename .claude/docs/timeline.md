@@ -37,23 +37,23 @@ Files: all flat under `web/src/`.
 
 ## Coordinate model
 
-Dates cross the component boundary as ISO `YYYY-MM-DD` strings; inside they are **epoch days** (whole days since 1970-01-01, UTC; `toEpochDay`/`toIsoDate`). A range is `[from, to]` inclusive. A day is `dayWidth` pixels; a bar spans from the LEFT edge
-of its first day to the RIGHT edge of its last: `left = xOf(start)`, `width = (end − start + 1) × dayWidth`. A scale is made by `makeScale(zoom, range)` and carries `xOf(day)`, `widthOf(start, end)`, `dayAt(x)` (floor) and `totalWidth`. Monday = 0 is
+Dates cross the component boundary as ISO `YYYY-MM-DD` strings; inside they are **epoch days** (whole days since 1970-01-01, UTC; `toEpochDay`/`toIsoDate`). A range `[from, to]` is inclusive. A day is `dayWidth` pixels; a bar spans from the LEFT edge
+of its first day to the RIGHT edge of its last: `left = xOf(start)`, `width = (end − start + 1) × dayWidth`. A scale (`makeScale(zoom, range, textScale)`) carries `xOf(day)`, `widthOf(start, end)`, `dayAt(x)` (floor) and `totalWidth`. Monday = 0 is
 `(epochDay + 3) % 7` (`weekdayOf`); the weekend is Saturday–Sunday (`isWeekend`). Public holidays do NOT join that predicate: they come from the dictionary, are a separate hatch layer and a header name (see "Public holidays"), and `isWeekend` stays the pure Monday-start arithmetic.
 
 | Zoom | px / day | Header groups | Header cells | Weekend hatch | Default range padding (snapped outward) | Empty default |
 |---|---|---|---|---|---|---|
-| `week` | 28 | ISO weeks (`W38 2026`) | days (`16`; weekend cells tinted) | yes | ±2 weeks → whole Monday–Sunday weeks | today ±6 weeks |
+| `week` | 28, more at large text (`dayWidthFor`) | ISO weeks (`W38 2026`) | days (`16`; weekend cells tinted) | yes | ±2 weeks → whole Monday–Sunday weeks | today ±6 weeks |
 | `month` | 8 | months (`2026-09`) | ISO weeks (`W38`) | yes | ±1 month → whole months | today ±3 months |
 | `quarter` | 3 | quarters (`2026-Q3`) | months (`2026-09`) | no (3 px/day is noise) | ±1 quarter → whole quarters | today ±2 quarters |
 | `year` | 1 | years (`2026`) | quarters (`2026-Q3`) | no | ±1 year → whole calendar years | today ±1 year |
 
 **Which zooms a page offers** is its own list: `MILESTONE_ZOOMS` (`week`, `month`, `quarter` — the project and team pages, the `Timeline`'s default `zooms`) and `PLAN_ZOOMS` (`month`, `quarter`, `year` — the Roadmap's modes). The toolbar renders exactly the `zooms` prop, and a page validates its stored zoom against its own list (`isOneOf(MILESTONE_ZOOMS)`), so a `year` stored by a plan page never reaches a milestone page. The load strip treats `year` like `quarter` (type-complete; the strip is never shown there).
 Labels are language-neutral (`formatDate.ts` rule). Groups and cells each PARTITION the range and are clipped to it (a week or month crossing the range edge is a shorter cell, never dropped); a cell may straddle two groups (a week across a month boundary).
-An ordinary track renders that whole partition exactly as before. A track wider than 12,000 px renders `headerWindow(...)`: the visible track dates plus at least 800 px (or one visible track width) on each side. Cells still use `scale.xOf` against the FULL range, so bars, labels, today and drop arithmetic keep one coordinate system. `TimelineHeader` alone observes horizontal scroll and resize on this wide path; rows and the parent Timeline do not re-render for a header scroll.
+An ordinary track renders that whole partition as before. A track wider than 12,000 px renders `headerWindow(...)`: the visible track dates plus at least 800 px (or one visible track width) on each side. Cells still use `scale.xOf` against the FULL range, so bars, labels, today and drops share one coordinate system. `TimelineHeader` alone observes horizontal scroll and resize on this wide path; rows and the Timeline do not re-render for a header scroll.
 `defaultRange(dates, today, zoom)` is the range a page opens with (where the scroller starts in it: "Where a Gantt opens"): min/max of the dates ∪ today, padded and snapped as above. A date the page does not own never stretches it: the Jira dates (1900 to 2999 accepted) join the range only inside `jiraWindow` ("The Jira markers").
-`scrollLeftToCenter` backs the toolbar's "Scroll to today" (target icon; a `title` says why it is disabled).
-`hooks/useLocalToday.ts` owns the browser-local day used by every timeline: one timeout rolls it over at the next LOCAL midnight, and focus / return to a visible tab catches up after browser timer throttling. Project and team Schedule buttons read `localIsoDate()` again at the click, so a page cannot submit yesterday; `usePlanScale` uses it for Roadmap and Programs.
+`scrollLeftToCenter` backs the toolbar's "Scroll to today" (target icon; a `title` says why it is off).
+`hooks/useLocalToday.ts` owns the browser-local day of every timeline: one timeout rolls it over at the next LOCAL midnight, and a focus or return to a visible tab catches up after timer throttling. Project and team Schedule buttons read `localIsoDate()` again at the click, so a page cannot submit yesterday; `usePlanScale` uses it for Roadmap and Programs.
 
 ## Where a Gantt opens
 
@@ -166,7 +166,7 @@ The row is part of the sticky header (z 4), so it stays under the dates while th
 The geometry's origin (the top of the first body row) is unchanged, so arrows need nothing.
 
 **The cells** (`components/TimelineLoadStrip.tsx`, geometry in the pure `utils/timelineLoad.ts` `stripCells(weeks, scale)`): input is a LOCAL `LoadWeek` type mirroring the server's week row `{weekStart, load, capacity, overloaded, overloadMd, maxWip, wipExceeded}` (the page maps its API type onto it).
-One cell per ISO week at `scale.xOf(weekStart)`, seven days wide, clipped to the range like the header's cells (a week wholly outside is dropped; a cut week is a 3-28 px cell: `overflow: hidden`, no figure under 40 px, the `title` keeps it); `data-week`, `data-overloaded`, `data-wip-exceeded` and a `title` (the full sentence, `timeline.strip.*`).
+One cell per ISO week at `scale.xOf(weekStart)`, seven days wide, clipped to the range like the header's cells (a week wholly outside is dropped; a cut week is a 3-40 px cell: `overflow: hidden`, no figure under 40 px, the `title` keeps it); `data-week`, `data-overloaded`, `data-wip-exceeded` and a `title` (the full sentence, `timeline.strip.*`).
 - **The column** rises from the baseline; its height is `min(load / capacity, 1.25) x 24 px`; a hairline at 24 px across the cell is the capacity line, so a column past it IS the overload. Gray (`--timeline-bar`), ORANGE (`--timeline-overload` = `light-dark(orange-8, orange-5)`, the drift token's pair) when `overloaded`; a translucent fill under a crisp 2 px top edge, so the figure on top stays readable (it sits on a body-coloured plate). A zero capacity (on hold) with a load is the 125 % cap; any non-zero load shows at least a 1 px column.
   The capacity hairline is the solid dimmed ink (no opacity: >= 3:1 non-text in both schemes), the only "100 %" cue.
 - **No capacity** (`capacity: null`: the weeks before the team's first period): no column and no line, only the load figure in the dimmed ink, never flagged — distinct from a capacity of 0.

@@ -3,7 +3,7 @@ import { stripCells, stripFigureClipped, type LoadWeek } from "./timelineLoad";
 import { makeScale, toEpochDay, type Zoom } from "./timelineScale";
 
 // 2027-02-01 is a Monday; the range is the four whole weeks 2027-01-25 .. 2027-02-21.
-const scaleOf = (zoom: Zoom, from = "2027-01-25", to = "2027-02-21") => makeScale(zoom, { from: toEpochDay(from), to: toEpochDay(to) });
+const scaleOf = (zoom: Zoom, from = "2027-01-25", to = "2027-02-21") => makeScale(zoom, { from: toEpochDay(from), to: toEpochDay(to) }, 1);
 
 const week = (over: Partial<LoadWeek> = {}): LoadWeek => ({
   weekStart: "2027-02-01",

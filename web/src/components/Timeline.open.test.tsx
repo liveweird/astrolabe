@@ -19,8 +19,8 @@ const WIDER: TimelineColumn[] = [
   { id: "name", header: "Milestone", width: 220 },
   { id: "ops", header: "Operations", width: 80 },
 ];
-const WEEK = makeScale("week", { from: toEpochDay("2026-01-05"), to: toEpochDay("2026-12-27") });
-const QUARTER = makeScale("quarter", { from: toEpochDay("2025-10-01"), to: toEpochDay("2027-03-31") });
+const WEEK = makeScale("week", { from: toEpochDay("2026-01-05"), to: toEpochDay("2026-12-27") }, 1);
+const QUARTER = makeScale("quarter", { from: toEpochDay("2025-10-01"), to: toEpochDay("2027-03-31") }, 1);
 const TODAY = "2026-06-10";
 const todayX = WEEK.xOf(toEpochDay(TODAY)) + WEEK.dayWidth / 2;
 
@@ -198,7 +198,7 @@ describe("where a Timeline opens", () => {
 });
 
 describe("a zoom change keeps the date at the centre of the visible chart", () => {
-  const MONTH = makeScale("month", { from: toEpochDay("2025-10-01"), to: toEpochDay("2027-03-31") });
+  const MONTH = makeScale("month", { from: toEpochDay("2025-10-01"), to: toEpochDay("2027-03-31") }, 1);
   const SCALES: Record<Zoom, typeof WEEK> = { week: WEEK, month: MONTH, quarter: QUARTER, year: QUARTER };
   const rows = [row(1, "2026-06-08", "2026-06-19")];
   const zoomed: Zoom[] = [];

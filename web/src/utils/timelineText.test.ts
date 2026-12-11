@@ -48,7 +48,7 @@ describe("the bar in a taller row", () => {
   });
 
   test("the overlay's geometry follows the row: row tops, the row height and the bar's rectangle", () => {
-    const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") });
+    const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") }, 1);
     const rows = [
       { id: 1, cells: [], bars: [{ id: 7, start: "2026-09-16", end: "2026-09-18", label: "A", describe: "A", editable: false }] },
       { id: 2, cells: [], bars: [] },

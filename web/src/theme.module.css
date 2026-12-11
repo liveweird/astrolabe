@@ -753,6 +753,18 @@ table.table {
   border-left: 1px solid var(--timeline-line);
 }
 
+/* The group row's cell (a week / month / quarter / year): `clip`, not `hidden`, so the cell is not a scroll container and its label can stick to the scroller (`.timelineHeadLabel`). */
+.timelineHeadGroup {
+  overflow: clip;
+}
+
+/* The group label sticks beside the left columns while its cell straddles them (`left` is the header's `leftWidth` plus the cell's padding, inline), and the cell's own end pushes it out.
+   `display: inline-block` so it is a box a sticky offset can move. */
+.timelineHeadLabel {
+  position: sticky;
+  display: inline-block;
+}
+
 .timelineHeadWeekend {
   background: var(--timeline-hatch);
 }
@@ -774,14 +786,15 @@ table.table {
   display: flex;
   align-items: flex-end;
   padding: 0 0 3px 4px;
-  /* A week cut by the range edge is a narrow cell (3-28 px): its figure and chip must not overprint the next week's. `clip`, not `hidden`: a scroll container
+  /* A week cut by the range edge is a narrow cell (3-40 px): its figure and chip must not overprint the next week's. `clip`, not `hidden`: a scroll container
      would bind the figure's `sticky` to itself instead of the grid's scroller. */
   overflow: clip;
   border-left: 1px solid var(--timeline-line);
 }
 
-/* The strip's track part clips too (`clip`: the cells' sticky figures follow the grid's scroll, `.timelineStripText`). */
-.timelineStripTrack {
+/* The strip's track part and the header's group row clip too (`clip`: the sticky figures and group labels follow the grid's scroll, `.timelineStripText`, `.timelineHeadLabel`). */
+.timelineStripTrack,
+.timelineGroupTrack {
   overflow: clip;
 }
 

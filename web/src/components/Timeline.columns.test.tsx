@@ -42,7 +42,7 @@ const row = (id: number, name: string): TimelineRowData => ({
 });
 const ROWS = [row(1, "Discovery"), row(2, "Build"), row(3, "Launch")];
 const MANY = Array.from({ length: 40 }, (_, i) => row(i + 1, `Item ${i + 1}`));
-const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") });
+const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") }, 1);
 
 function Page({ rows = ROWS, withToolbar = true, ...rest }: { rows?: TimelineRowData[]; withToolbar?: boolean } & Partial<ComponentProps<typeof Timeline>>) {
   const view = useTimelineColumns("project", COLUMNS);
@@ -100,6 +100,15 @@ describe("a Timeline with hidden columns", () => {
     }
     expect(screen.queryByText("Team A")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Discovery, 2026-09-16 to 2026-09-18" })).toHaveAttribute("data-grid-pos", "1,4");
+  });
+
+  test("the group labels stick beside the pane, wherever its edge is: the pane's width plus the cell's padding", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Page />);
+    const stuck = () => Array.from(document.querySelectorAll<HTMLElement>("[data-timeline-group-label]")).map((span) => span.style.left);
+    expect(new Set(stuck())).toEqual(new Set([`${FULL_PANE + 4}px`]));
+    await collapse(user);
+    expect(new Set(stuck())).toEqual(new Set([`${BARE_PANE + 4}px`]));
   });
 
   test("the pane narrows and everything measured from it follows: the grid, --timeline-left, the rows, the today line and the overlay", async () => {

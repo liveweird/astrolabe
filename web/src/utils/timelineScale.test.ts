@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
+import { dayNumberNeedPx } from "./timelineToday";
 import {
   DAY_WIDTH,
+  dayWidthFor,
   defaultRange,
   headerWindow,
   headerRows,
@@ -62,8 +64,55 @@ describe("the zoom lists", () => {
   });
 });
 
+describe("dayWidthFor: the week zoom's day column follows the text size", () => {
+  test("28 px up to a 125 % text size (nothing changes there), then 32 / 36 / 40 px at 150 / 175 / 200 %", () => {
+    expect([1, 1.25, 1.5, 1.75, 2].map((scale) => dayWidthFor("week", scale))).toEqual([28, 28, 32, 36, 40]);
+  });
+
+  test("a step of 4 px, never below 28 px and never decreasing as the text grows", () => {
+    let previous = 0;
+    for (let scale = 1; scale <= 3; scale += 0.05) {
+      const width = dayWidthFor("week", scale);
+      expect(width % 4).toBe(0);
+      expect(width).toBeGreaterThanOrEqual(DAY_WIDTH.week);
+      expect(width).toBeGreaterThanOrEqual(previous);
+      previous = width;
+    }
+  });
+
+  test("every day number 1..31 fits its cell at every text size, by the glyph table the header's labels use", () => {
+    for (const scale of [1, 1.25, 1.5, 1.75, 2, 2.5, 3]) {
+      for (let day = 1; day <= 31; day++) expect(dayNumberNeedPx(day, scale)).toBeLessThanOrEqual(dayWidthFor("week", scale));
+    }
+  });
+
+  test("the other zooms keep their day width at any text size (their labels shorten instead)", () => {
+    for (const zoom of ["month", "quarter", "year"] as const) {
+      expect([1, 2, 3].map((scale) => dayWidthFor(zoom, scale))).toEqual([DAY_WIDTH[zoom], DAY_WIDTH[zoom], DAY_WIDTH[zoom]]);
+    }
+  });
+});
+
 describe("makeScale", () => {
-  const scale = makeScale("week", rangeOf("2026-09-14", "2026-09-27"));
+  const scale = makeScale("week", rangeOf("2026-09-14", "2026-09-27"), 1);
+
+  test("carries the text scale it was made for and takes its week day column from it: 28 px at 100 %, 40 px at 200 %, the total and the coordinates with it", () => {
+    const big = makeScale("week", rangeOf("2026-09-14", "2026-09-27"), 2);
+    expect([scale.textScale, scale.dayWidth, scale.totalWidth]).toEqual([1, 28, 14 * 28]);
+    expect([big.textScale, big.dayWidth, big.totalWidth]).toEqual([2, 40, 14 * 40]);
+    expect(big.xOf(toEpochDay("2026-09-16"))).toBe(2 * 40);
+    expect(big.widthOf(toEpochDay("2026-09-16"), toEpochDay("2026-09-18"))).toBe(3 * 40);
+    expect(big.dayAt(2 * 40 + 39)).toBe(toEpochDay("2026-09-16"));
+    expect(big.dayAt(3 * 40)).toBe(toEpochDay("2026-09-17"));
+  });
+
+  test("the other zooms are the same scale at any text size", () => {
+    const range = rangeOf("2026-09-14", "2026-12-27");
+    for (const zoom of ["month", "quarter", "year"] as const) {
+      const [plain, big] = [makeScale(zoom, range, 1), makeScale(zoom, range, 2)];
+      expect([big.dayWidth, big.totalWidth]).toEqual([plain.dayWidth, plain.totalWidth]);
+    }
+  });
 
   test("converts between days and pixels at 28 px per day", () => {
     expect(scale.dayWidth).toBe(DAY_WIDTH.week);
@@ -83,7 +132,7 @@ describe("makeScale", () => {
   });
 
   test("year zoom is one pixel per day: xOf, widthOf and dayAt are the day count", () => {
-    const year = makeScale("year", rangeOf("2026-01-01", "2027-12-31"));
+    const year = makeScale("year", rangeOf("2026-01-01", "2027-12-31"), 1);
     expect(year.dayWidth).toBe(1);
     expect(year.totalWidth).toBe(365 + 365);
     expect(year.xOf(day("2026-03-01"))).toBe(59);
@@ -93,13 +142,13 @@ describe("makeScale", () => {
   });
 
   test("a reversed range collapses to one day", () => {
-    expect(makeScale("month", { from: 10, to: 3 }).totalWidth).toBe(DAY_WIDTH.month);
+    expect(makeScale("month", { from: 10, to: 3 }, 1).totalWidth).toBe(DAY_WIDTH.month);
   });
 });
 
 describe("headerRows", () => {
   test("week zoom: ISO-week groups over day cells, clipped to the range", () => {
-    const { groups, cells } = headerRows(makeScale("week", rangeOf("2026-09-16", "2026-09-22")));
+    const { groups, cells } = headerRows(makeScale("week", rangeOf("2026-09-16", "2026-09-22"), 1));
     expect(groups.map((g) => [g.label, g.to - g.from + 1])).toEqual([
       ["W38 2026", 5],
       ["W39 2026", 2],
@@ -110,7 +159,7 @@ describe("headerRows", () => {
   });
 
   test("month zoom: month groups over ISO-week cells (a week may straddle two groups)", () => {
-    const { groups, cells } = headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11")));
+    const { groups, cells } = headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11"), 1));
     expect(groups.map((g) => g.label)).toEqual(["2026-09", "2026-10"]);
     expect(cells.map((c) => [c.label, c.to - c.from + 1])).toEqual([
       ["W39", 7],
@@ -122,7 +171,7 @@ describe("headerRows", () => {
   });
 
   test("quarter zoom: quarter groups over month cells", () => {
-    const { groups, cells } = headerRows(makeScale("quarter", rangeOf("2026-08-15", "2027-01-10")));
+    const { groups, cells } = headerRows(makeScale("quarter", rangeOf("2026-08-15", "2027-01-10"), 1));
     expect(groups.map((g) => g.label)).toEqual(["2026-Q3", "2026-Q4", "2027-Q1"]);
     expect(cells.map((c) => c.label)).toEqual(["2026-08", "2026-09", "2026-10", "2026-11", "2026-12", "2027-01"]);
     expect(cells[0].from).toBe(day("2026-08-15"));
@@ -130,7 +179,7 @@ describe("headerRows", () => {
   });
 
   test("year zoom: year groups over quarter cells (a leap year is 366 days), clipped to the range", () => {
-    const { groups, cells } = headerRows(makeScale("year", rangeOf("2027-08-15", "2029-02-10")));
+    const { groups, cells } = headerRows(makeScale("year", rangeOf("2027-08-15", "2029-02-10"), 1));
     expect(groups.map((g) => [g.label, g.to - g.from + 1])).toEqual([
       ["2027", 139],
       ["2028", 366],
@@ -143,22 +192,23 @@ describe("headerRows", () => {
     expect(groups.every((g) => !g.weekend) && cells.every((c) => !c.weekend)).toBe(true);
   });
 
-  test("a month and a quarter cell carry a shorter form of their label, wherever they sit; the other grains have none", () => {
-    const quarter = headerRows(makeScale("quarter", rangeOf("2026-08-15", "2027-01-10")));
+  test("a month, a quarter and a week CELL carry a shorter form of their label, wherever they sit; days, week groups and years have none", () => {
+    const quarter = headerRows(makeScale("quarter", rangeOf("2026-08-15", "2027-01-10"), 1));
     expect(quarter.cells.map((c) => c.short)).toEqual(["08", "09", "10", "11", "12", "01"]);
     expect(quarter.groups.map((g) => g.short)).toEqual(["Q3", "Q4", "Q1"]);
-    const year = headerRows(makeScale("year", rangeOf("2027-08-15", "2029-02-10")));
+    const year = headerRows(makeScale("year", rangeOf("2027-08-15", "2029-02-10"), 1));
     expect(year.cells.map((c) => c.short)).toEqual(["Q3", "Q4", "Q1", "Q2", "Q3", "Q4", "Q1"]);
-    expect(headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11"))).groups.map((g) => g.short)).toEqual(["09", "10"]);
-    // days, weeks (cells and groups) and years have no shorter form
-    const week = headerRows(makeScale("week", rangeOf("2026-09-16", "2026-09-22")));
-    const month = headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11")));
-    for (const cell of [...week.cells, ...week.groups, ...month.cells, ...year.groups]) expect(cell).not.toHaveProperty("short");
+    expect(headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11"), 1)).groups.map((g) => g.short)).toEqual(["09", "10"]);
+    // a week cell (month zoom): its number; a week GROUP (week zoom, 7 days wide: "W38 2026"), a day and a year have none
+    const week = headerRows(makeScale("week", rangeOf("2026-09-16", "2026-09-22"), 1));
+    const month = headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11"), 1));
+    expect(month.cells.map((c) => [c.label, c.short])).toEqual([["W39", "39"], ["W40", "40"], ["W41", "41"]]);
+    for (const cell of [...week.cells, ...week.groups, ...year.groups]) expect(cell).not.toHaveProperty("short");
   });
 
   test("the cells of every zoom partition the range exactly", () => {
     for (const zoom of ALL_ZOOMS) {
-      const scale = makeScale(zoom, rangeOf("2026-02-17", "2026-12-03"));
+      const scale = makeScale(zoom, rangeOf("2026-02-17", "2026-12-03"), 1);
       const { groups, cells } = headerRows(scale);
       for (const row of [groups, cells]) {
         expect(row[0].from).toBe(scale.from);
@@ -169,7 +219,7 @@ describe("headerRows", () => {
   });
 
   test("a header window keeps full-scale coordinates while bounding a distant range", () => {
-    const scale = makeScale("year", rangeOf("2040-01-01", "2999-12-31"));
+    const scale = makeScale("year", rangeOf("2040-01-01", "2999-12-31"), 1);
     const nearEnd = headerWindow(scale, scale.xOf(day("2999-10-01")), 900, 260);
     expect(nearEnd.from).toBeGreaterThan(day("2990-01-01"));
     expect(nearEnd.to).toBe(scale.to);
@@ -183,21 +233,21 @@ describe("headerRows", () => {
 
 describe("weekendBackground", () => {
   test("is drawn at week and month zoom, not at quarter or year zoom", () => {
-    expect(weekendBackground(makeScale("year", rangeOf("2026-09-14", "2027-09-27")))).toBeNull();
-    expect(weekendBackground(makeScale("week", rangeOf("2026-09-14", "2026-09-27")))).not.toBeNull();
-    expect(weekendBackground(makeScale("month", rangeOf("2026-09-14", "2026-09-27")))).not.toBeNull();
-    expect(weekendBackground(makeScale("quarter", rangeOf("2026-09-14", "2026-09-27")))).toBeNull();
+    expect(weekendBackground(makeScale("year", rangeOf("2026-09-14", "2027-09-27"), 1))).toBeNull();
+    expect(weekendBackground(makeScale("week", rangeOf("2026-09-14", "2026-09-27"), 1))).not.toBeNull();
+    expect(weekendBackground(makeScale("month", rangeOf("2026-09-14", "2026-09-27"), 1))).not.toBeNull();
+    expect(weekendBackground(makeScale("quarter", rangeOf("2026-09-14", "2026-09-27"), 1))).toBeNull();
   });
 
   test("a range starting on a Monday puts the weekend at days 5-6 of each period", () => {
-    const css = weekendBackground(makeScale("week", rangeOf("2026-09-14", "2026-09-27")), "INK");
+    const css = weekendBackground(makeScale("week", rangeOf("2026-09-14", "2026-09-27"), 1), "INK");
     // period 196 px; Monday phase 0 folds to -196; the weekend sits 140..196 px after it
     expect(css).toBe("repeating-linear-gradient(90deg, transparent -196px -56px, INK -56px 0px)");
   });
 
   test("a range starting mid-week phases the pattern to the Monday before", () => {
     // Wednesday: its Monday is 2 days (56 px) to the left of x = 0, so Saturday starts 3 days (84 px) in
-    const css = weekendBackground(makeScale("week", rangeOf("2026-09-16", "2026-09-27")), "INK");
+    const css = weekendBackground(makeScale("week", rangeOf("2026-09-16", "2026-09-27"), 1), "INK");
     expect(css).toBe("repeating-linear-gradient(90deg, transparent -56px 84px, INK 84px 140px)");
   });
 });
@@ -209,22 +259,22 @@ const holidays = (...rows: [string, string][]) => holidayDayMap(rows.map(([date,
 describe("holidayBackground", () => {
   test("is drawn at week and month zoom, not at quarter or year zoom, and not when no holiday is in range", () => {
     const epiphany = holidays(["2027-01-06", "Epiphany"]);
-    expect(holidayBackground(makeScale("week", HOLIDAY_RANGE), epiphany)).not.toBeNull();
-    expect(holidayBackground(makeScale("month", HOLIDAY_RANGE), epiphany)).not.toBeNull();
-    expect(holidayBackground(makeScale("quarter", HOLIDAY_RANGE), epiphany)).toBeNull();
-    expect(holidayBackground(makeScale("year", HOLIDAY_RANGE), epiphany)).toBeNull();
-    expect(holidayBackground(makeScale("week", HOLIDAY_RANGE), holidays(["2027-02-01", "Elsewhere"]))).toBeNull();
-    expect(holidayBackground(makeScale("week", HOLIDAY_RANGE), holidays())).toBeNull();
+    expect(holidayBackground(makeScale("week", HOLIDAY_RANGE, 1), epiphany)).not.toBeNull();
+    expect(holidayBackground(makeScale("month", HOLIDAY_RANGE, 1), epiphany)).not.toBeNull();
+    expect(holidayBackground(makeScale("quarter", HOLIDAY_RANGE, 1), epiphany)).toBeNull();
+    expect(holidayBackground(makeScale("year", HOLIDAY_RANGE, 1), epiphany)).toBeNull();
+    expect(holidayBackground(makeScale("week", HOLIDAY_RANGE, 1), holidays(["2027-02-01", "Elsewhere"]))).toBeNull();
+    expect(holidayBackground(makeScale("week", HOLIDAY_RANGE, 1), holidays())).toBeNull();
   });
 
   test("one transparent/ink stop pair per holiday, at the day's left and right edge", () => {
-    const css = holidayBackground(makeScale("week", HOLIDAY_RANGE), holidays(["2027-01-06", "Epiphany"]), "INK");
+    const css = holidayBackground(makeScale("week", HOLIDAY_RANGE, 1), holidays(["2027-01-06", "Epiphany"]), "INK");
     expect(css).toBe("linear-gradient(90deg, transparent 0px 56px, INK 56px 84px, transparent 84px)");
   });
 
   test("consecutive holiday workdays merge into one run, separate ones keep their own pair, in date order whatever the input order", () => {
     const css = holidayBackground(
-      makeScale("week", HOLIDAY_RANGE),
+      makeScale("week", HOLIDAY_RANGE, 1),
       holidays(["2027-01-11", "Later"], ["2027-01-07", "Second"], ["2027-01-06", "First"]),
       "INK",
     );
@@ -233,50 +283,50 @@ describe("holidayBackground", () => {
   });
 
   test("a holiday on a weekend adds nothing (the weekend stripe is already the ink), and a holiday outside the range is ignored", () => {
-    expect(holidayBackground(makeScale("week", HOLIDAY_RANGE), holidays(["2027-01-09", "Saturday"], ["2026-12-25", "Before"]))).toBeNull();
+    expect(holidayBackground(makeScale("week", HOLIDAY_RANGE, 1), holidays(["2027-01-09", "Saturday"], ["2026-12-25", "Before"]))).toBeNull();
   });
 
   test("the month zoom uses its own day width", () => {
-    const css = holidayBackground(makeScale("month", HOLIDAY_RANGE), holidays(["2027-01-06", "Epiphany"]), "INK");
+    const css = holidayBackground(makeScale("month", HOLIDAY_RANGE, 1), holidays(["2027-01-06", "Epiphany"]), "INK");
     expect(css).toBe("linear-gradient(90deg, transparent 0px 16px, INK 16px 24px, transparent 24px)");
   });
 });
 
 describe("trackBackground", () => {
   test("is the holiday layer over the weekend layer, joined into one backgroundImage", () => {
-    const scale = makeScale("week", HOLIDAY_RANGE);
+    const scale = makeScale("week", HOLIDAY_RANGE, 1);
     const css = trackBackground(scale, holidays(["2027-01-06", "Epiphany"]));
     expect(css).toBe(`${holidayBackground(scale, holidays(["2027-01-06", "Epiphany"]))}, ${weekendBackground(scale)}`);
   });
 
   test("is the weekend layer alone without a holiday in range, and nothing where neither is drawn", () => {
-    const week = makeScale("week", HOLIDAY_RANGE);
+    const week = makeScale("week", HOLIDAY_RANGE, 1);
     expect(trackBackground(week, holidays())).toBe(weekendBackground(week));
-    expect(trackBackground(makeScale("quarter", HOLIDAY_RANGE), holidays(["2027-01-06", "Epiphany"]))).toBeNull();
+    expect(trackBackground(makeScale("quarter", HOLIDAY_RANGE, 1), holidays(["2027-01-06", "Epiphany"]))).toBeNull();
   });
 });
 
 describe("holidays in the header and the accessible list", () => {
   test("a week-zoom day cell on a holiday carries its name; no other cell or grain does", () => {
     const names = holidays(["2027-01-06", "Epiphany"]);
-    const { cells, groups } = headerRows(makeScale("week", HOLIDAY_RANGE), names);
+    const { cells, groups } = headerRows(makeScale("week", HOLIDAY_RANGE, 1), names);
     expect(cells.filter((cell) => cell.holiday !== undefined).map((cell) => [cell.label, cell.holiday])).toEqual([["6", "Epiphany"]]);
     expect(cells.every((cell) => cell.weekend === (weekdayOf(cell.from) >= 5))).toBe(true);
     expect(groups.every((group) => group.holiday === undefined)).toBe(true);
-    expect(headerRows(makeScale("month", HOLIDAY_RANGE), names).cells.every((cell) => cell.holiday === undefined)).toBe(true);
-    expect(headerRows(makeScale("week", HOLIDAY_RANGE)).cells.every((cell) => cell.holiday === undefined)).toBe(true);
+    expect(headerRows(makeScale("month", HOLIDAY_RANGE, 1), names).cells.every((cell) => cell.holiday === undefined)).toBe(true);
+    expect(headerRows(makeScale("week", HOLIDAY_RANGE, 1)).cells.every((cell) => cell.holiday === undefined)).toBe(true);
   });
 
   test("holidaysShown lists the holidays in range in date order (a weekend one too), only at the zooms that draw them", () => {
     const names = holidays(["2027-01-11", "Later"], ["2027-01-09", "Saturday"], ["2027-01-06", "First"], ["2026-12-25", "Before"]);
-    expect(holidaysShown(makeScale("week", HOLIDAY_RANGE), names)).toEqual([
+    expect(holidaysShown(makeScale("week", HOLIDAY_RANGE, 1), names)).toEqual([
       { date: "2027-01-06", name: "First" },
       { date: "2027-01-09", name: "Saturday" },
       { date: "2027-01-11", name: "Later" },
     ]);
-    expect(holidaysShown(makeScale("month", HOLIDAY_RANGE), names)).toHaveLength(3);
-    expect(holidaysShown(makeScale("quarter", HOLIDAY_RANGE), names)).toEqual([]);
-    expect(holidaysShown(makeScale("year", HOLIDAY_RANGE), names)).toEqual([]);
+    expect(holidaysShown(makeScale("month", HOLIDAY_RANGE, 1), names)).toHaveLength(3);
+    expect(holidaysShown(makeScale("quarter", HOLIDAY_RANGE, 1), names)).toEqual([]);
+    expect(holidaysShown(makeScale("year", HOLIDAY_RANGE, 1), names)).toEqual([]);
   });
 });
 
@@ -348,7 +398,7 @@ describe("defaultRange", () => {
 });
 
 describe("scrollLeftToCenter", () => {
-  const scale = makeScale("week", rangeOf("2026-01-05", "2026-12-27"));
+  const scale = makeScale("week", rangeOf("2026-01-05", "2026-12-27"), 1);
   test("centres the day in the track part of the viewport and never goes negative", () => {
     const target = day("2026-06-15");
     expect(scrollLeftToCenter(scale, target, 1000, 400)).toBe(scale.xOf(target) + 14 - 300);
@@ -358,9 +408,9 @@ describe("scrollLeftToCenter", () => {
 
 describe("the zoom anchor: the date at the centre of the visible track", () => {
   const range = rangeOf("2025-10-01", "2027-03-31");
-  const week = makeScale("week", range);
-  const month = makeScale("month", range);
-  const quarter = makeScale("quarter", range);
+  const week = makeScale("week", range, 1);
+  const month = makeScale("month", range, 1);
+  const quarter = makeScale("quarter", range, 1);
 
   test("centreDayOf is the fractional day under the middle of the visible track (the sticky columns excluded)", () => {
     // 1,000 px scroller, 200 px pane: 800 px of track, its middle 400 px in.
@@ -388,7 +438,7 @@ describe("the zoom anchor: the date at the centre of the visible track", () => {
   });
 
   test("a different range under the new zoom: the same DATE, not the same pixels", () => {
-    const narrower = makeScale("month", rangeOf("2026-01-01", "2026-12-31"));
+    const narrower = makeScale("month", rangeOf("2026-01-01", "2026-12-31"), 1);
     const centre = centreDayOf(week, 6000, 1000, 200);
     const left = scrollLeftToCentreDay(narrower, centre, 1000, 200);
     expect(narrower.from + (left + 400) / 8).toBeCloseTo(centre, 6);

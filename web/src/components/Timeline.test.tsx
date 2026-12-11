@@ -66,7 +66,7 @@ const DISCOVERY = bar(1, "Discovery", "2026-09-16", "2026-09-18");
 const BUILD = bar(2, "Build", "2026-09-21", "2026-09-25", false);
 const ROWS = [row(1, "Discovery", [DISCOVERY]), row(2, "Build", [BUILD]), row(3, "Launch", [])];
 
-const scaleOf = (zoom: Zoom = "week", from = "2026-09-14", to = "2026-10-11") => makeScale(zoom, { from: toEpochDay(from), to: toEpochDay(to) });
+const scaleOf = (zoom: Zoom = "week", from = "2026-09-14", to = "2026-10-11") => makeScale(zoom, { from: toEpochDay(from), to: toEpochDay(to) }, 1);
 
 function Harness({
   rows = ROWS,
@@ -185,7 +185,7 @@ describe("Timeline frame", () => {
 
   test("a 2040–2999 track mounts a bounded header window and reveals 2999 after horizontal scrolling", async () => {
     stubViewport(900, 400);
-    const scale = makeScale("year", { from: toEpochDay("2040-01-01"), to: toEpochDay("2999-12-31") });
+    const scale = makeScale("year", { from: toEpochDay("2040-01-01"), to: toEpochDay("2999-12-31") }, 1);
     renderWithProviders(
       <TimelineDndContext scale={scale} onSchedule={vi.fn()}>
         <Timeline label="Long timeline" scale={scale} zooms={PLAN_ZOOMS} onZoomChange={vi.fn()} today="2040-01-01" columns={COLUMNS} rows={[]} />

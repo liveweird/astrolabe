@@ -1,4 +1,5 @@
 import { DAY_MS, epochMillisToIsoDate, isoDateToEpochMillis } from "./isoDate";
+import { dayCellNeedPx } from "./timelineToday";
 
 /**
  * The Timeline's coordinate model, pure: dates are ISO `YYYY-MM-DD` strings at the component boundary and EPOCH DAYS (whole days
@@ -16,11 +17,18 @@ export const MILESTONE_ZOOMS: readonly Zoom[] = ["week", "month", "quarter"];
 /** The zooms of the plan pages (the roadmap and the programs view): month / quarter / year — a week is noise over a multi-year plan. */
 export const PLAN_ZOOMS: readonly Zoom[] = ["month", "quarter", "year"];
 
-/**
- * Pixels per day at each zoom.
- * @public the scale tests pin the zoom table (`timelineScale.test.ts`); knip's production run sees no importer
- */
+/** Pixels per day at each zoom (the week zoom's grows with the text size: {@link dayWidthFor}). @public the scale tests pin the table; knip's production run sees no importer */
 export const DAY_WIDTH: Record<Zoom, number> = { week: 28, month: 8, quarter: 3, year: 1 };
+
+/**
+ * Pixels per day at a zoom and the viewer's text scale (`timeline-text.md` "What a large text size would clip"). Week zoom's day number has no shorter form, so its column
+ * grows with the text, never below 28 px: the widest number plus the cell's border and padding (`dayCellNeedPx`) up to a multiple of 4 (28 px to a 125 % text size, 36 px at 200 %).
+ * The other zooms keep `DAY_WIDTH` (their labels shorten: `HeaderCell.short`).
+ * @public a unit test calls it (knip's production run sees no importer)
+ */
+export function dayWidthFor(zoom: Zoom, textScale: number): number {
+  return zoom === "week" ? Math.max(DAY_WIDTH.week, Math.ceil(dayCellNeedPx(textScale) / 4) * 4) : DAY_WIDTH[zoom];
+}
 
 const DAYS_PER_WEEK = 7;
 /** Saturday and Sunday are the 6th and 7th day of a Monday-start week. */
@@ -28,6 +36,8 @@ const WORKING_DAYS_PER_WEEK = 5;
 
 export interface TimelineScale {
   zoom: Zoom;
+  /** The viewer's text scale the scale was made for (`makeScale`): the Timeline's rows, header and strip follow the same number as the day column. */
+  textScale: number;
   /** First and last day shown, as epoch days. */
   from: number;
   to: number;
@@ -67,12 +77,17 @@ export function isWeekend(day: number): boolean {
   return weekdayOf(day) >= WORKING_DAYS_PER_WEEK;
 }
 
-export function makeScale(zoom: Zoom, range: DayRange): TimelineScale {
-  const dayWidth = DAY_WIDTH[zoom];
+/**
+ * The scale of a range. `textScale` (the viewer's, `useTimelineTextScale`) is REQUIRED: the week zoom's day column follows it, and a forgotten pass is a type error, not a
+ * silent 100 %. The scale carries it, so the Timeline draws at the very text scale its scale was made for.
+ */
+export function makeScale(zoom: Zoom, range: DayRange, textScale: number): TimelineScale {
+  const dayWidth = dayWidthFor(zoom, textScale);
   const from = range.from;
   const to = Math.max(range.to, range.from);
   return {
     zoom,
+    textScale,
     from,
     to,
     dayWidth,
@@ -127,7 +142,7 @@ export interface HeaderCell {
   key: string;
   label: string;
   /**
-   * A shorter form of `label` ("02" for "2027-02", "Q1" for "2027-Q1") for a cell too narrow for the whole label (a month or quarter cell at a large text size or cut by the range's edge).
+   * A shorter form of `label` ("02" for "2027-02", "Q1", "39" for "W39") for a cell too narrow for the whole label (a month or quarter cell at a large text size or cut by the range's edge).
    * The header shows it where the label does not fit (`shownLabel` in `timelineToday.ts`; the label stays the cell's `title`). Absent on the grains whose label has no shorter form.
    */
   short?: string;
@@ -185,6 +200,7 @@ const SPEC: Record<Grain, GrainSpec> = {
     end: weekEnd,
     key: (day) => `w${weekStart(day)}`,
     label: (day) => `W${pad2(isoWeekOf(day).week)}`,
+    short: (day) => pad2(isoWeekOf(day).week),
   },
   month: {
     end: monthEnd,
@@ -214,7 +230,8 @@ function partition(range: DayRange, grain: Grain, groupLabels = false, holidays?
     const label =
       groupLabels && grain === "week" ? `W${pad2(isoWeekOf(start).week)} ${isoWeekOf(start).year}` : spec.label(start);
     const holiday = grain === "day" ? holidays?.get(start) : undefined;
-    const short = spec.short?.(start);
+    // a week GROUP ("W49 2026") keeps its whole label: it is 7 days wide
+    const short = groupLabels && grain === "week" ? undefined : spec.short?.(start);
     out.push({ key: spec.key(start), label, ...(short === undefined ? {} : { short }), from: start, to, weekend: grain === "day" && isWeekend(start), ...(holiday === undefined ? {} : { holiday }) });
     start = to + 1;
   }

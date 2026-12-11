@@ -132,7 +132,7 @@ async function opened(label: string, zoom: Zoom) {
   const grid = await screen.findByRole("grid", { name: label });
   return {
     scroller: screen.getByRole("region", { name: label }),
-    scale: makeScale(zoom, defaultRange(dates.flat(), TODAY, zoom)),
+    scale: makeScale(zoom, defaultRange(dates.flat(), TODAY, zoom), 1),
     pane: Number.parseFloat(grid.style.getPropertyValue("--timeline-left")),
   };
 }

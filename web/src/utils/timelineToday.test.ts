@@ -1,23 +1,30 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { canvasMeasure, HEAD_CELL_PAD_PX, headerTextWidthPx, placeToday, shownLabel, type TextMeasure } from "./timelineToday";
+import { canvasMeasure, dayCellNeedPx, dayNumberNeedPx, HEAD_CELL_PAD_PX, headerTextWidthPx, placeToday, shownLabel, type TextMeasure } from "./timelineToday";
 import { headerRows, makeScale, toEpochDay, type HeaderCell, type TimelineScale } from "./timelineScale";
 
 // A week scale at 28 px a day (a week group is 196 px, its label "W37 2026"), a month scale at 8 px a day (a month group about 240 px, its label "2026-09").
-const WEEK = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-11-08") });
-const MONTH = makeScale("month", { from: toEpochDay("2026-08-01"), to: toEpochDay("2026-12-31") });
+const WEEK = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-11-08") }, 1);
+const MONTH = makeScale("month", { from: toEpochDay("2026-08-01"), to: toEpochDay("2026-12-31") }, 1);
 // The plan pages' zooms (PLAN_ZOOMS): a quarter group is about 270 px at 3 px a day, a year group 365 px at 1 px a day.
-const QUARTER = makeScale("quarter", { from: toEpochDay("2026-01-01"), to: toEpochDay("2027-12-31") });
-const YEAR = makeScale("year", { from: toEpochDay("2024-01-01"), to: toEpochDay("2030-12-31") });
+const QUARTER = makeScale("quarter", { from: toEpochDay("2026-01-01"), to: toEpochDay("2027-12-31") }, 1);
+const YEAR = makeScale("year", { from: toEpochDay("2024-01-01"), to: toEpochDay("2030-12-31") }, 1);
+// The same ranges at a doubled text size (the week zoom's day is wider there).
+const WEEK_2 = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-11-08") }, 2);
+const MONTH_2 = makeScale("month", { from: toEpochDay("2026-08-01"), to: toEpochDay("2026-12-31") }, 2);
+const QUARTER_2 = makeScale("quarter", { from: toEpochDay("2026-01-01"), to: toEpochDay("2027-12-31") }, 2);
+const YEAR_2 = makeScale("year", { from: toEpochDay("2024-01-01"), to: toEpochDay("2030-12-31") }, 2);
 const WORD = "Today";
 /** A measurer wider than the estimate (9 px a glyph at the default size): what a real font may hand in. */
 const WIDE: TextMeasure = (text) => text.length * 9;
 
-const place = (scale: TimelineScale, day: string, word = WORD, textScale = 1, groups: readonly HeaderCell[] = headerRows(scale).groups) =>
-  placeToday(groups, scale, toEpochDay(day), word, textScale);
+// The text scale is the scale's (`scale.textScale`): a test that means 200 % builds its scale at 2.
+const place = (scale: TimelineScale, day: string, word = WORD, groups: readonly HeaderCell[] = headerRows(scale).groups) =>
+  placeToday(groups, scale, toEpochDay(day), word);
 
 /** Every label's drawn extent and the pill's, after the placement; the test is that none overlaps. */
-function extents(scale: TimelineScale, day: string, word = WORD, textScale = 1, groups: readonly HeaderCell[] = headerRows(scale).groups) {
-  const placement = place(scale, day, word, textScale, groups);
+function extents(scale: TimelineScale, day: string, word = WORD, groups: readonly HeaderCell[] = headerRows(scale).groups) {
+  const { textScale } = scale;
+  const placement = place(scale, day, word, groups);
   const centre = scale.xOf(toEpochDay(day)) + scale.dayWidth / 2 + placement.pillShift;
   const half = (headerTextWidthPx(word, textScale) + 8) / 2;
   const labels = groups.map((cell) => {
@@ -70,12 +77,13 @@ describe("placeToday", () => {
     ["the estimate", null],
     ["a wide measurer", WIDE],
   ])("never overlaps for any day of the range, at every zoom, at a doubled text size and with %s", (_name, measure) => {
-    for (const [scale, textScale] of [[WEEK, 1], [WEEK, 2], [MONTH, 1], [MONTH, 2], [QUARTER, 1], [QUARTER, 2], [YEAR, 1], [YEAR, 2]] as const) {
+    for (const scale of [WEEK, WEEK_2, MONTH, MONTH_2, QUARTER, QUARTER_2, YEAR, YEAR_2]) {
+      const { textScale } = scale;
       const groups = headerRows(scale).groups;
       // a measurer is in px of the page's own font: it grows with the text size like the estimate does
       const at = measure === null ? null : (text: string) => (measure(text) ?? 0) * textScale;
       for (let day = scale.from; day <= scale.to; day += 1) {
-        const placement = placeToday(groups, scale, day, "Dziś", textScale, at);
+        const placement = placeToday(groups, scale, day, "Dziś", at);
         const centre = scale.xOf(day) + scale.dayWidth / 2 + placement.pillShift;
         const half = (headerTextWidthPx("Dziś", textScale, at) + 8) / 2;
         for (const cell of groups) {
@@ -91,23 +99,23 @@ describe("placeToday", () => {
   });
 
   test("a measured width replaces the estimate, and the clear space grows with the text", () => {
-    const wide = place(WEEK, "2026-09-21", WORD, 1, headerRows(WEEK).groups);
-    const measured = placeToday(headerRows(WEEK).groups, WEEK, toEpochDay("2026-09-21"), WORD, 1, WIDE);
+    const wide = place(WEEK, "2026-09-21");
+    const measured = placeToday(headerRows(WEEK).groups, WEEK, toEpochDay("2026-09-21"), WORD, WIDE);
     const key = "w" + toEpochDay("2026-09-21");
     // "Today" is 45 px measured against 32.5 estimated: its right edge, and so the label, moves further
     expect(measured.labelShifts.get(key)).toBeGreaterThan(wide.labelShifts.get(key) ?? 0);
-    // the 4 px clear space is 8 px at a doubled text size, on top of the doubled widths
-    const doubled = placeToday(headerRows(WEEK).groups, WEEK, toEpochDay("2026-09-21"), WORD, 2, (text) => WIDE(text));
-    const base = placeToday(headerRows(WEEK).groups, WEEK, toEpochDay("2026-09-21"), WORD, 1, WIDE);
-    expect(doubled.labelShifts.get(key)).toBe((base.labelShifts.get(key) ?? 0) + 4);
+    // the 4 px clear space is 8 px at a doubled text size; the doubled scale's day is wider too (40 px against 28), so today's centre is 6 px further in
+    const doubled = placeToday(headerRows(WEEK_2).groups, WEEK_2, toEpochDay("2026-09-21"), WORD, WIDE);
+    const base = placeToday(headerRows(WEEK).groups, WEEK, toEpochDay("2026-09-21"), WORD, WIDE);
+    expect(doubled.labelShifts.get(key)).toBe((base.labelShifts.get(key) ?? 0) + 4 + (WEEK_2.dayWidth - WEEK.dayWidth) / 2);
   });
 
   test("a cell too narrow for its label beside the pill moves the PILL, the least that clears it", () => {
     // a two-day week cut by the range's edge: 56 px, its label does not fit beside a pill
-    const cut = makeScale("week", { from: toEpochDay("2026-09-19"), to: toEpochDay("2026-10-04") });
+    const cut = makeScale("week", { from: toEpochDay("2026-09-19"), to: toEpochDay("2026-10-04") }, 1);
     const groups = headerRows(cut).groups;
     expect(cut.widthOf(groups[0].from, groups[0].to)).toBe(56);
-    const { placement, pill, labels } = extents(cut, "2026-09-19", WORD, 1, groups);
+    const { placement, pill, labels } = extents(cut, "2026-09-19", WORD, groups);
     expect(placement.pillShift).not.toBe(0);
     expect(Math.abs(placement.pillShift)).toBeLessThan(60);
     for (const label of labels) expect(overlaps(pill, label)).toBe(false);
@@ -133,6 +141,15 @@ describe("shownLabel: the whole label where it fits its cell, else the short for
     expect(shownLabel({ ...monthCell("2027-Q1"), short: "Q1" }, 90, 2)).toBe("Q1");
   });
 
+  test("a week cell (month zoom, 7 days at 8 px = 56 px) shows 'W39' up to a 150 % text size and its two digits above it, by the measured W", () => {
+    const week: HeaderCell = { key: "w", label: "W39", short: "39", from: 0, to: 6, weekend: false };
+    // "W39" is 0.985 + 0.618 + 0.621 em (+ the slack) = 2.254 em: 27.0 px at 100 %, 54.1 px at 200 %, plus 9 px of padding and border
+    expect([1, 1.5, 1.7, 1.75, 2].map((scale) => shownLabel(week, 56, scale))).toEqual(["W39", "W39", "W39", "39", "39"]);
+    // the widest of "W00".."W53" ("W04", 2.292 em with the slack) fits 56 px up to a 170 % text size
+    expect(shownLabel({ ...week, label: "W04", short: "04" }, 56, 1.7)).toBe("W04");
+    expect(shownLabel({ ...week, label: "W04", short: "04" }, 56, 1.75)).toBe("04");
+  });
+
   test("a cell with no short form always shows its label", () => {
     const week: HeaderCell = { key: "w", label: "W37 2026", from: 0, to: 0, weekend: false };
     expect(shownLabel(week, 10, 2)).toBe("W37 2026");
@@ -149,16 +166,16 @@ describe("shownLabel: the whole label where it fits its cell, else the short for
 describe("placeToday sizes a label as the header shows it", () => {
   test("a month group too narrow for its whole label is moved by its short form's width", () => {
     // 2026-09-24..30: 7 days at 8 px = 56 px, under the whole label's 59 px, so the cell shows "09" (about 16 px) and it fits beside the pill; the whole label (about 55 px) could not
-    const cut = makeScale("month", { from: toEpochDay("2026-09-24"), to: toEpochDay("2026-10-31") });
+    const cut = makeScale("month", { from: toEpochDay("2026-09-24"), to: toEpochDay("2026-10-31") }, 1);
     const groups = headerRows(cut).groups;
     expect(cut.widthOf(groups[0].from, groups[0].to)).toBe(56);
     expect(groups[0].short).toBe("09");
-    const placement = placeToday(groups, cut, toEpochDay("2026-09-24"), WORD, 1);
+    const placement = placeToday(groups, cut, toEpochDay("2026-09-24"), WORD);
     expect(placement.pillShift).toBe(0);
     expect(placement.labelShifts.get(groups[0].key)).toBeCloseTo(27.5, 5);
     // the same cell with no short form (the whole label's width) is stuck, and the pill moves instead
     const whole = groups.map((cell, index) => (index === 0 ? { ...cell, short: undefined } : cell)) as HeaderCell[];
-    expect(placeToday(whole, cut, toEpochDay("2026-09-24"), WORD, 1).pillShift).not.toBe(0);
+    expect(placeToday(whole, cut, toEpochDay("2026-09-24"), WORD).pillShift).not.toBe(0);
   });
 });
 
@@ -175,5 +192,23 @@ describe("canvasMeasure", () => {
     expect(measure?.("W37 2026")).toBe(56);
     expect(measureText).toHaveBeenCalledTimes(1);
     expect(context.font).toBe("12px TestSans-1");
+  });
+});
+
+describe("the day cell's need", () => {
+  test("the widest day number sets it: 7 px of border, padding and gap plus the glyphs, 24 the widest of 1..31", () => {
+    // "24" is 0.61 + 0.646 em (+ the 0.03 em slack) of the 12 px text, after the 1 px border and 4 px padding, with 2 px to spare
+    expect(dayNumberNeedPx(24, 1)).toBeCloseTo(7 + 1.286 * 12, 6);
+    expect(dayCellNeedPx(1)).toBe(dayNumberNeedPx(24, 1));
+    expect(dayCellNeedPx(1)).toBeLessThanOrEqual(28);
+  });
+
+  test("grows linearly with the text above the fixed 7 px", () => {
+    expect(dayCellNeedPx(2) - 7).toBeCloseTo(2 * (dayCellNeedPx(1) - 7), 6);
+  });
+
+  test("a single digit needs less than a pair", () => {
+    expect(dayNumberNeedPx(1, 1)).toBeLessThan(dayNumberNeedPx(11, 1));
+    expect(dayNumberNeedPx(11, 1)).toBeLessThan(dayNumberNeedPx(24, 1));
   });
 });

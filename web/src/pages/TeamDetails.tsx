@@ -59,6 +59,7 @@ import { growSeenRange, type SeenRange } from "../utils/seenRange";
 import { chainDays } from "../utils/teamChain";
 import { teamsPath } from "../utils/teamLinks";
 import { dropOutcome } from "../utils/timelineDrag";
+import { useTimelineTextScale } from "../hooks/useTimelineTextScale";
 import { defaultRange, makeScale, MILESTONE_ZOOMS, toEpochDay, type Zoom } from "../utils/timelineScale";
 
 /** The schedule dialog remembers the plan revision of the view it was opened on: its save must stale-409 if THIS milestone moved since. */
@@ -108,6 +109,8 @@ function TeamPage({ id }: { id: number }) {
   // Focus follows the preview (the section's heading takes it when a proposal opens, Propose gets it back once the preview is closed): `useProposalFocus`.
   const { proposeRef, headingRef } = useProposalFocus(open, busy);
   const [zoom, setZoom] = useStoredState<Zoom>("timeline.zoom", "week", isOneOf(MILESTONE_ZOOMS));
+  // The viewer's text size, read ONCE here: the scale's week day column and the Timeline's rows follow it (`scale.textScale`).
+  const textScale = useTimelineTextScale();
   const [editing, setEditing] = useState(false);
   useDialogFocus(editing);
   const [scheduling, setScheduling] = useState<Scheduling | null>(null);
@@ -158,7 +161,7 @@ function TeamPage({ id }: { id: number }) {
   const { window: jiraWindowNow, dates } = jiraPageRange(jiraBars.shown, planDates, [...view.scheduled, ...view.unscheduled], today);
   const grown = growSeenRange(seen, dates);
   if (grown !== null) setSeen(grown);
-  const scale = makeScale(zoom, defaultRange(seen === null ? [] : [seen.min, seen.max], today, zoom));
+  const scale = makeScale(zoom, defaultRange(seen === null ? [] : [seen.min, seen.max], today, zoom), textScale);
 
   // The schedule and the order are read-only while locked: every entry point (menu, tray, dialog, drag, Reset) refuses out loud instead.
   if (locked && scheduling !== null) setScheduling(null);

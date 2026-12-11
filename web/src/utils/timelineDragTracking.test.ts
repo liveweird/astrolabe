@@ -4,7 +4,7 @@ import { TIMELINE_DROP_ID, TIMELINE_ROW_DROP_ID, type DragData } from "../hooks/
 import { collisionFor, drawSpanOf, outcomeOf, pointerStart, resolveDrag, rowFacts, rowSlotOf, spanOf } from "./timelineDragTracking";
 import { makeScale, toEpochDay } from "./timelineScale";
 
-const scale = makeScale("week", { from: toEpochDay("2026-03-02"), to: toEpochDay("2026-03-31") });
+const scale = makeScale("week", { from: toEpochDay("2026-03-02"), to: toEpochDay("2026-03-31") }, 1);
 const over = (id: string, data: object): DragMoveEvent["over"] => ({ id, data: { current: data } }) as DragMoveEvent["over"];
 const trackZone = (zone: object) => over(TIMELINE_DROP_ID, zone);
 const bounds = { left: 0, right: 500, top: 50, bottom: 400 };

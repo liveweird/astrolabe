@@ -115,7 +115,7 @@ const TEAMS = {
 };
 
 function renderTimeline(view: ProjectView) {
-  const scale = makeScale("week", { from: toEpochDay("2042-01-20"), to: toEpochDay("2042-02-22") });
+  const scale = makeScale("week", { from: toEpochDay("2042-01-20"), to: toEpochDay("2042-02-22") }, 1);
   return renderWithProviders(
     <TimelineDndContext scale={scale} onSchedule={vi.fn(() => true)} onReorder={vi.fn(() => true)}>
       <ProjectTimeline view={view} scale={scale} onZoomChange={vi.fn()} today="2042-01-21" busy={false} actions={ACTIONS} label="Project timeline" criticalPath={false} toolbar={null} jira={null} />

@@ -397,10 +397,10 @@ One rule, `theme.module.css` `.anchor`: a page passes nothing, no per-site liter
 The binding reference is `timeline.md`. The rules a page
 follows: `web/CLAUDE.md` "Per-feature rules". What the pages see of the component, with the `timeline.md` section that owns each mechanism:
 
-- **Boundary.** `Timeline` takes rows, bars and bands as `TimelineRowData[]` (`utils/timelineModel.ts`); the page builds the `scale` (`makeScale(zoom, range)`,
+- **Boundary.** `Timeline` takes rows, bars and bands as `TimelineRowData[]` (`utils/timelineModel.ts`); the page builds the `scale` (`makeScale(zoom, range, textScale)` with the page's one `useTimelineTextScale()`,
   `defaultRange`) and keeps the range stable across edits. `editable` comes from the view's `can` flags, and a drop is only `onSchedule(id, start, end)` on the
   page's `TimelineDndContext`: the page's write path owns the optimistic update, the revision and the rollback.
-  - Dates are ISO strings at the boundary; layout is `utils/timelineScale.ts` (28/8/3/1 px per day), drag arithmetic `utils/timelineDrag.ts`, both pure.
+  - Dates are ISO strings at the boundary; layout is `utils/timelineScale.ts` (28/8/3/1 px per day, the week more at large text: `dayWidthFor`), drag arithmetic `utils/timelineDrag.ts`, both pure.
   - It is a `role="grid"` with ONE roving tab stop (`useRovingGrid`; a left cell holding its own focusable is a function cell that spreads the stop on it), rows virtualised (TanStack Virtual) above `virtualizeFrom` (80).
   - `hiddenColumns` (the ids `useTimelineColumns` hides) leaves `hideable` left columns out without renumbering anything ("Hidden columns").
   - Keyboard: Space/Enter picks up a bar or handle, ←/→ a day, Shift a week, Space drops, Escape cancels (`timeline.announce.*`); the page ships the explicit buttons (Edit schedule…, the tray's Schedule).
@@ -712,7 +712,7 @@ Files:
 ### Range, bands and rows
 
 - **Range.** The page keeps `seen = {min, max}` (ISO strings) in state, grows it during render whenever the view holds an earlier/later date (scheduled dates, the target window), and
-  builds `makeScale(zoom, defaultRange([min, max], today, zoom))` from it.
+  builds `makeScale(zoom, defaultRange([min, max], today, zoom), textScale)` from it.
   - `today` is `localIsoDate()` (`utils/isoDate.ts`): the VIEWER'S local calendar day, not UTC, the one place the UI reads the browser's zone (the Plan page's close-a-stream date uses UTC `todayIsoDate()`).
   - The range NEVER shrinks (it stays wide after a far-off link is deleted, until reload). A drag cannot pass the padded range; typed dates in the schedule dialog can, and the range then grows.
 - **Bands.** The target window is a `window` band across every row; when the span ends after the target a `drift` band covers the overrun (`addDays(targetEnd, 1)` … `span.end`).

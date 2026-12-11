@@ -115,7 +115,7 @@ async function openPage(dates: [string, string][], route = "/projects/7") {
     { route },
   );
   const grid = await screen.findByRole("grid", { name: "Milestone timeline" });
-  const scale = makeScale("week", defaultRange(dates.flat(), TODAY, "week"));
+  const scale = makeScale("week", defaultRange(dates.flat(), TODAY, "week"), 1);
   const pane = Number.parseFloat(grid.style.getPropertyValue("--timeline-left"));
   return { scroller: screen.getByRole("region", { name: "Milestone timeline" }), scale, pane };
 }

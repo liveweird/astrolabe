@@ -4,7 +4,7 @@ import TimelineDndContext from "./TimelineDndContext";
 import { makeScale, toEpochDay } from "../utils/timelineScale";
 import { renderWithProviders, screen } from "../test/render";
 
-const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") });
+const scale = makeScale("week", { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") }, 1);
 
 const tray = () => (
   <TimelineDndContext scale={scale} onSchedule={vi.fn(() => true)}>

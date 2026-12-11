@@ -8,7 +8,7 @@ import type { LoadWeek } from "../utils/timelineLoad";
 import { makeScale, toEpochDay, type Zoom } from "../utils/timelineScale";
 import { renderWithProviders } from "../test/render";
 
-const scaleOf = (zoom: Zoom) => makeScale(zoom, { from: toEpochDay("2027-01-25"), to: toEpochDay("2027-02-21") });
+const scaleOf = (zoom: Zoom) => makeScale(zoom, { from: toEpochDay("2027-01-25"), to: toEpochDay("2027-02-21") }, 1);
 
 const WEEKS: LoadWeek[] = [
   // no capacity yet (before the team's first period)
