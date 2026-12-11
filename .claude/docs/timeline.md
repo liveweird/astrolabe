@@ -249,8 +249,8 @@ What each page does with the Timeline; the page's own mechanics are in `web-inte
 
 Files: `components/ProjectTimeline.tsx` composing the row builders of `ProjectTimelineRows.tsx` and `utils/projectDependencies.ts`.
 
-Rows are the summary row (`project:<id>`, only while the project itself is a link end), the scheduled milestones, then one ghost row per distinct external end with dates (`ghost:m:<id>` / `ghost:p:<id>`, sorted by start, end, name; its name a link to that project).
-An arrow per link whose status is not UNSCHEDULED, `violated` from the SERVER's check; an end with no row (a tray milestone, a project with no span) is skipped by `arrowsToDraw`. The page's range includes every end's dates.
+Rows are the summary row (`project:<id>`, only while the project itself is a link end), the scheduled milestones, then (Critical path off) one ghost row per distinct external end with dates (`ghost:m|p:<id>`, by start, end, name); on: `timeline-links.md`.
+An arrow per link whose status is not UNSCHEDULED, `violated` from the SERVER's check; an end with no row (a tray milestone, a project with no span) is skipped by `arrowsToDraw`. The range has every end's dates (on: the chain's).
 
 ### The team page
 

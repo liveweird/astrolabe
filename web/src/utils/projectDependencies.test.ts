@@ -250,6 +250,14 @@ describe("ghostRows", () => {
     expect(ids(view, true)).toEqual(["ghost:m:7", "ghost:m:9", "ghost:m:2", "ghost:m:8"]);
   });
 
+  test("a member of the page's own project (a milestone of it, or the project itself) is never a ghost row, and resolves to none", () => {
+    const view = viewWith([near], [], chainOf([member("MILESTONE", 8, { projectId: PROJECT_ID }), member("PROJECT", PROJECT_ID), member("MILESTONE", 9)]));
+    const rows = ghostRows(view, true);
+    expect(rows.endpoints.map(ghostRowId)).toEqual(["ghost:m:9", "ghost:m:2"]);
+    expect(rows.rowOf({ kind: "MILESTONE", id: 8 })).toBeNull();
+    expect(rows.rowOf({ kind: "PROJECT", id: PROJECT_ID })).toBeNull();
+  });
+
   test("a project a link names and the milestone that spans the same days are ONE row: the project's, and a link on either lands on it", () => {
     const view = viewWith([], [], chainOf([member("MILESTONE", 5, { projectId: 60, startDate: "2027-01-04", endDate: "2027-01-08" }), member("PROJECT", 60, { startDate: "2027-01-04", endDate: "2027-01-08" })]));
     const rows = ghostRows(view, true);

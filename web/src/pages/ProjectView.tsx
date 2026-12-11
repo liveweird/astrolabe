@@ -38,6 +38,7 @@ import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
 import { forgetLastProject, useRememberProject } from "../hooks/useLastProject";
 import { useBaselinePick, useDropUnknownPick } from "../hooks/useBaselinePick";
 import { useCriticalPathPick } from "../hooks/useCriticalPathPick";
+import { useProjectChain } from "../hooks/useProjectChain";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { useJiraPlanLinks } from "../hooks/useJiraPlanLinks";
 import { useJiraBarsPick } from "../hooks/useJiraBarsPick";
@@ -101,6 +102,8 @@ function ProjectPage({ id }: { id: number }) {
   const textScale = useTimelineTextScale();
   // The critical-path highlight (v0.7), remembered like the zoom: the Slack column, the bar and arrow emphasis, the badges and the Critical chain section.
   const { shown: criticalPath, setShown: setCriticalPath } = useCriticalPathPick();
+  // 2.4.0: with it on the whole chain is rows; the count of the rows it adds is said once per switch-on.
+  useProjectChain(view, criticalPath, schedule.announce);
   const [editor, setEditor] = useState<Editor | null>(null);
   // What is linked comes from the view itself. "Link to Jira…" is offered only where a connection can take the link: the shared links read (any signed-in user;
   // the Plan page's), asked only of someone who may edit; the bind and the import dialogs offer its `connections[]` too (a dialog open asks for it regardless).

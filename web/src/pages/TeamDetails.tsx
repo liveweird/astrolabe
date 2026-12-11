@@ -103,8 +103,8 @@ function TeamPage({ id }: { id: number }) {
   const proposal = useTeamProposals(id, schedule.announce, schedule.placeholder, pick, criticalPath, view);
   // The chain's block, only while the toggle is on (the copy kept while the toggle changes may be the other document's); said once when it arrives.
   const chain = useTeamChain(view, criticalPath, schedule.announce);
-  // The "Linked work" toggle (2.4.0, remembered, off by default): the far ends of the team's links as dimmed rows; no request, so it is never locked.
-  const linkedWork = useLinkedWork(view, chain);
+  // The "Linked work" toggle (2.4.0, remembered, off by default, offered only when the team has a far end): the far ends of the team's links as dimmed rows; no request, so it is never locked.
+  const linkedWork = useLinkedWork(view, chain, schedule.announce);
   const lock = useProposalLock(proposal, schedule.announce);
   const { open, locked } = lock;
   const writing = schedule.pending || order.pending;
@@ -235,11 +235,6 @@ function TeamPage({ id }: { id: number }) {
             </Group>
             <TeamProposalNotes proposal={proposal} />
             {criticalPath && <TeamCriticalNote id={criticalNoteId} chain={chain} />}
-            {linkedWork.none && (
-              <Text size="sm" c="dimmed" role="note">
-                {t("teams.view.linked.none")}
-              </Text>
-            )}
             <TeamTimeline
               view={view}
               scale={scale}
@@ -258,7 +253,7 @@ function TeamPage({ id }: { id: number }) {
                 <>
                   <BaselinePicker pick={pick} onPick={setPick} current={view.baseline} disabled={frozen} />
                   <CriticalPathToggle shown={criticalPath} onChange={setCriticalPath} describedBy={criticalNoteId} disabled={frozen} />
-                  <LinkedWorkToggle shown={linkedWork.shown} onChange={linkedWork.setShown} />
+                  {linkedWork.available && <LinkedWorkToggle shown={linkedWork.shown} onChange={linkedWork.setShown} />}
                   {view.jiraSites.length > 0 && <JiraBarsToggle shown={jiraBars.shown} onChange={jiraBars.setShown} />}
                 </>
               }

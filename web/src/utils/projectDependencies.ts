@@ -53,7 +53,8 @@ const spanKey = (end: DependencyEndpoint) => `${end.projectId}|${end.startDate}|
 export function ghostRows(view: ProjectView, chain: boolean): GhostRows {
   const neighbours = ghostEndpoints(view);
   const neighbourIds = new Set(neighbours.map(ghostRowId));
-  const members = chain ? view.criticalChain.members.filter((member) => !neighbourIds.has(ghostRowId(member))) : [];
+  // A member of this very project is never a ghost row (the server lists none: its own milestones are rows and it has no row for itself here); dropped defensively.
+  const members = chain ? view.criticalChain.members.filter((member) => member.projectId !== view.project.id && !neighbourIds.has(ghostRowId(member))) : [];
   const groups = new Map<string, DependencyEndpoint[]>();
   for (const end of [...neighbours, ...members]) {
     const group = groups.get(spanKey(end));

@@ -94,12 +94,21 @@ describe("CriticalChain", () => {
     };
     renderWithProviders(<CriticalChain view={viewOf([entry(1), entry(2, { hops: 2 }), entry(3, { hops: 3 })], false, [], chain)} />);
     expect(cells(screen.getByRole("table", { name: "Critical chain members in other projects" })).map((row) => row[1])).toEqual(["m3"]);
-    expect(screen.getByText("The chain is longer than the timeline shows: the 2 members nearest to this project are drawn; the others are listed above.")).toBeInTheDocument();
+    expect(screen.getByText("The chain is longer than the timeline shows: the members nearest to this project are drawn; the others are listed above.")).toBeInTheDocument();
+    expect(screen.queryByText(/more links/)).toBeNull();
     expect(screen.getByText("Critical arrows", { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "Critical arrows on this page" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Show the critical arrows" }));
     const arrows = within(await screen.findByRole("table", { name: "Critical arrows on this page" }));
     expect(arrows.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([[expect.stringContaining("m2"), expect.stringContaining("m1"), "Finish → Start (FS)", "2 working days"]]);
+  });
+
+  test("a cut that only hit the links list says so apart: no member is listed, so no 'the others are listed above', and no count", () => {
+    const member = { kind: "MILESTONE" as const, id: 1, name: "m1", projectId: 91, projectName: "P1", teamId: 4, teamName: "Backend", startDate: "2027-02-01", endDate: "2027-02-05", hops: 1, chainOf: [7] };
+    renderWithProviders(<CriticalChain view={viewOf([entry(1)], false, [], { members: [member], links: [], truncated: true })} />);
+    expect(screen.getByText("The chain has more links than the timeline shows: some critical arrows are not drawn.")).toBeInTheDocument();
+    expect(screen.queryByText(/The chain is longer/)).toBeNull();
+    expect(screen.getByText("Every member of the chain is drawn on the timeline.")).toBeInTheDocument();
   });
 
   test("no arrows heading and no cut note when the chain has no link and was not cut", () => {

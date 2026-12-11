@@ -1780,8 +1780,31 @@ describe("Project view page: the critical path", () => {
     await user.click(slackToggle());
     const chain = within(await screen.findByRole("table", { name: "Critical chain members in other projects" }));
     expect(chain.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual(["far"]);
-    expect(screen.getByText(/^The chain is longer than the timeline shows: the 4 members nearest to this project are drawn/)).toBeInTheDocument();
+    expect(screen.getByText("The chain is longer than the timeline shows: the members nearest to this project are drawn; the others are listed above.")).toBeInTheDocument();
     expect(rowNames()).not.toContain("Delta › far");
+  });
+
+  test("switching Critical path on says once, in the polite region, how many rows the chain added to the neighbours; a page that opens with it on says nothing; off and on says again", async () => {
+    const user = userEvent.setup();
+    view = chained();
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    const said = () => screen.getAllByRole("status").map((region) => region.textContent).join(" | ");
+    expect(said()).not.toContain("Critical chain shown");
+    await user.click(slackToggle());
+    // Gamma (with its same-day milestone) and a0 join the neighbour a1: two rows
+    expect(said()).toContain("Critical chain shown: 2 rows were added to the timeline.");
+    await user.click(slackToggle());
+    await user.click(slackToggle());
+    expect(said().match(/Critical chain shown/g)).toHaveLength(1);
+  });
+
+  test("opening with it on remembered says nothing", async () => {
+    localStorage.setItem("astrolabe.viewSettings.timeline.criticalPath", "true");
+    view = chained();
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    expect(screen.getAllByRole("status").map((region) => region.textContent).join(" | ")).not.toContain("Critical chain shown");
   });
 
   test("a project with no milestones has no timeline, no toggle and no Critical chain section", async () => {

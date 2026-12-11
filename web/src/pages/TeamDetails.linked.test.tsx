@@ -176,8 +176,9 @@ describe("the team page's Linked work toggle", () => {
   test("off, the DOM is the one of a team whose links the page never read: no row, no arrow, no attribute, the same range", async () => {
     server = viewOf([]);
     await openPage(false);
-    // the timeline and its toolbar (the page's other parts, e.g. the run picker's "Add linked teams", read the links for their own reasons)
-    const timeline = () => withoutGeneratedIds(`${screen.getByRole("group", { name: "Timeline controls" }).outerHTML}${grid().outerHTML}`);
+    // the timeline alone: the toolbar differs by the toggle itself, which a team with a link is offered
+
+    const timeline = () => withoutGeneratedIds(grid().outerHTML);
     const without = timeline();
     cleanup();
     server = viewOf(LINKED);
@@ -209,16 +210,33 @@ describe("the team page's Linked work toggle", () => {
     expect(rowHeaders()).not.toContain("tg-beforePlatform");
   });
 
-  test("on with nothing linked, a dimmed note says so; with something linked there is none", async () => {
+  test("a team with nothing linked has no toggle at all, remembered 'on' or not (like Jira dates without a site), and no note", async () => {
     server = viewOf([]);
+    localStorage.setItem(KEY, "true");
+    await openPage(false);
+    expect(screen.queryByRole("button", { name: "Linked work" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Critical path" })).toBeInTheDocument();
+    expect(rowHeaders()).toEqual(["tl-a", "tl-b"]);
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  test("a link that cannot be drawn (UNSCHEDULED) does not make the toggle appear", async () => {
+    const unscheduled = { ...LINKED[0], check: { status: "UNSCHEDULED", shortfallDays: null, slackDays: null, requiredDate: null, actualDate: null } } as ProjectDependency;
+    server = viewOf([unscheduled]);
+    await openPage(false);
+    expect(screen.queryByRole("button", { name: "Linked work" })).toBeNull();
+  });
+
+  test("switching it on says once, in the polite region, how many rows were added; a page that opens with it on says nothing; off and on says again", async () => {
     const user = userEvent.setup();
     await openPage(false);
-    expect(screen.queryByText(/is linked to this team's scheduled milestones/)).toBeNull();
+    const live = () => screen.getAllByRole("status").map((region) => region.textContent).join(" | ");
+    expect(live()).not.toContain("Linked work shown");
     await user.click(toggle());
-    expect(screen.getByRole("note")).toHaveTextContent("No other team's work and no whole project is linked to this team's scheduled milestones.");
-    expect(rowHeaders()).toEqual(["tl-a", "tl-b"]);
-    await user.click(toggle());
-    expect(screen.queryByText(/is linked to this team's scheduled milestones/)).toBeNull();
+    expect(live()).toContain("Linked work shown: 2 rows were added to the timeline.");
+    cleanup();
+    await openPage(true);
+    expect(live()).not.toContain("Linked work shown");
   });
 
   test("the rows are links and a menu away: the team's and the project's links, and the row menu's way to the milestone", async () => {

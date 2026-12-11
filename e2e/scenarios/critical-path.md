@@ -81,7 +81,7 @@
 ## Scenario: linked work: the team page's Linked work toggle adds a dimmed row and a plain arrow for another team's milestone linked to the team's work, beside the critical chain's own; it survives a reload and off takes it away
 
 2.4.0. The same world, plus ONE extra link the chain does not carry: a milestone q1 of project X (team X, week 1) -> p2 (P's team, week 1), start to start. p2 has ten days of slack, so the link is not critical.
-The administrator reads P's team page (P's team has p1 and p2); the toggle is the team page's own remembered "Linked work" (`timeline.linkedWork`), off by default, independent of Critical path.
+The administrator reads P's team page (P's team has p1 and p2, linked to other teams' work, so the toggle is offered); the toggle is the team page's own remembered "Linked work" (`timeline.linkedWork`), off by default, independent of Critical path.
 
 1. The administrator opens P's team page.
    - *Expected*: "Linked work" is not pressed; the timeline has the team's own two rows and no arrow.

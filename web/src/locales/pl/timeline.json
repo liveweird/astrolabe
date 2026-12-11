@@ -29,7 +29,7 @@
     "hiddenCount_other": "{{count}} ukrytej"
   },
   "criticalToggle": "Ścieżka krytyczna",
-  "linkedToggle": "Powiązana praca",
+  "linkedToggle": "Powiązania",
   "criticalArrows": {
     "show": "Pokaż strzałki krytyczne",
     "hide": "Ukryj strzałki krytyczne",

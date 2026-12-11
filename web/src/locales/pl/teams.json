@@ -112,7 +112,11 @@
       "ownProjects": "projekty tego zespołu"
     },
     "linked": {
-      "none": "Z zaplanowanymi kamieniami milowymi tego zespołu nie jest powiązana praca żadnego innego zespołu ani żaden cały projekt."
+      "announce_one": "Pokazano powiązania: na osi czasu dodano {{count}} wiersz.",
+      "announce_few": "Pokazano powiązania: na osi czasu dodano {{count}} wiersze.",
+      "announce_many": "Pokazano powiązania: na osi czasu dodano {{count}} wierszy.",
+      "announce_other": "Pokazano powiązania: na osi czasu dodano {{count}} wiersza.",
+      "announceNone": "Pokazano powiązania: nie dodano żadnych wierszy."
     },
     "openProjectAria": "Otwórz projekt {{name}}",
     "column": {

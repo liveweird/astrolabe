@@ -52,10 +52,11 @@ export default function CriticalChain({ view }: { view: ProjectView }) {
       <Text size="sm" fw={600}>
         {t("project.critical.onChain")}
       </Text>
-      {onChain.length === 0 ? <Text c="dimmed">{t(allDrawn ? "project.critical.emptyNeighbours" : "project.critical.empty")}</Text> : <UpstreamTable rows={rowsOf(onChain, view.project.id, t)} label={t("project.critical.onChainAria")} contextHeader={t("project.critical.column.project")} kindColumn />}
+      {onChain.length === 0 ? <Text c="dimmed">{t(allDrawn ? "project.critical.allDrawn" : "project.critical.empty")}</Text> : <UpstreamTable rows={rowsOf(onChain, view.project.id, t)} label={t("project.critical.onChainAria")} contextHeader={t("project.critical.column.project")} kindColumn />}
+      {/* `truncated` is true when EITHER list hit its cap: the members note only while some member is listed above, a links-only cut says so apart. */}
       {view.criticalChain.truncated && (
         <Text size="sm" c="dimmed">
-          {t("project.critical.chainCut", { count: view.criticalChain.members.length })}
+          {t(onChain.length > 0 ? "project.critical.chainCut" : "project.critical.chainLinksCut")}
         </Text>
       )}
       {arrows.length > 0 && (

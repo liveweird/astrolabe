@@ -96,7 +96,9 @@
       "ownProjects": "this team's projects"
     },
     "linked": {
-      "none": "No other team's work and no whole project is linked to this team's scheduled milestones."
+      "announce_one": "Linked work shown: {{count}} row was added to the timeline.",
+      "announce_other": "Linked work shown: {{count}} rows were added to the timeline.",
+      "announceNone": "Linked work shown: no rows were added to the timeline."
     },
     "openProjectAria": "Open project {{name}}",
     "column": {

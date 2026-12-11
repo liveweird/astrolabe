@@ -653,7 +653,7 @@ Files:
   `MilestoneScheduleModal.tsx`; `TeamSelect.tsx` (a `SearchPicker` over `GET /teams`).
 - Dependencies: `api/dependencies.ts` (`createDependency(projectId, body)`, `updateDependency(id, {type, lagDays})` - the in-place edit, 204 -, `deleteDependency(id)`, `isDependencyCycle(err)`
   - the `isStaleRevision` shape -, the types), `api/plan.ts` `listProjects` / `api/milestones.ts` `listMilestones` (the pickers' paged searches), `api/http.ts` `ApiError.cycle` (a typed
-  getter beside `detail`/`type`; malformed entries dropped), `utils/projectDependencies.ts` (pure: `ghostEndpoints`, `summaryRowNeeded`, `arrowSpecs`, `conflictCount`,
+  getter beside `detail`/`type`; malformed entries dropped), `utils/projectDependencies.ts` (pure: `ghostRows`, `summaryRowNeeded`, `arrowSpecs`, `conflictCount`,
   `conflictsByBar`, `linksOfMilestone`), `utils/dependencyForm.ts`, `components/ProjectDependencies.tsx`, `DependencyEditorModal.tsx`, `DependencyDeleteModal.tsx`, `DependencyFormParts.tsx`, `MilestoneSelect.tsx` (`projectId`, `clearLabel`),
   `ProjectSelect.tsx`; the summary and ghost rows are in `ProjectTimelineRows.tsx`, the overlay in `ProjectTimeline.tsx`, the "Add dependency…" item in `MilestoneMenu.tsx`.
   - `dependencyForm.ts`: the form values, the self-link and lag rules, `toDependencyBody`, `cyclePathText`, `dependencySaveErrorMessage`; the edit's `editDependencyForm`,
@@ -796,7 +796,7 @@ All from the view, no request of their own; the bars, the Jira window, `jiraPage
 
 - The chip in the facts line (the project's `jira` and `flags`, the milestones' count and open-flag total - "The chips and marks" under "Deviations, bindings and the Jira chips").
 - A **Flags** column (while a scheduled milestone is linked; before Slack) holding each linked row's Jira key link and flag icon; the tray rows' key, icon and "Jira: start to end".
-- The toolbar's "Jira dates" toggle (after Critical path; only when `jiraSites` is non-empty; the shared `timeline.jiraBars`) shows the dashed bar `jira:<milestoneId>` per linked
+- The toolbar's "Jira dates" toggle (after Critical path, on the team page after Linked work; only when `jiraSites` is non-empty; the shared `timeline.jiraBars`) shows the dashed bar `jira:<milestoneId>` per linked
   scheduled row.
 - A tray milestone's appended row (`jiraRows`/`baselineRows` in `ProjectTimelineRows.tsx`) has a menu for whoever may schedule THAT milestone (its own `can.schedule`; none when Jira's two dates are reversed): `JiraRowMenu`, one item "Schedule
   on Jira's dates", whose click is `actions.scheduleOnJira`. The page writes the link's REAL dates (`jiraScheduleDates`) through `schedule.commit(..., { announce: true })`, the one write
