@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.3.3",
+    date: "2026-12-11",
+    en: `**Fixes: Gantt header labels are never cut off**
+
+- **Day numbers at large text sizes:** at Week zoom, the day columns widen with the browser's text size, so every day number fits; at the default size nothing changes.
+- **Week labels:** a week column too narrow for "W39" at Month zoom shows "39", the full label on hover.
+- **Labels beside the names:** the month, quarter or year label of the first visible column now stays readable next to the name columns instead of hiding under them.`,
+    pl: `**Poprawki: etykiety w nagłówkach wykresów Gantta nie są już ucinane**
+
+- **Numery dni przy dużym tekście:** w powiększeniu Tydzień kolumny dni poszerzają się razem z rozmiarem tekstu w przeglądarce, więc każdy numer dnia się mieści; przy domyślnym rozmiarze nic się nie zmienia.
+- **Etykiety tygodni:** kolumna tygodnia za wąska na „W39” w powiększeniu Miesiąc pokazuje „39”, a pełną etykietę po najechaniu.
+- **Etykiety obok nazw:** etykieta miesiąca, kwartału lub roku pierwszej widocznej kolumny jest teraz czytelna obok kolumn z nazwami, zamiast chować się pod nimi.`,
+  },
+  {
     version: "2.3.2",
     date: "2026-12-06",
     en: `**Fixes: large text sizes in the Gantt headers, one link per name, updated foundations**
