@@ -29,6 +29,7 @@ import TeamFlowSection from "../components/TeamFlowSection";
 import TeamProposal from "../components/TeamProposal";
 import TeamRunSection from "../components/TeamRunSection";
 import JiraBarsToggle from "../components/JiraBarsToggle";
+import LinkedWorkToggle from "../components/LinkedWorkToggle";
 import { TeamJiraChip } from "../components/JiraChips";
 import TeamTimeline, { TeamTray, type TeamActions } from "../components/TeamTimeline";
 import IdleGaps from "../components/IdleGaps";
@@ -45,6 +46,7 @@ import { useRowMenuFocus } from "../hooks/useRowMenuFocus";
 import { useTeamProposals } from "../hooks/useTeamProposals";
 import { useTeamOrder } from "../hooks/useTeamOrder";
 import { useJiraBarsPick } from "../hooks/useJiraBarsPick";
+import { useLinkedWork } from "../hooks/useLinkedWork";
 import { useLocalToday } from "../hooks/useLocalToday";
 import { useTeamChain } from "../hooks/useTeamChain";
 import { useTeamSchedule } from "../hooks/useTeamSchedule";
@@ -58,6 +60,7 @@ import { proposalDays } from "../utils/scheduleProposal";
 import { growSeenRange, type SeenRange } from "../utils/seenRange";
 import { chainDays } from "../utils/teamChain";
 import { teamsPath } from "../utils/teamLinks";
+import { linkedDays } from "../utils/teamLinkedRows";
 import { dropOutcome } from "../utils/timelineDrag";
 import { useTimelineTextScale } from "../hooks/useTimelineTextScale";
 import { defaultRange, makeScale, MILESTONE_ZOOMS, toEpochDay, type Zoom } from "../utils/timelineScale";
@@ -100,6 +103,8 @@ function TeamPage({ id }: { id: number }) {
   const proposal = useTeamProposals(id, schedule.announce, schedule.placeholder, pick, criticalPath, view);
   // The chain's block, only while the toggle is on (the copy kept while the toggle changes may be the other document's); said once when it arrives.
   const chain = useTeamChain(view, criticalPath, schedule.announce);
+  // The "Linked work" toggle (2.4.0, remembered, off by default): the far ends of the team's links as dimmed rows; no request, so it is never locked.
+  const linkedWork = useLinkedWork(view, chain);
   const lock = useProposalLock(proposal, schedule.announce);
   const { open, locked } = lock;
   const writing = schedule.pending || order.pending;
@@ -156,6 +161,7 @@ function TeamPage({ id }: { id: number }) {
     ...(proposal.preview?.days ?? []),
     ...baselineDays(view.baseline),
     ...chainDays(chain),
+    ...linkedDays(linkedWork.ends),
   ].filter((d): d is string => d !== null);
   // The Jira window (the plan's own dates padded by a year) bounds the shadow bars and what they add to the range: a mistyped Jira date cannot stretch the page.
   const { window: jiraWindowNow, dates } = jiraPageRange(jiraBars.shown, planDates, [...view.scheduled, ...view.unscheduled], today);
@@ -229,6 +235,11 @@ function TeamPage({ id }: { id: number }) {
             </Group>
             <TeamProposalNotes proposal={proposal} />
             {criticalPath && <TeamCriticalNote id={criticalNoteId} chain={chain} />}
+            {linkedWork.none && (
+              <Text size="sm" c="dimmed" role="note">
+                {t("teams.view.linked.none")}
+              </Text>
+            )}
             <TeamTimeline
               view={view}
               scale={scale}
@@ -241,11 +252,13 @@ function TeamPage({ id }: { id: number }) {
               run={proposal.preview}
               jira={jiraWindowNow}
               criticalPath={criticalPath}
+              linked={linkedWork.ends}
               timelineRef={timelineRef}
               toolbar={
                 <>
                   <BaselinePicker pick={pick} onPick={setPick} current={view.baseline} disabled={frozen} />
                   <CriticalPathToggle shown={criticalPath} onChange={setCriticalPath} describedBy={criticalNoteId} disabled={frozen} />
+                  <LinkedWorkToggle shown={linkedWork.shown} onChange={linkedWork.setShown} />
                   {view.jiraSites.length > 0 && <JiraBarsToggle shown={jiraBars.shown} onChange={jiraBars.setShown} />}
                 </>
               }

@@ -111,6 +111,9 @@
       "showWithout": "Pokaż bez łańcucha krytycznego",
       "ownProjects": "projekty tego zespołu"
     },
+    "linked": {
+      "none": "Z zaplanowanymi kamieniami milowymi tego zespołu nie jest powiązana praca żadnego innego zespołu ani żaden cały projekt."
+    },
     "openProjectAria": "Otwórz projekt {{name}}",
     "column": {
       "project": "Projekt",

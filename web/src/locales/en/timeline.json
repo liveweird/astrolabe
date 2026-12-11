@@ -25,6 +25,7 @@
     "hiddenCount_other": "{{count}} hidden"
   },
   "criticalToggle": "Critical path",
+  "linkedToggle": "Linked work",
   "criticalArrows": {
     "show": "Show the critical arrows",
     "hide": "Hide the critical arrows",

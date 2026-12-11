@@ -78,6 +78,25 @@
    - *Expected*: the toggle is not pressed; the Slack column, every `data-critical`, every arrow, x1 and y1's rows and the "Critical chain" section are gone;
      the timeline has its two rows again.
 
+## Scenario: linked work: the team page's Linked work toggle adds a dimmed row and a plain arrow for another team's milestone linked to the team's work, beside the critical chain's own; it survives a reload and off takes it away
+
+2.4.0. The same world, plus ONE extra link the chain does not carry: a milestone q1 of project X (team X, week 1) -> p2 (P's team, week 1), start to start. p2 has ten days of slack, so the link is not critical.
+The administrator reads P's team page (P's team has p1 and p2); the toggle is the team page's own remembered "Linked work" (`timeline.linkedWork`), off by default, independent of Critical path.
+
+1. The administrator opens P's team page.
+   - *Expected*: "Linked work" is not pressed; the timeline has the team's own two rows and no arrow.
+2. They press **Linked work**.
+   - *Expected*: it is pressed; two dimmed rows follow the team's own, the far ends of the team's two links: y1 (link y1 -> p1) and q1 (link q1 -> p2). q1's row has the other team and project X as links
+     (to `/teams/:id` and `/projects/:id`), a read-only ghost bar named "<q1>, <team>, <project X>, <dates>, linked to this team's work, read-only" (no `data-critical`), and no handle or draggable bar
+     (its one button is the row menu). Two arrows are drawn (the Critical path is off) and no element has `data-critical`.
+3. They press **Critical path** too.
+   - *Expected*: five rows: the chain's y1 and x1 show "0 critical path" and keep the chain's rows (y1 is not repeated as a linked one), q1 stays a plain linked row (no "critical path" in its cells, a bar without
+     `data-critical`); three arrows are drawn, two critical (x1 -> y1, y1 -> p1) and one not (q1 -> p2). They press Critical path off again: four rows.
+4. They reload the page.
+   - *Expected*: "Linked work" is still pressed and the four rows are there.
+5. They press **Linked work** off.
+   - *Expected*: it is not pressed; the timeline has the team's own two rows, q1's and y1's rows and every arrow are gone.
+
 ## Scenario: the roadmap shows the critical path to P: X and Y emphasised, the chain panel lists them with their hops, None clears everything
 
 1. The owner signs in, sets the program pick to the world's program (so the page shows only X, Y and P) and opens the **Roadmap**.

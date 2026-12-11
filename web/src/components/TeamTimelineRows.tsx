@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { Group, Menu, Text } from "@mantine/core";
 import type { TFunction } from "i18next";
-import type { TeamChainMember, TeamCriticalChain, TeamMilestone, TeamView } from "../api/teams";
+import type { TeamChainMember, TeamMilestone, TeamView } from "../api/teams";
 import { barList, type BaselineRow } from "../utils/baselineOverlay";
 import { baselineUnscheduledIds, jiraScheduleDates, jiraTrayRowId, jiraTrayRows } from "../utils/jiraBars";
 import { ghostRowId } from "../utils/dependencyArrows";
-import { orderedMembers } from "../utils/teamChain";
-import type { RunPreviewEntry, TeamRunPreview } from "../utils/teamRunPreview";
+import type { GhostEntry, LinkedEnd } from "../utils/teamLinkedRows";
+import type { TeamRunPreview } from "../utils/teamRunPreview";
 import { teamTint, type TeamColour } from "../utils/teamColours";
 import type { RovingTarget, TimelineBarData, TimelineRowData } from "../utils/timelineModel";
 import { BaselineRowName } from "./BaselineParts";
@@ -144,8 +144,11 @@ function ghostMenu(member: GhostEnd & { projectName: string }): TimelineRowData[
   return (stop: RovingTarget) => <OpenMilestoneMenu name={member.name} projectId={member.projectId} id={member.id} trigger={stop} />;
 }
 
+/** What a ghost row needs beyond `AppendedContext`: the team's projects (the chain bars' "on the critical chain of"), the colours and the dashed bars of a run (by row id). */
+type GhostContext = Pick<AppendedContext, "t" | "withOptional"> & { projectNames: ReadonlyMap<number, string>; colours: ReadonlyMap<number, TeamColour>; dashed: ReadonlyMap<string, TimelineBarData> };
+
 /**
- * The critical chain's ghost rows (1.27): another team's milestone, or a whole project a chain link names, that lies on the chain through this team's
+ * A critical chain member's ghost row (1.27): another team's milestone, or a whole project a chain link names, that lies on the chain through this team's
  * work - read-only (no handle, no estimate; a milestone's menu holds only "Open milestone", a whole project's only "Open project"), dimmed, one gray bar that says it is on the chain, "0
  * critical path" in the Slack column. The way on is the
  * member's team (a link after its name; "Project X" has none, so its row menu is its way on), its project and the milestone itself (the name's link, pointer only); ids are the project
@@ -153,39 +156,41 @@ function ghostMenu(member: GhostEnd & { projectName: string }): TimelineRowData[
  * team's projects for the bar's "on the critical chain of"; a milestone member's bar takes its own team's colour from `colours` (1.29; a project member, or a team the
  * lookup lacks, stays neutral gray; the team's name is in the same row).
  */
-export function chainGhostRows(
-  chain: TeamCriticalChain,
-  { t, withOptional, projectNames, colours, dashed }: Pick<AppendedContext, "t" | "withOptional"> & { projectNames: ReadonlyMap<number, string>; colours: ReadonlyMap<number, TeamColour>; dashed?: ReadonlyMap<string, TimelineBarData> },
-): TimelineRowData[] {
-  const slack = <SlackCell key="slack" slackDays={0} critical />;
-  return orderedMembers(chain).map((member) => {
-    const id = ghostRowId(member);
-    const chains = member.chainOf.flatMap((projectId) => {
-      const name = projectNames.get(projectId);
-      return name === undefined ? [] : [name];
-    }).join(", ");
-    const named = chains === "" ? t("teams.view.chain.ownProjects") : chains;
-    const describe =
-      member.kind === "PROJECT"
-        ? t("teams.view.ghostProjectBarAria", { name: member.name, start: member.startDate, end: member.endDate, chains: named })
-        : t("teams.view.ghostBarAria", { name: member.name, team: member.teamName ?? "", project: member.projectName, start: member.startDate, end: member.endDate, chains: named });
-    return {
-      id,
-      cells: withOptional(
-        [
-          ghostNameCell(member, t),
-          (stop: RovingTarget) => (
-            <EntityLink entity={{ kind: "project", id: member.projectId }} name={member.projectName} size="sm" c="dimmed" truncate title={member.projectName} stop={stop} />
-          ),
-          "",
-          ghostMenu(member),
-        ],
-        null,
-        slack,
-      ),
-      bars: [{ id, start: member.startDate, end: member.endDate, label: member.name, describe, editable: false, tone: "ghost", emphasis: "critical", ...teamTint(colours, member.teamId) }, ...barList(dashed?.get(id))],
-    };
-  });
+function chainGhostRow(member: TeamChainMember, { t, withOptional, projectNames, colours, dashed }: GhostContext): TimelineRowData {
+  const id = ghostRowId(member);
+  const chains = member.chainOf.flatMap((projectId) => {
+    const name = projectNames.get(projectId);
+    return name === undefined ? [] : [name];
+  }).join(", ");
+  const named = chains === "" ? t("teams.view.chain.ownProjects") : chains;
+  const describe =
+    member.kind === "PROJECT"
+      ? t("teams.view.ghostProjectBarAria", { name: member.name, start: member.startDate, end: member.endDate, chains: named })
+      : t("teams.view.ghostBarAria", { name: member.name, team: member.teamName ?? "", project: member.projectName, start: member.startDate, end: member.endDate, chains: named });
+  return {
+    id,
+    cells: withOptional(
+      [
+        ghostNameCell(member, t),
+        (stop: RovingTarget) => (
+          <EntityLink entity={{ kind: "project", id: member.projectId }} name={member.projectName} size="sm" c="dimmed" truncate title={member.projectName} stop={stop} />
+        ),
+        "",
+        ghostMenu(member),
+      ],
+      null,
+      <SlackCell key="slack" slackDays={0} critical />,
+    ),
+    bars: [{ id, start: member.startDate, end: member.endDate, label: member.name, describe, editable: false, tone: "ghost", emphasis: "critical", ...teamTint(colours, member.teamId) }, ...barList(dashed.get(id))],
+  };
+}
+
+/**
+ * The ghost group (2.4.0): the critical chain's members (while Critical path is on) and the linked ends (while Linked work is on), ONE group in `ghostGroup`'s order, each a read-only dimmed row
+ * after the team's own. A member keeps `chainGhostRow`'s; a linked end gets `linkedRow`'s (no Slack figure: the chain, not the link, says what is critical).
+ */
+export function ghostGroupRows(entries: readonly GhostEntry[], ctx: GhostContext): TimelineRowData[] {
+  return entries.map((entry) => (entry.source === "chain" ? chainGhostRow(entry.member, ctx) : linkedRow(entry.end, ctx)));
 }
 
 /**
@@ -209,40 +214,43 @@ export function runDashedBars(preview: TeamRunPreview, t: TFunction): Map<string
   return bars;
 }
 
+type LinkedContext = Pick<AppendedContext, "t" | "withOptional"> & { colours: ReadonlyMap<number, TeamColour>; dashed: ReadonlyMap<string, TimelineBarData> };
+
 /**
- * The rows a run planned from this page adds (1.38, `entries` = `TeamRunPreview.rows`): another team's milestone, or a whole project, that a link of this team's work names and the run
- * moves - dimmed and read-only like the chain's ghost rows (the same name, project and menu cells; no Slack figure): the ghost bar is where it stands now (none while it has no dates), the
- * dashed bar (`dashed`, `runDashedBars`) where the run would put it. A milestone's bar takes its team's colour from `colours`.
+ * One linked end's row (2.4.0; a cross-team run's rows of 1.38 are the same row): another team's milestone, or a whole project, that a link of this team's work names - dimmed and
+ * read-only like the chain's ghost rows (the same name, project and menu cells; no Slack figure): the ghost bar is where it stands now (none while it has no dates), the
+ * dashed bar (`dashed`, `runDashedBars`) where a run would put it. A milestone's bar takes its team's colour from `colours`.
  */
-export function runPreviewRows(
-  entries: readonly RunPreviewEntry[],
-  { t, withOptional, colours, dashed }: Pick<AppendedContext, "t" | "withOptional"> & { colours: ReadonlyMap<number, TeamColour>; dashed: ReadonlyMap<string, TimelineBarData> },
-): TimelineRowData[] {
-  return entries.map((entry) => {
-    const now = entry.current;
-    const describe =
-      now === null
-        ? ""
-        : entry.kind === "PROJECT"
-          ? t("teams.run.ghostProjectBarAria", { name: entry.name, start: now.start, end: now.end })
-          : t("teams.run.ghostBarAria", { name: entry.name, team: entry.teamName ?? "", project: entry.projectName, start: now.start, end: now.end });
-    return {
-      id: entry.rowId,
-      cells: withOptional(
-        [
-          ghostNameCell(entry, t),
-          (stop: RovingTarget) => (
-            <EntityLink entity={{ kind: "project", id: entry.projectId }} name={entry.projectName} size="sm" c="dimmed" truncate title={entry.projectName} stop={stop} />
-          ),
-          "",
-          ghostMenu(entry),
-        ],
-        null,
-      ),
-      bars: [
-        ...(now === null ? [] : [{ id: entry.rowId, start: now.start, end: now.end, label: entry.name, describe, editable: false, tone: "ghost" as const, ...teamTint(colours, entry.teamId) }]),
-        ...barList(dashed.get(entry.rowId)),
+function linkedRow(entry: LinkedEnd, { t, withOptional, colours, dashed }: LinkedContext): TimelineRowData {
+  const now = entry.current;
+  const describe =
+    now === null
+      ? ""
+      : entry.kind === "PROJECT"
+        ? t("teams.run.ghostProjectBarAria", { name: entry.name, start: now.start, end: now.end })
+        : t("teams.run.ghostBarAria", { name: entry.name, team: entry.teamName ?? "", project: entry.projectName, start: now.start, end: now.end });
+  return {
+    id: entry.rowId,
+    cells: withOptional(
+      [
+        ghostNameCell(entry, t),
+        (stop: RovingTarget) => (
+          <EntityLink entity={{ kind: "project", id: entry.projectId }} name={entry.projectName} size="sm" c="dimmed" truncate title={entry.projectName} stop={stop} />
+        ),
+        "",
+        ghostMenu(entry),
       ],
-    };
-  });
+      null,
+    ),
+    bars: [
+      ...(now === null ? [] : [{ id: entry.rowId, start: now.start, end: now.end, label: entry.name, describe, editable: false, tone: "ghost" as const, ...teamTint(colours, entry.teamId) }]),
+      ...barList(dashed.get(entry.rowId)),
+    ],
+  };
 }
+
+/**
+ * The rows a run planned from this page adds (1.38, `entries` = `TeamRunPreview.rows`: a `RunPreviewEntry` is a `LinkedEnd` with the run's figures) that no linked or chain row
+ * already is: `linkedRow` each.
+ */
+export const linkedRows = (entries: readonly LinkedEnd[], ctx: LinkedContext): TimelineRowData[] => entries.map((entry) => linkedRow(entry, ctx));

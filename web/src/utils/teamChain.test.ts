@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { ProjectDependency } from "../api/dependencies";
 import type { TeamChainMember, TeamCriticalChain } from "../api/teams";
 import { ghostRowId } from "./dependencyArrows";
-import { chainArrowSpecs, chainDays, chainProjectNames, criticalArrowRows, orderedMembers } from "./teamChain";
+import { chainArrowSpecs, chainDays, chainProjectNames, criticalArrowRows } from "./teamChain";
 
 // The team page's critical chain, pure (`.claude/docs/timeline-links.md` "The team page's chain rows"): the server's block adapted to rows, arrows and the text table.
 
@@ -33,22 +33,6 @@ const chainLink = (id: number, from: TeamChainMember, to: TeamChainMember, over:
 });
 
 const chainOf = (members: TeamChainMember[], links: TeamChainLink[] = [], truncated = false): TeamCriticalChain => ({ members, links, truncated });
-
-describe("orderedMembers", () => {
-  test("sorts by start, end, name (case-insensitive), kind, id - not by the server's nearest-first order - and leaves the block alone", () => {
-    const late = member("MILESTONE", 1, { startDate: "2027-03-01", endDate: "2027-03-05", hops: 1 });
-    const early = member("MILESTONE", 2, { startDate: "2027-02-01", endDate: "2027-02-12", hops: 3 });
-    const earlyEnds = member("MILESTONE", 3, { startDate: "2027-02-01", endDate: "2027-02-05", hops: 2 });
-    const upper = member("MILESTONE", 4, { name: "Beta", startDate: "2027-02-01", endDate: "2027-02-05" });
-    const lower = member("MILESTONE", 5, { name: "alpha", startDate: "2027-02-01", endDate: "2027-02-05" });
-    const project = member("PROJECT", 6, { name: "alpha", startDate: "2027-02-01", endDate: "2027-02-05" });
-    const sameKind = member("MILESTONE", 7, { name: "alpha", startDate: "2027-02-01", endDate: "2027-02-05" });
-    const chain = chainOf([late, early, earlyEnds, upper, lower, project, sameKind]);
-    expect(orderedMembers(chain).map((m) => `${m.kind[0]}${m.id}`)).toEqual(["M5", "M7", "P6", "M4", "M3", "M2", "M1"]);
-    // a copy: the server's order is intact (the cap depends on it)
-    expect(chain.members.map((m) => m.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-  });
-});
 
 describe("rows and range", () => {
   test("a milestone and a project of one id are two rows", () => {

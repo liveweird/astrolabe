@@ -364,6 +364,87 @@ test("the administrator reads the critical chain on P's team page: x1 and y1 of 
   await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toHaveCount(0);
 });
 
+/**
+ * An extra link the chain does not carry: q1 (project X, the other team, week 1) -> p2 (P's team, week 1), start to start. p2 has ten days of slack, so the link is not critical.
+ * q1 and its link are deleted with project X by the afterEach.
+ */
+async function seedExtraLink({ x, p, p2, teamX }: World): Promise<Named> {
+  const { api } = await apiAsAdmin();
+  try {
+    const name = uniqueText("e2e-cp-q1");
+    const created = await api.post(`/api/v1/projects/${x.id}/milestones`, { data: { name, teamId: teamX.id, estimateMd: 3 } });
+    expect(created.status(), await created.text()).toBe(201);
+    const q1 = { id: ((await created.json()) as { id: number }).id, name };
+    await schedule(api, x.id, q1.id, WEEK_1);
+    const linked = await api.post(`/api/v1/projects/${p.id}/dependencies`, { data: { predecessor: { kind: "MILESTONE", id: q1.id }, successor: { kind: "MILESTONE", id: p2.id }, type: "SS", lagDays: 0 } });
+    expect(linked.status(), await linked.text()).toBe(201);
+    return q1;
+  } finally {
+    await api.dispose();
+  }
+}
+
+test("linked work: the team page's Linked work toggle adds a dimmed row and a plain arrow for another team's milestone linked to the team's work, beside the critical chain's own; it survives a reload and off takes it away", async ({ page }) => {
+  const world = await seedWorld();
+  const { x, x1, y1, teamP, teamX } = world;
+
+  const q1 = await seedExtraLink(world);
+
+  await login(page);
+  await page.goto(`/teams/${teamP.id}`);
+  await expect(page.getByRole("heading", { level: 2, name: teamP.name })).toBeVisible();
+  const teamGrid = page.getByRole("grid", { name: "Team milestone timeline" });
+  const linkedToggle = page.getByRole("button", { name: "Linked work", exact: true });
+  await expect(teamGrid).toBeVisible();
+
+  // Off by default: the team's own two rows, no arrow, the toggle not pressed.
+  await expect(linkedToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(2);
+  await expect(arrows(page)).toHaveCount(0);
+
+  // On: the far ends of the team's two links (y1 -> p1 and q1 -> p2) are dimmed read-only rows after the team's own, each with the other team and project as links;
+  // their two arrows are plain (the critical path is off) and nothing carries the critical flag.
+  await linkedToggle.click();
+  await expect(linkedToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(4);
+  const q1Row = teamSlackOf(page, q1.name);
+  await expect(q1Row.getByRole("link", { name: `Open team ${teamX.name}` })).toHaveAttribute("href", `/teams/${teamX.id}`);
+  await expect(q1Row.getByRole("link", { name: `Open project ${x.name}` })).toHaveAttribute("href", `/projects/${x.id}`);
+  const ghost = q1Row.getByRole("img", { name: new RegExp(`^${q1.name}, ${teamX.name}, ${x.name}, .*linked to this team's work, read-only$`) });
+  await expect(ghost).toHaveAttribute("data-tone", "ghost");
+  await expect(ghost).not.toHaveAttribute("data-critical", "true");
+  await expect(q1Row.getByRole("button")).toHaveCount(1); // read-only: no handle, no draggable bar; the one button is the row menu
+  await expect(arrows(page)).toHaveCount(2);
+  await expect(page.locator("[data-critical]")).toHaveCount(0);
+
+  // With Critical path on too: x1 and y1 are the chain's rows ("0 critical path", critical arrows) and q1's row stays a plain linked one - empty Slack cell, its arrow not critical.
+  await toggle(page).click();
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(5);
+  await expect(teamSlackOf(page, y1.name).getByRole("gridcell").filter({ hasText: "0 critical path" })).toHaveCount(1);
+  await expect(teamSlackOf(page, x1.name).getByRole("gridcell").filter({ hasText: "0 critical path" })).toHaveCount(1);
+  await expect(q1Row.getByRole("gridcell").filter({ hasText: "critical path" })).toHaveCount(0);
+  await expect(q1Row.getByRole("img", { name: new RegExp(`^${q1.name}, `) })).not.toHaveAttribute("data-critical", "true");
+  await expect(arrows(page)).toHaveCount(3);
+  await expect(page.locator('[data-arrow][data-critical="true"]')).toHaveCount(2);
+  await expect(page.locator("[data-arrow]:not([data-critical])")).toHaveCount(1);
+  await toggle(page).click();
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(4);
+
+  // The choice is remembered: a reload keeps the toggle and the rows.
+  await page.reload();
+  await expect(teamGrid).toBeVisible();
+  await expect(linkedToggle).toHaveAttribute("aria-pressed", "true");
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(4);
+
+  // Off: the dimmed rows and their arrows are gone, the team's own two remain.
+  await linkedToggle.click();
+  await expect(linkedToggle).toHaveAttribute("aria-pressed", "false");
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(2);
+  await expect(arrows(page)).toHaveCount(0);
+  await expect(teamGrid.getByText(q1.name)).toHaveCount(0);
+  await expect(teamGrid.getByText(y1.name)).toHaveCount(0);
+});
+
 test("the roadmap shows the critical path to P: X and Y emphasised, the chain panel lists them with their hops, None clears everything", async ({ page }) => {
   const world = await seedWorld();
   const { x, y, p, program } = world;

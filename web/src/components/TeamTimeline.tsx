@@ -14,6 +14,7 @@ import { teamColourVar } from "../utils/teamColours";
 import { teamColumnPlan, teamTimelineColumns } from "../utils/teamTimelineColumns";
 import { proposalBars, proposalRows, type TeamProposalView } from "../utils/scheduleProposal";
 import { chainArrowSpecs, chainProjectNames } from "../utils/teamChain";
+import { ghostGroup, type LinkedEnd } from "../utils/teamLinkedRows";
 import type { TeamRunPreview } from "../utils/teamRunPreview";
 import type { BarId, RovingTarget, TimelineBarData, TimelineRowData } from "../utils/timelineModel";
 import type { TimelineScale, Zoom } from "../utils/timelineScale";
@@ -24,7 +25,7 @@ import PinMark from "./PinMark";
 import PoolCell from "./PoolCell";
 import SlackCell from "./SlackCell";
 import MilestoneMenu, { type TeamActions } from "./TeamTimelineMenu";
-import { baselineAppendedRows, chainGhostRows, estimateText, jiraTrayAppendedRows, runDashedBars, runPreviewRows } from "./TeamTimelineRows";
+import { baselineAppendedRows, estimateText, ghostGroupRows, jiraTrayAppendedRows, linkedRows, runDashedBars } from "./TeamTimelineRows";
 import Timeline, { type TimelineHandle } from "./Timeline";
 import TimelineArrows from "./TimelineArrows";
 import TimelineColumnsControl from "./TimelineColumnsControl";
@@ -131,6 +132,7 @@ const proposalBarOf = (proposed: ReadonlyMap<number, TimelineBarData>, milestone
  * column appears after Flags (the project page's cell), a critical milestone's bar is emphasised (and its accessible name says so) and the critical links' arrows
  * are drawn heavier. Off, none of it is in the DOM. With the view's `criticalChain` (1.27, requested only while the toggle is on) the other teams' milestones and
  * whole projects on the chain through this team's work are appended as read-only ghost rows after the scheduled ones, and the chain's links are critical arrows between rows.
+ * With `linked` (2.4.0, the "Linked work" toggle) every other far end of a drawable link of the team's work joins them in ONE group, ordered by start, end, name; the links' arrows reach them as ever.
  *
  * With a `run` (1.38, a cross-team run planned from this page, `proposal` being this team's block of it) the other teams' milestones and the whole projects that a link of this team's work names and
  * the run moves are appended after the chain's rows as dimmed ghost rows (the current dates a ghost bar, the proposed dates the dashed bar), the links' arrows reach them, and a chain row the run
@@ -150,6 +152,7 @@ export default function TeamTimeline({
   criticalPath = false,
   timelineRef,
   run,
+  linked = [],
 }: {
   view: TeamView;
   scale: TimelineScale;
@@ -169,6 +172,8 @@ export default function TeamTimeline({
   timelineRef?: Ref<TimelineHandle>;
   /** The other teams' rows and bars of a cross-team run planned from this page (1.38), while it is open. */
   run?: TeamRunPreview | null;
+  /** The page's "Linked work" rows (2.4.0, `useLinkedWork`; empty while the toggle is off): the far ends of the team's links that the critical chain does not already draw. */
+  linked?: readonly LinkedEnd[];
 }) {
   const { t } = useTranslation();
   const { holidays, failed: holidaysFailed } = useHolidays();
@@ -201,8 +206,8 @@ export default function TeamTimeline({
   const rowIds = new Set<BarId>(view.scheduled.map((milestone) => milestone.id));
   // The critical chain (1.27, only while the toggle is on): the ghost rows of the other teams' members, so a link to one is an arrow like any other.
   const chain = criticalPath ? view.criticalChain : undefined;
-  const ghostIds = new Set<BarId>((chain?.members ?? []).map(ghostRowId));
-  // A cross-team run's rows (1.38) are ghost rows too: the links' arrows reach them like the chain's.
+  const ghostIds = new Set<BarId>([...(chain?.members ?? []).map(ghostRowId), ...linked.map((end) => end.rowId)]);
+  // A cross-team run's rows (1.38) are ghost rows too: the links' arrows reach them like the chain's. A run row that a chain or linked row already is takes the dashed bar there.
   const runRows = (run?.rows ?? []).filter((row) => !ghostIds.has(row.rowId));
   const runBars = run == null ? new Map<string, TimelineBarData>() : runDashedBars(run, t);
   for (const row of runRows) ghostIds.add(row.rowId);
@@ -275,9 +280,9 @@ export default function TeamTimeline({
     trayBars: jiraTrayBars(view.unscheduled, jira ?? null, t),
     scheduleOnJira: view.team.can.schedule && !previewing ? actions.scheduleOnJira : null,
   };
-  // The chain's ghost rows come right after the team's own, then a run's (1.38), before the baseline's and the tray's appended rows.
-  if (chain !== undefined) rows.push(...chainGhostRows(chain, { t, withOptional, projectNames: chainProjectNames(view), colours, dashed: runBars }));
-  rows.push(...runPreviewRows(runRows, { t, withOptional, colours, dashed: runBars }));
+  // The ghost group (the chain's members and the linked ends, one order, 2.4.0) comes right after the team's own, then a run's other rows (1.38), before the baseline's and the tray's appended rows.
+  rows.push(...ghostGroupRows(ghostGroup(chain, linked), { t, withOptional, projectNames: chainProjectNames(view), colours, dashed: runBars }));
+  rows.push(...linkedRows(runRows, { t, withOptional, colours, dashed: runBars }));
   rows.push(...baselineAppendedRows(appended, appendedCtx), ...jiraTrayAppendedRows(appended, appendedCtx));
   // A preview appends the tray milestones the proposal schedules: only the proposal bar (they have no current one).
   for (const milestone of proposalRows(view, proposal?.moves ?? [])) {

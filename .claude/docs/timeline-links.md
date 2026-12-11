@@ -1,10 +1,10 @@
 # Ghost rows, the critical-path highlight and chain rows on the Gantts
 
-Owns: the dimmed ghost rows of the project page (the external ends of a link and, with the toggle on, the whole critical chain) and of the team page (the critical chain's other-team members), the critical-path highlight (toggle, outline, Slack column, critical arrows), the project page's Critical chain section and the team page's one, the arrows' text equivalents.
+Owns: the dimmed ghost rows of the project page (the external ends of a link and, with the toggle on, the whole critical chain) and of the team page (the critical chain's other-team members and, with Linked work, the far ends of its links), the critical-path highlight (toggle, outline, Slack column, critical arrows), the project page's Critical chain section and the team page's one, the arrows' text equivalents.
 Not here: the `Timeline` component's contract, arrows and overlay geometry (`timeline.md`); the server's critical path and the views' caps (`planning-model.md` "The critical path", "The view documents"); the roadmap's picked-target panel (`web-internals.md` "The critical path to a picked project"); the dependency editor and table (`web-internals.md` "Dependencies").
 
-Files: all under `web/src/`: `utils/projectDependencies.ts` (pure: `ghostEndpoints`, `ghostRows`, `upstreamIndex`/`upstreamOf`, `chainEntries`, `arrowSpecs`, `summaryCritical`), `utils/teamChain.ts` (`chainGhostRows`), `utils/dependencyArrows.ts` (`markCriticalArrows`), `components/ProjectTimeline.tsx` + `ProjectTimelineRows.tsx` (`emphasized`), `components/TeamTimeline.tsx`, `components/CriticalChain.tsx`,
-`components/TeamCriticalChain.tsx`, `components/CriticalArrowsTable.tsx` (the shared table of critical arrows), `components/SlackCell.tsx`, `hooks/useCriticalPathPick.ts`, `components/CriticalPathToggle.tsx`, `hooks/useTeamChain.ts`.
+Files: all under `web/src/`: `utils/projectDependencies.ts` (pure: `ghostEndpoints`, `ghostRows`, `upstreamIndex`/`upstreamOf`, `chainEntries`, `arrowSpecs`, `summaryCritical`), `utils/teamChain.ts` (the chain's arrows and table), `utils/teamLinkedRows.ts` (`linkedEnds`, `ghostGroup`), `utils/dependencyArrows.ts` (`markCriticalArrows`), `components/ProjectTimeline.tsx` + `ProjectTimelineRows.tsx` (`emphasized`), `components/TeamTimeline.tsx` + `TeamTimelineRows.tsx` (`ghostGroupRows`, `linkedRows`), `components/CriticalChain.tsx`,
+`components/TeamCriticalChain.tsx`, `components/CriticalArrowsTable.tsx` (the shared table of critical arrows), `components/SlackCell.tsx`, `hooks/useCriticalPathPick.ts`, `components/CriticalPathToggle.tsx`, `hooks/useTeamChain.ts`, `components/LinkedWorkToggle.tsx` + `hooks/useLinkedWork.ts`.
 
 ## Rules
 
@@ -68,11 +68,23 @@ The toggle lives with the timeline, so a project without milestones has neither 
 The team page has the same toggle (ONE remembered `timeline.criticalPath`, `useCriticalPathPick`/`CriticalPathToggle`) in the team timeline's `toolbar`, after the baseline picker. While on:
 
 - The Slack column (the same `SlackCell`, after Flags), `emphasis: "critical"` on the milestones the server marked `critical`, and `markCriticalArrows` (`utils/dependencyArrows.ts`, also behind `arrowSpecs`) on the critical links' arrows. The figures are per milestone toward its OWN project's end; a note under the title says so.
-- The page asks `?criticalChain=true` (1.27) and appends the chain's other-team members after its own rows as read-only `ghost` rows (`chainGhostRows`, ids `ghost:m|p:<id>`, chain order), their links critical arrows (`utils/teamChain.ts`).
+- The page asks `?criticalChain=true` (1.27) and appends the chain's other-team members after its own rows as read-only `ghost` rows (`ghostGroupRows`, ids `ghost:m|p:<id>`, in the ghost group's order below), their links critical arrows (`utils/teamChain.ts`).
   The chain through the team's work adds the other teams' milestones (and a whole project a chain link names, "Project X") as dimmed ghost rows with their team and project as links, "0 critical path" and a read-only bar named "..., on the critical chain of <the team's projects>", and the block's links as critical arrows; the cap (100 members, 500 links) is said in a dimmed line.
-- Arrows are drawn only between this timeline's rows (ghost rows only for the critical chain, no Dependencies table).
+- Arrows are drawn only between this timeline's rows (ghost rows only for the critical chain, a run's rows and, with Linked work, the links' far ends; no Dependencies table).
 - **Keyboard and links.** Chain ghost rows: the team is the stop, the milestone link pointer-only (`OpenMilestoneMenu`); one without a team stays text; a whole project's menu is `OpenProjectMenu` (its Project cell may be hidden). The link rule of hideable columns: `timeline.md` "Hidden columns".
 - **The Critical chain section** (`TeamCriticalChain.tsx`, h3, after the tray, behind a `TableDisclosure`) lists every critical arrow of the page, the arrows' text equivalent. Off, the DOM is unchanged. **Known limit:** the 1.7 reach (a chain is measured toward the end of a project the team works on, so a team that only feeds another project sees nothing downstream).
+
+## The team page's linked rows
+
+A second toggle, **Linked work** (2.4.0; the user's D3), in the team timeline's `toolbar` after Critical path: `LinkedWorkToggle` (a `Button`, `aria-pressed`), ONE remembered boolean `timeline.linkedWork` (`useLinkedWork`, **off by default**, the team page's own; it is independent of Critical path and, changing no request, never locked). Off, nothing changes: no row, no arrow, no note (`TeamDetails.linked.test.tsx`).
+
+- **Rows.** The far ends of `view.dependencies` (both directions): another team's milestone, or a whole project, WITH dates, on a link whose status is not UNSCHEDULED and whose near end is one of the team's SCHEDULED milestones (`linkedEnds`; a link between two milestones of the team adds nothing).
+  Uncapped (bounded by the team's links; the largest sample team is ~97 rows and ~99 arrows), one pass over a map; the page's range follows the rows' days (`linkedDays`).
+- **The row** (`linkedRow`) has a `ghostRowId` id, so `arrowSpecsFor` draws its arrows unchanged (a violated one red). It is a read-only dimmed row like the chain's: the same name, project and menu cells, the ghost bar named "..., linked to this team's work" (`teams.run.ghostBarAria`), no emphasis, and an EMPTY Slack cell (the chain, not the link, says what is critical).
+- **Dedupe.** One row per kind + id. A far end that is a chain member (Critical path on) keeps the chain's row; a run's dashed bar lands on the linked row (`ghostIds`; the run's `rows` that are group rows are not added again).
+- **Order.** The team's own rows, then ONE ghost group (the chain's members and the linked ends together) by start, end, name (case-insensitive), kind, id (`ghostGroup`), then the run's other rows (the ones no drawable link reaches), then the baseline's and the tray's appended rows. A drag of an own row counts the team's rows only.
+- **Note.** On with no far end at all (the team's scheduled work links to nothing outside it), a dimmed `role="note"` says so (`teams.view.linked.none`); a far end the chain draws counts as one.
+- **Toolbar.** Every control is `TOOLBAR_CONTROL_SIZE`; the button is as wide as its label ("Linked work" / "Powiązana praca").
 
 ### The team page's key, copies and toggle
 

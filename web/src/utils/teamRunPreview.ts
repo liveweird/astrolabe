@@ -13,7 +13,7 @@ type Span = { start: string; end: string };
 type Dependencies = TeamView["dependencies"];
 
 /** One other team's milestone, or one project, that the run moves. */
-export type RunPreviewEntry = {
+type RunPreviewEntry = {
   /** `ghost:m:<id>` / `ghost:p:<id>`: the row and its ghost bar. */
   rowId: string;
   kind: "MILESTONE" | "PROJECT";

@@ -13,13 +13,6 @@ import type { BarId, TimelineArrowData } from "./timelineModel";
 
 const byText = (a: string, b: string) => (a === b ? 0 : a < b ? -1 : 1);
 
-/** The members in chain order - start, end, name (case-insensitive), kind, id - the order of the appended rows (the server's own order is nearest first, which the cap needs). */
-export function orderedMembers(chain: TeamCriticalChain): TeamChainMember[] {
-  return [...chain.members].sort(
-    (a, b) => byText(a.startDate, b.startDate) || byText(a.endDate, b.endDate) || byText(a.name.toLowerCase(), b.name.toLowerCase()) || byText(a.kind, b.kind) || a.id - b.id,
-  );
-}
-
 /** A member as the table's end: its name, its project and, for a milestone, its team. A whole project is its own project and has no team. */
 const endOf = (member: TeamChainMember): DependencyListEnd => ({
   kind: member.kind,

@@ -95,6 +95,9 @@
       "showWithout": "Show without the critical chain",
       "ownProjects": "this team's projects"
     },
+    "linked": {
+      "none": "No other team's work and no whole project is linked to this team's scheduled milestones."
+    },
     "openProjectAria": "Open project {{name}}",
     "column": {
       "project": "Project",
