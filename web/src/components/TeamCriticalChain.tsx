@@ -1,13 +1,8 @@
-import { Stack, Table, Text, Title } from "@mantine/core";
+import { Stack, Text, Title } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TeamCriticalChain as ChainBlock, TeamView } from "../api/teams";
 import { criticalArrowRows } from "../utils/teamChain";
-import { DependencyEndCell, DependencyLagText } from "./DependencyCells";
-import ScrollRegion from "./ScrollRegion";
-import TableDisclosure from "./TableDisclosure";
-
-const NO_WRAP = { whiteSpace: "nowrap" } as const;
-const TABLE_MAX_HEIGHT = 420;
+import CriticalArrowsTable from "./CriticalArrowsTable";
 
 /**
  * The note under the timeline's title while the toggle is on (`id` is what the toggle's `aria-describedby` names): the figures are toward each milestone's
@@ -41,7 +36,6 @@ export default function TeamCriticalChain({ view, chain }: { view: Pick<TeamView
   const rows = criticalArrowRows(view, chain);
   if (rows.length === 0) return null;
   const memberCount = chain?.members.length ?? 0;
-  const label = t("teams.view.chain.tableAria");
   return (
     <Stack gap="xs">
       <Title order={3} size="h4">
@@ -58,36 +52,7 @@ export default function TeamCriticalChain({ view, chain }: { view: Pick<TeamView
           {t("teams.view.chain.truncated", { count: memberCount })}
         </Text>
       )}
-      <TableDisclosure showLabel={t("teams.view.chain.show")} hideLabel={t("teams.view.chain.hide")}>
-        <ScrollRegion label={label} minWidth={640} maxHeight={TABLE_MAX_HEIGHT}>
-          <Table aria-label={label} stickyHeader>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t("project.dependency.column.predecessor")}</Table.Th>
-                <Table.Th>{t("project.dependency.column.successor")}</Table.Th>
-                <Table.Th>{t("project.dependency.column.type")}</Table.Th>
-                <Table.Th>{t("project.dependency.column.lag")}</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map((row) => (
-                <Table.Tr key={row.id}>
-                  <Table.Td>
-                    <DependencyEndCell end={row.predecessor} />
-                  </Table.Td>
-                  <Table.Td>
-                    <DependencyEndCell end={row.successor} />
-                  </Table.Td>
-                  <Table.Td style={NO_WRAP}>{t(`project.dependency.type.${row.type}`)}</Table.Td>
-                  <Table.Td style={NO_WRAP}>
-                    <DependencyLagText lagDays={row.lagDays} />
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </ScrollRegion>
-      </TableDisclosure>
+      <CriticalArrowsTable rows={rows} />
     </Stack>
   );
 }

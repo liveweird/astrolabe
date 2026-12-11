@@ -57,6 +57,7 @@ import { planPath, projectsPath } from "../utils/planLinks";
 import { needsJiraConnections, type Editor } from "../utils/projectEditor";
 import { growSeenRange, type SeenRange } from "../utils/seenRange";
 import { linksOfMilestone } from "../utils/projectDependencies";
+import { chainDays } from "../utils/teamChain";
 import { refreshJiraAndTimelines, refreshQueriesAfterMutation } from "../utils/queryRefresh";
 import { saveErrorMessage } from "../utils/saveError";
 import { dropOutcome } from "../utils/timelineDrag";
@@ -172,6 +173,8 @@ function ProjectPage({ id }: { id: number }) {
   const planDates = [
     ...view.scheduled.flatMap((m) => [m.startDate, m.endDate]),
     ...linkEnds.flatMap((e) => [e.startDate, e.endDate]),
+    // With the critical path on, the whole chain's members are rows too (2.4.0).
+    ...(criticalPath ? chainDays(view.criticalChain) : []),
     project.targetStart,
     project.targetEnd,
     ...baselineDays(view.baseline),

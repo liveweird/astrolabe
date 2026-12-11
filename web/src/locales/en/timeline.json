@@ -25,6 +25,11 @@
     "hiddenCount_other": "{{count}} hidden"
   },
   "criticalToggle": "Critical path",
+  "criticalArrows": {
+    "show": "Show the critical arrows",
+    "hide": "Hide the critical arrows",
+    "aria": "Critical arrows on this page"
+  },
   "pinned": "pinned",
   "jiraToggle": "Jira dates",
   "jiraTrayNote": "Jira: {{start}} to {{end}}",

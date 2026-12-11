@@ -8,7 +8,7 @@ import { jiraTrayNote } from "../utils/flagSentences";
 import { jiraTrayBars, siteUrls, type JiraWindow } from "../utils/jiraBars";
 import { namesTwoPools } from "../utils/poolColumn";
 import type { ProjectPreview } from "../utils/planProposal";
-import { arrowSpecs, conflictsByBar, ghostEndpoints, summaryRowNeeded, upstreamIndex } from "../utils/projectDependencies";
+import { arrowSpecs, conflictsByBar, ghostRows, summaryRowNeeded, upstreamIndex } from "../utils/projectDependencies";
 import type { TimelineColumn } from "../utils/timelineModel";
 import type { TimelineScale, Zoom } from "../utils/timelineScale";
 import { NameWithFlags } from "./MilestoneFlags";
@@ -29,7 +29,8 @@ const COLUMN_WIDTHS = { name: 220, team: 130, estimate: 120, pool: 150, flags: 1
 /**
  * The project's timeline rows: the summary row (only while the project itself is a link endpoint), one row per scheduled milestone
  * (name, team, estimate, the row menu; one bar, editable only with the milestone's `can.schedule`), then a ghost row per external
- * link endpoint that has dates; the target window is a band; the links are arrows through the overlay slot. It must sit inside the
+ * link endpoint that has dates (with the critical path on, the whole critical chain's members too, 2.4.0);
+ * the target window is a band; the links are arrows through the overlay slot. It must sit inside the
  * page's `TimelineDndContext`. Nothing here decides rights or checks — the flags and the server's `check` do.
  *
  * Jira (1.3, all from the view): while some scheduled milestone is linked or flagged there is a Flags column (the row's Jira key and its flags, the Jira ones and the calendar's
@@ -95,16 +96,18 @@ export default function ProjectTimeline({
   ];
   const columnView = useTimelineColumns("project", columns);
   const upstream = criticalPath ? upstreamIndex(view) : null;
+  // The direct neighbours and, with the critical path on, the whole chain: one group of dimmed rows.
+  const ghosts = ghostRows(view, criticalPath);
   const appended = { criticalPath, flagsColumn, poolColumn, trayBars: jiraTrayBars(view.unscheduled, jira, t), scheduleOnJira: actions.scheduleOnJira };
   const built = [
     ...(summaryRowNeeded(view) || proposal !== undefined ? [summaryRow(view, t, conflicts, criticalPath, flagsColumn, poolColumn)] : []),
     ...milestoneRows(view, t, { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current }),
     ...baselineRows(view, t, appended),
     ...jiraRows(view, t, appended),
-    ...ghostEndpoints(view).map((endpoint) => ghostRow(endpoint, t, upstream, flagsColumn, colours, poolColumn)),
+    ...ghosts.endpoints.map((endpoint) => ghostRow(endpoint, t, upstream, flagsColumn, colours, poolColumn)),
   ];
   const rows = proposal === undefined ? built : previewRows(built, view, proposal, t, { colours, flagsColumn, criticalPath, poolColumn });
-  const arrows = arrowSpecs(view, criticalPath);
+  const arrows = arrowSpecs(view, criticalPath, ghosts);
   return (
     <Timeline
       ref={timelineRef}

@@ -3,6 +3,8 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { ProjectView, UpstreamEntity } from "../api/milestones";
 import { chainEntries } from "../utils/projectDependencies";
+import { criticalArrowRows } from "../utils/teamChain";
+import CriticalArrowsTable from "./CriticalArrowsTable";
 import TableDisclosure from "./TableDisclosure";
 import UpstreamTable, { type UpstreamRow } from "./UpstreamTable";
 
@@ -26,17 +28,19 @@ function rowsOf(entries: readonly UpstreamEntity[], ownProjectId: number, t: TFu
 }
 
 /**
- * The Critical chain section of the project page (v0.7, mounted only while the critical-path toggle is on): the ACCESSIBLE surface of the
- * chain beyond the direct neighbours. The server's `criticalPath.upstream` minus the entities already drawn as ghost rows (by kind + id; the
- * rows show their own slack), in the server's order: "On the chain" = the zero-slack members from the chain's origin, "Upstream with slack"
- * (behind a disclosure) = the rest by slack, with a note (counting the rows listed) when the server cut it at its cap. Information only; nothing moves.
+ * The Critical chain section of the project page (v0.7, mounted only while the critical-path toggle is on): the ACCESSIBLE surface of the chain. Since 2.4.0 the
+ * timeline draws the whole chain (every member of `criticalChain` as a dimmed ghost row, its links as critical arrows), so "On the chain" lists only the members the
+ * timeline does NOT draw (the server's `criticalPath.upstream` minus the drawn rows, by kind + id; normally none, e.g. the members past the chain's cap, said in a note),
+ * "Critical arrows" is the arrows' text equivalent (the team page's table, shared) and "Upstream with slack" (behind a disclosure) = the rest by slack, with a note
+ * (counting the rows listed) when the server cut it at its cap. Information only; nothing moves.
  */
 export default function CriticalChain({ view }: { view: ProjectView }) {
   const { t } = useTranslation();
   const { onChain, withSlack } = chainEntries(view);
   const { upstreamTruncated } = view.criticalPath;
-  // "Empty" means two things: no critical member upstream at all (the chain lies inside this project), or every one is a neighbour already drawn as a ghost row.
-  const neighboursOnly = onChain.length === 0 && view.criticalPath.upstream.some((entry) => entry.critical);
+  const arrows = criticalArrowRows(view, view.criticalChain);
+  // "Empty" means two things: no critical member upstream at all (the chain lies inside this project), or every one is drawn on the timeline.
+  const allDrawn = onChain.length === 0 && view.criticalPath.upstream.some((entry) => entry.critical);
   return (
     <Stack gap="xs">
       <Title order={3} size="h4">
@@ -48,7 +52,20 @@ export default function CriticalChain({ view }: { view: ProjectView }) {
       <Text size="sm" fw={600}>
         {t("project.critical.onChain")}
       </Text>
-      {onChain.length === 0 ? <Text c="dimmed">{t(neighboursOnly ? "project.critical.emptyNeighbours" : "project.critical.empty")}</Text> : <UpstreamTable rows={rowsOf(onChain, view.project.id, t)} label={t("project.critical.onChainAria")} contextHeader={t("project.critical.column.project")} kindColumn />}
+      {onChain.length === 0 ? <Text c="dimmed">{t(allDrawn ? "project.critical.emptyNeighbours" : "project.critical.empty")}</Text> : <UpstreamTable rows={rowsOf(onChain, view.project.id, t)} label={t("project.critical.onChainAria")} contextHeader={t("project.critical.column.project")} kindColumn />}
+      {view.criticalChain.truncated && (
+        <Text size="sm" c="dimmed">
+          {t("project.critical.chainCut", { count: view.criticalChain.members.length })}
+        </Text>
+      )}
+      {arrows.length > 0 && (
+        <>
+          <Text size="sm" fw={600}>
+            {t("project.critical.arrows")}
+          </Text>
+          <CriticalArrowsTable rows={arrows} />
+        </>
+      )}
       <Text size="sm" fw={600}>
         {t("project.critical.withSlack")}
       </Text>

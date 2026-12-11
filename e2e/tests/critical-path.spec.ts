@@ -137,10 +137,11 @@ const grid = (page: Page) => page.getByRole("grid", { name: "Milestone timeline"
 const arrows = (page: Page) => page.locator("[data-arrow]");
 const dependenciesTable = (page: Page) => page.getByRole("table", { name: "Dependencies of the project" });
 const chainTable = (page: Page) => page.getByRole("table", { name: "Critical chain members in other projects" });
+const arrowsTable = (page: Page) => page.getByRole("table", { name: "Critical arrows on this page" });
 /** A timeline row's Slack cell text: the third grid cell after the name (team, estimate, slack), the hidden words included. */
 const slackOf = (page: Page, name: RegExp) => grid(page).getByRole("row").filter({ has: page.getByRole("rowheader", { name }) }).getByRole("gridcell").nth(2);
 
-test("the critical path: the owner turns it on and reads the chain beyond the neighbouring project; it survives a reload and goes away when off", async ({ page }) => {
+test("the critical path: the owner turns it on and reads the whole chain, the neighbour and the member two links away, as dimmed rows with their arrows; it survives a reload and goes away when off", async ({ page }) => {
   const world = await seedWorld();
   const { x, y, p, x1, y1, p1, p2 } = world;
 
@@ -153,56 +154,72 @@ test("the critical path: the owner turns it on and reads the chain beyond the ne
   await expect(page.getByRole("columnheader", { name: "Slack" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toHaveCount(0);
   await expect(dependenciesTable(page).getByText("Critical path", { exact: true })).toHaveCount(0);
-  // The direct neighbour y1 is a ghost row (the link y1 -> p1); x1, two hops away, is not.
+  // The direct neighbour y1 is a ghost row (the link y1 -> p1); x1, two hops away, is not (until the toggle is on).
   await expect(grid(page).getByRole("rowheader", { name: new RegExp(`${y.name} › ${y1.name}`) })).toBeVisible();
+  await expect(grid(page).getByRole("rowheader", { name: new RegExp(x1.name) })).toHaveCount(0);
+  await expect(arrows(page)).toHaveCount(1);
 
   await toggle(page).click();
   await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
 
-  // The Slack column: p1 drives P's end (0, with the hidden words), p2 could slip 10 working days (weeks 2 and 3), and the ghost row y1 reads
-  // its own slack (0: it drives p1 through the link).
+  // The whole chain is drawn (2.4.0): x1, two links away, is a dimmed ghost row too, in ONE group with y1 by start (x1 is a week earlier).
+  const ghostRows = grid(page).getByRole("rowheader", { name: /›/ });
+  await expect(ghostRows).toHaveText([`${x.name} › ${x1.name}`, `${y.name} › ${y1.name}`]);
+
+  // The Slack column: p1 drives P's end (0, with the hidden words), p2 could slip 10 working days (weeks 2 and 3), and the ghost rows x1 and y1 read
+  // their own slack (0: they drive p1 through the links).
   await expect(grid(page).getByRole("columnheader", { name: "Slack" })).toBeVisible();
   await expect(slackOf(page, new RegExp(`^${p1.name}`))).toHaveText("0 critical path");
   await expect(slackOf(page, new RegExp(`^${p2.name}`))).toHaveText("10 working days");
   await expect(slackOf(page, new RegExp(`${y.name} › ${y1.name}`))).toHaveText("0 critical path");
+  await expect(slackOf(page, new RegExp(`${x.name} › ${x1.name}`))).toHaveText("0 critical path");
 
-  // The emphasis (the owner is not the team's manager, so the bars are read-only images): p1 and the ghost y1 carry the flag and say so in their names, p2 does not; the one arrow y1 -> p1 is the critical one.
+  // The emphasis (the owner is not the team's manager, so the bars are read-only images): p1 and the ghosts x1 and y1 carry the flag and say so in their names, p2 does not; the two arrows
+  // x1 -> y1 (the chain's own link) and y1 -> p1 (the page's link) are critical.
   await expect(page.getByRole("img", { name: new RegExp(`^${p1.name}, .*on the critical path, read-only$`) })).toHaveAttribute("data-critical", "true");
   await expect(page.getByRole("img", { name: new RegExp(`^${p2.name}, `) })).not.toHaveAttribute("data-critical", "true");
   await expect(page.getByRole("img", { name: new RegExp(`^${y1.name}, .*from project ${y.name}, on the critical path, read-only$`) })).toHaveAttribute("data-critical", "true");
-  await expect(page.locator('[data-critical="true"]')).toHaveCount(3); // exactly the bar p1, the ghost bar y1 and the arrow
-  await expect(arrows(page)).toHaveCount(1);
-  await expect(arrows(page)).toHaveAttribute("data-critical", "true");
-  await expect(arrows(page)).toHaveAttribute("data-violated", "false");
+  await expect(page.getByRole("img", { name: new RegExp(`^${x1.name}, .*from project ${x.name}, on the critical path, read-only$`) })).toHaveAttribute("data-critical", "true");
+  await expect(page.locator('[data-critical="true"]')).toHaveCount(5); // exactly the bar p1, the ghost bars x1 and y1 and the two arrows
+  await expect(arrows(page)).toHaveCount(2);
+  await expect(page.locator('[data-arrow][data-critical="true"][data-violated="false"]')).toHaveCount(2);
 
   // The Dependencies row of that link carries the gray badge.
   const linkRow = dependenciesTable(page).getByRole("row").filter({ hasText: y1.name });
   await expect(linkRow).toContainText("OK");
   await expect(linkRow.getByText("Critical path", { exact: true })).toBeVisible();
 
-  // The Critical chain: x1 is the only member the timeline does not draw - two hops away, zero slack, with its project and dates, and a
-  // link into it. y1 is not listed (the ghost row shows it); nothing else is upstream with slack.
+  // The Critical chain section: every member is drawn, so "On the chain" lists none (a sentence says so), and the critical arrows' text equivalent (opened) has the
+  // chain's link x1 -> y1 and the page's link y1 -> p1, in chain order. "Upstream with slack" reads "None.".
   await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toBeVisible();
-  const rows = chainTable(page).getByRole("row");
-  await expect(rows).toHaveCount(2); // the header and x1
-  await expect(rows.nth(1).getByRole("cell")).toHaveText(["2", x1.name, "Milestone", x.name, `${WEEK_1.start} – ${WEEK_1.end}`, "0 working days"]);
-  await expect(chainTable(page).getByRole("link", { name: `${x1.name} - open the milestone in project ${x.name}` })).toHaveAttribute("href", `/projects/${x.id}?milestone=${x1.id}`);
-  await expect(chainTable(page).getByText(y1.name)).toHaveCount(0);
+  await expect(chainTable(page)).toHaveCount(0);
+  await expect(page.getByText("Every member of the chain is drawn on the timeline.", { exact: true })).toBeVisible();
+  await expect(arrowsTable(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Show the critical arrows" }).click();
+  const arrowRows = arrowsTable(page).getByRole("row");
+  await expect(arrowRows).toHaveCount(3); // the header and the two links
+  await expect(arrowRows.nth(1)).toContainText(x1.name);
+  await expect(arrowRows.nth(1)).toContainText(y1.name);
+  await expect(arrowRows.nth(2)).toContainText(y1.name);
+  await expect(arrowRows.nth(2)).toContainText(p1.name);
   await expect(page.getByText("None.", { exact: true })).toBeVisible(); // "Upstream with slack"
-  // x1 has no row and no bar on P's timeline.
-  await expect(grid(page).getByRole("rowheader", { name: new RegExp(x1.name) })).toHaveCount(0);
-  await expect(grid(page).getByText(x1.name)).toHaveCount(0);
+  // x1's name is a link to its row on X's page, from the timeline.
+  await expect(grid(page).getByRole("link", { name: `${x.name} › ${x1.name} - open the milestone in project ${x.name}` })).toHaveAttribute("href", `/projects/${x.id}?milestone=${x1.id}`);
 
   // A reload keeps the toggle and the figures.
   await page.reload();
   await expect(grid(page)).toBeVisible();
   await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
   await expect(slackOf(page, new RegExp(`^${p2.name}`))).toHaveText("10 working days");
-  await expect(chainTable(page).getByRole("row")).toHaveCount(2);
+  await expect(ghostRows).toHaveCount(2);
+  await expect(arrows(page)).toHaveCount(2);
 
-  // Off again: the attributes, the column, the badge and the section are gone.
+  // Off again: the attributes, the column, the badge, the section and the farther row (and its arrow) are gone; the neighbour's row and arrow stay, as before the toggle.
   await toggle(page).click();
   await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(grid(page).getByRole("rowheader", { name: new RegExp(x1.name) })).toHaveCount(0);
+  await expect(grid(page).getByRole("rowheader", { name: new RegExp(`${y.name} › ${y1.name}`) })).toBeVisible();
+  await expect(arrows(page)).toHaveCount(1);
   await expect(page.locator("[data-critical]")).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "Slack" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toHaveCount(0);

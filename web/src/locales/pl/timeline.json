@@ -29,6 +29,11 @@
     "hiddenCount_other": "{{count}} ukrytej"
   },
   "criticalToggle": "Ścieżka krytyczna",
+  "criticalArrows": {
+    "show": "Pokaż strzałki krytyczne",
+    "hide": "Ukryj strzałki krytyczne",
+    "aria": "Strzałki krytyczne na tej stronie"
+  },
   "pinned": "terminy przypięte",
   "jiraToggle": "Daty z Jiry",
   "jiraTrayNote": "Jira: od {{start}} do {{end}}",

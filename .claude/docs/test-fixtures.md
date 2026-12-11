@@ -293,7 +293,7 @@ Files: `e2e/tests/team-view.spec.ts`; prefix `e2e-tv-*`.
 Files: `e2e/tests/public-holidays.spec.ts`, `e2e/tests/critical-path.spec.ts`.
 
 - `public-holidays` writes holidays in **2040 only** (a sweep by date before its first test and in its afterAll). Its calendar test seeds a project pair there and adds a holiday on the Monday 2040-02-06, which turns "needs 2040-02-06" into "needs 2040-02-07".
-- `critical-path` seeds in **2041**, which no spec writes holidays in: three projects X, Y, P under one OWNER login, a chain `x1` -FS-> `y1` -FS-> `p1` in P plus an unlinked `p2` in P. On P's page `y1` is a ghost row (slack 0); the Critical chain lists only `x1` (hops 2: a member beyond the ghost rows; never filter by hops) and week 2 is a 5-working-day idle gap (P's, and its team's: P's milestones are on their own team).
+- `critical-path` seeds in **2041**, which no spec writes holidays in: three projects X, Y, P under one OWNER login, a chain `x1` -FS-> `y1` -FS-> `p1` in P plus an unlinked `p2` in P. On P's page `y1` and `x1` (hops 2) are dimmed ghost rows (slack 0) with critical arrows, none undrawn (never filter by hops) and week 2 is a 5-working-day idle gap (P's, and its team's: P's milestones are on their own team).
 - Further tests reuse the same world: the team page of P's team (read as the administrator), the roadmap narrowed to the world's program with the program pick (the two bundle arrows `bundle:<X>-<Y>` and `bundle:<Y>-<P>`, five `data-critical` elements) and the overview mode narrowed the same way (folded, the program's bar is the one `data-critical` and has no arrow).
 - `accessibility-detail`'s fixture adds a chain project (`c0` -> `c1` -> the fixture milestone) so the toggle-on scan has zero-slack links.
 

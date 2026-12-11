@@ -9,6 +9,7 @@ import ProjectView from "./ProjectView";
 import type { DependencyEndpoint, ProjectDependency } from "../api/dependencies";
 import type { ProjectMilestone, ProjectView as ProjectViewDocument, UpstreamEntity } from "../api/milestones";
 import type { PlanFlag } from "../api/roadmap";
+import type { TeamChainMember } from "../api/teams";
 import { applySchedule } from "../utils/projectViewUpdate";
 import { withoutGeneratedIds } from "../test/generatedIds";
 import { headingOutline } from "../test/headings";
@@ -1500,6 +1501,51 @@ const slackToggle = () => screen.getByRole("button", { name: "Critical path" });
 const rowOfName = (name: RegExp) => screen.getByRole("rowheader", { name }).closest<HTMLElement>('[role="row"]') as HTMLElement;
 /** The Slack cell of a row: the third gridcell after the name (team, estimate, slack). */
 const slackCell = (name: RegExp) => within(rowOfName(name)).getAllByRole("gridcell")[2].textContent;
+/** The names of the timeline's rows, in order. */
+const rowNames = () => within(screen.getByRole("grid", { name: "Milestone timeline" })).getAllByRole("rowheader").map((header) => header.textContent);
+
+const chainMember = (kind: "MILESTONE" | "PROJECT", id: number, name: string, over: Partial<TeamChainMember> = {}): TeamChainMember => ({
+  kind,
+  id,
+  name,
+  projectId: kind === "PROJECT" ? id : 99,
+  projectName: kind === "PROJECT" ? name : "Alpha",
+  teamId: kind === "PROJECT" ? null : 3,
+  teamName: kind === "PROJECT" ? null : "Design",
+  startDate: "2027-01-04",
+  endDate: "2027-01-08",
+  hops: 1,
+  chainOf: [7],
+  ...over,
+});
+
+/**
+ * critically() with the whole chain (2.4.0): Gamma (a project, 2 hops) and its milestone g1 on the very same days (one row), a0 (Alpha, not a neighbour) and the neighbour a1;
+ * links Gamma -> a0, a0 -> a1 and g1 -> a0. The upstream list says the same (all critical).
+ */
+const GAMMA_SPAN = { startDate: "2026-11-02", endDate: "2026-12-11" };
+const chained = (): ProjectViewDocument => {
+  const base = critically();
+  const gamma = { projectId: 98, projectName: "Gamma" };
+  return {
+    ...base,
+    criticalPath: { ...base.criticalPath, upstream: [...base.criticalPath.upstream, upstreamEntry("MILESTONE", 40, "g1", { ...gamma, ...GAMMA_SPAN, hops: 2 })] },
+    criticalChain: {
+      members: [
+        chainMember("MILESTONE", 21, "a1"),
+        chainMember("MILESTONE", 22, "a0", { startDate: "2026-12-14", endDate: "2026-12-18" }),
+        chainMember("PROJECT", 98, "Gamma", { ...GAMMA_SPAN, hops: 2 }),
+        chainMember("MILESTONE", 40, "g1", { ...gamma, ...GAMMA_SPAN, teamId: 3, teamName: "Design", hops: 2 }),
+      ],
+      links: [
+        { id: 401, predecessor: { kind: "PROJECT", id: 98 }, successor: { kind: "MILESTONE", id: 22 }, type: "FS", lagDays: 0 },
+        { id: 402, predecessor: { kind: "MILESTONE", id: 22 }, successor: { kind: "MILESTONE", id: 21 }, type: "FS", lagDays: 0 },
+        { id: 403, predecessor: { kind: "MILESTONE", id: 40 }, successor: { kind: "MILESTONE", id: 22 }, type: "SS", lagDays: 1 },
+      ],
+      truncated: false,
+    },
+  };
+};
 
 describe("Project view page: the critical path", () => {
   test("off by default: the toggle is not pressed and nothing is critical - no column, no attribute, no badge, no section", async () => {
@@ -1651,6 +1697,91 @@ describe("Project view page: the critical path", () => {
     await screen.findByRole("grid", { name: "Milestone timeline" });
     await user.click(slackToggle());
     expect(screen.getByText("Showing the 1 entry with the least slack; more are not shown.")).toBeInTheDocument();
+  });
+
+  test("off, the whole chain in the view changes nothing: the page's DOM equals the one without it", async () => {
+    const dom = (container: HTMLElement) => withoutGeneratedIds(container.innerHTML);
+    view = { ...chained(), criticalChain: { members: [], links: [], truncated: false } };
+    const first = renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    const plain = dom(first.container);
+    first.unmount();
+    view = chained();
+    const second = renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    expect(dom(second.container)).toBe(plain);
+    expect(rowNames()).toEqual(["Discovery Interviews", "Build", "Alpha › a1"]);
+    expect(arrows().map((a) => a.getAttribute("data-arrow"))).toEqual(["31", "32"]);
+  });
+
+  test("on: the whole chain is dimmed read-only rows in one group by start (a project and its same-day milestone one row), with the chain's arrows after the links'", async () => {
+    const user = userEvent.setup();
+    view = chained();
+    renderPage();
+    const grid = await screen.findByRole("grid", { name: "Milestone timeline" });
+    await user.click(slackToggle());
+    // own rows first, then ONE ghost group by start: Gamma (the project; its milestone g1 spans the same days and has no row of its own), a0, then the neighbour a1
+    expect(rowNames()).toEqual(["Discovery Interviews", "Build", "Gamma", "Alpha › a0", "Alpha › a1"]);
+    expect(slackCell(/^Gamma/)).toBe("0 critical path");
+    expect(slackCell(/Alpha › a0/)).toBe("0 critical path");
+    for (const name of [/^Gamma, /, /^a0, /, /^a1, /]) {
+      const bar = within(grid).getByRole("img", { name });
+      expect(bar).toHaveAttribute("data-critical", "true");
+      expect(bar).toHaveAttribute("data-tone", "ghost");
+      expect(bar).toHaveAccessibleName(expect.stringMatching(/on the critical path, read-only$/));
+    }
+    expect(within(grid).queryByRole("img", { name: /^g1, / })).toBeNull();
+    // the links' arrows (the critical one flagged), then the chain's, all critical: Gamma -> a0, a0 -> a1 and g1 -> a0 on Gamma's row
+    expect(arrows().map((a) => [a.getAttribute("data-arrow"), a.getAttribute("data-critical")])).toEqual([
+      ["31", "true"],
+      ["32", null],
+      ["401", "true"],
+      ["402", "true"],
+      ["403", "true"],
+    ]);
+    // each name is a link to its project, the keyboard stop of its row
+    expect(within(rowOfName(/^Gamma/)).getByRole("link", { name: "Gamma - open project Gamma" })).toHaveAttribute("href", "/projects/98");
+    expect(within(rowOfName(/Alpha › a0/)).getByRole("link", { name: "Alpha › a0 - open the milestone in project Alpha" })).toHaveAttribute("href", "/projects/99?milestone=22");
+  });
+
+  test("on, the section lists only what the timeline does not draw and the arrows' text; the toggle off again takes the rows away", async () => {
+    const user = userEvent.setup();
+    view = chained();
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    await user.click(slackToggle());
+    // every critical member is drawn: no members table, the sentence says so; the entry with slack stays behind its disclosure
+    expect(screen.queryByRole("table", { name: "Critical chain members in other projects" })).toBeNull();
+    expect(screen.getByText("Every member of the chain is drawn on the timeline.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show the upstream entries with slack" }));
+    expect(within(await screen.findByRole("table", { name: "Upstream entries with slack" })).getAllByRole("row")).toHaveLength(2);
+    // the arrows' text equivalent: the critical link of the Dependencies table and the chain's three
+    await user.click(screen.getByRole("button", { name: "Show the critical arrows" }));
+    const table = within(await screen.findByRole("table", { name: "Critical arrows on this page" }));
+    const cells = table.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent ?? ""));
+    expect(cells.map((row) => row[2])).toEqual(["Finish → Start (FS)", "Start → Start (SS)", "Finish → Start (FS)", "Finish → Start (FS)"]);
+    expect(cells[0][0]).toContain("Gamma");
+    expect(cells[3][1]).toContain("Discovery");
+    await user.click(slackToggle());
+    expect(rowNames()).toEqual(["Discovery Interviews", "Build", "Alpha › a1"]);
+    expect(screen.queryByRole("heading", { name: "Critical chain" })).toBeNull();
+  });
+
+  test("a chain cut at its cap: the members past it are listed under On the chain, with the cut said", async () => {
+    const user = userEvent.setup();
+    view = chained();
+    view = {
+      ...view,
+      criticalPath: { ...view.criticalPath, upstream: [...view.criticalPath.upstream, upstreamEntry("MILESTONE", 77, "far", { hops: 5, projectId: 97, projectName: "Delta" })] },
+      criticalChain: { ...view.criticalChain, truncated: true },
+    };
+    renderPage();
+    await screen.findByRole("grid", { name: "Milestone timeline" });
+    await user.click(slackToggle());
+    const chain = within(await screen.findByRole("table", { name: "Critical chain members in other projects" }));
+    expect(chain.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual(["far"]);
+    expect(screen.getByText(/^The chain is longer than the timeline shows: the 4 members nearest to this project are drawn/)).toBeInTheDocument();
+    expect(rowNames()).not.toContain("Delta › far");
   });
 
   test("a project with no milestones has no timeline, no toggle and no Critical chain section", async () => {

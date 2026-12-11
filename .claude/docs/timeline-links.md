@@ -1,9 +1,10 @@
 # Ghost rows, the critical-path highlight and chain rows on the Gantts
 
-Owns: the dimmed ghost rows of the project page (the external ends of a link) and of the team page (the critical chain's other-team members), the critical-path highlight (toggle, outline, Slack column, critical arrows), the project page's Critical chain section and the team page's one, the arrows' text equivalents.
+Owns: the dimmed ghost rows of the project page (the external ends of a link and, with the toggle on, the whole critical chain) and of the team page (the critical chain's other-team members), the critical-path highlight (toggle, outline, Slack column, critical arrows), the project page's Critical chain section and the team page's one, the arrows' text equivalents.
 Not here: the `Timeline` component's contract, arrows and overlay geometry (`timeline.md`); the server's critical path and the views' caps (`planning-model.md` "The critical path", "The view documents"); the roadmap's picked-target panel (`web-internals.md` "The critical path to a picked project"); the dependency editor and table (`web-internals.md` "Dependencies").
 
-Files: all under `web/src/`: `utils/projectDependencies.ts` (pure: `ghostEndpoints`, `upstreamIndex`/`upstreamOf`, `chainEntries`, `arrowSpecs`, `summaryCritical`), `utils/teamChain.ts` (`chainGhostRows`), `utils/dependencyArrows.ts` (`markCriticalArrows`), `components/ProjectTimeline.tsx` + `ProjectTimelineRows.tsx` (`emphasized`), `components/TeamTimeline.tsx`, `components/CriticalChain.tsx`, `components/TeamCriticalChain.tsx`, `components/SlackCell.tsx`, `hooks/useCriticalPathPick.ts`, `components/CriticalPathToggle.tsx`, `hooks/useTeamChain.ts`.
+Files: all under `web/src/`: `utils/projectDependencies.ts` (pure: `ghostEndpoints`, `ghostRows`, `upstreamIndex`/`upstreamOf`, `chainEntries`, `arrowSpecs`, `summaryCritical`), `utils/teamChain.ts` (`chainGhostRows`), `utils/dependencyArrows.ts` (`markCriticalArrows`), `components/ProjectTimeline.tsx` + `ProjectTimelineRows.tsx` (`emphasized`), `components/TeamTimeline.tsx`, `components/CriticalChain.tsx`,
+`components/TeamCriticalChain.tsx`, `components/CriticalArrowsTable.tsx` (the shared table of critical arrows), `components/SlackCell.tsx`, `hooks/useCriticalPathPick.ts`, `components/CriticalPathToggle.tsx`, `hooks/useTeamChain.ts`.
 
 ## Rules
 
@@ -13,11 +14,17 @@ Files: all under `web/src/`: `utils/projectDependencies.ts` (pure: `ghostEndpoin
 - A ghost row is looked up by kind + id, never by `hops`.
 - A ghost row is dimmed and read-only; a ghost id is a string (`ghost:m|p:<id>`) that cannot collide with a milestone's numeric one, and its bar id equals its row id.
 - Every arrow drawn has a text equivalent: the Dependencies table (project page) and the Critical chain section (both pages); never colour alone.
-- The range follows the dependencies' ends only: an entry that is not a row adds no days.
+- The range follows the dependencies' ends and, with the toggle on, the critical chain's members (`chainDays`): an entry that is not a row adds no days.
 
 ## The project page's ghost rows
 
 Rows are the summary row (`project:<id>`, only while the project itself is a link end), the scheduled milestones, then one ghost row per distinct external end with dates (`ghost:m:<id>` / `ghost:p:<id>`, sorted by start, end, name; its name a link to that project); the arrows and the range are `timeline.md` "The project page".
+
+- **With the toggle on (2.4.0) the group is the neighbours PLUS every member of the view's `criticalChain`** (the whole zero-slack chain, any distance; `ghostRows(view, true)`), deduped by kind + id (a member that is also a neighbour is one row), ONE group by start, end, name, `tone: "ghost"`, read-only, the names links, "0 critical path", `emphasis: "critical"`. Off, the view's chain is not read: the rows and the DOM are today's.
+- **A project a chain link names and its milestone that spans the same days (same project, same start and end) are ONE row.**
+  The row that stands is a neighbour's (a row that exists with the toggle off never goes away; the project's, else the milestone's), else the PROJECT's: it is the entity a link names (its arrows are drawn from its edges), its name leads to the project page, and the milestone is in the project's row by dates.
+  The others resolve to it through `rowOf`, so a link on either lands on that row (same days, same edges). A milestone on other days, or two milestones on the same days with no project beside them, keep their rows.
+- **Arrows**: the dependencies' arrows (`markCriticalArrows`) plus `chainArrowSpecs(view.criticalChain, rowOf)` (the links verbatim, all critical; one whose ends resolve to the same row is dropped). The chain's links never repeat a `dependencies[]` row (those with an end in the project itself).
 
 - The timeline gets a **ghost row** per distinct external endpoint with dates (dimmed; its name a link whose accessible name keeps the visible text, `project.ghostLinkAria` / `ghostMilestoneLinkAria`: a project endpoint leads to its page, a milestone endpoint to its row there, `?milestone=`), a **summary row** only while the project itself is an endpoint, and gray/red arrows (`utils/projectDependencies.ts` maps view → `TimelineArrowData[]`; an own end with no row is simply not drawn).
 - **Row and bar ids.** Own milestones keep their numeric ids; the synthetic rows are strings that cannot collide: `project:<id>` (the summary row), `ghost:m:<id>` / `ghost:p:<id>` (one per DISTINCT external endpoint WITH dates); a synthetic row's bar id equals its row id. An arrow end resolves to: the own project → the summary row, an own milestone → its row (a tray milestone has none), anything else → its ghost row. The skipped arrows and the range: `timeline.md` "The project page".
@@ -35,7 +42,7 @@ The toggle lives with the timeline, so a project without milestones has neither 
 - **The Slack column** (`project.column.slack`, present only while on, before the actions column): an own row reads "0" plus a visually hidden "critical path" when `critical`, else "{{count}} working days" (blank while `slackDays` is null: an optimistic move of a tray milestone, until the refetch); a ghost row the neighbour's slack from `upstream`; the summary row blank.
 - **The Dependencies table** gains a gray "Critical path" `Badge` beside the status badge of a `critical` link (never colour alone) and a **Slack** column of the link's own `check.slackDays` (`SlackCell`; "—" while an end is unscheduled, a negative figure for a violated link).
 - **The Roadmap's overview mode** is a third reader, of the roadmap's project-level block (`GET /views/programs?criticalPath=N`): the emphasis lands on the row that stands for each chain project, a folded program or work stream included (`timeline.md` "The overview mode's use").
-- **The range** still follows the dependencies' ends only; an upstream entry that is not a ghost row is not on the timeline, so it adds no days.
+- **The range** follows the dependencies' ends and, with the toggle on, the chain's members (the page adds `chainDays(view.criticalChain)`); an upstream entry that is not a row is not on the timeline, so it adds no days.
 - **Optimistic updates keep** `slackDays`, `critical` and `criticalPath` as the cache had them (like `idleGaps`); the refetch after the write brings the server's. A moved bar may therefore carry a stale outline for a round trip.
 - **Tests.** `utils/projectDependencies.test.ts` (the lookups, the ghost subtraction), `CriticalChain.test.tsx`, `Timeline.test.tsx` (toolbar slot, `data-critical` on bars and arrows, the third marker), `ProjectView.test.tsx` ("the critical path": toggle and persistence, Slack column, ghost slack, badge, heading outline, chain groups, truncation note, off = unchanged DOM). The real-browser path is the e2e.
 
@@ -47,12 +54,14 @@ The toggle lives with the timeline, so a project without milestones has neither 
 
 ## The project page's Critical chain section
 
-`components/CriticalChain.tsx`, h3, mounted between the Dependencies and Idle gaps sections while the toggle is on:
+`components/CriticalChain.tsx`, h3, mounted between the Dependencies and Idle gaps sections while the toggle is on. Since 2.4.0 the timeline draws the whole chain, so the section is the text and the remainder:
 
-- `chainEntries(view)` = the server's `upstream` MINUS the ghost-row ends (matched by kind + id), in the server's order, split into **On the chain** (the critical ones, a table: hops, the name as a `RouterLink` into its project with the `project.ghostLinkAria` name, kind, project, dates, slack; "None: the chain lies inside this project." when no critical upstream entry exists at all, "No further members beyond the neighbours shown on the timeline." when every critical one is a ghost row) and **Upstream with slack** (behind a `TableDisclosure`; "None." when empty).
-- When the server cut the non-critical list (`upstreamTruncated`) a note says how many were sent ("Showing the N entries with the least slack; more are not shown." - the server reports no total, so the note states the count of rows LISTED - ghost rows excluded - not a remainder; with none listed it just says more are not shown).
-- Members two or more hops away are listed only, never drawn: a ghost row per chain member would multiply rows, widen the range and need arrows between external rows.
-- **Server side (2.4.0).** The view also carries `criticalChain` (`planning-model.md` "The critical path"): the whole zero-slack chain at any distance (members nearest first, at most 100; the critical links between two members, at most 500), in the team view's shape, always present and live. The page does not read it yet.
+- `chainEntries(view)` = the server's `upstream` MINUS every drawn row (neighbours and chain members, by kind + id, a merged row included), in the server's order, split into **On the chain** and **Upstream with slack** (behind a `TableDisclosure`; "None." when empty).
+  **On the chain** = the critical ones NOT drawn, normally none (the members past the chain's cap of 100): a table of hops, the name as a `RouterLink` with the `project.ghostLinkAria` name, kind, project, dates and slack; "None: the chain lies inside this project." when no critical upstream entry exists, "Every member of the chain is drawn on the timeline." when every one is a row.
+- When `criticalChain.truncated`, a dimmed line says the timeline draws the N members nearest to this project and the others are listed above (`project.critical.chainCut`).
+- **Critical arrows** (shown when `criticalArrowRows(view, view.criticalChain)` has a row): the text equivalent of the drawn arrows, `components/CriticalArrowsTable.tsx` (behind a disclosure; predecessor, successor, type, lag; the team page's table, extracted and shared, `timeline.criticalArrows.*`): the page's own critical links and the chain's.
+- When the server cut the non-critical list (`upstreamTruncated`) a note says how many were sent ("Showing the N entries with the least slack; more are not shown." - the server reports no total, so the note states the count of rows LISTED - drawn rows excluded - not a remainder; with none listed it just says more are not shown).
+- **Server side (2.4.0).** The view carries `criticalChain` (`planning-model.md` "The critical path"): members nearest first, at most 100; the critical links between two members, at most 500; the team view's shape, always present and live. A member need not be an end of any listed link.
 
 ## The team page's chain rows
 

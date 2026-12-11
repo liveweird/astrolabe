@@ -15,27 +15,29 @@
   target is page-local (not stored), so it never touches the global ranking; the team-page scenario's toggle is the browser-stored
   `timeline.criticalPath`, also local to its context.
 
-## Scenario: the critical path: the owner turns it on and reads the chain beyond the neighbouring project; it survives a reload and goes away when off
+## Scenario: the critical path: the owner turns it on and reads the whole chain, the neighbour and the member two links away, as dimmed rows with their arrows; it survives a reload and goes away when off
 
 1. The owner signs in and opens project P.
    - *Expected*: the **Critical path** toggle is not pressed; the page has no `data-critical` element, no Slack column, no Critical chain
-     section and no "Critical path" badge in the Dependencies table; y1 is a ghost row ("Y › y1", from the link y1 -> p1) and x1 has no row.
+     section and no "Critical path" badge in the Dependencies table; y1 is a ghost row ("Y › y1", from the link y1 -> p1) with its one arrow, and x1 has no row.
 2. They press **Critical path**.
    - *Expected*: the toggle is pressed and a **Slack** column appears. p1 reads "0 critical path" (it drives P's end), p2 reads
-     "10 working days" (it ends two weeks before P does), and the ghost row y1 reads "0 critical path" (the neighbour's own slack, looked up
+     "10 working days" (it ends two weeks before P does), and the ghost rows y1 and x1 read "0 critical path" (the neighbours' own slack, looked up
      by kind and id).
-   - *Expected*: exactly three elements carry `data-critical="true"`: the p1 bar, the ghost y1 bar (both with "on the critical path" in
-     their accessible names) and the one arrow y1 -> p1, which is not violated; the p2 bar is not marked.
+   - *Expected*: the whole chain is drawn (2.4.0): the two dimmed ghost rows, in one group by start, are "X › x1" then "Y › y1" (x1, two links away, is a
+     week earlier), each a read-only bar; "X › x1" is a link to `/projects/<X>?milestone=<x1>`.
+   - *Expected*: exactly five elements carry `data-critical="true"`: the p1 bar, the ghost x1 and y1 bars (all with "on the critical path" in
+     their accessible names) and the two arrows x1 -> y1 (the chain's own link) and y1 -> p1, neither violated; the p2 bar is not marked.
    - *Expected*: the Dependencies row of y1 reads "OK" and carries the gray "Critical path" badge.
 3. They read the **Critical chain** section.
-   - *Expected*: the "On the chain" table has the header and ONE row, x1: hops 2, "Milestone", project X, "2041-01-07 – 2041-01-11", "0 working
-     days", its name a link to `/projects/<X>`; y1 is not listed (it is a ghost row and shows its slack there - hops are not a filter, this is
-     the "farther than the neighbour" case); "Upstream with slack" reads "None."; the timeline has no row and no bar for x1.
+   - *Expected*: there is no "On the chain" table (every member is drawn): a sentence says "Every member of the chain is drawn on the timeline."; **Show the
+     critical arrows** opens the table "Critical arrows on this page" with the header and TWO rows, x1 -> y1 then y1 -> p1 (the text equivalent of the drawn arrows);
+     "Upstream with slack" reads "None.".
 4. They reload the page.
-   - *Expected*: the toggle is still pressed (it is stored in the browser), the Slack column and p2's "10 working days" are back and the
-     chain table has the same row.
+   - *Expected*: the toggle is still pressed (it is stored in the browser), the Slack column and p2's "10 working days" are back, and the two ghost rows and two arrows
+     are drawn again.
 5. They press the toggle again.
-   - *Expected*: no `data-critical` element, no Slack column, no Critical chain heading and no badge: the page is as it was before step 2.
+   - *Expected*: no `data-critical` element, no Slack column, no Critical chain heading and no badge, and the row of x1 and its arrow are gone: the page is as it was before step 2 (y1 and its arrow stay, as they did).
 
 ## Scenario: idle gaps: a five-working-day hole in the schedule is hatched, counted and listed on the project page and on its team's page
 

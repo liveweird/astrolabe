@@ -1,13 +1,14 @@
 import { describe, expect, test } from "vitest";
 import type { DependencyEndpoint, ProjectDependency } from "../api/dependencies";
 import type { ProjectView, UpstreamEntity } from "../api/milestones";
+import type { TeamChainMember, TeamCriticalChain } from "../api/teams";
 import { ghostRowId } from "./dependencyArrows";
 import {
   arrowSpecs,
   chainEntries,
   conflictCount,
   conflictsByBar,
-  ghostEndpoints,
+  ghostRows,
   linksOfMilestone,
   projectRowId,
   summaryCritical,
@@ -48,8 +49,10 @@ const link = (id: number, predecessor: DependencyEndpoint, successor: Dependency
 
 const violated = { status: "VIOLATED", shortfallDays: 3, slackDays: -3, requiredDate: "2027-02-08", actualDate: "2027-02-03" } as const;
 
-const viewWith = (dependencies: ProjectDependency[], upstream: UpstreamEntity[] = []) =>
-  ({ project: { id: PROJECT_ID }, dependencies, criticalPath: { upstream, upstreamTruncated: false } }) as ProjectView;
+const NO_CHAIN: TeamCriticalChain = { members: [], links: [], truncated: false };
+
+const viewWith = (dependencies: ProjectDependency[], upstream: UpstreamEntity[] = [], criticalChain: TeamCriticalChain = NO_CHAIN) =>
+  ({ project: { id: PROJECT_ID }, dependencies, criticalPath: { upstream, upstreamTruncated: false }, criticalChain }) as ProjectView;
 
 const entry = (kind: UpstreamEntity["kind"], id: number, over: Partial<UpstreamEntity> = {}): UpstreamEntity => ({
   kind,
@@ -65,7 +68,7 @@ const entry = (kind: UpstreamEntity["kind"], id: number, over: Partial<UpstreamE
   ...over,
 });
 
-describe("ghostEndpoints", () => {
+describe("ghostRows off: the direct neighbours", () => {
   test("keeps the distinct external ends that have dates, sorted by start, end, name", () => {
     const late = foreign(2, { startDate: "2027-03-01", endDate: "2027-03-05" });
     const early = foreign(3, { name: "alpha", startDate: "2027-01-04", endDate: "2027-01-08" });
@@ -81,11 +84,11 @@ describe("ghostEndpoints", () => {
       link(6, sameDayLongerFirst, endpoint({ id: 11 })),
     ]);
     // Jan 4-6, Jan 4-8, the other project's Feb span, then March; the unscheduled end and the repeats are gone.
-    expect(ghostEndpoints(view).map((e) => ghostRowId(e))).toEqual(["ghost:m:5", "ghost:m:3", "ghost:p:55", "ghost:m:2"]);
+    expect(ghostRows(view, false).endpoints.map((e) => ghostRowId(e))).toEqual(["ghost:m:5", "ghost:m:3", "ghost:p:55", "ghost:m:2"]);
   });
 
   test("an own milestone or the own project is never a ghost", () => {
-    expect(ghostEndpoints(viewWith([link(1, endpoint({ id: 1 }), ownProject)]))).toEqual([]);
+    expect(ghostRows(viewWith([link(1, endpoint({ id: 1 }), ownProject)]), false).endpoints).toEqual([]);
   });
 });
 
@@ -205,5 +208,110 @@ describe("the critical path", () => {
     const otherProject = endpoint({ kind: "PROJECT", id: 55, name: "P55", projectId: 55, projectName: "P55", teamId: null, teamName: null });
     const view = viewWith([link(1, otherProject, endpoint({ id: 1 }))], [entry("PROJECT", 55), entry("MILESTONE", 55)]);
     expect(chainEntries(view).onChain.map((e) => e.kind)).toEqual(["MILESTONE"]);
+  });
+});
+
+// ---- the whole critical chain as ghost rows (2.4.0) ----
+
+const member = (kind: TeamChainMember["kind"], id: number, over: Partial<TeamChainMember> = {}): TeamChainMember => ({
+  kind,
+  id,
+  name: `Member ${id}`,
+  projectId: kind === "PROJECT" ? id : 99,
+  projectName: "Elsewhere",
+  teamId: kind === "PROJECT" ? null : 3,
+  teamName: kind === "PROJECT" ? null : "Backend",
+  startDate: "2027-01-04",
+  endDate: "2027-01-08",
+  hops: 1,
+  chainOf: [PROJECT_ID],
+  ...over,
+});
+
+const chainOf = (members: TeamChainMember[], links: TeamCriticalChain["links"] = []): TeamCriticalChain => ({ members, links, truncated: false });
+const ids = (view: ProjectView, chain: boolean) => ghostRows(view, chain).endpoints.map(ghostRowId);
+
+describe("ghostRows", () => {
+  const near = link(1, foreign(2, { startDate: "2027-02-01", endDate: "2027-02-05" }), endpoint({ id: 1 }));
+
+  test("off: exactly the direct neighbours, whatever the view's chain holds", () => {
+    const view = viewWith([near], [], chainOf([member("MILESTONE", 8)]));
+    expect(ids(view, false)).toEqual(["ghost:m:2"]);
+    expect(ghostRows(view, false).rowOf(member("MILESTONE", 8))).toBeNull();
+    expect(arrowSpecs(view)).toHaveLength(1);
+  });
+
+  test("on: the neighbours plus every member in ONE group by start, end, name; a member that is a neighbour keeps one row", () => {
+    const view = viewWith(
+      [near],
+      [],
+      chainOf([member("MILESTONE", 2, { startDate: "2027-02-01", endDate: "2027-02-05" }), member("MILESTONE", 8, { name: "later", startDate: "2027-03-01", endDate: "2027-03-05" }), member("MILESTONE", 9, { name: "Zeta" }), member("MILESTONE", 7, { name: "alpha" })]),
+    );
+    expect(ids(view, true)).toEqual(["ghost:m:7", "ghost:m:9", "ghost:m:2", "ghost:m:8"]);
+  });
+
+  test("a project a link names and the milestone that spans the same days are ONE row: the project's, and a link on either lands on it", () => {
+    const view = viewWith([], [], chainOf([member("MILESTONE", 5, { projectId: 60, startDate: "2027-01-04", endDate: "2027-01-08" }), member("PROJECT", 60, { startDate: "2027-01-04", endDate: "2027-01-08" })]));
+    const rows = ghostRows(view, true);
+    expect(rows.endpoints.map(ghostRowId)).toEqual(["ghost:p:60"]);
+    expect(rows.rowOf({ kind: "MILESTONE", id: 5 })).toBe("ghost:p:60");
+    expect(rows.rowOf({ kind: "PROJECT", id: 60 })).toBe("ghost:p:60");
+    expect(rows.rowOf({ kind: "MILESTONE", id: 6 })).toBeNull();
+  });
+
+  test("the project's milestone on other days is a row of its own, and two milestones on the same days with no project are two rows", () => {
+    const view = viewWith(
+      [],
+      [],
+      chainOf([
+        member("PROJECT", 60, { startDate: "2027-01-04", endDate: "2027-01-15" }),
+        member("MILESTONE", 5, { projectId: 60, startDate: "2027-01-11", endDate: "2027-01-15" }),
+        member("MILESTONE", 6, { projectId: 61 }),
+        member("MILESTONE", 7, { projectId: 61 }),
+      ]),
+    );
+    expect(ids(view, true).sort()).toEqual(["ghost:m:5", "ghost:m:6", "ghost:m:7", "ghost:p:60"]);
+  });
+
+  test("a row that exists with the toggle off never goes away: the neighbour milestone hosts the project member, the neighbour project hosts the milestones", () => {
+    const neighbourMilestone = link(1, foreign(5, { projectId: 60, startDate: "2027-01-04", endDate: "2027-01-08" }), endpoint({ id: 1 }));
+    const projectMember = member("PROJECT", 60);
+    const withMilestone = ghostRows(viewWith([neighbourMilestone], [], chainOf([projectMember])), true);
+    expect(withMilestone.endpoints.map(ghostRowId)).toEqual(["ghost:m:5"]);
+    expect(withMilestone.rowOf(projectMember)).toBe("ghost:m:5");
+
+    const neighbourProject = link(2, endpoint({ kind: "PROJECT", id: 60, name: "P60", projectId: 60, teamId: null, teamName: null, startDate: "2027-01-04", endDate: "2027-01-08" }), endpoint({ id: 1 }));
+    const withProject = ghostRows(viewWith([neighbourProject], [], chainOf([member("MILESTONE", 5, { projectId: 60 })])), true);
+    expect(withProject.endpoints.map(ghostRowId)).toEqual(["ghost:p:60"]);
+    expect(withProject.rowOf({ kind: "MILESTONE", id: 5 })).toBe("ghost:p:60");
+  });
+
+  test("the chain's links are critical arrows between the rows (a link on the merged row is dropped), after the neighbours' arrows; off adds none", () => {
+    const links: TeamCriticalChain["links"] = [
+      { id: 301, predecessor: { kind: "MILESTONE", id: 8 }, successor: { kind: "MILESTONE", id: 2 }, type: "FS", lagDays: 0 },
+      { id: 302, predecessor: { kind: "PROJECT", id: 60 }, successor: { kind: "MILESTONE", id: 5 }, type: "FS", lagDays: 0 },
+    ];
+    const view = viewWith(
+      [link(1, foreign(2, { startDate: "2027-02-01", endDate: "2027-02-05" }), endpoint({ id: 1 }), { critical: true })],
+      [],
+      chainOf([member("MILESTONE", 2, { startDate: "2027-02-01", endDate: "2027-02-05" }), member("MILESTONE", 8), member("PROJECT", 60), member("MILESTONE", 5, { projectId: 60 })], links),
+    );
+    const specs = arrowSpecs(view, true);
+    expect(specs.map((spec) => [spec.id, spec.from.row, spec.to.row, spec.critical])).toEqual([
+      [1, "ghost:m:2", 1, true],
+      [301, "ghost:m:8", "ghost:m:2", true],
+    ]);
+    expect(arrowSpecs(view, false).map((spec) => spec.id)).toEqual([1]);
+  });
+
+  test("chainEntries lists only the critical members the timeline does not draw (the ones past the chain's cap), and the slack list is unchanged", () => {
+    const view = viewWith(
+      [],
+      [entry("MILESTONE", 8), entry("MILESTONE", 9), entry("PROJECT", 60), entry("MILESTONE", 5, { projectId: 60 }), entry("MILESTONE", 10, { slackDays: 3, critical: false })],
+      { ...chainOf([member("MILESTONE", 8), member("PROJECT", 60), member("MILESTONE", 5, { projectId: 60 })]), truncated: true },
+    );
+    const { onChain, withSlack } = chainEntries(view);
+    expect(onChain.map((e) => e.id)).toEqual([9]);
+    expect(withSlack.map((e) => e.id)).toEqual([10]);
   });
 });

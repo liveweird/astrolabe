@@ -144,9 +144,9 @@ test.describe("detail pages and overlays", () => {
     registerProjectViewScan("dark");
   });
 
-  // The project view with the critical-path toggle ON: the pressed toggle, the Slack column (a critical row, a ghost row's "—"), the emphasised
-  // bars and the heavier arrow, the gray "Critical path" badge, the Critical chain table (the chain member beyond the neighbour) and the
-  // Idle gaps section's closed disclosure, light and dark. The toggle is a browser setting, so the stored flag is set before the page loads.
+  // The project view with the critical-path toggle ON: the pressed toggle, the Slack column (a critical row, the ghost rows), the emphasised
+  // bars and the three heavier arrows (the whole chain is drawn, 2.4.0), the gray "Critical path" badge, the Critical chain section with its table of critical
+  // arrows (opened) and the Idle gaps section's closed disclosure, light and dark. The toggle is a browser setting, so the stored flag is set before the page loads.
   function registerCriticalPathScan(scheme: Scheme): void {
     const suffix = scheme === "dark" ? " in the dark scheme" : "";
     test(`/projects/:id with the critical path on has no WCAG A/AA violations${suffix}`, async ({ page }) => {
@@ -156,9 +156,10 @@ test.describe("detail pages and overlays", () => {
       await expect(page.getByRole("heading", { level: 2, name: projectName })).toBeVisible();
       await expect(page.getByRole("button", { name: "Critical path", exact: true })).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByRole("grid", { name: "Milestone timeline" }).getByRole("columnheader", { name: "Slack" })).toBeVisible();
-      await expect(page.locator('[data-arrow][data-critical="true"]')).toHaveCount(1);
+      await expect(page.locator('[data-arrow][data-critical="true"]')).toHaveCount(3); // c1 -> the fixture milestone, c0 -> c1 and the other team's milestone -> c0
       await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toBeVisible();
-      await expect(page.getByRole("table", { name: "Critical chain members in other projects" })).toBeVisible();
+      await page.getByRole("button", { name: "Show the critical arrows" }).click();
+      await expect(page.getByRole("table", { name: "Critical arrows on this page" })).toBeVisible();
       await expectScheme(page, scheme);
       await scan(page);
     });
