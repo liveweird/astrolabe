@@ -17,6 +17,18 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.4.0",
+    date: "2026-12-12",
+    en: `**The whole chain on the project page, linked work on the team page**
+
+- **The whole critical chain:** with Critical path on, the project page now draws every milestone of its critical chain, however far away, as a dimmed row joined by the chain's arrows, not only its direct neighbours. The Critical chain section below lists only what is not drawn and offers the critical arrows as a table.
+- **Linked work:** the team page has a new **Linked work** button (off by default, remembered in your browser). It draws every other team's milestone linked to your team's work as a dimmed row with its arrow, so you see who you wait for and who waits for you. It appears only when your team has linked work.`,
+    pl: `**Cały łańcuch na stronie projektu, powiązania na stronie zespołu**
+
+- **Cały łańcuch krytyczny:** przy włączonej Ścieżce krytycznej strona projektu rysuje teraz każdy kamień milowy jego łańcucha krytycznego, niezależnie od odległości, jako przygaszony wiersz połączony strzałkami łańcucha, a nie tylko bezpośrednich sąsiadów. Sekcja Łańcuch krytyczny poniżej wymienia tylko to, czego nie narysowano, i pokazuje krytyczne strzałki w tabeli.
+- **Powiązania:** strona zespołu ma nowy przycisk **Powiązania** (domyślnie wyłączony, zapamiętywany w przeglądarce). Rysuje kamień milowy każdego innego zespołu powiązany z pracą Twojego zespołu jako przygaszony wiersz ze strzałką, więc widać, na kogo czekasz i kto czeka na Ciebie. Pojawia się tylko wtedy, gdy Twój zespół ma powiązania.`,
+  },
+  {
     version: "2.3.3",
     date: "2026-12-11",
     en: `**Fixes: Gantt header labels are never cut off**

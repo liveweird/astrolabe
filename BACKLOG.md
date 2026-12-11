@@ -1,6 +1,6 @@
 # Product backlog
 
-Updated 2026-12-11 (2.3.3 built on `rel/2.3.3`, not yet merged). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
+Updated 2026-12-12 (2.4.0 built on `rel/2.4.0`, not yet merged). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
 - [README.md](README.md);
 - the [application changelog](web/src/changelog/entries.ts);
 - the topic guides under `.claude/docs/`.
@@ -22,8 +22,6 @@ The `backlog` mod (`liveweird/claude-mods`) summarises the tags on the status li
 Each increment gets its own plan (architect) before implementation. The domain sketch is `.claude/docs/planning-model.md`; the timeline approach is `.claude/docs/timeline.md`.
 
 - [new] **Forced colours leftovers (1.30).** Only the filled bars are drawn there: the bars' edge handles, the today line, the load strip (the column fill and the capacity hairline), the weekend and idle hatch, and the window band and ghost fills still follow the browser's forcing or read tokens that were not re-pointed; a pass over them is a separate piece of work with a real High Contrast walk-through.
-- [next] **Ghost rows beyond the direct neighbours on the PROJECT page, if the Critical chain list proves insufficient.** Farther chain members are a list there (names, dates, hops, slack), not timeline rows; the team page draws the whole chain since 1.27.
-- [next] **Ghost rows for every cross-team link on the team page (1.27).** Only the critical chain's members get a dimmed row; a non-critical link to another team's milestone is drawn only when that milestone is on the chain.
 - [new] **A milestone that drives another project's end is not marked on its team's page (1.27).** The chain is measured toward the end of a project the team works on (1.7's reach), so work that is critical only for a project downstream shows no mark.
 - [new] **Alternatives not built for 1.27 (Q1 b, Q2 b).** The chain as every critical milestone of every project the team works on (islands of rows, the cap of 100 sooner; one line in the kernel call), and the Milestones list opening by project rank (gone with the page in 1.29). The user confirmed the built options on 2026-11-25.
 - [new] **Open the programs on a picked critical path (1.16 Q4b).** The Roadmap's overview mode outlines the folded row that holds a chain project and the panel says "(folded or not picked)"; it never opens a program for the user. An "Open the chain" action (or opening on pick) is the alternative not chosen.

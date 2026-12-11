@@ -13,6 +13,23 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.4.0 — ghost rows: the whole critical chain, linked work
+
+The user's request of 2026-12-11 ("do 3 as the next feature release": the two [next] ghost-row items). Planned by the architect, built on `rel/2.4.0` in four slices (docs headroom, server, project page, team page) plus one fix pass, each reviewed. No migration (schema 39).
+
+The user's answers:
+
+- **D1 a, the project page's rows:** the whole critical chain, at any distance, not N hops and not every upstream entry.
+- **D2 a, the Critical chain section:** kept, slimmed: "On the chain" lists only members not drawn (past the cap), the critical-arrows table is the text equivalent of the drawn arrows, "Upstream with slack" stays.
+- **D3 a, the team page:** a remembered "Linked work" toggle, off by default.
+
+Defaults (not asked): linked work in both directions (D4 a); the chain capped at 100 members and 500 links on the server, linked rows uncapped (D5 a); with `?baseline=N` the chain stays live, like the team view's.
+
+- **Built (`timeline-links.md`):** `ProjectView.criticalChain` (required, the team view's block shape, one shared assembly, no SQL added); the project page's ghost rows = the direct neighbours plus every chain member in one group by start, end, name (a link-named project and its same-day ending milestone are one row, the project's), the chain's heavy arrows, the range; the critical-arrows table shared by both pages.
+- **Built, the team page:** the linked rows (one ghost group with the chain's rows, a run's dashed bar on the linked row), the toggle offered only when the team has linked work (Polish "Powiązania", so the toolbar keeps one row at 1440 px with Jira dates); both toggles announce the rows they add. `timeline-links.md` takes the ghost-row and critical-path text out of `timeline.md` and `web-internals.md`.
+- **API:** `ProjectView.criticalChain` (required); `info.version`.
+- **Not built:** switching a toggle off keeps the wider date range its rows made (as the chain and Jira dates always did).
+
 ### v2.3.3 — Gantt header labels never cut
 
 The user's request of 2026-12-11 (the second of the next-step list: "ship 2 as a quick 2.3.3"): the 200 % leftovers of 2.3.2. Built on `rel/2.3.3` in one reviewed slice, measured on a real stack (a probe listing every cut or covered header label at every zoom, 100/150/200 %). No migration (schema 39).
