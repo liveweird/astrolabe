@@ -4,7 +4,7 @@ import type { TeamChainMember, TeamCriticalChain } from "../api/teams";
 import { ghostRowId } from "./dependencyArrows";
 import { chainArrowSpecs, chainDays, chainProjectNames, criticalArrowRows, orderedMembers } from "./teamChain";
 
-// The team page's critical chain, pure (`.claude/docs/timeline.md` "The critical-path highlight"): the server's block adapted to rows, arrows and the text table.
+// The team page's critical chain, pure (`.claude/docs/timeline-links.md` "The team page's chain rows"): the server's block adapted to rows, arrows and the text table.
 
 const member = (kind: "MILESTONE" | "PROJECT", id: number, over: Partial<TeamChainMember> = {}): TeamChainMember => ({
   kind,

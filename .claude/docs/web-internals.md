@@ -378,7 +378,7 @@ Files: `components/EntityLink.tsx`, `OpenEntityItem.tsx`, `utils/entityLinks.ts`
   foreign (removed or frozen baseline rows, a deleted login, raw Jira or Flow values); (6) prose or the session (changelog, account menu); (7) an unknown id, never a guessed link; (8) the second line of a Gantt name cell (one link per cell, WCAG 2.5.8; the row menu's "Open ..." is the way).
 - **Keyboard**: a native table gives each link a tab stop. A Timeline grid keeps one stop per cell (`useRovingGrid`): the link takes `stop` where its cell has no other focusable, else it is `secondary`
   (`tabIndex -1`; never both) and the row menu carries its `OpenEntityItem` ("Open program X": Roadmap project rows, the overview's node and project rows).
-  Team page chain ghost rows: the team is the stop, the milestone link pointer-only (`OpenMilestoneMenu`); one without a team stays text; a whole project's menu is `OpenProjectMenu` (its Project cell may be hidden).
+  Team page chain ghost rows: `timeline-links.md` "The team page's chain rows".
   The Plan tree's disclosure button is chevron-only beside the name link. A link sits in a flex item, or `underline="always"`, when text shares its block (axe `link-in-text-block`).
 - **Names in a sentence, "by" cells**: `EntitySentence` translates the sentence once with a mark per name and swaps in the links (EN/PL keep their word order; no `<Trans>`, names unparsed).
   `CreatorName` (the person's page given a `personId`), `AckSentence`, `refOf`. A heading link keeps the heading's name. Frozen sides (anything against another baseline, a saved run whose plan moved, the saved list's teams) are text.
@@ -731,8 +731,7 @@ The view's `dependencies[]` is read, never recomputed: the SERVER's `check` (OK 
 - **In the rest of the page:**
   - The facts line gains a red "N conflicts" badge; a violated bar's accessible name gains ", N conflicts" (an editable bar's name ends with it; a read-only bar reads "…, N conflicts,
     read-only").
-  - The timeline gets a **ghost row** per distinct external endpoint with dates (dimmed; its name a link whose accessible name keeps the visible text, `project.ghostLinkAria` / `ghostMilestoneLinkAria`: a project endpoint leads to its page, a milestone endpoint to its row there, `?milestone=`), a **summary row** only while the project itself is an endpoint, and gray/red arrows
-    (`utils/projectDependencies.ts` maps view → `TimelineArrowData[]`; an own end with no row is simply not drawn).
+  - The timeline gets ghost rows, a summary row and gray/red arrows (`timeline-links.md` "The project page's ghost rows").
 - **Add dependency** (button beside the heading, and "Add dependency…" in a milestone's row menu, both gated by `project.can.createDependency`) opens `DependencyEditorModal`:
   - The SUCCESSOR is fixed to this project or one of its milestones (the constrained side).
   - The predecessor is a Milestone/Project `SegmentedControl` over `MilestoneSelect`/`ProjectSelect` (`SearchPicker`s over the paged `GET /milestones` / `GET /projects`, options
@@ -749,9 +748,7 @@ The view's `dependencies[]` is read, never recomputed: the SERVER's `check` (OK 
 
 ### Dependency rows, ids and refresh
 
-- **Row and bar ids.** Own milestones keep their numeric ids; the synthetic rows are strings that cannot collide: `project:<id>` (the summary row), `ghost:m:<id>` / `ghost:p:<id>` (one
-  per DISTINCT external endpoint WITH dates); a synthetic row's bar id equals its row id. An arrow end resolves to: the own project → the summary row, an own milestone → its row (a tray
-  milestone has none), anything else → its ghost row. The skipped arrows and the range: `timeline.md` "The project page".
+- **Row and bar ids.** The synthetic rows' ids (`project:<id>`, `ghost:m|p:<id>`) and the arrow ends: `timeline-links.md` "The project page's ghost rows".
 - **Placement.** The section sits AFTER the Unscheduled tray, not between the timeline and the tray: the tray's pointer drop needs the tray close to the timeline and in view with it.
 - **The page owns the dialog**: `Editor` has a `{kind: "dependency", successor}` variant, so the section's button (successor null → "This project") and a milestone's row-menu item open the same
   `DependencyEditorModal`; the section owns only its Delete confirmation (the shared `DependencyDeleteModal`).
@@ -772,15 +769,7 @@ The view's `idleGaps[]` is the SERVER's list, read and never recomputed; the ban
 
 ### The critical path
 
-The server's critical path (`milestone.slackDays`/`critical`, `dependency.critical`, `criticalPath{upstream, upstreamTruncated}`) is read and never recomputed; what is drawn, the Slack
-column, the ghost-row lookup (by kind + id, never by `hops`) and the Critical chain section are `timeline.md` "The critical-path highlight".
-
-- `ProjectPage` holds `useCriticalPathPick()` (the one `timeline.criticalPath` key, shared with the team page; called before the early return: hooks stay unconditional) and passes
-  `criticalPath` and `<CriticalPathToggle>` (as `toolbar`) to `ProjectTimeline`, `showCritical` to `ProjectDependencies`.
-- `ProjectTimeline` (rows in `ProjectTimelineRows.tsx`, cell in `SlackCell.tsx`) adds the `slack` column; `withOptional` inserts the cell before the actions cell, so a bar's roving
-  columns shift by one. `emphasized(t, critical, describe)` applies the outline to the bar fields, `arrowSpecs(view, criticalPath)` flags the arrows, and the ghost rows' slack and
-  emphasis come from `upstreamIndex(view)` by kind + id.
-- Strings: `project.critical.*`, `project.column.slack`, `timeline.criticalToggle`, `timeline.bar.critical`.
+The server's critical path is read and never recomputed; the highlight, the Slack column, the ghost-row lookup, the Critical chain section and the project page's wiring (`ProjectPage`, `ProjectTimeline`, strings) are `timeline-links.md` "The critical-path highlight" and "The project page's Critical chain section".
 
 ### The pin
 
@@ -1798,11 +1787,7 @@ ADMIN), never the session's roles.
 
 ### Critical path and the pin
 
-- **Critical path.** The page holds the project page's `useCriticalPathPick()` and `<CriticalPathToggle>` (after the baseline picker); the highlight, the chain's ghost rows and arrows and the Critical chain section are `timeline.md` "The critical-path highlight". Read, never recomputed.
-  - **The key.** On, the page asks `?criticalChain=true`: the toggle is the other half of the view's key. `useTeamSchedule`, `useTeamOrder` and `useScheduleProposal` all take the same trailing `chain` and build their key with `teamViewKey`, so a step, a rollback and an answered revision hit the entry the page shows, never the other document's; a chain-only placeholder keeps the pick's overlay (`overlayPick`).
-  - **Stale copies.** Every plan refresh (`refreshQueriesAfterMutation`, whatever page made the write) removes the INACTIVE team entries of every team, synchronously (`utils/queryRefresh.ts`), so a toggle, a pick or a return to the page after a write shows the loading placeholder (writes refused) and then the fresh document, never a stale copy (`teamWriteSiblings.test.tsx`, `e2e/tests/list-mutation-refresh.spec.ts`).
-  - **Rank writes.** A rank write names `["plan","team"]` too (the global rank is the default tail of every team's order); only another person's or tab's write is not covered, it relies on the refetch on mount.
-  - **Locked toggle.** It is `disabled` with the baseline picker (`frozen`) while a write runs or a proposal is requested or open. `useTeamChain` hands over the block while on and says, once per switch-on in the mount (not a first load), how many rows arrived. A failed chain request offers "Show without the critical chain" (`PickedLoadState`), which turns the shared stored toggle off (the project page's too); the range stays wide after toggling off.
+- **Critical path.** The toggle, the chain's ghost rows and arrows, the Critical chain section, the `?criticalChain=true` view key, the stale copies, the rank writes and the locked toggle: `timeline-links.md` "The team page's chain rows" and "The team page's key, copies and toggle".
 - **The pin.** `PUT /milestones/{id}/pin {pinned}` (`api/milestones.ts` `pinMilestone`, answers `{revision}`; no `expectedRevision`: an idempotent flag) is a SECOND write of `useScheduleWritePath`
   (`pin(id, pinned)`, so both timeline pages have it). It is its own mutation on the SAME write key (`teamWriteKey`; the project page's `["plan","project-write",id]`), so a drag, a pin and an order
   save see each other in flight and a change made meanwhile is refused out loud like any other (`refused`, `project.busy`).

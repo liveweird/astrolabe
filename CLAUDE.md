@@ -167,6 +167,7 @@ disagree, the doc wins. The always-loaded set (this file plus the two imports) s
 | `.claude/docs/proposals-web.md` | any schedule proposal in the web app: the team page's, the project page's and the Roadmap overview's runs, saved proposals |
 | `.claude/docs/proposals-preview.md` | the checks shared by the proposal hosts (the scope check, the ticked-subset check, the ticked project spans) and the Gantt's proposal preview (dashed bars, the lock) |
 | `.claude/docs/timeline-text.md` | the Timeline and the viewer's text size: row height, two-line names, the Today pill, the load strip's sticky figure |
+| `.claude/docs/timeline-links.md` | ghost rows, the critical-path highlight, chain rows on the Gantts |
 | `.claude/docs/timeline.md` | the shared `Timeline*` component and Gantt-like pages: approach, measured figures |
 | `.claude/docs/test-fixtures.md` | any server test fixture, the harness, fork warm-up, OpenAPI conformance internals, e2e scenario files, Schemathesis |
 | `.claude/docs/web-internals.md` | any `web/` page's mechanics (per page, nav order), the transport/session layer, i18n, colour tokens/logo, changelog |
