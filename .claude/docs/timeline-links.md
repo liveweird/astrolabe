@@ -52,6 +52,7 @@ The toggle lives with the timeline, so a project without milestones has neither 
 - `chainEntries(view)` = the server's `upstream` MINUS the ghost-row ends (matched by kind + id), in the server's order, split into **On the chain** (the critical ones, a table: hops, the name as a `RouterLink` into its project with the `project.ghostLinkAria` name, kind, project, dates, slack; "None: the chain lies inside this project." when no critical upstream entry exists at all, "No further members beyond the neighbours shown on the timeline." when every critical one is a ghost row) and **Upstream with slack** (behind a `TableDisclosure`; "None." when empty).
 - When the server cut the non-critical list (`upstreamTruncated`) a note says how many were sent ("Showing the N entries with the least slack; more are not shown." - the server reports no total, so the note states the count of rows LISTED - ghost rows excluded - not a remainder; with none listed it just says more are not shown).
 - Members two or more hops away are listed only, never drawn: a ghost row per chain member would multiply rows, widen the range and need arrows between external rows.
+- **Server side (2.4.0).** The view also carries `criticalChain` (`planning-model.md` "The critical path"): the whole zero-slack chain at any distance (members nearest first, at most 100; the critical links between two members, at most 500), in the team view's shape, always present and live. The page does not read it yet.
 
 ## The team page's chain rows
 

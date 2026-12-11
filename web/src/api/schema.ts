@@ -4284,6 +4284,8 @@ export interface components {
             /** @description The idle gaps inside the span of the milestones that hold a working day: the maximal runs of 3 or more working days on which none of the project's milestones is in progress (weekends and public holidays neither count nor break a run), by start date; empty when there are none. */
             idleGaps: components["schemas"]["IdleGap"][];
             criticalPath: components["schemas"]["CriticalPath"];
+            /** @description The whole zero-slack chain toward this project's end, at any distance: `members` are the critical entries of `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500; a link with an end in this project is in `dependencies`). Always present, live, the same for every caller; the team view's shape. */
+            criticalChain: components["schemas"]["TeamCriticalChain"];
             /** @description The Jira connections, enabled or not, that a binding in this document's scope links to (a roadmap or programs document also lists a connection that only has milestone bindings), by connection id, once per document; the client builds a row's browse URL as `siteUrl + "/browse/" + jira.issueKey`. Empty when nothing is linked. */
             jiraSites: components["schemas"]["JiraSite"][];
             baseline?: components["schemas"]["ProjectBaseline"];
@@ -4539,7 +4541,7 @@ export interface components {
             baseline?: components["schemas"]["TeamBaseline"];
             criticalChain?: components["schemas"]["TeamCriticalChain"];
         };
-        /** @description Present only with `?criticalChain=true`: the critical chain THROUGH the team's milestones, measured toward the end of each project the team works on (as `critical` is), minus the team's own milestones. A member lies on a zero-slack path that runs through one of those milestones: everything that drives it, back to the chain's origin and through upstream projects, or everything it drives, up to the project's end (never both at once: a sibling branch that merely meets the chain is left out). The same for every caller. */
+        /** @description The critical chain's members that are not the viewed entity's own milestones, and the critical links between two of them. Team view: present only with `?criticalChain=true`, the chain THROUGH the team's milestones, toward the end of each project the team works on. Project view: always present, the whole zero-slack chain toward the project's end. A member lies on a zero-slack path; it need not be an end of a listed link. The same for every caller. */
         TeamCriticalChain: {
             /** @description The milestones of other teams, and a project as a whole when a chain link names it, one per kind and id whatever number of the team's milestones or projects share it, nearest first (`hops`, start date, end date, name case-insensitively, kind, id). At most 100: the cut keeps every member with fewer hops, so it shortens the far end of the chain and opens no gap. */
             members: components["schemas"]["TeamChainMember"][];
@@ -4548,7 +4550,7 @@ export interface components {
             /** @description True when either list was cut at its cap. */
             truncated: boolean;
         };
-        /** @description A milestone of another team, or a whole project, on the chain through the team's milestones. */
+        /** @description A milestone of another team (team view) or of another project (project view), or a whole project, on the critical chain. */
         TeamChainMember: {
             kind: components["schemas"]["EndpointKind"];
             /** Format: int32 */
@@ -4575,10 +4577,10 @@ export interface components {
             endDate: string;
             /**
              * Format: int32
-             * @description The fewest links between it and one of the team's milestones (containment and a milestone's own start-to-end cost nothing, so 0 is a project that holds one of them and is named by a chain link).
+             * @description The fewest links between it and one of the team's milestones (on the project view: this project's end, so at least 1; containment and a milestone's own start-to-end cost nothing, so 0 is a project that holds one of them and is named by a chain link).
              */
             hops: number;
-            /** @description The ids of the team's projects, ascending, whose chain holds it (at least one). */
+            /** @description The ids of the team's projects, ascending, whose chain holds it (at least one); on the project view always this project's id. */
             chainOf: number[];
         };
         /** @description A link of the chain between two listed members; the members carry the names and dates. */

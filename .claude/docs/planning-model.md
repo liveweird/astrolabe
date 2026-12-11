@@ -227,7 +227,7 @@ Pinned by: `MilestoneTest`, `DecimalColumnTest`, `TeamTest` (the team `409` and 
 
 Files: `ProjectView.kt`, `ProjectViewService.kt`, route in `PlanViewRoutes.kt`.
 
-`GET /views/project/{id}`, any authenticated user; bounded by ONE project's milestones (about 50): `{revision, project{…PlanProject fields, programName, workStreamName, can{edit, delete, editTargetWindow, createMilestone, createDependency}}, span|null, drift|null, scheduled[], unscheduled[], dependencies[], idleGaps[]}` ("The project view's dependencies", "Idle gaps").
+`GET /views/project/{id}`, any authenticated user; bounded by ONE project's milestones (about 50): `{revision, project{…PlanProject fields, programName, workStreamName, can{edit, delete, editTargetWindow, createMilestone, createDependency}}, span|null, drift|null, scheduled[], unscheduled[], dependencies[], idleGaps[], criticalPath{…}, criticalChain{members[], links[], truncated}}` ("The project view's dependencies", "Idle gaps", "The critical path").
 
 - The **revision is read FIRST** (the client sends it back as a schedule write's `expectedRevision`). The project, its program and its work stream must be active, else **404 for every caller**.
 - `scheduled` = the milestones with dates, by (start, end, name case-insensitively, id): the timeline rows. `unscheduled` = the rest, by (name case-insensitively, id): the tray.
@@ -446,10 +446,15 @@ Per PROJECT, on the PLANNED dates; nothing moves. The path follows the driving c
 - **The wire.** Each `ProjectMilestone` adds `slackDays` (`null` while unscheduled) and `critical`; each `ProjectDependency` adds `critical`; the view adds `criticalPath{upstream[], upstreamTruncated}`: `UpstreamEntity{kind, id, name, projectId, projectName, startDate, endDate, slackDays, critical, hops}` for every milestone or project of ANOTHER project in U.
   A PROJECT is listed only when an included link names it; a project that merely contains upstream milestones is not.
 - **Order and cap.** `orderUpstream` (pure) puts the CRITICAL entries first, read from the chain's origin (start date, end date, name case-insensitively, kind, id), then the rest by slack ascending (then the same keys). The critical ones are never cut; the non-critical are capped at **100** (`upstreamTruncated`).
+- **`criticalChain`** (2.4.0, always present, no parameter, live: `?baseline=N` leaves it alone, the same for every caller). The whole zero-slack chain toward the viewed project at ANY distance, in the team view's `TeamCriticalChain` shape (one schema).
+  `members` = every `upstream` entry with `critical` (the kernel's `result.upstream`, not `criticalPath.upstream`'s cut list), one per kind and id, `hops` = the link distance to the viewed project (at least 1), `chainOf` = `[projectId]`, nearest first, at most 100 (`MAX_TEAM_CHAIN_MEMBERS`; a cut keeps every nearer member).
+  `links` = the ids of `result.criticalDependencies` with BOTH ends among the kept members, nearest first, at most 500 (`MAX_TEAM_CHAIN_LINKS`); `truncated` when either list was cut.
+  A critical link with an end in the project itself is a `dependencies[]` row with `critical: true` and is not repeated; the project's own milestones are never members. A project that a chain link names is a member, and so is each critical milestone of it (it ends the project's span: it is critical upstream too). So a member need not be an end of any listed link: a client must not assume every member is one.
+  Assembled by `assembleCriticalChain` (`TeamCriticalChain.kt`, pure; the team view's `teamCriticalChain` feeds it from `chain.members`/`chain.linkIds`) through `ProjectCriticalPath.chain`, from the rows `loadCriticalPath` already read: no extra statement, the kernel untouched (`ProjectViewService(maxChainMembers, maxChainLinks)` for the small-cap tests). The ETag hashes the rendered document, so it covers the block.
 - **`hops` is not a ghost-row filter:** it counts links only, so every milestone of a project that a link names is at hops 1. The page's "Critical chain" list is `criticalPath.upstream` minus the ends already shown in `dependencies[]` (matched by kind + id).
 - **Cost.** Three linear passes over about 2,000 points and 3,000 edges (hash maps), under 1 ms; the extra reads are the roadmap's milestone and link statements plus one 100-row name read.
 
-Pinned by: `CriticalPathKernelsTest`, `ProjectViewTest`, `ProjectViewDependenciesTest`, `TeamViewTest`, `RoadmapViewTest`.
+Pinned by: `CriticalPathKernelsTest`, `ProjectViewTest`, `ProjectViewDependenciesTest`, `ProjectViewChainTest`, `ProjectCriticalChainTest`, `TeamViewTest`, `RoadmapViewTest`.
 
 ## Baselines
 
@@ -566,7 +571,7 @@ Pinned by: `BaselineTest`, `BaselineCopyTest`, `BaselineCaptureTest`, `BaselineC
 | `GET /views/plan` | `{revision, workStreamOrderRevision, can, workStreams[{programOrderRevision, programs[…projects[…]]}]}`, `can` on each node | the plan |
 | `GET /views/roadmap` | `{revision, can{editRank}, teams[], ranked[{position, project}], unranked[], links[]}`; `?criticalPath=N` adds `criticalPath` | about 100 projects, 300 pairs |
 | `GET /views/programs` | `{revision (the plan's), teams[], links[], workStreams[{…, span, flags{warnings, infos}, programs[{…, span, flags, projects[<the roadmap's project row>]}]}]}`; `?criticalPath=N`; empty nodes present | about 100 projects |
-| `GET /views/project/{id}` | `{revision, project{…, can}, span|null, drift|null, scheduled[], unscheduled[], dependencies[], idleGaps[], criticalPath{upstream[], upstreamTruncated}}` | about 50 milestones, each with `can`; `upstream[]` = the critical chain plus at most 100 others |
+| `GET /views/project/{id}` | `{revision, project{…, can}, span|null, drift|null, scheduled[], unscheduled[], dependencies[], idleGaps[], criticalPath{upstream[], upstreamTruncated}, criticalChain{members[], links[], truncated}}` | about 50 milestones, each with `can`; `upstream[]` = the critical chain plus at most 100 others; `criticalChain`: 100 members, 500 links |
 | `GET /views/team/{id}` | "The team view" | about 100 milestones, at most 520 weeks; `criticalChain`: 100 members, 500 links |
 | `GET /views/baseline/{id}` | `{revision, baseline, totals{milestones, projects}, projects[], milestones[changed rows], links, capacity}` (`404` if gone; `?against=N`: two baselines) | 100 projects, 1,000 milestones, 1,000 link and 2,000 capacity rows |
 | `GET /views/home` | `{revision (the plan's), plan{…, flags, conflicts, overloadedTeams, wipExceededTeams}, me|null{personId, name, workStreams[], programs[], projects[], teams[], truncated}, jiraSites[]}`; no `can`, no parameter | each `me` list at most 100 |

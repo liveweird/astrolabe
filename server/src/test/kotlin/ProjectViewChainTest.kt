@@ -1,0 +1,208 @@
+package ch.nokillswit
+
+import ch.nokillswit.planning.DependencyType
+import ch.nokillswit.planning.EndpointKind
+import ch.nokillswit.planning.PlanActor
+import ch.nokillswit.planning.ProjectView
+import ch.nokillswit.planning.ProjectViewService
+import ch.nokillswit.planning.TeamView
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * `GET /views/project/{id}`'s `criticalChain` (2.4.0): the whole zero-slack chain toward the project's end, at any distance, as the
+ * team view's block shape. The assembly is `TeamCriticalChainTest`'s and `ProjectCriticalChainTest`'s; here the block is read through
+ * the wire: x1 (project X) -> y1 (project Y) -> p1 (the viewed project P), with q1 (P's own, alone), z1 (project Z) feeding p1 with
+ * slack, and a second, slack-carrying link between x1 and y1. 2027-02-01 is a Monday; the weeks are Feb 1-5, 8-12 and 15-19.
+ */
+class ProjectViewChainTest {
+    private fun path(projectId: UInt) = "/api/v1/views/project/$projectId"
+
+    private class Chain(
+        val w: PlanWorld, val projectX: UInt, val projectY: UInt, val projectZ: UInt,
+        val x1: UInt, val y1: UInt, val y2: UInt, val p1: UInt, val q1: UInt, val z1: UInt,
+        val xy: UInt, val xySlack: UInt, val yp: UInt, val yp2: UInt, val zp: UInt,
+    )
+
+    private suspend fun scheduled(project: UInt, team: UInt, name: String, week: Pair<String, String>): UInt =
+        TestPlan.milestone(project, team, name).also { TestPlan.schedule(it, week.first, week.second) }
+
+    private val week1 = "2027-02-01" to "2027-02-05"
+    private val week2 = "2027-02-08" to "2027-02-12"
+    private val week3 = "2027-02-15" to "2027-02-19"
+
+    private suspend fun ApplicationTestBuilder.chain(prefix: String): Chain {
+        val w = planWorld(prefix, teams = true)
+        val t = w.requireTeams()
+        val x = secondProject(w, "$prefix-x")
+        val y = secondProject(w, "$prefix-y")
+        val z = secondProject(w, "$prefix-z")
+        val x1 = scheduled(x.projectId, t.otherTeamId, "x1", week1)
+        val y1 = scheduled(y.projectId, t.otherTeamId, "y1", week2)
+        val y2 = scheduled(y.projectId, t.otherTeamId, "y2", week2)
+        val p1 = scheduled(w.projectId, t.teamId, "p1", week3)
+        val q1 = scheduled(w.projectId, t.teamId, "q1", week1)
+        val z1 = scheduled(z.projectId, t.otherTeamId, "z1", week1)
+        return Chain(
+            w, x.projectId, y.projectId, z.projectId, x1, y1, y2, p1, q1, z1,
+            xy = TestPlan.dependency(milestoneRef(x1), milestoneRef(y1)),
+            xySlack = TestPlan.dependency(milestoneRef(x1), milestoneRef(y2), DependencyType.SS),
+            yp = TestPlan.dependency(milestoneRef(y1), milestoneRef(p1)),
+            yp2 = TestPlan.dependency(milestoneRef(y2), milestoneRef(p1)),
+            zp = TestPlan.dependency(milestoneRef(z1), milestoneRef(p1)),
+        )
+    }
+
+    private suspend fun HttpClient.projectView(projectId: UInt, query: String = ""): ProjectView = get("${path(projectId)}$query").body()
+
+    @Test
+    fun `the block lists every critical upstream entity at any distance nearest first, and the links between two of them`() =
+        testApplication {
+            usePostgresTestcontainer()
+            val c = chain("pvch1")
+            val view = c.w.admin.client.projectView(c.w.projectId)
+            val block = view.criticalChain
+
+            assertEquals(listOf(c.y1, c.y2, c.x1), block.members.map { it.id }, "the direct neighbours, then the member two links away")
+            assertEquals(listOf(1, 1, 2), block.members.map { it.hops })
+            assertEquals(List(3) { listOf(c.w.projectId) }, block.members.map { it.chainOf })
+            val y1 = block.members.first()
+            val t = c.w.requireTeams()
+            assertEquals(EndpointKind.MILESTONE, y1.kind)
+            assertEquals(listOf("y1", c.projectY, t.otherTeamId), listOf(y1.name, y1.projectId, y1.teamId))
+            val otherTeam = c.w.admin.client.get("/api/v1/views/team/${t.otherTeamId}").body<TeamView>().team
+            assertEquals(otherTeam.name, y1.teamName)
+            assertEquals("2027-02-08" to "2027-02-12", y1.startDate to y1.endDate)
+            assertFalse(block.truncated)
+
+            // x1 -> y1 joins two members: only the block holds it. y1 -> p1 ends at P's own p1: a critical dependencies[] row.
+            // x1 -> y2 (SS) joins two members too but has slack: not a critical link.
+            assertEquals(listOf(c.xy), block.links.map { it.id })
+            val link = block.links.single()
+            assertEquals(milestoneRef(c.x1) to milestoneRef(c.y1), link.predecessor to link.successor)
+            assertEquals(DependencyType.FS to 0, link.type to link.lagDays)
+            assertTrue(view.dependencies.single { it.id == c.yp }.critical)
+            assertTrue(view.dependencies.single { it.id == c.yp2 }.critical)
+        }
+
+    @Test
+    fun `only zero-slack members and links are listed, and the project's own milestones never are`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvch2")
+        val view = c.w.admin.client.projectView(c.w.projectId)
+        val block = view.criticalChain
+
+        val upstream = view.criticalPath.upstream.associateBy { it.id }
+        val z1 = upstream.getValue(c.z1)
+        assertFalse(z1.critical, "z1 reaches p1 with slack: upstream, not on the chain")
+        assertFalse(c.z1 in block.members.map { it.id })
+        assertFalse(c.zp in block.links.map { it.id })
+        assertFalse(c.xySlack in block.links.map { it.id }, "a link with slack between two members is not a critical link")
+        assertEquals(
+            view.criticalPath.upstream.filter { it.critical }.map { it.kind to it.id }.toSet(),
+            block.members.map { it.kind to it.id }.toSet(),
+            "the members are exactly the critical upstream entries",
+        )
+        assertTrue(block.members.none { it.id == c.p1 || it.id == c.q1 }, "P's own milestones are never members")
+        assertTrue(block.members.none { it.projectId == c.w.projectId })
+    }
+
+    @Test
+    fun `a whole project named by a chain link is a member beside the milestone that ends it`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("pvch3", teams = true)
+        val t = w.requireTeams()
+        val x = secondProject(w, "pvch3-x")
+        val v = secondProject(w, "pvch3-v")
+        val x1 = scheduled(x.projectId, t.otherTeamId, "x1", week1)
+        val v1 = scheduled(v.projectId, t.otherTeamId, "v1", week2)
+        val p1 = scheduled(w.projectId, t.teamId, "p1", week3)
+        val intoProject = TestPlan.dependency(milestoneRef(x1), projectRef(v.projectId))
+        val outOfProject = TestPlan.dependency(projectRef(v.projectId), milestoneRef(p1))
+        val view = w.admin.client.projectView(w.projectId)
+        val block = view.criticalChain
+
+        assertEquals(
+            setOf(EndpointKind.PROJECT to v.projectId, EndpointKind.MILESTONE to v1, EndpointKind.MILESTONE to x1),
+            block.members.map { it.kind to it.id }.toSet(),
+            "v1 ends project V, which drives p1: critical upstream like the section's list",
+        )
+        val project = block.members.single { it.kind == EndpointKind.PROJECT }
+        assertEquals(listOf(v.projectId, null, null, 1), listOf(project.projectId, project.teamId, project.teamName, project.hops))
+        assertEquals("2027-02-08" to "2027-02-12", project.startDate to project.endDate, "the project's derived span")
+        assertEquals(listOf(intoProject), block.links.map { it.id })
+        assertEquals(listOf(outOfProject), view.dependencies.map { it.id })
+    }
+
+    @Test
+    fun `a project with no upstream answers an empty block, present`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvch4")
+        val raw = c.w.admin.client.rawJson(path(c.projectX)).jsonObject
+        val block = assertNotNull(raw["criticalChain"], "always present")
+        assertEquals("""{"members":[],"links":[],"truncated":false}""", block.toString())
+        val empty = TestPlan.project(c.w.programId, c.w.projectOwner.personId!!)
+        assertEquals(emptyList(), c.w.admin.client.projectView(empty).criticalChain.members, "nothing scheduled")
+    }
+
+    @Test
+    fun `a small cap cuts the far end and says so, and the links that lost an end go with it`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvch5")
+        val admin = PlanActor(isAdmin = true, personId = null, roadmapEditor = false, managedTeamIds = emptySet())
+        val one = assertNotNull(ProjectViewService(sharedDatabaseForTests(), maxChainMembers = 1).view(c.w.projectId, admin)).criticalChain
+        assertEquals(listOf(c.y1), one.members.map { it.id })
+        assertEquals(emptyList(), one.links, "x1 -> y1 lost x1")
+        assertTrue(one.truncated)
+        val noLinks = assertNotNull(
+            ProjectViewService(sharedDatabaseForTests(), maxChainLinks = 0).view(c.w.projectId, admin),
+        ).criticalChain
+        assertEquals(listOf(c.y1, c.y2, c.x1), noLinks.members.map { it.id })
+        assertEquals(emptyList(), noLinks.links)
+        assertTrue(noLinks.truncated)
+    }
+
+    @Test
+    fun `the block is the same for every caller`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvch6")
+        val t = c.w.requireTeams()
+        val callers = listOf(c.w.admin, c.w.stranger, c.w.personless, c.w.editor, t.manager, t.otherManager, c.w.projectOwner)
+        val blocks = callers.map { it.client.rawJson(path(c.w.projectId)).jsonObject.getValue("criticalChain") }
+        assertEquals(1, blocks.distinct().size, "no member of the block depends on who asks")
+    }
+
+    @Test
+    fun `with a baseline the chain is the live one, and the overlay only adds its own keys`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvch7")
+        val client = c.w.admin.client
+        val baselineId = TestPlan.baseline()
+        try {
+            val plain = client.rawJson(path(c.w.projectId)).jsonObject.getValue("criticalChain")
+            // The chain moves after the baseline: the block follows the live plan, as `criticalPath` does.
+            TestPlan.schedule(c.x1, "2027-01-25", "2027-01-29")
+            val live = client.rawJson(path(c.w.projectId)).jsonObject.getValue("criticalChain")
+            val overlay = client.rawJson("${path(c.w.projectId)}?baseline=$baselineId").jsonObject
+            assertEquals(live, overlay.getValue("criticalChain"), "?baseline=N does not change the block")
+            assertTrue(overlay.hasBaselineKey(projectView = true))
+            assertEquals(
+                client.rawJson(path(c.w.projectId)),
+                overlay.withoutBaseline(projectView = true),
+                "the overlay adds baseline keys and nothing else",
+            )
+            assertTrue(live.toString() != plain.toString(), "x1's dates are part of the live block")
+        } finally {
+            TestPlan.deleteBaseline(baselineId)
+        }
+    }
+}

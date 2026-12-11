@@ -3,17 +3,18 @@ package ch.nokillswit.planning
 import kotlinx.serialization.Serializable
 import java.util.TreeSet
 
-/** At most this many members of the team view's chain block are listed, the nearest to the team's milestones first. */
+/** At most this many members of a chain block (the team view's and the project view's) are listed, the nearest first. */
 const val MAX_TEAM_CHAIN_MEMBERS = 100
 
-/** At most this many links of the team view's chain block are listed (both ends are listed members). */
+/** At most this many links of a chain block (the team view's and the project view's) are listed (both ends are listed members). */
 const val MAX_TEAM_CHAIN_LINKS = 500
 
 /**
- * The team view's `criticalChain` (1.27, `?criticalChain=true` only): the critical chain's members that are NOT the team's own
- * milestones - other teams' milestones, and a whole project when a chain link names it - and the chain's [links] between two such
- * members ([links] with an end among the team's milestones are already `dependencies[]` rows, `critical: true`). [truncated]: either
- * list was cut at [MAX_TEAM_CHAIN_MEMBERS] / [MAX_TEAM_CHAIN_LINKS].
+ * The chain block both views share. The team view's `criticalChain` (1.27, `?criticalChain=true` only): the critical chain's members
+ * that are NOT the team's own milestones - other teams' milestones, and a whole project when a chain link names it - and the chain's
+ * [links] between two such members. The project view's (2.4.0, always): the critical upstream entities of the project, the same
+ * shape. [links] with an end in the viewed team's or project's own milestones are already `dependencies[]` rows, `critical: true`.
+ * [truncated]: either list was cut at [MAX_TEAM_CHAIN_MEMBERS] / [MAX_TEAM_CHAIN_LINKS].
  */
 @Serializable
 data class TeamCriticalChain(val members: List<TeamChainMember>, val links: List<TeamChainLink>, val truncated: Boolean)
@@ -47,10 +48,8 @@ private val MEMBER_ORDER: Comparator<TeamChainMember> =
     compareBy({ it.hops }, { it.startDate }, { it.endDate }, { it.name.lowercase() }, { it.kind }, { it.id })
 
 /**
- * Assembles the block (pure) from [load], whose results hold one [CriticalChain] per project the team works on: the union of their
- * members (one per kind and id: `hops` the minimum, `chainOf` the union) and links (one per id). Members are ordered by [MEMBER_ORDER]
- * and cut at [maxMembers]; every member with fewer hops is kept, so a cut shortens the far end of the chain. A link is listed only
- * between two kept members, nearest first (the larger of its ends' hops, then the id), at most [maxLinks].
+ * Assembles the team view's block (pure) from [load], whose results hold one [CriticalChain] per project the team works on: the union
+ * of their members (one per kind and id: `hops` the minimum, `chainOf` the union) and links (one per id), then [assembleCriticalChain].
  */
 internal fun teamCriticalChain(load: CriticalPathsLoad, maxMembers: Int, maxLinks: Int): TeamCriticalChain {
     val hops = HashMap<EndpointRef, Int>()
@@ -63,24 +62,42 @@ internal fun teamCriticalChain(load: CriticalPathsLoad, maxMembers: Int, maxLink
         }
         linkIds.addAll(result.chain.linkIds)
     }
-    val facts = load.milestones.map { it.fact }
-    val milestones = load.milestones.associateBy { it.fact.id }
-    val projectSpans by lazy { RoadmapKernels.projectSpans(facts) }
+    return assembleCriticalChain(hops, chainOf, linkIds, load.milestones, load.projectNames, load.links, maxMembers, maxLinks)
+}
+
+/**
+ * The block both views share (pure): one member per ref of [hops] (its fewest links, the ids of [chainOf] the projects whose chain
+ * holds it), named and dated from [milestones] and [projectNames], ordered by [MEMBER_ORDER] and cut at [maxMembers]; every member
+ * with fewer hops is kept, so a cut shortens the far end of the chain. A link of [links] is listed only when its id is in [linkIds]
+ * and both its ends are kept members, nearest first (the larger of its ends' hops, then the id), at most [maxLinks].
+ */
+internal fun assembleCriticalChain(
+    hops: Map<EndpointRef, Int>,
+    chainOf: Map<EndpointRef, Collection<UInt>>,
+    linkIds: Set<UInt>,
+    milestones: List<MilestoneFactRow>,
+    projectNames: Map<UInt, String>,
+    links: List<PlanLinkFact>,
+    maxMembers: Int,
+    maxLinks: Int,
+): TeamCriticalChain {
+    val rows = milestones.associateBy { it.fact.id }
+    val projectSpans by lazy { RoadmapKernels.projectSpans(milestones.map { it.fact }) }
     // Every member has scheduled work, so its row, name and span exist: a miss is a broken invariant, fail closed.
     val members = hops.map { (ref, nearest) ->
-        val row = if (ref.kind == EndpointKind.MILESTONE) checkNotNull(milestones[ref.id]) else null
+        val row = if (ref.kind == EndpointKind.MILESTONE) checkNotNull(rows[ref.id]) else null
         val projectId = row?.fact?.projectId ?: ref.id
         val span = checkNotNull(if (row != null) row.fact.span else projectSpans[ref.id])
         TeamChainMember(
-            kind = ref.kind, id = ref.id, name = row?.name ?: load.projectNames.getValue(ref.id),
-            projectId = projectId, projectName = load.projectNames.getValue(projectId),
+            kind = ref.kind, id = ref.id, name = row?.name ?: projectNames.getValue(ref.id),
+            projectId = projectId, projectName = projectNames.getValue(projectId),
             teamId = row?.fact?.teamId, teamName = row?.teamName,
             startDate = span.start.toString(), endDate = span.end.toString(), hops = nearest, chainOf = chainOf.getValue(ref).toList(),
         )
     }.sortedWith(MEMBER_ORDER)
     val kept = members.take(maxMembers)
     val keptHops = kept.associate { EndpointRef(it.kind, it.id) to it.hops }
-    val between = load.links.filter { it.id in linkIds && it.predecessor in keptHops && it.successor in keptHops }
+    val between = links.filter { it.id in linkIds && it.predecessor in keptHops && it.successor in keptHops }
         .sortedWith(compareBy({ maxOf(keptHops.getValue(it.predecessor), keptHops.getValue(it.successor)) }, { it.id }))
     return TeamCriticalChain(
         members = kept,

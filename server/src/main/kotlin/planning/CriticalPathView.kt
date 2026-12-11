@@ -51,8 +51,34 @@ fun orderUpstream(entries: List<UpstreamEntity>, cap: Int = UPSTREAM_CAP): Criti
     return CriticalPath(critical.sortedWith(CHAIN_ORDER) + others.take(cap), others.size > cap)
 }
 
-/** What [loadCriticalPath] hands the project view: the kernel's per-milestone figures and the wire block. */
-internal class ProjectCriticalPath(val result: CriticalPathResult, val view: CriticalPath)
+/**
+ * What [loadCriticalPath] hands the project view: the kernel's per-milestone figures and the wire block, and the rows it already
+ * holds ([milestones] with their team's name, the active [projectNames], the [links]) for [chain].
+ */
+internal class ProjectCriticalPath(
+    val result: CriticalPathResult,
+    val view: CriticalPath,
+    private val milestones: List<MilestoneFactRow>,
+    private val projectNames: Map<UInt, String>,
+    private val links: List<PlanLinkFact>,
+) {
+    /**
+     * The project view's `criticalChain` (2.4.0): every critical upstream entity of [projectId] (whatever its distance, `hops` the
+     * fewest links to the project) and the critical links between two of them, assembled by [assembleCriticalChain] from the SAME
+     * read ([result]'s `upstream` and `criticalDependencies`; no extra statement). A link with an end in the project itself is a
+     * `dependencies[]` row with `critical: true` and is not repeated; the project's own milestones are never members.
+     */
+    fun chain(projectId: UInt, maxMembers: Int, maxLinks: Int): TeamCriticalChain {
+        val members = result.upstream.filter { it.critical }
+        return assembleCriticalChain(
+            hops = members.associate { it.ref to it.hops },
+            chainOf = members.associate { it.ref to listOf(projectId) },
+            linkIds = result.criticalDependencies,
+            milestones = milestones, projectNames = projectNames, links = links,
+            maxMembers = maxMembers, maxLinks = maxLinks,
+        )
+    }
+}
 
 /**
  * Loads the whole active plan graph (every milestone with its name, every link, every project name: the roadmap's shared loaders)
@@ -63,7 +89,8 @@ internal suspend fun loadCriticalPath(projectId: UInt, calendar: WorkingCalendar
     val projectNames = activeProjectNames()
     val rows = milestoneFacts().filter { it.fact.projectId in projectNames }
     val facts = rows.map { it.fact }
-    val result = CriticalPathKernels.analyse(projectId, facts, linkFacts(), calendar)
+    val links = linkFacts()
+    val result = CriticalPathKernels.analyse(projectId, facts, links, calendar)
     val milestones = rows.associateBy { it.fact.id }
     val projectSpans = RoadmapKernels.projectSpans(facts)
     // Every upstream entity has scheduled work (it has values), so its row, name and span exist: a miss is a broken invariant, fail closed.
@@ -85,7 +112,7 @@ internal suspend fun loadCriticalPath(projectId: UInt, calendar: WorkingCalendar
             hops = up.hops,
         )
     }
-    return ProjectCriticalPath(result, orderUpstream(entries))
+    return ProjectCriticalPath(result, orderUpstream(entries), rows, projectNames, links)
 }
 
 /**

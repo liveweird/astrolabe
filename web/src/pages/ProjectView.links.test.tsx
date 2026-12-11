@@ -90,6 +90,7 @@ const view: ProjectViewDocument = {
   ],
   idleGaps: [],
   criticalPath: { upstream: [], upstreamTruncated: false },
+  criticalChain: { members: [], links: [], truncated: false },
 };
 
 beforeEach(() => {

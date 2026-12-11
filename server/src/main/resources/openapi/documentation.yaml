@@ -6691,7 +6691,7 @@ components:
 
     ProjectView:
       type: object
-      required: [revision, project, span, drift, scheduled, unscheduled, dependencies, idleGaps, criticalPath, jiraSites]
+      required: [revision, project, span, drift, scheduled, unscheduled, dependencies, idleGaps, criticalPath, criticalChain, jiraSites]
       properties:
         revision:
           type: integer
@@ -6736,6 +6736,13 @@ components:
             $ref: '#/components/schemas/IdleGap'
         criticalPath:
           $ref: '#/components/schemas/CriticalPath'
+        criticalChain:
+          description: >-
+            The whole zero-slack chain toward this project's end, at any distance: `members` are the critical entries of
+            `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500; a link
+            with an end in this project is in `dependencies`). Always present, live, the same for every caller; the team view's shape.
+          allOf:
+            - $ref: '#/components/schemas/TeamCriticalChain'
         jiraSites:
           type: array
           description: >-
@@ -7004,10 +7011,10 @@ components:
       type: object
       required: [members, links, truncated]
       description: >-
-        Present only with `?criticalChain=true`: the critical chain THROUGH the team's milestones, measured toward the end of each project
-        the team works on (as `critical` is), minus the team's own milestones. A member lies on a zero-slack path that runs through one of
-        those milestones: everything that drives it, back to the chain's origin and through upstream projects, or everything it drives,
-        up to the project's end (never both at once: a sibling branch that merely meets the chain is left out). The same for every caller.
+        The critical chain's members that are not the viewed entity's own milestones, and the critical links between two of them. Team
+        view: present only with `?criticalChain=true`, the chain THROUGH the team's milestones, toward the end of each project the team
+        works on. Project view: always present, the whole zero-slack chain toward the project's end. A member lies on a zero-slack path;
+        it need not be an end of a listed link. The same for every caller.
       properties:
         members:
           type: array
@@ -7031,7 +7038,7 @@ components:
     TeamChainMember:
       type: object
       required: [kind, id, name, projectId, projectName, teamId, teamName, startDate, endDate, hops, chainOf]
-      description: A milestone of another team, or a whole project, on the chain through the team's milestones.
+      description: A milestone of another team (team view) or of another project (project view), or a whole project, on the critical chain.
       properties:
         kind: { $ref: '#/components/schemas/EndpointKind' }
         id: { type: integer, format: int32, minimum: 0 }
@@ -7047,11 +7054,11 @@ components:
           format: int32
           minimum: 0
           description: >-
-            The fewest links between it and one of the team's milestones (containment and a milestone's own start-to-end cost nothing, so
+            The fewest links between it and one of the team's milestones (on the project view: this project's end, so at least 1; containment and a milestone's own start-to-end cost nothing, so
             0 is a project that holds one of them and is named by a chain link).
         chainOf:
           type: array
-          description: The ids of the team's projects, ascending, whose chain holds it (at least one).
+          description: The ids of the team's projects, ascending, whose chain holds it (at least one); on the project view always this project's id.
           items: { type: integer, format: int32, minimum: 0 }
     TeamChainLink:
       type: object

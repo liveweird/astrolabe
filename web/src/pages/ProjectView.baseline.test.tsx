@@ -91,6 +91,7 @@ const plainView = (): ProjectViewDocument => ({
   dependencies: [],
   idleGaps: [],
   criticalPath: { upstream: [], upstreamTruncated: false },
+  criticalChain: { members: [], links: [], truncated: false },
 });
 
 /** The view with `?baseline=5`: Alpha slipped 5 days, Beta did not move, Gamma was scheduled then, Delta is new, "Gone" was deleted. */

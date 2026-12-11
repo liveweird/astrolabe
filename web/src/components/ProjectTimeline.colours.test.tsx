@@ -97,6 +97,7 @@ const viewOf = (over: Partial<ProjectView> = {}): ProjectView => ({
   ],
   idleGaps: [],
   criticalPath: { upstream: [], upstreamTruncated: false },
+  criticalChain: { members: [], links: [], truncated: false },
   ...over,
 });
 

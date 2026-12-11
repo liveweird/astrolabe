@@ -21,14 +21,20 @@ internal val SNAPSHOT = IsolationLevel.REPEATABLE_READ
  * conservative 409), then the working calendar ([loadWorkingCalendar], the holiday dictionary, same snapshot), then the critical path
  * over the WHOLE active plan graph ([loadCriticalPath], `CriticalPathKernels`), then derives the span
  * and the drift with [SpanKernels], checks the links ([projectDependencies], the pure [DependencyKernels]) and computes the caller's
- * `can` flags with [PlanPermissions]. The project, its program and its work stream must all be active (null = the route's 404).
+ * `can` flags with [PlanPermissions]. The `criticalChain` (2.4.0) comes from that same read ([ProjectCriticalPath.chain], capped by
+ * [maxChainMembers] and [maxChainLinks]). The project, its program and its work stream must all be active (null = the route's 404).
  * Milestones are split into the scheduled (by start, end, name, id) and the unscheduled (by name, id);
  * names sort case-insensitively. The transaction is READ ONLY at REPEATABLE READ so that the revision, the project's milestones,
  * the links, the external ends and the chains are ONE snapshot (the default READ COMMITTED would let each
  * statement see a different committed plan, e.g. a link whose end the milestone read predates). The Jira links and flags of the project
  * and its milestones (1.3) come from [external] inside the same snapshot, after the calendar and the milestone rows.
  */
-class ProjectViewService(private val database: R2dbcDatabase, private val external: ExternalFlagSource = NoExternalFlags) {
+class ProjectViewService(
+    private val database: R2dbcDatabase,
+    private val external: ExternalFlagSource = NoExternalFlags,
+    private val maxChainMembers: Int = MAX_TEAM_CHAIN_MEMBERS,
+    private val maxChainLinks: Int = MAX_TEAM_CHAIN_LINKS,
+) {
     suspend fun view(
         projectId: UInt, actor: PlanActor,
         baselineId: UInt? = null,
@@ -99,6 +105,7 @@ class ProjectViewService(private val database: R2dbcDatabase, private val extern
             dependencies = dependencies,
             idleGaps = idleGapViewsOf(scheduled.mapNotNull { it.span }, calendar),
             criticalPath = critical.view,
+            criticalChain = critical.chain(projectId, maxChainMembers, maxChainLinks),
             jiraSites = outside.sites,
             baseline = baseline?.let { projectBaseline(it, projectId, span, milestones.map { m -> m.live }, calendar) },
         )

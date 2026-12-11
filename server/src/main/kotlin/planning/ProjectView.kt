@@ -35,6 +35,12 @@ data class ProjectView(
     val idleGaps: List<IdleGapView>,
     /** The entities of OTHER projects upstream of this project's end ([CriticalPath], `CriticalPathView.kt`). */
     val criticalPath: CriticalPath,
+    /**
+     * The whole critical chain toward this project's end, beyond its direct neighbours (2.4.0): every critical upstream entity, nearest
+     * first, and the critical links between two of them ([TeamCriticalChain], `TeamCriticalChain.kt`; capped, `truncated`). Always
+     * present, live (a `?baseline=N` does not change it), the same for every caller.
+     */
+    val criticalChain: TeamCriticalChain,
     /** The Jira connections a binding in scope links to (empty without a binding), once per document ([JiraSite]). */
     val jiraSites: List<JiraSite> = emptyList(),
     /** Present only for `?baseline=N`: the project against that baseline ([ProjectBaseline]); absent otherwise (bytes unchanged). */

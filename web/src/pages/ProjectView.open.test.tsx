@@ -66,6 +66,7 @@ const viewOf = (scheduled: ProjectMilestone[]): ProjectViewDocument => ({
   dependencies: [],
   idleGaps: [],
   criticalPath: { upstream: [], upstreamTruncated: false },
+  criticalChain: { members: [], links: [], truncated: false },
 });
 
 let project: ProjectViewDocument;

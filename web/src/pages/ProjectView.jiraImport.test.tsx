@@ -36,6 +36,7 @@ const viewOf = (over: Partial<ProjectViewDocument["project"]["can"]> = {}, jira:
   dependencies: [],
   idleGaps: [],
   criticalPath: { upstream: [], upstreamTruncated: false },
+  criticalChain: { members: [], links: [], truncated: false },
 });
 
 let mockFetch: ReturnType<typeof vi.fn>;

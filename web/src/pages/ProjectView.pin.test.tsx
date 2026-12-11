@@ -54,6 +54,7 @@ const viewOf = (schedule: boolean): ProjectViewDocument => ({
   dependencies: [],
   idleGaps: [],
   criticalPath: { upstream: [], upstreamTruncated: false },
+  criticalChain: { members: [], links: [], truncated: false },
 });
 
 type FetchMock = ReturnType<typeof vi.fn>;
