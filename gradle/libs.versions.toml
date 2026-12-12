@@ -31,7 +31,7 @@ opentelemetry = "1.68.0"
 # and is a security release (seven advisories in buffer, http, http2, http3, quic and dns-resolver) — all within
 # the Netty 4.2 line, so the BOM-wide pin is the intended one-version classpath. The pin, 4.2.21 (2026-11-25), is the patch after it: it
 # puts back the glibc floor that 4.2.20's native transports had raised to 2.33 by mistake.
-netty = "4.2.21.Final"
+netty = "4.2.22.Final"
 # The SDK line and the instrumentation line MUST pair (instrumentation BOM 2.34.x -> SDK 1.68.0 —
 # read the SDK version off the instrumentation BOM's pom before bumping either). The alpha BOM
 # imported in core pins every io.opentelemetry artifact, incubator/alpha ones included, to that
