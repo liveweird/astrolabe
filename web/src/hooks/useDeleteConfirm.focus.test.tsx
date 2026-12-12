@@ -105,6 +105,19 @@ describe("useDeleteConfirm focus after a successful delete", () => {
     expect(heading).not.toHaveFocus();
   });
 
+  test("Mantine's return focus put it on the deleted row's kebab (9.9's menu focuses its trigger on an item click): the heading takes it", async () => {
+    const { heading, kebab, item } = scaffold();
+    const hook = mount("heading", () => Promise.resolve());
+    item.focus();
+    rememberMenuTrigger(item);
+    act(() => hook.current.requestDelete({ id: 1 }));
+    act(() => hook.current.confirmDelete());
+    kebab.focus();
+    await waitFor(() => expect(hook.current.opened).toBe(false));
+    act(() => hook.current.onExited());
+    await waitFor(() => expect(heading).toHaveFocus());
+  });
+
   test("a null target (the page navigates away) never moves the focus", async () => {
     startClock();
     const { heading } = scaffold();

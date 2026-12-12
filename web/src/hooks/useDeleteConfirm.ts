@@ -33,8 +33,9 @@ export type DeleteConfirm<T> = {
  * not fixed, so the target is tried at every render and again when the modal has finished closing (`onExited`, which keeps looking every 25 ms for up to half a second while the leaving
  * dialog still holds the focus, then drops the move), by one rule:
  * the active element is `body` -> focus the target; it is inside a dialog (the modal is still fading) or a menu (Mantine's return focus put it back on the menu item that opened the dialog,
- * which stays mounted while its dropdown fades) -> wait; anywhere else (the user, or
- * Mantine, put it somewhere real) -> leave it. A failed delete never arms this: the modal stays open with its error and the focus in it.
+ * which stays mounted while its dropdown fades) -> wait; the kebab of the deleted row (Mantine 9.9's menu focuses its trigger on an item click, so
+ * the dialog returns the focus there; the row is about to go) -> focus the target; anywhere else (the user, or Mantine, put it somewhere real)
+ * -> leave it. A failed delete never arms this: the modal stays open with its error and the focus in it.
  *
  * **Focus after a cancel** (Escape, Cancel, the X, a click outside). A dialog opened from a row menu has no opener to go back to: the menu item
  * that opened it is unmounted, so Mantine's return-focus has nowhere to go and the focus lands on `body`. `requestDelete` therefore takes the
@@ -66,7 +67,10 @@ export function useDeleteConfirm<T>({
     const active = document.activeElement;
     if (isFocusInTransit(active)) return true;
     pending.current = null;
-    if (active !== null && active !== document.body) return false;
+    // After a delete, the kebab of the deleted row is no place the user chose: Mantine put the focus back on it (since 9.9 a menu item's click
+    // focuses the menu's trigger, so the dialog returns the focus there), and the refetch is about to remove it with its row.
+    const onDeletedRowKebab = reason === "deleted" && active !== null && active === opener.current;
+    if (active !== null && active !== document.body && !onDeletedRowKebab) return false;
     if (reason === "cancelled" && opener.current?.isConnected) {
       opener.current.focus();
       return false;

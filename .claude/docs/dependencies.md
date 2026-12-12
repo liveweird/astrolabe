@@ -195,11 +195,11 @@ regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`
 
 - 2026-12-13 (2.4.1; Dependabot PRs #69 to #73 superseded by one hand-assembled change). **Taken:** Netty 4.2.22.Final (the catalog's `netty` BOM), plexus-utils 4.3.0 (the `server` buildscript floor),
   Node 24.23.0 in its four pins (the Dockerfile and SSO stub digest `c20202e3…` read from the registry, equal to the PR's), the web-minor-patch group (every `@mantine/*` on 9.9.1, one version in the
-  lockfile; Tabler icons 3.58, TanStack Query 5.108.7, react-virtual 3.14.32, i18next 27.2.12, knip 6.55, typescript-eslint 8.75, Vite 8.4.2) and the e2e group (knip, typescript-eslint). **Held:**
-  PostgreSQL 19 (#51). **Locks and metadata:** the `server` lock moves the Netty family only, the buildscript lock plexus-utils only (`commons-lang3` 3.22.0 put back to 3.21.0 again); a clean
-  regeneration (file deleted, empty `GRADLE_USER_HOME`; the locks were written with `--dependency-verification lenient`, as the new artifacts had no checksums yet) swaps 30 components (Netty 4.2.21 →
-  4.2.22, `plexus` 27 → 28, plexus-utils 4.2.0 → 4.3.0), adds and drops nothing else and changes no existing checksum; a strict cold build passes. `npm audit`: runtime 0, e2e 0, the web dev-tree `glob`
-  advisory unchanged.
+  lockfile; Tabler icons 3.58, TanStack Query 5.108.7, react-virtual 3.14.32, i18next 27.2.12, knip 6.55, typescript-eslint 8.75, Vite 8.4.2) and the e2e group (knip, typescript-eslint). **Code:**
+  `useDeleteConfirm` counts the deleted row's kebab as Mantine's return focus (9.9's `Menu` focuses its trigger on an item click). **Held:** PostgreSQL 19 (#51). **Locks and metadata:** the `server`
+  lock moves the Netty family only, the buildscript lock plexus-utils only (`commons-lang3` 3.22.0 put back to 3.21.0 again); a clean regeneration (file deleted, empty `GRADLE_USER_HOME`; the locks were
+  written with `--dependency-verification lenient`, as the new artifacts had no checksums yet) swaps 30 components (Netty 4.2.21 → 4.2.22, `plexus` 27 → 28, plexus-utils 4.2.0 → 4.3.0), adds and drops
+  nothing else and changes no existing checksum; a strict cold build passes. `npm audit`: runtime 0, e2e 0, the web dev-tree `glob` advisory unchanged.
 - 2026-12-11 (2.3.3). **Taken:** glibc 2.39-0ubuntu8.13 (`libc6`, `libc-bin`, `locales`) as runtime-stage upgrade floors in the root `Dockerfile`: a HIGH glibc advisory in the pinned Temurin base failed the nightly Trivy scan. No lock or metadata change; the base digest is unchanged.
 - 2026-12-06 (after 2.3.1; PR #67 superseded). **Taken:** the web-minor-patch group, all 23 updates at the PR's versions: every `@mantine/*` on 9.8.3 (the lockfile holds one Mantine version,
   `@mantine/store` too), `@tabler/icons-react` 3.55.0, `@tanstack/react-query` 5.108.4, `@tanstack/react-virtual` 3.14.31, `i18next` 27.2.10, `react-router-dom` 7.18.7, `recharts` 3.11.3,
