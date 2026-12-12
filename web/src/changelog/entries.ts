@@ -17,6 +17,16 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.4.1",
+    date: "2026-12-13",
+    en: `**Updated foundations**
+
+- **Updated foundations:** Netty 4.2.22, Node 24.23 and the web libraries (Mantine 9.9.1, TanStack Query, Vite 8.4). Nothing changes in how you use Astrolabe.`,
+    pl: `**Zaktualizowane podstawy**
+
+- **Zaktualizowane podstawy:** Netty 4.2.22, Node 24.23 oraz biblioteki webowe (Mantine 9.9.1, TanStack Query, Vite 8.4). Sposób korzystania z Astrolabe się nie zmienia.`,
+  },
+  {
     version: "2.4.0",
     date: "2026-12-12",
     en: `**The whole chain on the project page, linked work on the team page**

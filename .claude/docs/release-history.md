@@ -13,6 +13,15 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.4.1 — Dependabot round 3
+
+The user's request of 2026-12-12 ("ship the Dependabot round as 2.4.1"): the five Dependabot PRs opened after 2.4.0 (#69 to #73), superseded by one hand-assembled change on `rel/2.4.1` (`dependencies.md` "Dependency history"). No migration (schema 39).
+
+- **Dependencies:** Netty 4.2.22.Final, plexus-utils 4.3.0 (the server buildscript floor), Node 24.23.0 in its four pins (Dockerfile digest from the registry, `mise.toml`, `.nvmrc`, the SSO stub image), the web-minor-patch group with every `@mantine/*` on 9.9.1 (one patch past the PR's 9.9.0, the newest the install resolved) and the e2e group (knip, typescript-eslint).
+- **Fix the bump needed:** Mantine 9.9's `Menu` focuses its trigger when an item is clicked, so a confirm dialog opened from a row menu now returns the focus to that row's kebab; after a delete, `useDeleteConfirm` took the kebab (about to leave with its row) for a place the user chose and left the focus there instead of on the heading (the full e2e caught it in `dependency-list.spec.ts`). The deleted row's own kebab now counts as Mantine's return, and the heading takes the focus as in 2.4.0.
+- **API:** none (`info.version` only).
+- **Not built (BACKLOG):** PostgreSQL 19 (#51, still held); the moderate `glob` advisory under the Spectral dev tool, unchanged.
+
 ### v2.4.0 — ghost rows: the whole critical chain, linked work
 
 The user's request of 2026-12-11 ("do 3 as the next feature release": the two [next] ghost-row items). Planned by the architect, built on `rel/2.4.0` in four slices (docs headroom, server, project page, team page) plus one fix pass, each reviewed. No migration (schema 39).

@@ -1,6 +1,6 @@
 # Product backlog
 
-Updated 2026-12-12 (2.4.0 built on `rel/2.4.0`, not yet merged). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
+Updated 2026-12-13 (2.4.1 built on `rel/2.4.1`, not yet merged). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
 - [README.md](README.md);
 - the [application changelog](web/src/changelog/entries.ts);
 - the topic guides under `.claude/docs/`.
