@@ -193,6 +193,7 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
+- 2026-12-13 (2.6.1; Dependabot PR #75 superseded). **Taken:** `@testing-library/user-event` ^14.6.15 (web dev dependency). No Gradle or image change.
 - 2026-12-13 (2.5.1; Dependabot PRs #69 and #74 superseded by one hand-assembled change). **Taken:** Node 24.24.0 in its four pins (the Dockerfile and SSO stub digest `0b019592…` read from
   the registry, equal to the PR's) and react-virtual 3.14.33 (virtual-core 3.19.18; still an exact pin). **Held:** PostgreSQL 19 (#51). No Gradle change, so no lock or metadata change.
 - 2026-12-13 (2.4.1; Dependabot PRs #69 to #73 superseded by one hand-assembled change). **Taken:** Netty 4.2.22.Final (the catalog's `netty` BOM), plexus-utils 4.3.0 (the `server` buildscript floor),
