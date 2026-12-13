@@ -74,6 +74,9 @@ const TAXES_DRIVING: RoadmapCriticalPath = { projectId: 2, projects: [], pairs: 
 
 const GONE = { type: "about:blank", title: "Bad Request", status: 400, detail: "Unknown or deleted project id: 3" };
 
+/** What the baseline-picked documents answer to ?criticalPath=N: the chain toward Audit (3) and the ends Taxes (2) drives. */
+const PICKED: Record<string, RoadmapCriticalPath | undefined> = { "3": CHAIN, "2": TAXES_DRIVING };
+
 let view: RoadmapView;
 let mockFetch: ReturnType<typeof vi.fn>;
 let viewUrls: string[];
@@ -103,7 +106,7 @@ beforeEach(() => {
           jsonResponse(200, {
             ...view,
             baseline: { id: Number(params.get("baseline")), name: `Plan ${params.get("baseline")}`, planRevision: 4, removedProjects: [] },
-            ...(params.get("criticalPath") === "3" ? { criticalPath: CHAIN } : {}),
+            ...(PICKED[params.get("criticalPath") ?? ""] === undefined ? {} : { criticalPath: PICKED[params.get("criticalPath") ?? ""] }),
           }),
         );
       if (url.endsWith("?criticalPath=3") && threeIsGone) return Promise.resolve(jsonResponse(400, GONE));
@@ -331,6 +334,26 @@ describe("Roadmap page: the critical path to a picked project", () => {
       [3, "Critical path to Taxes"],
       [3, "Dependencies"],
     ]);
+  });
+
+  test("with a baseline picked as well, the Drives other projects block is still there: it is live data, the baseline does not touch it", async () => {
+    localStorage.setItem("test.withBaselines", "1");
+    const user = userEvent.setup();
+    renderWithProviders(<Roadmap />);
+    await waitForGrid();
+    await user.click(await screen.findByRole("combobox", { name: "Baseline" }));
+    await user.click(await screen.findByRole("option", { name: "Plan 5" }));
+    await screen.findByText("vs baseline Plan 5:");
+    await pickFromToolbar(user, "Taxes");
+    await waitFor(() => expect(viewUrls.at(-1)).toBe("/api/v1/views/roadmap?baseline=5&criticalPath=2"));
+    await screen.findByRole("heading", { level: 3, name: "Critical path to Taxes" });
+    expect(screen.getByText("Drives other projects")).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "Projects whose end Taxes drives" });
+    expect(within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
+      ["Audit", "Billing", "1 milestone"],
+      ["Invoices", "Billing", "2 milestones"],
+    ]);
+    expect(screen.getByText("vs baseline Plan 5:")).toBeInTheDocument();
   });
 
   test("a driven project the filters hide is still listed, marked (not shown)", async () => {

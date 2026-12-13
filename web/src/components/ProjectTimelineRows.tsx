@@ -15,12 +15,12 @@ import { projectRowId, summaryCritical, upstreamOf } from "../utils/projectDepen
 import { teamTint, type TeamColour } from "../utils/teamColours";
 import type { BarId, RovingTarget, TimelineBandData, TimelineBarData, TimelineRowData } from "../utils/timelineModel";
 import { AppendedRowName, BaselineRowName } from "./BaselineParts";
+import DrivesSlackCell from "./DrivesSlackCell";
 import JiraRowMenu from "./JiraRowMenu";
 import { MilestoneFlags } from "./MilestoneFlags";
 import MilestoneMenu, { type MilestoneActions } from "./MilestoneMenu";
 import NameCell from "./MilestoneNameCell";
 import PoolCell from "./PoolCell";
-import DrivesSlackCell from "./DrivesSlackCell";
 import SlackCell from "./SlackCell";
 import TeamNameCell from "./TeamNameCell";
 import EntityLink from "./EntityLink";

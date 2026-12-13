@@ -127,7 +127,7 @@ describe("CriticalChain", () => {
     const chain: TeamCriticalChain = { members: [], links: [], truncated: false, drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [5] }] };
     renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: own, criticalChain: chain } as unknown as ProjectView} />);
     expect(screen.getByText("Drives other projects")).toBeInTheDocument();
-    expect(screen.getByText(/^1 milestone of this project drives the end of another project/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 milestone of this project drives the end of other projects \(one or more\)/)).toBeInTheDocument();
     expect(screen.queryByText(/more projects than the page lists/)).toBeNull();
     await userEvent.setup().click(screen.getByRole("button", { name: "Show the milestones that drive other projects" }));
     const table = screen.getByRole("table", { name: "Milestones that drive other projects" });

@@ -80,7 +80,7 @@ The team page has the same toggle (ONE remembered `timeline.criticalPath`, `useC
 
 ## Driven ends
 
-The figures stay per milestone toward its OWN project's end, but a milestone that feeds ANOTHER project's end is not left blind to it. The team page (2.5.0, with `?criticalChain=true`) and the project page (2.6.0, always) read the same block: `criticalChain.drivenProjects` (`TeamDrivenProject`: the other project, the viewed team's or project's `milestoneIds` that drive it, zero slack toward its end at any distance, whether or not the viewer works there; `drivenTruncated` when the server cut the list).
+The figures stay per milestone toward its OWN project's end, but a milestone that feeds ANOTHER project's end is not left blind to it. The team page (2.5.0, with `?criticalChain=true`), the project page (2.6.0, always) and, in its own shape, the Roadmap's pick (below) read the block: `criticalChain.drivenProjects` (`TeamDrivenProject`: the other project, the viewed team's or project's `milestoneIds` that drive it, zero slack toward its end at any distance, whether or not the viewer works there; `drivenTruncated` when the server cut the list).
 It is read, never recomputed (`utils/drives.ts`, inverted to milestone id -> projects: `drivesByMilestone`); the toggle gates the display, the data is always there. Off, or without the keys, the DOM is unchanged (`TeamTimeline.chain.test.tsx`, `ProjectView.drives.test.tsx`).
 
 - **Bar.** Critical for its own end OR driving another's (`isMarked`, the ONE predicate) gets the critical outline (`emphasis: "critical"`).

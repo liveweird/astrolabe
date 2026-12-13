@@ -172,7 +172,7 @@ describe("TeamCriticalChain: the projects the team's milestones drive (2.5.0)", 
 
   test("the sentence is singular for one milestone, and the arrows' table keeps its place when the team has critical arrows too", async () => {
     renderSection({ ...DRIVING, drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [11] }] }, [ownLink(41, true)], [PA]);
-    expect(screen.getByText(/^1 milestone of this team drives the end of another project/)).toBeInTheDocument();
+    expect(screen.getByText(/^1 milestone of this team drives the end of other projects \(one or more; it has no slack toward those ends\)/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show the critical arrows" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Show the milestones that drive other projects" })).toBeInTheDocument();
   });

@@ -934,9 +934,9 @@ state (`hooks/useCriticalTarget.ts`, never stored - a question, not a setting), 
   panel's rows in the server's order; `drivenProjects`: the second block's) and drawn by `projectTrack`/`planArrows`.
 - **A plain 400 for the target** (`isRejectedTarget`: deleted or off-roadmap; not the typed `unknown-baseline` one) clears the selection during render (`reject()`), shows
   `roadmap.critical.unknown` in a red inline alert until the next pick, and the key change fetches the plain view - no error flash, no loop.
-- **The panel** (`components/RoadmapCriticalChain.tsx`, h3 "Critical path to {name}", under the flag panel while a target is set) states the target's span, then ONE table
+- **The panel** (`components/RoadmapCriticalChain.tsx`, h3 "Critical path to {name}", under the flag panel while a target is set) states the target's span, then the chain table
   (`components/UpstreamTable.tsx`, shared with the project page's `CriticalChain`: hops, the project as a `RouterLink`, program, dates, slack, an "On the chain" badge) over
-  `criticalPath.projects`. "Nothing is scheduled in {name}" and "No other project is upstream of {name}" are its empty states, and a project the filters hide stays listed with a dimmed
+  `criticalPath.projects` (the only table when the target drives no other project's end; the second is below). "Nothing is scheduled in {name}" and "No other project is upstream of {name}" are its empty states, and a project the filters hide stays listed with a dimmed
   "(not shown)".
 - **Drives other projects (2.6.0).** With `criticalPath.drivenProjects` (the OTHER projects whose end a milestone of the target drives, one per project with a count) the panel ends with a second block
   (`RoadmapDrives.tsx`, `roadmap.critical.drives.*`): a sentence and a small table (project link, program, "2 milestones") in the server's order, the same "(not shown)" mark, from `drivenProjects(projects, block)`. No row outline, arrow or column

@@ -26,8 +26,11 @@ export function drivesByMilestone(chain: TeamCriticalChain | undefined): Readonl
 /** The ONE predicate of the bar's outline: critical toward its own project's end (the figure) or driving another project's end (the block). */
 export const isMarked = (milestone: Pick<TeamMilestone, "critical">, drives: readonly TeamDrivenProject[]): boolean => milestone.critical || drives.length > 0;
 
-/** What the table reads of a milestone (a team view's or a project view's): its figures toward its own project's end; `projectName` only where the table names the project (the team page's). */
-export type DrivenMilestone = Pick<TeamMilestone, "id" | "name" | "projectId" | "slackDays" | "critical"> & { projectName?: string };
+/** What the table reads of a milestone (a team view's or a project view's): its figures toward its own project's end. */
+export type DrivenMilestone = Pick<TeamMilestone, "id" | "name" | "projectId" | "slackDays" | "critical">;
+
+/** A milestone that also names its project: the team page's rows (the table's Project column reads it); the project page's rows need no such name, every row is its own. */
+export type NamedDrivenMilestone = DrivenMilestone & { projectName: string };
 
 /** One row of the section's table: a scheduled milestone, its own project and slack (the row's own figures), and the projects it drives. */
 export type DrivenRow<M extends DrivenMilestone = DrivenMilestone> = { milestone: M; drives: readonly TeamDrivenProject[] };

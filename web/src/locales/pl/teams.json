@@ -93,7 +93,7 @@
     "ghostBarAria": "{{name}}, {{team}}, {{project}}, od {{start}} do {{end}}, na łańcuchu krytycznym: {{chains}}",
     "ghostProjectBarAria": "Projekt {{name}}, od {{start}} do {{end}}, na łańcuchu krytycznym: {{chains}}",
     "drives": {
-      "intro_one": "{{count}} kamień milowy tego zespołu wyznacza koniec innego projektu (bez luzu względem tego końca). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
+      "intro_one": "{{count}} kamień milowy tego zespołu wyznacza koniec innych projektów (jednego lub więcej; bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
       "intro_few": "{{count}} kamienie milowe tego zespołu wyznaczają koniec innych projektów (bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
       "intro_many": "{{count}} kamieni milowych tego zespołu wyznacza koniec innych projektów (bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
       "intro_other": "{{count}} kamienia milowego tego zespołu wyznacza koniec innych projektów (bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",

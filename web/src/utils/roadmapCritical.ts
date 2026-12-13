@@ -56,6 +56,7 @@ export function drivenProjects(projects: readonly RoadmapProject[], block: Roadm
   if (entries === undefined) return [];
   const byId = new Map(projects.map((project) => [project.id, project]));
   return entries.flatMap((entry) => {
+    // Unreachable in practice (the block and the rows come from the same server snapshot, which fails closed); the guard only keeps the join total.
     const project = byId.get(entry.projectId);
     return project === undefined ? [] : [{ project, milestones: entry.milestones }];
   });
