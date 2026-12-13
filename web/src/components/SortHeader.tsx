@@ -17,6 +17,7 @@ export default function SortHeader<F extends string>({
   activeDir,
   onToggle,
   width,
+  align,
 }: {
   field: F;
   label: string;
@@ -25,11 +26,13 @@ export default function SortHeader<F extends string>({
   onToggle: (field: F) => void;
   /** A fixed column width (px) for `layout="fixed"` tables — omit on the one wide column. */
   width?: number;
+  /** `right` for a numeric column. */
+  align?: "right";
 }) {
   const isActive = activeField === field;
   const Icon = !isActive ? IconArrowsSort : activeDir === "asc" ? IconArrowUp : IconArrowDown;
   return (
-    <Table.Th aria-sort={!isActive ? "none" : activeDir === "asc" ? "ascending" : "descending"} w={width}>
+    <Table.Th aria-sort={!isActive ? "none" : activeDir === "asc" ? "ascending" : "descending"} w={width} ta={align}>
       <UnstyledButton
         onClick={() => onToggle(field)}
         style={{ display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 600, fontSize: "inherit", lineHeight: "inherit", minHeight: 24 }}

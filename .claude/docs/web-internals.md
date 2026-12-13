@@ -1259,20 +1259,19 @@ The panel's co-located tests (`PlanDependenciesPanel*.test.tsx`: the list, `.add
 Team load is the Teams page (`/teams`): ONE table over the one `GET /views/team-load`. Files: `pages/Teams.tsx`; `components/TeamsTable.tsx` (`TeamsTable`, `TeamsFacts`); `api/teamLoad.ts`
 (`getTeamLoadView`); `utils/teamLoadFilters.ts` (`parseTeamLoadFilter`, `teamLoadFilterParams`, `teamsKept`, `isNarrowing`, `matchesWarning`); `utils/teamLinks.ts`
 (`teamsWarningPath(warning)`, Home's two capacity badges; `teamWeeklyLoadPath(id, kind)`, the row badges); `hooks/useWeeklyLoadArrival.ts` and `utils/weeklyLoadAddress.ts` (the team page's half); `components/WeekLoadCells.tsx` (`WeekStatus`; `weekLabel`, `mdText`: `utils/weekLoadText.ts`).
-The "Weeks with a warning" section and its `?past=true` switch went in 1.36 (`release-history.md`): the team page's weekly load table lists every week and the badges lead there.
 
 ### Route and data
 
 `/teams` (nav: Teams and capacity, **everyone**; the leaf's palette keywords "team load", "load", "overload", "wip", "obciążenie") reads ONLY `GET /views/team-load` (`TEAM_LOAD_KEY =
-["plan","teamLoad"]`: a schedule or capacity write refreshes it; at most 200 rows + `truncated`, the same document for every caller, no `can`; `description` per row) and the colours from `useTeamColours()`.
+["plan","teamLoad"]`: a schedule or capacity write refreshes it; at most 200 rows + `truncated`, the same document for every caller, no `can`) and the colours from `useTeamColours()`.
 `/team-load` is `LegacyRedirect to={teamsPath}` (query and hash kept: an old bookmark lands filtered); there is no nav leaf. No paging; the paged `GET /teams` serves the pickers only.
 Team writes (the editor's save, a delete) refresh `["teams"]` and `["plan"]`; an ADMIN's New team, row kebab (Edit, Delete) and modals are `Teams and the team page`'s.
 
 - The facts line (`role="group"`, "The teams in figures"): "N teams", "N not scheduled yet" (`home.plan.notScheduled`, a 0 included) and two orange badges (`home.roadmap.overloadedTeams|wipTeams`, only
   when positive), all from the document's `totals` over EVERY team, so no filter or the cap changes it. Under it a dimmed `role="status"` line, "Showing N of M teams" (`teams.shownOf`; M the rows
   read), only while Name or Show narrows; its count waits `FILTER_DEBOUNCE_MS` (the rows follow every key).
-- Columns: Name (`SortHeader`: asc = the document's order, desc reversed, `viewSettings.teams.sortDir`; swatch, team `EntityLink`, the description dimmed under it, one line), Manager (person link; dimmed
-  "No manager"), Milestones, Not scheduled (a link to the team's page named by its row, `teamLoad.notScheduledAria`, only when positive), Overloaded and WIP (orange, only when positive; whole text: `miw="max-content"`, nowrap cells), Capacity (a gray "N weeks
+- Columns, each a `SortHeader` (`utils/teamLoadSort.ts`, after the filters; `viewSettings.teams.sortField`/`sortDir`, not in the URL; first click: Name and Manager A to Z, a figure largest first; ties keep the document's order): Name (asc = the document's order; swatch, team `EntityLink`, the description dimmed under it, one line), Manager (person link; dimmed
+  "No manager", always last), Milestones, Not scheduled (a link to the team's page named by its row, `teamLoad.notScheduledAria`, only when positive), Overloaded and WIP (orange, only when positive; whole text: `miw="max-content"`, nowrap cells), Capacity (a gray "N weeks
   without capacity": a team with work and no capacity can never be overloaded) and, for an ADMIN, Operations.
   **The three week badges are links**: each is a `BadgeLink` (`whole`) to `teamWeeklyLoadPath(id, kind)` = `/teams/:id?load=overloaded|wip|nocapacity` (each badge its own kind), named `teamLoad.weeklyLoadAria` ("3 weeks overloaded: open the weekly load of team Backend": the figure first,
   then where it goes, the team's name because every row shows the same figures). All three count weeks the team page's weekly table lists (its "No capacity" weeks are the gray one's). The facts line's team totals stay plain badges. No row says "fits"; every figure is worded; the table is a 960 px `ScrollRegion`.
@@ -1289,7 +1288,7 @@ Name and Show sit in the `FilterPanel` (its badge counts both), applied in the b
 
 ### Tests
 
-`Teams.test.tsx` (registry), `Teams.focus.test.tsx`, `Teams.load.test.tsx` (the table, the filters and the badge links, EN and PL) (helpers `test/teamsPage.tsx`, `test/teamsRegistry.tsx`; fixtures `test/teamLoad.ts`).
+`Teams.test.tsx` (registry), `Teams.focus.test.tsx`, `Teams.load.test.tsx` (table, filters, badges, EN and PL), `Teams.sort.test.tsx`, `teamLoadSort.test.ts` (helpers `test/teamsPage.tsx`, `test/teamsRegistry.tsx`; fixtures `test/teamLoad.ts`).
 
 ## Baselines
 

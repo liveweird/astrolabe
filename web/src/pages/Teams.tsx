@@ -26,6 +26,7 @@ import { useTeamColours } from "../hooks/useTeamColours";
 import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
 import { saveErrorMessage } from "../utils/saveError";
 import { teamPath } from "../utils/teamLinks";
+import { isTeamSortField, nextSort, sortTeams, type TeamSortField } from "../utils/teamLoadSort";
 import { isNarrowing, parseTeamLoadFilter, teamLoadFilterParams, teamsKept } from "../utils/teamLoadFilters";
 
 const CHOICES = ["all", "overloaded", "wip", "any"] as const;
@@ -40,8 +41,8 @@ const isSortDir = (value: unknown) => value === "asc" || value === "desc";
  * "Show" (`?warning=`) lives in the URL (a change `replace`s the entry, so Home's two capacity badges, the old `/team-load` address, a reload and Back all
  * restore the view); the Name filter is page state (as you type, not in the URL, not remembered). The filters only hide rows: the facts line always shows the
  * document's totals, and "Showing N of M teams" says when the table is narrower than the document. The weeks behind the warning figures are on each team's
- * page (1.36: the badges of a row link to its weekly load table, `teamWeeklyLoadPath`; the "Weeks with a warning" section of 1.21 is gone). Only the name sorts;
- * descending reverses the document's order, and the direction is remembered.
+ * page (1.36: the badges of a row link to its weekly load table, `teamWeeklyLoadPath`; the "Weeks with a warning" section of 1.21 is gone). Every column
+ * sorts (`utils/teamLoadSort.ts`; the field and the direction are remembered per browser, not in the URL), by default the name, the document's order.
  */
 export default function Teams() {
   const { t } = useTranslation();
@@ -51,6 +52,7 @@ export default function Teams() {
   const [params, setParams] = useSearchParams();
   const filter = parseTeamLoadFilter(params);
   const [name, setName] = useState("");
+  const [sortField, setSortField] = useStoredState<TeamSortField>("teams.sortField", "name", isTeamSortField);
   const [sortDir, setSortDir] = useStoredState<SortDir>("teams.sortDir", "asc", isSortDir);
   const { data, isLoading, isError, error } = useQuery({ queryKey: TEAM_LOAD_KEY, queryFn: getTeamLoadView });
   const colours = useTeamColours();
@@ -79,7 +81,12 @@ export default function Teams() {
   const all = data?.teams ?? [];
   const narrowing = { warning: filter.warning, name };
   const kept = teamsKept(all, narrowing);
-  const rows = sortDir === "asc" ? kept : [...kept].reverse();
+  const rows = sortTeams(kept, sortField, sortDir);
+  const onSort = (field: TeamSortField) => {
+    const next = nextSort({ field: sortField, dir: sortDir }, field);
+    setSortField(next.field);
+    setSortDir(next.dir);
+  };
   // Only the ANNOUNCED count waits for typing to pause (the rows follow every keystroke); an emptied name is announced at once.
   const [settledName] = useDebouncedValue(name.trim(), FILTER_DEBOUNCE_MS);
   const announced = { warning: filter.warning, name: name.trim() === "" ? "" : settledName };
@@ -144,8 +151,9 @@ export default function Teams() {
           rows={rows}
           colours={colours}
           admin={admin}
+          sortField={sortField}
           sortDir={sortDir}
-          onToggleSort={() => setSortDir(sortDir === "asc" ? "desc" : "asc")}
+          onSort={onSort}
           onEdit={(row) => void openEditor(row)}
           onDelete={remove.requestDelete}
         />

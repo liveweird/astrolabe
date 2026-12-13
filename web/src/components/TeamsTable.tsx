@@ -12,6 +12,7 @@ import DestructiveMenuItem from "./DestructiveMenuItem";
 import EntityLink from "./EntityLink";
 import RowActionsMenu from "./RowActionsMenu";
 import ScrollRegion from "./ScrollRegion";
+import type { TeamSortField } from "../utils/teamLoadSort";
 import SortHeader, { type SortDir } from "./SortHeader";
 import TeamSwatch from "./TeamSwatch";
 
@@ -52,6 +53,16 @@ export function TeamsFacts({ totals }: { totals: TeamLoadView["totals"] }) {
 
 /** The manager and the three week columns keep one line, so the Name column takes what is left (its description is clamped to one line anyway). */
 const NO_WRAP = { whiteSpace: "nowrap" } as const;
+
+const HEADERS = [
+  { field: "name", label: "common.field.name", align: undefined },
+  { field: "manager", label: "teams.column.manager", align: undefined },
+  { field: "milestones", label: "home.mine.column.milestones", align: "right" },
+  { field: "unscheduledMilestones", label: "home.mine.column.notScheduled", align: "right" },
+  { field: "overloadedWeeks", label: "teamLoad.column.overloaded", align: undefined },
+  { field: "wipExceededWeeks", label: "teamLoad.column.wip", align: undefined },
+  { field: "weeksWithoutCapacity", label: "teamLoad.column.capacity", align: undefined },
+] as const satisfies readonly { field: TeamSortField; label: string; align?: "right" }[];
 
 type RowProps = {
   row: TeamLoadRow;
@@ -134,22 +145,24 @@ function TeamRow({ row, colour, admin, onEdit, onDelete }: RowProps) {
 
 /**
  * The Teams table (1.32): one row per team of the team-load document, in the order given - the name (swatch, link, the description under it), the manager,
- * the milestones, the ones not scheduled, the three week counts (links to the team's weekly load table), and an ADMIN's row menu. Only the name sorts (the page reverses the document's order).
+ * the milestones, the ones not scheduled, the three week counts (links to the team's weekly load table), and an ADMIN's row menu. Every data column sorts (`sortTeams`; the page owns the choice).
  */
 export default function TeamsTable({
   rows,
   colours,
   admin,
+  sortField,
   sortDir,
-  onToggleSort,
+  onSort,
   onEdit,
   onDelete,
 }: {
   rows: readonly TeamLoadRow[];
   colours: ReadonlyMap<number, TeamColour>;
   admin: boolean;
+  sortField: TeamSortField;
   sortDir: SortDir;
-  onToggleSort: () => void;
+  onSort: (field: TeamSortField) => void;
   onEdit: (row: TeamLoadRow) => void;
   onDelete: (row: TeamLoadRow) => void;
 }) {
@@ -159,13 +172,9 @@ export default function TeamsTable({
       <Table aria-label={t("teams.title")}>
         <Table.Thead>
           <Table.Tr>
-            <SortHeader field="name" label={t("common.field.name")} activeField="name" activeDir={sortDir} onToggle={onToggleSort} />
-            <Table.Th>{t("teams.column.manager")}</Table.Th>
-            <Table.Th ta="right">{t("home.mine.column.milestones")}</Table.Th>
-            <Table.Th ta="right">{t("home.mine.column.notScheduled")}</Table.Th>
-            <Table.Th>{t("teamLoad.column.overloaded")}</Table.Th>
-            <Table.Th>{t("teamLoad.column.wip")}</Table.Th>
-            <Table.Th>{t("teamLoad.column.capacity")}</Table.Th>
+            {HEADERS.map(({ field, label, align }) => (
+              <SortHeader key={field} field={field} label={t(label)} align={align} activeField={sortField} activeDir={sortDir} onToggle={onSort} />
+            ))}
             {admin && <Table.Th aria-label={t("common.table.operations")} style={{ width: 1 }} />}
           </Table.Tr>
         </Table.Thead>

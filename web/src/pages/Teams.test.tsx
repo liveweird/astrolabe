@@ -65,7 +65,7 @@ describe("Teams page", () => {
     expect(screen.getByRole("button", { name: /new team/i })).toBeInTheDocument();
   });
 
-  test("the name column sorts: a click reverses the document's order, remembers the direction and says so in aria-sort", async () => {
+  test("the name column sorts first, a click reverses the document's order, remembers both keys and says so in aria-sort", async () => {
     serve(mockFetch);
     const user = userEvent.setup();
     renderPage();
@@ -77,16 +77,25 @@ describe("Teams page", () => {
     expect(names()).toEqual(["Identity", "Payments"]);
     expect(screen.getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "descending");
     expect(JSON.parse(localStorage.getItem("astrolabe.viewSettings.teams.sortDir")!)).toBe("desc");
+    expect(JSON.parse(localStorage.getItem("astrolabe.viewSettings.teams.sortField")!)).toBe("name");
     await user.click(screen.getByRole("button", { name: "Name" }));
     expect(names()).toEqual(["Payments", "Identity"]);
   });
 
-  test("a remembered descending order is read back", async () => {
+  test("a remembered descending order with no field is the name reversed, a remembered field is read back", async () => {
     localStorage.setItem("astrolabe.viewSettings.teams.sortDir", JSON.stringify("desc"));
     serve(mockFetch);
+    const { unmount } = renderPage();
+    await screen.findByRole("link", { name: "Open team Payments" });
+    const names = () => screen.getAllByRole("link", { name: /^Open team / }).map((link) => link.textContent);
+    expect(names()).toEqual(["Identity", "Payments"]);
+    expect(screen.getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "descending");
+    unmount();
+    localStorage.setItem("astrolabe.viewSettings.teams.sortField", JSON.stringify("manager"));
     renderPage();
     await screen.findByRole("link", { name: "Open team Payments" });
-    expect(screen.getAllByRole("link", { name: /^Open team / }).map((link) => link.textContent)).toEqual(["Identity", "Payments"]);
+    expect(screen.getByRole("columnheader", { name: "Manager" })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "none");
   });
 
   test("an admin creates a team through the modal and lands on its page", async () => {

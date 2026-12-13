@@ -9,16 +9,13 @@ import { jsonResponse, notModified } from "../test/http";
 import { shouldRetryQuery } from "../api/http";
 import { forgetRevalidated } from "../api/revalidate";
 import { TEAM_LOAD_KEY } from "../api/teamLoad";
-import { teamLoadRow, teamLoadView } from "../test/teamLoad";
+import { FOUR_TEAMS, teamLoadRow, teamLoadView } from "../test/teamLoad";
 import { loadReads, renderTeamsPage } from "../test/teamsPage";
 import { PROBLEM_TYPE } from "../api/problemTypes";
 
 // The Teams page's load figures (the Team load page folded into it, 1.32): the table, the facts line, the filters, the states.
 
-const BOTH = teamLoadRow({ id: 3, name: "Backend", managerName: "Alex Rivera", milestones: 12, unscheduledMilestones: 4, overloadedWeeks: 3, wipExceededWeeks: 1 });
-const OVERLOADED = teamLoadRow({ id: 4, name: "Frontend", managerName: null, milestones: 8, unscheduledMilestones: 0, overloadedWeeks: 1 });
-const WIP = teamLoadRow({ id: 5, name: "Data", managerName: "Sam Lee", milestones: 5, wipExceededWeeks: 2 });
-const QUIET = teamLoadRow({ id: 6, name: "Mobile", managerName: "Kim Park", milestones: 2, unscheduledMilestones: 1, weeksWithoutCapacity: 6 });
+const { BOTH, OVERLOADED, WIP, QUIET } = FOUR_TEAMS;
 const ALL = [BOTH, OVERLOADED, WIP, QUIET];
 
 /** `GET /teams` as the colour read sees it: Backend INDIGO, Frontend TEAL, the rest in palette order. */
