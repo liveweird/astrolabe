@@ -4,6 +4,7 @@ import type { ProjectView } from "../api/milestones";
 import { useHolidays } from "../hooks/useHolidays";
 import { useTeamColours } from "../hooks/useTeamColours";
 import { useTimelineColumns } from "../hooks/useTimelineColumns";
+import { drivesByMilestone } from "../utils/drives";
 import { jiraTrayNote } from "../utils/flagSentences";
 import { jiraTrayBars, siteUrls, type JiraWindow } from "../utils/jiraBars";
 import { namesTwoPools } from "../utils/poolColumn";
@@ -16,7 +17,7 @@ import MilestoneMenu, { type MilestoneActions } from "./MilestoneMenu";
 import EntityLink from "./EntityLink";
 import NameCell from "./MilestoneNameCell";
 import { previewRows } from "./ProjectTimelineProposal";
-import { bandsOf, baselineRows, estimateText, ghostRow, hasMenu, jiraRows, milestoneRows, summaryRow } from "./ProjectTimelineRows";
+import { bandsOf, baselineRows, estimateText, ghostRow, hasMenu, jiraRows, milestoneRows, summaryRow, type DrivesByMilestone } from "./ProjectTimelineRows";
 import Timeline, { type TimelineHandle } from "./Timeline";
 import TimelineArrows from "./TimelineArrows";
 import TimelineColumnsControl from "./TimelineColumnsControl";
@@ -24,6 +25,7 @@ import TimelineUnscheduledTray, { type TrayItem } from "./TimelineUnscheduledTra
 
 /** The Flags column grows to `FLAGS_WITH_ROLLUP_WIDTH` while a scheduled row shows a Jira roll-up ("5/12 · 34 pt"). */
 const FLAGS_WITH_ROLLUP_WIDTH = 210;
+const NO_DRIVES_BY_MILESTONE: DrivesByMilestone = new Map();
 const COLUMN_WIDTHS = { name: 220, team: 130, estimate: 120, pool: 150, flags: 130, slack: 130, actions: 56 } as const;
 
 /**
@@ -96,12 +98,14 @@ export default function ProjectTimeline({
   ];
   const columnView = useTimelineColumns("project", columns);
   const upstream = criticalPath ? upstreamIndex(view) : null;
+  // The projects whose end each milestone drives (2.6.0): only while the toggle is on, so the toggle-off rows are the 2.5.x ones.
+  const drives = criticalPath ? drivesByMilestone(view.criticalChain) : NO_DRIVES_BY_MILESTONE;
   // The direct neighbours and, with the critical path on, the whole chain: one group of dimmed rows.
   const ghosts = ghostRows(view, criticalPath);
   const appended = { criticalPath, flagsColumn, poolColumn, trayBars: jiraTrayBars(view.unscheduled, jira, t), scheduleOnJira: actions.scheduleOnJira };
   const built = [
     ...(summaryRowNeeded(view) || proposal !== undefined ? [summaryRow(view, t, conflicts, criticalPath, flagsColumn, poolColumn)] : []),
-    ...milestoneRows(view, t, { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current }),
+    ...milestoneRows(view, t, { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current, drives }),
     ...baselineRows(view, t, appended),
     ...jiraRows(view, t, appended),
     ...ghosts.endpoints.map((endpoint) => ghostRow(endpoint, t, upstream, flagsColumn, colours, poolColumn)),

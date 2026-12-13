@@ -121,4 +121,23 @@ describe("CriticalChain", () => {
     renderWithProviders(<CriticalChain view={viewOf([entry(2, { slackDays: 1, critical: false })])} />);
     expect(screen.queryByText(/not shown/)).toBeNull();
   });
+
+  test("a milestone of this project that drives another project's end adds the last part: its sentence, no cut line, and the table without a project column", async () => {
+    const own = [{ id: 5, name: "Own", projectId: 7, slackDays: 3, critical: false }];
+    const chain: TeamCriticalChain = { members: [], links: [], truncated: false, drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [5] }] };
+    renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: own, criticalChain: chain } as unknown as ProjectView} />);
+    expect(screen.getByText("Drives other projects")).toBeInTheDocument();
+    expect(screen.getByText(/^1 milestone of this project drives the end of another project/)).toBeInTheDocument();
+    expect(screen.queryByText(/more projects than the page lists/)).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show the milestones that drive other projects" }));
+    const table = screen.getByRole("table", { name: "Milestones that drive other projects" });
+    expect(cells(table)).toEqual([["Own", "3 working days", "Zeta"]]);
+    expect(within(table).getByRole("link", { name: "Open project Zeta" })).toHaveAttribute("href", "/projects/20");
+  });
+
+  test("without a driven milestone (no key, or an id the page does not hold) there is no such part", () => {
+    const chain: TeamCriticalChain = { members: [], links: [], truncated: false, drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [99] }] };
+    renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: [], criticalChain: chain } as unknown as ProjectView} />);
+    expect(screen.queryByText("Drives other projects")).toBeNull();
+  });
 });

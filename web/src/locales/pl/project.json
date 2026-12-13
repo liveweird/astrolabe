@@ -192,6 +192,17 @@
       "chain": "Krytyczne"
     }
   },
+  "drives": {
+    "title": "Wyznaczają koniec innych projektów",
+    "intro_one": "{{count}} kamień milowy tego projektu wyznacza koniec innego projektu (bez luzu względem tego końca). Dlatego zarysowany pasek może pokazywać luz względem końca tego projektu: druga linia jego komórki luzu wymienia projekt. Tabela poniżej wymienia je; strona projektu rysuje cały jego łańcuch.",
+    "intro_few": "{{count}} kamienie milowe tego projektu wyznaczają koniec innych projektów (bez luzu względem tych końców). Dlatego zarysowany pasek może pokazywać luz względem końca tego projektu: druga linia jego komórki luzu wymienia projekty. Tabela poniżej wymienia je; strona projektu rysuje cały jego łańcuch.",
+    "intro_many": "{{count}} kamieni milowych tego projektu wyznacza koniec innych projektów (bez luzu względem tych końców). Dlatego zarysowany pasek może pokazywać luz względem końca tego projektu: druga linia jego komórki luzu wymienia projekty. Tabela poniżej wymienia je; strona projektu rysuje cały jego łańcuch.",
+    "intro_other": "{{count}} kamienia milowego tego projektu wyznacza koniec innych projektów (bez luzu względem tych końców). Dlatego zarysowany pasek może pokazywać luz względem końca tego projektu: druga linia jego komórki luzu wymienia projekty. Tabela poniżej wymienia je; strona projektu rysuje cały jego łańcuch.",
+    "truncated_one": "Kamienie milowe tego projektu wyznaczają koniec większej liczby projektów, niż wypisuje strona: wypisano tylko jeden projekt.",
+    "truncated_few": "Kamienie milowe tego projektu wyznaczają koniec większej liczby projektów, niż wypisuje strona: wypisano pierwsze {{count}} projekty.",
+    "truncated_many": "Kamienie milowe tego projektu wyznaczają koniec większej liczby projektów, niż wypisuje strona: wypisano pierwszych {{count}} projektów.",
+    "truncated_other": "Kamienie milowe tego projektu wyznaczają koniec większej liczby projektów, niż wypisuje strona: wypisano pierwszego {{count}} projektu."
+  },
   "summaryTag": "(cały projekt)",
   "ghostName": "{{project}} › {{name}}",
   "ghostSpan": "{{name}}, od {{start}} do {{end}}",

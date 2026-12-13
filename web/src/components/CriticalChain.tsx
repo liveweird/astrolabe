@@ -2,9 +2,11 @@ import { Stack, Text, Title } from "@mantine/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { ProjectView, UpstreamEntity } from "../api/milestones";
+import { drivenRows } from "../utils/drives";
 import { chainEntries } from "../utils/projectDependencies";
 import { criticalArrowRows } from "../utils/teamChain";
 import CriticalArrowsTable from "./CriticalArrowsTable";
+import DrivesTable from "./DrivesTable";
 import TableDisclosure from "./TableDisclosure";
 import UpstreamTable, { type UpstreamRow } from "./UpstreamTable";
 
@@ -32,13 +34,16 @@ function rowsOf(entries: readonly UpstreamEntity[], ownProjectId: number, t: TFu
  * timeline draws the whole chain (every member of `criticalChain` as a dimmed ghost row, its links as critical arrows), so "On the chain" lists only the members the
  * timeline does NOT draw (the server's `criticalPath.upstream` minus the drawn rows, by kind + id; normally none, e.g. the members past the chain's cap, said in a note),
  * "Critical arrows" is the arrows' text equivalent (the team page's table, shared) and "Upstream with slack" (behind a disclosure) = the rest by slack, with a note
- * (counting the rows listed) when the server cut it at its cap. Information only; nothing moves.
+ * (counting the rows listed) when the server cut it at its cap. With a milestone of this project that drives another project's end (2.6.0, `criticalChain.drivenProjects`) a last part,
+ * "Drives other projects", follows: a sentence (which also says why an outlined bar can show slack), the cut line when the server cut the list and the table (`DrivesTable`, a link to
+ * each driven project's page) - only when a row exists. Information only; nothing moves.
  */
 export default function CriticalChain({ view }: { view: ProjectView }) {
   const { t } = useTranslation();
   const { onChain, withSlack } = chainEntries(view);
   const { upstreamTruncated } = view.criticalPath;
   const arrows = criticalArrowRows(view, view.criticalChain);
+  const driven = drivenRows(view, view.criticalChain);
   // "Empty" means two things: no critical member upstream at all (the chain lies inside this project), or every one is drawn on the timeline.
   const allDrawn = onChain.length === 0 && view.criticalPath.upstream.some((entry) => entry.critical);
   return (
@@ -81,6 +86,22 @@ export default function CriticalChain({ view }: { view: ProjectView }) {
         <Text size="sm" c="dimmed">
           {withSlack.length === 0 ? t("project.critical.truncatedNone") : t("project.critical.truncated", { count: withSlack.length })}
         </Text>
+      )}
+      {driven.length > 0 && (
+        <>
+          <Text size="sm" fw={600}>
+            {t("project.drives.title")}
+          </Text>
+          <Text size="sm" c="dimmed">
+            {t("project.drives.intro", { count: driven.length })}
+          </Text>
+          {view.criticalChain.drivenTruncated === true && (
+            <Text size="sm" c="dimmed">
+              {t("project.drives.truncated", { count: view.criticalChain.drivenProjects?.length ?? 0 })}
+            </Text>
+          )}
+          <DrivesTable rows={driven} projectColumn={false} />
+        </>
       )}
     </Stack>
   );

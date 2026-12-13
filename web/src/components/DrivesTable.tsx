@@ -9,11 +9,11 @@ import TableDisclosure from "./TableDisclosure";
 const TABLE_MAX_HEIGHT = 420;
 
 /**
- * "Drives other projects" (2.5.0), the team page's Critical chain section's second table (behind a disclosure; the section's heading names it): one row per milestone of the
- * team that drives the end of another project - the milestone, its own project, its own slack (the figure the Slack column shows) and the driven projects, every name a link, so
- * the user can go to the project's page, which draws its whole chain. Information only; the figures are the server's.
+ * "Drives other projects" (2.5.0), a Critical chain section's table (behind a disclosure; the section's heading names it): one row per milestone that drives the end of another
+ * project - the milestone, its own project (the team page's; the project page passes `projectColumn={false}`: every row is its own), its own slack (the figure the Slack column shows) and
+ * the driven projects, every name a link, so the user can go to the project's page, which draws its whole chain. Information only; the figures are the server's.
  */
-export default function DrivesTable({ rows }: { rows: readonly DrivenRow[] }) {
+export default function DrivesTable({ rows, projectColumn = true }: { rows: readonly DrivenRow[]; projectColumn?: boolean }) {
   const { t } = useTranslation();
   const label = t("timeline.drives.aria");
   return (
@@ -23,7 +23,7 @@ export default function DrivesTable({ rows }: { rows: readonly DrivenRow[] }) {
           <Table.Thead>
             <Table.Tr>
               <Table.Th>{t("project.column.milestone")}</Table.Th>
-              <Table.Th>{t("teams.view.column.project")}</Table.Th>
+              {projectColumn && <Table.Th>{t("teams.view.column.project")}</Table.Th>}
               <Table.Th>{t("project.column.slack")}</Table.Th>
               <Table.Th>{t("timeline.drives.column")}</Table.Th>
             </Table.Tr>
@@ -34,9 +34,11 @@ export default function DrivesTable({ rows }: { rows: readonly DrivenRow[] }) {
                 <Table.Td>
                   <EntityLink entity={{ kind: "milestone", id: milestone.id, projectId: milestone.projectId }} name={milestone.name} size="sm" />
                 </Table.Td>
-                <Table.Td>
-                  <EntityLink entity={{ kind: "project", id: milestone.projectId }} name={milestone.projectName} size="sm" />
-                </Table.Td>
+                {projectColumn && (
+                  <Table.Td>
+                    <EntityLink entity={{ kind: "project", id: milestone.projectId }} name={milestone.projectName ?? ""} size="sm" />
+                  </Table.Td>
+                )}
                 <Table.Td style={{ whiteSpace: "nowrap" }}>
                   <SlackCell slackDays={milestone.slackDays} critical={milestone.critical} />
                 </Table.Td>

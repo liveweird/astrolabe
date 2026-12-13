@@ -40,6 +40,11 @@ describe("drivenRows", () => {
     ]);
   });
 
+  test("a project page's milestones (no project name of their own) have rows too", () => {
+    const view = { scheduled: [{ id: 1, name: "m1", projectId: 7, slackDays: 0, critical: true }] };
+    expect(drivenRows(view, block([project(20, "Alpha", [1])])).map((row) => [row.milestone.id, row.drives.length])).toEqual([[1, 1]]);
+  });
+
   test("empty without the block or without the keys", () => {
     const view = { scheduled: [ms(1)] };
     expect(drivenRows(view, undefined)).toEqual([]);

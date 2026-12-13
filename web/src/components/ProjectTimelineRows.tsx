@@ -3,7 +3,9 @@ import { Text } from "@mantine/core";
 import type { TFunction } from "i18next";
 import type { DependencyEndpoint } from "../api/dependencies";
 import type { ProjectMilestone, ProjectView, UpstreamEntity } from "../api/milestones";
+import type { TeamDrivenProject } from "../api/teams";
 import { barList, baselineBars, newSince, removedRows } from "../utils/baselineOverlay";
+import { drivesSentence, isMarked, NO_DRIVES } from "../utils/drives";
 import { idleBands } from "../utils/idleGaps";
 import { addDays } from "../utils/isoDate";
 import { baselineUnscheduledIds, jiraBar, jiraScheduleDates, jiraTrayRowId, jiraTrayRows, siteUrls, type JiraWindow } from "../utils/jiraBars";
@@ -18,6 +20,7 @@ import { MilestoneFlags } from "./MilestoneFlags";
 import MilestoneMenu, { type MilestoneActions } from "./MilestoneMenu";
 import NameCell from "./MilestoneNameCell";
 import PoolCell from "./PoolCell";
+import DrivesSlackCell from "./DrivesSlackCell";
 import SlackCell from "./SlackCell";
 import TeamNameCell from "./TeamNameCell";
 import EntityLink from "./EntityLink";
@@ -51,11 +54,15 @@ export function bandsOf(view: ProjectView, t: TFunction): TimelineBandData[] {
 }
 
 /**
- * The critical-path emphasis of one bar, applied only while the page's toggle is on AND the entity is critical: the bar's `emphasis`
- * and the ", on the critical path" suffix of its accessible name. Anything else keeps its name and carries no `emphasis` at all.
+ * The critical-path emphasis of one bar, applied only while the page's toggle is on: the bar's `emphasis` (the outline) and the suffixes of its accessible name. The outline is
+ * `isMarked` (critical, or driving another project's end - `drives`, 2.6.0); the words are separate: ", on the critical path" only when the entity IS critical, and the drives
+ * phrase (", drives the end of Z") only for a milestone that drives. A bar marked only because it drives says the second alone. Anything else keeps its name and carries no `emphasis` at all.
  */
-const emphasized = (t: TFunction, critical: boolean, describe: string): Pick<TimelineBarData, "describe" | "emphasis"> =>
-  critical ? { describe: `${describe}, ${t("timeline.bar.critical")}`, emphasis: "critical" } : { describe };
+const emphasized = (t: TFunction, critical: boolean, describe: string, drives: readonly TeamDrivenProject[] = NO_DRIVES): Pick<TimelineBarData, "describe" | "emphasis"> => {
+  const named = critical ? `${describe}, ${t("timeline.bar.critical")}` : describe;
+  const said = drives.length > 0 ? `${named}, ${drivesSentence(t, drives)}` : named;
+  return isMarked({ critical }, drives) ? { describe: said, emphasis: "critical" } : { describe: said };
+};
 
 /**
  * The cells of a row with the optional Pool cell (2.0, while the rows name two or more pools), the Flags cell (1.3, while some scheduled milestone is linked to Jira or flagged) and then the
@@ -185,6 +192,9 @@ export function ghostRow(
 /** What the milestone and baseline rows need beyond the view: the page's critical-path toggle and whether the Flags and Pool columns are shown. */
 type RowOptions = { criticalPath: boolean; flagsColumn: boolean; poolColumn: boolean };
 
+/** The projects each of this project's milestones drives (`drivesByMilestone` of the view's block); empty while the toggle is off, so the rows are the ones of 2.5.x. */
+export type DrivesByMilestone = ReadonlyMap<number, readonly TeamDrivenProject[]>;
+
 /**
  * One row per scheduled milestone (name, team, estimate, the row menu; one bar, editable only with the milestone's `can.schedule`), each with its
  * baseline shadow bar and, with `jira` (the "Jira dates" toggle on), its dashed Jira bar.
@@ -192,7 +202,8 @@ type RowOptions = { criticalPath: boolean; flagsColumn: boolean; poolColumn: boo
 export function milestoneRows(
   view: ProjectView,
   t: TFunction,
-  { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current }: RowOptions & {
+  { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current, drives }: RowOptions & {
+    drives: DrivesByMilestone;
     actions: MilestoneActions;
     jira: JiraWindow | null;
     conflicts: ReadonlyMap<BarId, number>;
@@ -202,6 +213,7 @@ export function milestoneRows(
 ): TimelineRowData[] {
   const canLink = view.project.can.createDependency;
   const sites = siteUrls(view.jiraSites);
+  const drivesOf = (id: number) => drives.get(id) ?? NO_DRIVES;
   // With `?baseline=` the view carries the overlay - a shadow bar per row the baseline had scheduled, a dimmed "(new …)" mark on a milestone it did not know.
   const overlay = view.baseline;
   const shadows = overlay === undefined ? null : baselineBars(overlay, view.scheduled, t);
@@ -219,7 +231,7 @@ export function milestoneRows(
         hasMenu(milestone, canLink) ? (stop: RovingTarget) => <MilestoneMenu milestone={milestone} actions={actions} canLink={canLink} trigger={stop} /> : null,
       ],
       flagsColumn ? <MilestoneFlags key="flags" flags={milestone.flags} link={milestone.jira} sites={sites} /> : null,
-      criticalPath ? <SlackCell key="slack" slackDays={milestone.slackDays} critical={milestone.critical} /> : null,
+      criticalPath ? <DrivesSlackCell key="slack" slackDays={milestone.slackDays} critical={milestone.critical} drives={drivesOf(milestone.id)} /> : null,
       // The effective pool, with the "own" word on an override (2.0).
       poolColumn ? <PoolCell key="pool" poolId={milestone.effectivePoolId} own={milestone.poolId !== null} /> : null,
     ),
@@ -249,6 +261,7 @@ export function milestoneRows(
                   ),
                   conflicts.get(milestone.id) ?? 0,
                 ),
+                drivesOf(milestone.id),
               ),
               editable: milestone.can.schedule,
               ...teamTint(colours, milestone.teamId),

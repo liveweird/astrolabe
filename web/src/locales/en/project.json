@@ -170,6 +170,13 @@
       "chain": "Critical"
     }
   },
+  "drives": {
+    "title": "Drives other projects",
+    "intro_one": "{{count}} milestone of this project drives the end of another project: it has no slack toward that end. That is why an outlined bar can show slack toward this project's end; the second line of its Slack cell names the project. The table below lists them; a project's page draws its whole chain.",
+    "intro_other": "{{count}} milestones of this project drive the end of other projects: they have no slack toward those ends. That is why an outlined bar can show slack toward this project's end; the second line of its Slack cell names the projects. The table below lists them; a project's page draws its whole chain.",
+    "truncated_one": "This project's milestones drive the end of more projects than the page lists: only one project is listed.",
+    "truncated_other": "This project's milestones drive the end of more projects than the page lists: the first {{count}} projects are listed."
+  },
   "summaryTag": "(whole project)",
   "ghostName": "{{project}} › {{name}}",
   "ghostSpan": "{{name}}, {{start}} to {{end}}",
