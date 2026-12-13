@@ -96,7 +96,7 @@
       "intro_one": "{{count}} kamień milowy tego zespołu wyznacza koniec innych projektów (jednego lub więcej; bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
       "intro_few": "{{count}} kamienie milowe tego zespołu wyznaczają koniec innych projektów (bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
       "intro_many": "{{count}} kamieni milowych tego zespołu wyznacza koniec innych projektów (bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
-      "intro_other": "{{count}} kamienia milowego tego zespołu wyznacza koniec innych projektów (bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
+      "intro_other": "{{count}} kamieni milowych tego zespołu wyznacza koniec innych projektów (bez luzu względem tych końców). Tabela poniżej wymienia projekty; strona projektu rysuje cały jego łańcuch.",
       "truncated_one": "Ten zespół wyznacza koniec większej liczby projektów, niż wypisuje strona: wypisano tylko jeden projekt.",
       "truncated_few": "Ten zespół wyznacza koniec większej liczby projektów, niż wypisuje strona: wypisano pierwsze {{count}} projekty.",
       "truncated_many": "Ten zespół wyznacza koniec większej liczby projektów, niż wypisuje strona: wypisano pierwszych {{count}} projektów.",
