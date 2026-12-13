@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { TeamCriticalChain, TeamDrivenProject, TeamMilestone } from "../api/teams";
-import { drivenRows, drivesByMilestone, isMarked, NO_DRIVES } from "./teamDrives";
+import { drivenRows, drivesByMilestone, isMarked, NO_DRIVES } from "./drives";
 
 const ms = (id: number, critical = false): TeamMilestone => ({ id, name: `m${id}`, projectId: 7, projectName: "Own", slackDays: 3, critical }) as unknown as TeamMilestone;
 const project = (projectId: number, projectName: string, milestoneIds: number[]): TeamDrivenProject => ({ projectId, projectName, milestoneIds });

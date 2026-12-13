@@ -39,9 +39,9 @@ export function drivenRows(view: Pick<TeamView, "scheduled">, chain: TeamCritica
   });
 }
 
-/** The cell's second line: "drives Z" for one project, "drives 3 projects" for several (a plural family, `teams.view.drives.cell`). */
-export const drivesLine = (t: TFunction, drives: readonly TeamDrivenProject[]): string => t("teams.view.drives.cell", { count: drives.length, project: drives[0]?.projectName ?? "" });
+/** The cell's second line: "drives Z" for one project, "drives 3 projects" for several (a plural family, `timeline.drives.cell`). */
+export const drivesLine = (t: TFunction, drives: readonly TeamDrivenProject[]): string => t("timeline.drives.cell", { count: drives.length, project: drives[0]?.projectName ?? "" });
 
-/** Every driven project's name in one sentence: the cell's `title` and the part of the bar's accessible description (`teams.view.drives.bar`, translated whole, never concatenated). */
+/** Every driven project's name in one sentence: the cell's `title` and the part of the bar's accessible description (`timeline.drives.bar`, translated whole, never concatenated). */
 export const drivesSentence = (t: TFunction, drives: readonly TeamDrivenProject[]): string =>
-  t("teams.view.drives.bar", { count: drives.length, project: drives[0]?.projectName ?? "", projects: drives.map((project) => project.projectName).join("; ") });
+  t("timeline.drives.bar", { count: drives.length, project: drives[0]?.projectName ?? "", projects: drives.map((project) => project.projectName).join("; ") });

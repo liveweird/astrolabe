@@ -31,6 +31,16 @@
     "hide": "Hide the critical arrows",
     "aria": "Critical arrows on this page"
   },
+  "drives": {
+    "cell_one": "drives {{project}}",
+    "cell_other": "drives {{count}} projects",
+    "bar_one": "drives the end of {{project}}",
+    "bar_other": "drives the end of {{count}} projects: {{projects}}",
+    "aria": "Milestones that drive other projects",
+    "show": "Show the milestones that drive other projects",
+    "hide": "Hide the milestones that drive other projects",
+    "column": "Drives the end of"
+  },
   "pinned": "pinned",
   "jiraToggle": "Jira dates",
   "jiraTrayNote": "Jira: {{start}} to {{end}}",

@@ -2,9 +2,9 @@ import { Stack, Text, Title } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TeamCriticalChain as ChainBlock, TeamView } from "../api/teams";
 import { criticalArrowRows } from "../utils/teamChain";
-import { drivenRows } from "../utils/teamDrives";
+import { drivenRows } from "../utils/drives";
 import CriticalArrowsTable from "./CriticalArrowsTable";
-import TeamDrivesTable from "./TeamDrivesTable";
+import DrivesTable from "./DrivesTable";
 
 /**
  * The note under the timeline's title while the toggle is on (`id` is what the toggle's `aria-describedby` names): the figures are toward each milestone's
@@ -37,7 +37,7 @@ export function TeamCriticalNote({ id, chain }: { id: string; chain: ChainBlock 
  * another project's end): the ACCESSIBLE surface of the critical arrows, which are `aria-hidden` decoration. One sentence with the number of ghost rows the chain added, a dimmed line when the
  * server cut the chain at its cap, and - behind a disclosure - one table row per critical dependency of the chain: predecessor and successor each with their
  * project and team as links, the type and the lag. The rows are the team's own critical links and the block's (`criticalArrowRows`). With a milestone that drives another project's
- * end (`drivenRows`) a second table follows, "Drives other projects" (`TeamDrivesTable`), with its own sentence and, when the server cut the list, the cut line. Information only;
+ * end (`drivenRows`) a second table follows, "Drives other projects" (`DrivesTable`), with its own sentence and, when the server cut the list, the cut line. Information only;
  * nothing moves; with neither the page has no section. `chain` is `undefined` while the document is the plain one on its way.
  */
 export default function TeamCriticalChain({ view, chain }: { view: Pick<TeamView, "dependencies" | "scheduled">; chain: ChainBlock | undefined }) {
@@ -74,7 +74,7 @@ export default function TeamCriticalChain({ view, chain }: { view: Pick<TeamView
               {t("teams.view.drives.truncated", { count: chain.drivenProjects?.length ?? 0 })}
             </Text>
           )}
-          <TeamDrivesTable rows={driven} />
+          <DrivesTable rows={driven} />
         </>
       )}
     </Stack>

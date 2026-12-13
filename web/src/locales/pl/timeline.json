@@ -35,6 +35,20 @@
     "hide": "Ukryj strzałki krytyczne",
     "aria": "Strzałki krytyczne na tej stronie"
   },
+  "drives": {
+    "cell_one": "wyznacza koniec: {{project}}",
+    "cell_few": "wyznacza koniec {{count}} projektów",
+    "cell_many": "wyznacza koniec {{count}} projektów",
+    "cell_other": "wyznacza koniec {{count}} projektów",
+    "bar_one": "wyznacza koniec projektu {{project}}",
+    "bar_few": "wyznacza koniec {{count}} projektów: {{projects}}",
+    "bar_many": "wyznacza koniec {{count}} projektów: {{projects}}",
+    "bar_other": "wyznacza koniec {{count}} projektów: {{projects}}",
+    "aria": "Kamienie milowe wyznaczające koniec innych projektów",
+    "show": "Pokaż kamienie milowe wyznaczające koniec innych projektów",
+    "hide": "Ukryj kamienie milowe wyznaczające koniec innych projektów",
+    "column": "Wyznacza koniec projektu"
+  },
   "pinned": "terminy przypięte",
   "jiraToggle": "Daty z Jiry",
   "jiraTrayNote": "Jira: od {{start}} do {{end}}",

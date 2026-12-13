@@ -1,6 +1,6 @@
 import { Stack, Table } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import type { DrivenRow } from "../utils/teamDrives";
+import type { DrivenRow } from "../utils/drives";
 import EntityLink from "./EntityLink";
 import ScrollRegion from "./ScrollRegion";
 import SlackCell from "./SlackCell";
@@ -13,11 +13,11 @@ const TABLE_MAX_HEIGHT = 420;
  * team that drives the end of another project - the milestone, its own project, its own slack (the figure the Slack column shows) and the driven projects, every name a link, so
  * the user can go to the project's page, which draws its whole chain. Information only; the figures are the server's.
  */
-export default function TeamDrivesTable({ rows }: { rows: readonly DrivenRow[] }) {
+export default function DrivesTable({ rows }: { rows: readonly DrivenRow[] }) {
   const { t } = useTranslation();
-  const label = t("teams.view.drives.aria");
+  const label = t("timeline.drives.aria");
   return (
-    <TableDisclosure showLabel={t("teams.view.drives.show")} hideLabel={t("teams.view.drives.hide")}>
+    <TableDisclosure showLabel={t("timeline.drives.show")} hideLabel={t("timeline.drives.hide")}>
       <ScrollRegion label={label} minWidth={640} maxHeight={TABLE_MAX_HEIGHT}>
         <Table aria-label={label} stickyHeader>
           <Table.Thead>
@@ -25,7 +25,7 @@ export default function TeamDrivesTable({ rows }: { rows: readonly DrivenRow[] }
               <Table.Th>{t("project.column.milestone")}</Table.Th>
               <Table.Th>{t("teams.view.column.project")}</Table.Th>
               <Table.Th>{t("project.column.slack")}</Table.Th>
-              <Table.Th>{t("teams.view.drives.column")}</Table.Th>
+              <Table.Th>{t("timeline.drives.column")}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>

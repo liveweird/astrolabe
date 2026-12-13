@@ -14,7 +14,7 @@ import { teamColourVar } from "../utils/teamColours";
 import { teamColumnPlan, teamTimelineColumns } from "../utils/teamTimelineColumns";
 import { proposalBars, proposalRows, type TeamProposalView } from "../utils/scheduleProposal";
 import { chainArrowSpecs, chainProjectNames } from "../utils/teamChain";
-import { drivesByMilestone, drivesSentence, isMarked, NO_DRIVES } from "../utils/teamDrives";
+import { drivesByMilestone, drivesSentence, isMarked, NO_DRIVES } from "../utils/drives";
 import { ghostGroup, type LinkedEnd } from "../utils/teamLinkedRows";
 import type { TeamRunPreview } from "../utils/teamRunPreview";
 import type { BarId, RovingTarget, TimelineBarData, TimelineRowData } from "../utils/timelineModel";
@@ -24,7 +24,7 @@ import { jiraBar, jiraTrayBars, siteUrls, type JiraWindow } from "../utils/jiraB
 import { MilestoneFlags, NameWithFlags } from "./MilestoneFlags";
 import PinMark from "./PinMark";
 import PoolCell from "./PoolCell";
-import TeamSlackCell from "./TeamSlackCell";
+import DrivesSlackCell from "./DrivesSlackCell";
 import MilestoneMenu, { type TeamActions } from "./TeamTimelineMenu";
 import { baselineAppendedRows, estimateText, ghostGroupRows, jiraTrayAppendedRows, linkedRows, runDashedBars } from "./TeamTimelineRows";
 import Timeline, { type TimelineHandle } from "./Timeline";
@@ -137,7 +137,7 @@ const proposalBarOf = (proposed: ReadonlyMap<number, TimelineBarData>, milestone
  * are drawn heavier. Off, none of it is in the DOM. With the view's `criticalChain` (1.27, requested only while the toggle is on) the other teams' milestones and
  * whole projects on the chain through this team's work are appended as read-only ghost rows after the scheduled ones, and the chain's links are critical arrows between rows.
  * With its `drivenProjects` (2.5.0) a milestone that drives the end of another project is outlined too, says so in a second Slack line and in its bar's name
- * (`teamDrives.ts`; the figure stays its own project's).
+ * (`drives.ts`; the figure stays its own project's).
  * With `linked` (2.4.0, the "Linked work" toggle) every other far end of a drawable link of the team's work joins them in ONE group, ordered by start, end, name; the links' arrows reach them as ever.
  *
  * With a `run` (1.38, a cross-team run planned from this page, `proposal` being this team's block of it) the other teams' milestones and the whole projects that a link of this team's work names and
@@ -207,7 +207,7 @@ export default function TeamTimeline({
     if (!poolColumn && !flagsColumn && !criticalPath) return cells;
     const pool = milestone === null ? "" : <PoolCell key="pool" poolId={milestone.effectivePoolId} own={milestone.poolId !== null} />;
     const flags = milestone === null ? "" : <MilestoneFlags key="flags" flags={milestone.flags} link={milestone.jira} sites={sites} />;
-    const slack = milestone === null ? (own ?? "") : <TeamSlackCell key="slack" slackDays={milestone.slackDays} critical={milestone.critical} drives={drivesOf(milestone.id)} />;
+    const slack = milestone === null ? (own ?? "") : <DrivesSlackCell key="slack" slackDays={milestone.slackDays} critical={milestone.critical} drives={drivesOf(milestone.id)} />;
     return [...cells.slice(0, -1), ...(poolColumn ? [pool] : []), ...(flagsColumn ? [flags] : []), ...(criticalPath ? [slack] : []), ...cells.slice(-1)];
   };
   const proposed = proposalBars(proposal?.drawn ?? proposal?.moves ?? [], t);
