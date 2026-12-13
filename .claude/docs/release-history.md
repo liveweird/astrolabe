@@ -13,6 +13,25 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.6.0 — which other projects a milestone drives, on the project page and the Roadmap
+
+The user's request of 2026-12-13 ("ship the Dependabot round as 2.5.1 and then plan D5" → "yes" to building on all six recommendations); the BACKLOG item "The project page and the Roadmap do not say which other projects a milestone drives (2.5.0 D5)". Planned by the architect, built on `rel/2.6.0` in six reviewed slices (two server, three web, e2e) plus the review follow-ups. No migration (schema 39), no new operation.
+
+The user's answers (each the recommended option, 2026-12-13):
+
+- **Q1 the Roadmap:** inside the existing "Critical path to…" pick: the panel also lists the projects whose end the picked project's milestones drive; no new toggle, column, outline or arrow (b: the project page only; c: a marker on every row).
+- **Q2 the Roadmap's grain:** one row per driven project with the count of driving milestones and a link (b: one row per milestone).
+- **Q3 the project page:** as on the team page (2.5.0 D2): the outline, the dimmed "drives Z" line under the slack and the bar's name; a drives-only bar does not say "on the critical path" (b: text only).
+- **Q4 gate and wire:** the existing Critical path toggle gates the display; the project view always carries `criticalChain.drivenProjects` (absent when empty) (b: a new `?drives=true`).
+- **Q5 rows toward the driven project:** none, names and links (b: the forward chain as ghost rows).
+- **Q6 caps:** the team view's on the project view (100 projects, 1,000 pairs, `drivenTruncated`); the Roadmap's list at most one entry per plan project (b: uncapped).
+
+- **Server:** `GET /views/project/{id}` gains `criticalChain.drivenProjects`/`drivenTruncated` (the team view's shape and caps, a shared tail); the roadmap and programs `?criticalPath=N` block gains `drivenProjects` (`{projectId, milestones}`, by name then id, fails closed on an unknown project); both from the unchanged `drivenEnds` over the graph each view already loads (no new statement; its cost is O(driven ends x graph), unmeasured).
+- **Web:** the team page's pieces made page-neutral (`utils/drives.ts`, `DrivesSlackCell`, `DrivesTable`, `timeline.drives.*`); the project page's rows and Critical chain section; the Roadmap panel's "Drives other projects" block with the page's "(not shown)" marks; the one-milestone sentence fixed on the team page too.
+- **Known gap:** a project-level SS/SF link out of a project (its own START driving another end) marks no milestone; pinned by a test, documented in `planning-model.md`.
+- **API:** two optional properties, one new schema (`RoadmapDrivenProject`).
+- **Not built (BACKLOG):** the options not chosen; the project-START gap; the Polish texts unread by a native speaker.
+
 ### v2.5.1 — Dependabot round 4
 
 The user's request of 2026-12-13 ("ship the Dependabot round as 2.5.1"): the two Dependabot PRs open after 2.5.0 (#69, #74), superseded by one hand-assembled change on `rel/2.5.1` (`dependencies.md` "Dependency history"). No migration (schema 39).

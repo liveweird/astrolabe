@@ -17,6 +17,18 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.6.0",
+    date: "2026-12-13",
+    en: `**Which other projects your work drives, on the project page and the Roadmap**
+
+- **Project page:** with **Critical path** on, a milestone that sets another project's end date is outlined like the critical ones, even when it has slack in this project. Under its slack it names the project it drives, and the **Critical chain** section lists these milestones with links to the projects they drive.
+- **Roadmap:** **Critical path to…** a project now also lists the other projects whose end that project's milestones set, with how many milestones set it and a link to each.`,
+    pl: `**Które inne projekty wyznacza Twoja praca, na stronie projektu i na Roadmapie**
+
+- **Strona projektu:** przy włączonej **Ścieżce krytycznej** kamień milowy, który wyznacza datę końca innego projektu, jest obrysowany jak krytyczne, nawet gdy ma luz w tym projekcie. Pod luzem podaje projekt, który wyznacza, a sekcja **Łańcuch krytyczny** wymienia te kamienie milowe z linkami do tych projektów.
+- **Roadmapa:** **Ścieżka krytyczna do…** projektu wymienia teraz także inne projekty, których koniec wyznaczają jego kamienie milowe, z liczbą tych kamieni milowych i linkiem do każdego.`,
+  },
+  {
     version: "2.5.1",
     date: "2026-12-13",
     en: `**Updated foundations**
