@@ -22,8 +22,9 @@ internal val SNAPSHOT = IsolationLevel.REPEATABLE_READ
  * over the WHOLE active plan graph ([loadCriticalPath], `CriticalPathKernels`), then derives the span
  * and the drift with [SpanKernels], checks the links ([projectDependencies], the pure [DependencyKernels]) and computes the caller's
  * `can` flags with [PlanPermissions]. The `criticalChain` (2.4.0) comes from that same read ([ProjectCriticalPath.chain], capped by
- * [maxChainMembers] and [maxChainLinks]). The project, its program and its work stream must all be active (null = the route's 404).
- * Milestones are split into the scheduled (by start, end, name, id) and the unscheduled (by name, id);
+ * [maxChainMembers] and [maxChainLinks]; since 2.6.0 its driven projects by [maxDrivenProjects] and [maxDrivenPairs]).
+ * The project, its program and its work stream must all be active (null = the route's 404). Milestones are split into the scheduled
+ * (by start, end, name, id) and the unscheduled (by name, id);
  * names sort case-insensitively. The transaction is READ ONLY at REPEATABLE READ so that the revision, the project's milestones,
  * the links, the external ends and the chains are ONE snapshot (the default READ COMMITTED would let each
  * statement see a different committed plan, e.g. a link whose end the milestone read predates). The Jira links and flags of the project
@@ -34,6 +35,8 @@ class ProjectViewService(
     private val external: ExternalFlagSource = NoExternalFlags,
     private val maxChainMembers: Int = MAX_TEAM_CHAIN_MEMBERS,
     private val maxChainLinks: Int = MAX_TEAM_CHAIN_LINKS,
+    private val maxDrivenProjects: Int = MAX_TEAM_DRIVEN_PROJECTS,
+    private val maxDrivenPairs: Int = MAX_TEAM_DRIVEN_PAIRS,
 ) {
     suspend fun view(
         projectId: UInt, actor: PlanActor,
@@ -105,7 +108,7 @@ class ProjectViewService(
             dependencies = dependencies,
             idleGaps = idleGapViewsOf(scheduled.mapNotNull { it.span }, calendar),
             criticalPath = critical.view,
-            criticalChain = critical.chain(projectId, maxChainMembers, maxChainLinks),
+            criticalChain = critical.chain(projectId, maxChainMembers, maxChainLinks, maxDrivenProjects, maxDrivenPairs),
             jiraSites = outside.sites,
             baseline = baseline?.let { projectBaseline(it, projectId, span, milestones.map { m -> m.live }, calendar) },
         )

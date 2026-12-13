@@ -4284,7 +4284,7 @@ export interface components {
             /** @description The idle gaps inside the span of the milestones that hold a working day: the maximal runs of 3 or more working days on which none of the project's milestones is in progress (weekends and public holidays neither count nor break a run), by start date; empty when there are none. */
             idleGaps: components["schemas"]["IdleGap"][];
             criticalPath: components["schemas"]["CriticalPath"];
-            /** @description The whole zero-slack chain toward this project's end, at any distance: `members` are the critical entries of `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500; a link with an end in this project is in `dependencies`). Always present, live, the same for every caller; the team view's shape. */
+            /** @description The whole zero-slack chain toward this project's end, at any distance: `members` are the critical entries of `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500; one with an end in this project is in `dependencies`). `drivenProjects`: the other projects whose end this project drives. */
             criticalChain: components["schemas"]["TeamCriticalChain"];
             /** @description The Jira connections, enabled or not, that a binding in this document's scope links to (a roadmap or programs document also lists a connection that only has milestone bindings), by connection id, once per document; the client builds a row's browse URL as `siteUrl + "/browse/" + jira.issueKey`. Empty when nothing is linked. */
             jiraSites: components["schemas"]["JiraSite"][];
@@ -4541,7 +4541,7 @@ export interface components {
             baseline?: components["schemas"]["TeamBaseline"];
             criticalChain?: components["schemas"]["TeamCriticalChain"];
         };
-        /** @description The critical chain's members that are not the viewed entity's own milestones, and the critical links between two of them. Team view: present only with `?criticalChain=true`, the chain THROUGH the team's milestones, toward the end of each project the team works on. Project view: always present, the whole zero-slack chain toward the project's end. A member lies on a zero-slack path; it need not be an end of a listed link. The same for every caller. */
+        /** @description The critical chain's members that are not the viewed entity's own milestones, and the critical links between two of them. Team view: present only with `?criticalChain=true`, the chain THROUGH the team's milestones, toward the end of each project the team works on. Project view: always present, the whole zero-slack chain toward the project's end. A member lies on a zero-slack path; it need not be an end of a listed link. Both views may add `drivenProjects`. The same for every caller. */
         TeamCriticalChain: {
             /** @description The milestones of other teams, and a project as a whole when a chain link names it, one per kind and id whatever number of the team's milestones or projects share it, nearest first (`hops`, start date, end date, name case-insensitively, kind, id). At most 100: the cut keeps every member with fewer hops, so it shortens the far end of the chain and opens no gap. */
             members: components["schemas"]["TeamChainMember"][];
@@ -4549,17 +4549,17 @@ export interface components {
             links: components["schemas"]["TeamChainLink"][];
             /** @description True when either list was cut at its cap. */
             truncated: boolean;
-            /** @description Team view only: the OTHER projects whose end a milestone of the team drives (zero slack toward it, at any distance, whether or not the team works there), by name case-insensitively, then id. Absent when none. At most 100 projects and 1,000 (project, milestone) pairs; a cut keeps the first in that order. */
+            /** @description The OTHER projects whose end a milestone of the viewed team (team view, with `criticalChain=true`) or project (project view) drives: zero slack toward it, at any distance, whether or not the team works there. By name case-insensitively, then id. Absent when none. At most 100 projects and 1,000 (project, milestone) pairs; a cut keeps the first in that order. */
             drivenProjects?: components["schemas"]["TeamDrivenProject"][];
-            /** @description Team view only. Present, and then `true`, only when `drivenProjects` was cut at its caps; absent otherwise. */
+            /** @description Team and project views. Present, and then `true`, only when `drivenProjects` was cut at its caps; absent otherwise. */
             drivenTruncated?: boolean;
         };
-        /** @description A project whose end milestones of the viewed team drive; the project is never the project of any of those milestones. */
+        /** @description A project whose end milestones of the viewed team or project drive; the project is never the project of any of those milestones. */
         TeamDrivenProject: {
             /** Format: int32 */
             projectId: number;
             projectName: string;
-            /** @description The ids, ascending, of the team's milestones whose start reaches this project's end over zero-slack links (at least one). */
+            /** @description The ids, ascending, of the viewed team's or project's milestones whose start reaches this project's end over zero-slack links (at least one). */
             milestoneIds: number[];
         };
         /** @description A milestone of another team (team view) or of another project (project view), or a whole project, on the critical chain. */

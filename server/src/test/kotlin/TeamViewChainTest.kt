@@ -296,7 +296,7 @@ class TeamViewChainTest {
         }
 
     @Test
-    fun `the keys exist only when there is something to say, and the project view never carries them`() = testApplication {
+    fun `the keys exist only when there is something to say, in the team view and in the project view`() = testApplication {
         usePostgresTestcontainer()
         val c = chain("tvdr2")
         val client = c.w.admin.client
@@ -305,7 +305,9 @@ class TeamViewChainTest {
         val busy = client.rawJson(chainPath(c.teamX)).jsonObject.getValue("criticalChain").jsonObject
         assertEquals(setOf("members", "links", "truncated", "drivenProjects"), busy.keys, "not cut: no drivenTruncated")
         val project = client.rawJson("/api/v1/views/project/${c.w.projectId}").jsonObject.getValue("criticalChain").jsonObject
-        assertEquals(setOf("members", "links", "truncated"), project.keys)
+        assertEquals(setOf("members", "links", "truncated"), project.keys, "P's own milestones drive nothing beyond P")
+        val drives = client.rawJson("/api/v1/views/project/${c.projectX}").jsonObject.getValue("criticalChain").jsonObject
+        assertEquals(setOf("members", "links", "truncated", "drivenProjects"), drives.keys, "since 2.6.0 the project view has them too")
         assertFalse(client.get(path(c.teamX)).bodyAsText().contains("driven"), "the plain document is unchanged")
     }
 

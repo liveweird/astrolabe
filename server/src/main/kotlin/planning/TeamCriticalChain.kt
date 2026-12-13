@@ -26,9 +26,9 @@ const val MAX_TEAM_DRIVEN_PAIRS = 1_000
  * shape. [links] with an end in the viewed team's or project's own milestones are already `dependencies[]` rows, `critical: true`.
  * [truncated]: either list was cut at [MAX_TEAM_CHAIN_MEMBERS] / [MAX_TEAM_CHAIN_LINKS].
  *
- * Team view only (the project view never carries them, the bytes are unchanged): [drivenProjects] are the OTHER projects whose end a
- * milestone of the team drives (zero slack toward it, whether or not the team works on it), present only when there is one;
- * [drivenTruncated] is `true` only when that list was cut at [MAX_TEAM_DRIVEN_PROJECTS] / [MAX_TEAM_DRIVEN_PAIRS], else absent.
+ * Both views (2.5.0 the team's, 2.6.0 the project's): [drivenProjects] are the OTHER projects whose end a milestone of the team (the
+ * project) drives (zero slack toward it, whether or not the team works on it), present only when there is one; [drivenTruncated] is
+ * `true` only when that list was cut at [MAX_TEAM_DRIVEN_PROJECTS] / [MAX_TEAM_DRIVEN_PAIRS], else absent.
  */
 @Serializable
 data class TeamCriticalChain(
@@ -41,7 +41,7 @@ data class TeamCriticalChain(
     val drivenTruncated: Boolean? = null,
 )
 
-/** One project whose end the team's milestones [milestoneIds] (ascending, all of the team, none of this project) drive. */
+/** One project whose end the viewed team's (project's) milestones [milestoneIds] (ascending, none of this project) drive. */
 @Serializable
 data class TeamDrivenProject(val projectId: UInt, val projectName: String, val milestoneIds: List<UInt>)
 
@@ -95,8 +95,18 @@ internal fun teamCriticalChain(
         linkIds.addAll(result.chain.linkIds)
     }
     val chain = assembleCriticalChain(hops, chainOf, linkIds, load.milestones, load.projectNames, load.links, maxMembers, maxLinks)
-    val (driven, cut) = drivenProjects(load.driven, load.projectNames, maxDrivenProjects, maxDrivenPairs)
-    return chain.copy(drivenProjects = driven.ifEmpty { null }, drivenTruncated = true.takeIf { cut })
+    return chain.withDriven(load.driven, load.projectNames, maxDrivenProjects, maxDrivenPairs)
+}
+
+/** This block with its [drivenProjects] keys filled from [driven] (both views' tail): each key stays absent when it has nothing to say. */
+internal fun TeamCriticalChain.withDriven(
+    driven: Map<UInt, List<UInt>>,
+    projectNames: Map<UInt, String>,
+    maxProjects: Int,
+    maxPairs: Int,
+): TeamCriticalChain {
+    val (kept, cut) = drivenProjects(driven, projectNames, maxProjects, maxPairs)
+    return copy(drivenProjects = kept.ifEmpty { null }, drivenTruncated = true.takeIf { cut })
 }
 
 /**

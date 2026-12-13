@@ -188,10 +188,11 @@ object CriticalPathKernels {
     }
 
     /**
-     * The projects whose END a seed milestone drives (team view, `?criticalChain=true`): project id to the ascending ids of the
-     * [seedMilestones] whose START reaches that END over zero-slack edges, i.e. exactly the seeds the project's own page lists as
-     * critical (every slack is >= 0 and a milestone's start-to-end edge is 0). A seed's own project is never one of its keys, an
-     * unscheduled seed drives nothing, and a project no seed drives is no key. The graph and its edges are those of [analyseAll].
+     * The projects whose END a seed milestone drives (the team view with `?criticalChain=true`; since 2.6.0 the project view,
+     * its own milestones as seeds): project id to the
+     * ascending ids of the [seedMilestones] whose START reaches that END over zero-slack edges, i.e. exactly the seeds the project's own
+     * page lists as critical (every slack is >= 0 and a milestone's start-to-end edge is 0). A seed's own project is never one of its
+     * keys, an unscheduled seed drives nothing, and a project no seed drives is no key. The graph and its edges are those of [analyseAll].
      */
     fun drivenEnds(
         seedMilestones: Set<UInt>,

@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -147,9 +148,9 @@ class ProjectViewChainTest {
     fun `a project with no upstream answers an empty block, present`() = testApplication {
         usePostgresTestcontainer()
         val c = chain("pvch4")
-        val raw = c.w.admin.client.rawJson(path(c.projectX)).jsonObject
+        val raw = c.w.admin.client.rawJson(path(c.projectZ)).jsonObject
         val block = assertNotNull(raw["criticalChain"], "always present")
-        assertEquals("""{"members":[],"links":[],"truncated":false}""", block.toString())
+        assertEquals("""{"members":[],"links":[],"truncated":false}""", block.toString(), "z1 reaches p1 with slack: drives nothing")
         val empty = TestPlan.project(c.w.programId, c.w.projectOwner.personId!!)
         assertEquals(emptyList(), c.w.admin.client.projectView(empty).criticalChain.members, "nothing scheduled")
     }
@@ -204,5 +205,82 @@ class ProjectViewChainTest {
         } finally {
             TestPlan.deleteBaseline(baselineId)
         }
+    }
+
+    private val admin = PlanActor(isAdmin = true, personId = null, roadmapEditor = false, managedTeamIds = emptySet())
+
+    @Test
+    fun `the block names the other projects whose end the project's milestones drive, at any distance`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvdr1")
+        val client = c.w.admin.client
+        // X's x1 ends before y1 starts (project Y) and, through y1, before p1 starts (project P, two links away).
+        val x = assertNotNull(client.projectView(c.projectX).criticalChain.drivenProjects)
+        assertEquals(mapOf(c.projectY to listOf(c.x1), c.w.projectId to listOf(c.x1)), x.associate { it.projectId to it.milestoneIds })
+        assertEquals(x.map { client.projectView(it.projectId).project.name }, x.map { it.projectName })
+        assertEquals(x.map { it.projectName }.sortedBy { it.lowercase() }, x.map { it.projectName }, "by name")
+        // Y's y1 and y2 both reach p1 over zero slack: P only.
+        val y = assertNotNull(client.projectView(c.projectY).criticalChain.drivenProjects)
+        assertEquals(mapOf(c.w.projectId to listOf(c.y1, c.y2)), y.associate { it.projectId to it.milestoneIds })
+        assertNull(client.projectView(c.projectX).criticalChain.drivenTruncated)
+    }
+
+    @Test
+    fun `the keys are absent when nothing is driven, and the driven project's own view lists those milestones as critical members`() =
+        testApplication {
+            usePostgresTestcontainer()
+            val c = chain("pvdr2")
+            val client = c.w.admin.client
+            suspend fun keys(id: UInt) = client.rawJson(path(id)).jsonObject.getValue("criticalChain").jsonObject.keys
+            assertEquals(setOf("members", "links", "truncated"), keys(c.w.projectId), "P ends the chain")
+            assertEquals(setOf("members", "links", "truncated"), keys(c.projectZ), "z1 reaches p1 with slack")
+            assertEquals(setOf("members", "links", "truncated", "drivenProjects"), keys(c.projectX))
+            for (source in listOf(c.projectX, c.projectY)) {
+                for (driven in assertNotNull(client.projectView(source).criticalChain.drivenProjects)) {
+                    val theirs = client.projectView(driven.projectId)
+                    val critical = theirs.criticalPath.upstream.filter { it.critical && it.kind == EndpointKind.MILESTONE }.map { it.id }
+                    val members = theirs.criticalChain.members.filter { it.kind == EndpointKind.MILESTONE }.map { it.id }
+                    assertTrue(critical.containsAll(driven.milestoneIds), "${driven.projectName} lists ${driven.milestoneIds} as critical")
+                    assertTrue(members.containsAll(driven.milestoneIds), "and as chain members")
+                }
+            }
+        }
+
+    @Test
+    fun `small caps cut the driven list through the service, and exactly the cap is no cut`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvdr3")
+        val db = sharedDatabaseForTests()
+        val all = assertNotNull(assertNotNull(ProjectViewService(db).view(c.projectX, admin)).criticalChain.drivenProjects)
+        assertEquals(2, all.size)
+        val one = assertNotNull(ProjectViewService(db, maxDrivenProjects = 1).view(c.projectX, admin)).criticalChain
+        assertEquals(listOf(all.first().projectId), one.drivenProjects?.map { it.projectId })
+        assertEquals(true, one.drivenTruncated)
+        assertFalse(one.truncated, "the chain's own flag is its own")
+        val exact = assertNotNull(ProjectViewService(db, maxDrivenProjects = 2).view(c.projectX, admin)).criticalChain
+        assertEquals(2, exact.drivenProjects?.size)
+        assertNull(exact.drivenTruncated)
+        val pairs = assertNotNull(ProjectViewService(db, maxDrivenPairs = 1).view(c.projectX, admin)).criticalChain
+        assertEquals(1, pairs.drivenProjects?.sumOf { it.milestoneIds.size })
+        assertEquals(true, pairs.drivenTruncated)
+    }
+
+    @Test
+    fun `a project-level start-to-start link out of the project marks no milestone, the known gap`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("pvdr4", teams = true)
+        val t = w.requireTeams()
+        val q = secondProject(w, "pvdr4-q")
+        scheduled(w.projectId, t.teamId, "v1", week1)
+        val q1 = scheduled(q.projectId, t.otherTeamId, "q1", week1)
+        // V's START (its first milestone's) drives q1's start and so Q's end, but the project's start is no milestone's start.
+        TestPlan.dependency(projectRef(w.projectId), milestoneRef(q1), DependencyType.SS)
+        val theirs = w.admin.client.projectView(q.projectId)
+        assertTrue(
+            theirs.criticalChain.members.any { it.kind == EndpointKind.PROJECT && it.id == w.projectId },
+            "Q's own page lists project V as critical upstream",
+        )
+        val mine = w.admin.client.projectView(w.projectId)
+        assertNull(mine.criticalChain.drivenProjects, "no milestone of V is a seed: the gap is pinned, not hidden")
     }
 }
