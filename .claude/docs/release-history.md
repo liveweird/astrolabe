@@ -13,6 +13,15 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.6.1 — the Polish review, a retried dependency download, Dependabot #75
+
+The user's request of 2026-12-13 ("yes, go-go" to: the CI download fix with Dependabot #75 as 2.6.1, and a list of the Polish texts to review). No migration (schema 39), no API change.
+
+- **Polish:** the user read the 41 "drives" strings of 2.5.0 and 2.6.0 in a review sheet and changed two: `teams.view.drives.intro_other` and `project.drives.intro_other` now read "{{count}} kamieni milowych … wyznacza".
+- **CI:** Maven Central answered HTTP 429 in the 2.6.0 run and failed the server job's build step, which is not retried (Gradle's own retry covers 5xx and timeouts). A `resolveDependencies` task downloads every dependency of every resolvable configuration in the retried step before the build, and the image's retried layer downloads what `installDist` needs (`-PresolveScope=installDist`); proven by an offline build from an empty Gradle home (`ci.md` "Transient download failures").
+- **Dependencies:** `@testing-library/user-event` 14.6.15 (Dependabot #75).
+- **Not built (BACKLOG):** the `gradle-vulnerability-scan` job still retries only its plugin audit; PostgreSQL 19 (#51, still held).
+
 ### v2.6.0 — which other projects a milestone drives, on the project page and the Roadmap
 
 The user's request of 2026-12-13 ("ship the Dependabot round as 2.5.1 and then plan D5" → "yes" to building on all six recommendations); the BACKLOG item "The project page and the Roadmap do not say which other projects a milestone drives (2.5.0 D5)". Planned by the architect, built on `rel/2.6.0` in six reviewed slices (two server, three web, e2e) plus the review follow-ups. No migration (schema 39), no new operation.

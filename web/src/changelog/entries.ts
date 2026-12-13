@@ -17,6 +17,18 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.6.1",
+    date: "2026-12-13",
+    en: `**Small fixes**
+
+- **Polish:** the sentence about milestones that drive other projects reads correctly for every number of milestones.
+- **Under the hood:** a test library update and a sturdier build. Nothing else changes in how you use Astrolabe.`,
+    pl: `**Drobne poprawki**
+
+- **Polski:** zdanie o kamieniach milowych wyznaczających koniec innych projektów brzmi poprawnie dla każdej liczby kamieni milowych.
+- **Pod spodem:** aktualizacja biblioteki testowej i stabilniejsze budowanie. Poza tym sposób korzystania z Astrolabe się nie zmienia.`,
+  },
+  {
     version: "2.6.0",
     date: "2026-12-13",
     en: `**Which other projects your work drives, on the project page and the Roadmap**

@@ -1,6 +1,6 @@
 # Product backlog
 
-Updated 2026-12-13 (2.6.0 released). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
+Updated 2026-12-13 (2.6.1 released). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
 - [README.md](README.md);
 - the [application changelog](web/src/changelog/entries.ts);
 - the topic guides under `.claude/docs/`.
@@ -106,6 +106,7 @@ Each increment gets its own plan (architect) before implementation. The domain s
 
 ## Engineering follow-ups
 
+- [new] **The `gradle-vulnerability-scan` job downloads outside its retry (2.6.1).** Since 2.6.1 the `server` job and the image download every dependency in a retried step (`resolveDependencies`, `ci.md` "Transient download failures"); the scan job retries only `:verifySettingsPluginAudit`, so a Maven Central 429 can still fail it.
 - [new] **A week-by-team overload view, a heat map (1.36).** The removed "Weeks with a warning" list was team by team, so it could not answer when overloads cluster across teams; a grid of weeks against teams, each cell coloured by its verdict and linking to the team's weekly load, would. It needs a new document shaped by week (2.0.0 removed the team-load view's listed weeks) and an accessible text path (the heat map's cells are decoration, as the team strip's are).
 - [new] **Skip a view's work when nothing it reads has changed (1.22 Q1b, Q1c).** 1.22's validator is a hash of the rendered document, so a `304` saves the transfer and not the view's statements and kernels (`timeline.md` "Measured figures": the `304` of the largest team view is only 2-9 ms under the `200`). A pre-check (a data stamp read before the view, or version counters bumped by the writes) would skip the work too; the input table is `planning-model.md` "View validators", and every missed input would be a stale page. Build it only if a measurement shows the work is the cost.
 - [new] **Count "from this week on" in the teams table and on Home, and a configured time zone for "this week" (1.22 Q4).** 1.22 hid past weeks only in the Teams page's weeks table (removed 1.36; the team page's weekly table lists every week); the three counts of a team row, `totals` and Home's two team figures still count every week. "This week" would be the Monday of the server's UTC week, so around midnight on a Monday in another zone last week is still "this week" for an hour or two; there is no plan time zone.
