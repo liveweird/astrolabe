@@ -13,6 +13,15 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.5.1 — Dependabot round 4
+
+The user's request of 2026-12-13 ("ship the Dependabot round as 2.5.1"): the two Dependabot PRs open after 2.5.0 (#69, #74), superseded by one hand-assembled change on `rel/2.5.1` (`dependencies.md` "Dependency history"). No migration (schema 39).
+
+- **Dependencies:** Node 24.24.0 in its four pins (Dockerfile and SSO stub digest from the registry, equal to the PR's; `mise.toml`, `.nvmrc`), react-virtual 3.14.33 (exact pin; virtual-core 3.19.18). No Gradle change, so no lock or metadata change.
+- **Docs:** the 2.5.0 row of `product.md` no longer says its defaults await review (the user accepted them on 2026-12-13).
+- **API:** none (`info.version` only).
+- **Not built (BACKLOG):** PostgreSQL 19 (#51, still held).
+
 ### v2.5.0 — a milestone that drives another project's end, on its team's page
 
 The user's request of 2026-12-12 (the follow-up proposed for after 2.4.1, built overnight while the user was away: "Do you have enough work until 08:00am?"); the BACKLOG item "A milestone that drives another project's end is not marked on its team's page (1.27)". Planned by the architect, built on `rel/2.5.0` in three reviewed slices (server, web, e2e). No migration (schema 39), no new operation.

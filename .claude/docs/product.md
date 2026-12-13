@@ -15,7 +15,7 @@ Scale assumed: about 15 teams, 5 work streams, 20 programs, 100 projects, 1,000 
 
 ## Roadmap
 
-Each increment gets its own plan (architect) before implementation; only v0.1.0 was specified up front. **Current version: 2.5.0**. Version numbers are not strictly roadmap milestones (`app-releases.md`): a user-visible fix between two increments is a patch bump. One row a version (patches ride their minor's row); the scope only, the detail is in `release-history.md`.
+Each increment gets its own plan (architect) before implementation; only v0.1.0 was specified up front. **Current version: 2.5.1**. Version numbers are not strictly roadmap milestones (`app-releases.md`): a user-visible fix between two increments is a patch bump. One row a version (patches ride their minor's row); the scope only, the detail is in `release-history.md`.
 
 ### 0.1 to 0.9: the plan
 
@@ -90,7 +90,7 @@ Each increment gets its own plan (architect) before implementation; only v0.1.0 
 | **2.2.0 The checkup** | One number format (man-days trimmed), one wording in both languages (Polish glossary), one page chrome (badges, links, not-found), a zoom keeps the centre date and a Gantt opens at its first bar; the outline's revision fields renamed on the wire (`fromRevision`, `appliedRevision`, `id`; breaking for the web only); knip in production as a gate; no migration |
 | **2.3.0 Okta sign-in** | Optional OIDC sign-in with explicit administrator-managed bindings for existing regular users, plus the existing password and email MFA flows (V39); 2.3.1: a linked account is Okta-only while Okta can let it in, Okta sessions capped at 12 h, the post-release review's hardening, plus fixes (large text sizes, a bounded schedule kernel and database deadline, Jira and capacity rules); no migration; 2.3.2: the Gantt headers, load strip and Today tag grow with the text, one link per name cell, the dependency rounds; 2.3.3: header labels never cut |
 | **2.4.0 Ghost rows** | With Critical path on, the project page draws its whole critical chain (any distance) as dimmed read-only rows with their arrows; the team page's remembered Linked work toggle (off by default) draws every other team's milestone linked to its work; no migration; 2.4.1: updated dependencies (Netty 4.2.22, Node 24.23, Mantine 9.9.1) |
-| **2.5.0 Driven ends** | With Critical path on, the team page outlines a milestone that drives another project's end (zero slack toward it), names that project under its slack and in a table linking to it; defaults taken overnight, awaiting review; no migration |
+| **2.5.0 Driven ends** | With Critical path on, the team page outlines a milestone that drives another project's end (zero slack toward it), names that project under its slack and in a table linking to it; defaults taken overnight, accepted by the user; no migration; 2.5.1: updated dependencies (Node 24.24, react-virtual 3.14.33) |
 
 ## Domain decisions taken with the user
 

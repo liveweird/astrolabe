@@ -17,6 +17,16 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.5.1",
+    date: "2026-12-13",
+    en: `**Updated foundations**
+
+- **Updated foundations:** Node 24.24 and the list virtualisation library. Nothing changes in how you use Astrolabe.`,
+    pl: `**Zaktualizowane podstawy**
+
+- **Zaktualizowane podstawy:** Node 24.24 oraz biblioteka wirtualizacji list. Sposób korzystania z Astrolabe się nie zmienia.`,
+  },
+  {
     version: "2.5.0",
     date: "2026-12-13",
     en: `**The team page shows which other projects your work drives**
