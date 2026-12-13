@@ -7,7 +7,7 @@
 // there (the other team's x1 and y1 as dimmed rows with their critical arrows, the Critical chain section and its table of arrows); 1.7 also adds the
 // roadmap's critical path TO P (the row menu, the emphasised span bars and bundle arrows, the chain panel with its hops); 1.16 adds the same question on the
 // programs page (the folded program that stands for the chain is outlined, opening it outlines X, Y and P and their arrows); 2.5.0 adds, on the team page, the milestone that drives
-// ANOTHER project's end (a fourth project Z fed by p2: outlined, named under its slack and in its bar's name, listed in the Critical chain section, drawn as a ghost row on Z's page). Owns: its throwaway
+// ANOTHER project's end (a fourth project Z fed by p2: outlined, named under its slack and in its bar's name, listed in the Critical chain section, drawn as a ghost row on Z's page); 2.6.0 adds the same on the driving project's page and the Roadmap's critical path panel. Owns: its throwaway
 // user, people, two teams, plan nodes (unique `e2e-cp-*` names), all seeded through the API and deleted by
 // the afterEach below (the projects first - their milestones and links go with them - then program, work stream, teams, people, user).
 // Every date is in 2041 and nothing else in the suite touches that year: the holiday dictionary is global, and `public-holidays.spec.ts`
@@ -521,7 +521,7 @@ test("drives another project's end: on the team page a milestone critical only f
   // The Critical chain section: its sentence, then - behind its own disclosure - the table of the milestones that drive other projects, one row (p2), linking to the milestone,
   // to P and to Z (the page that draws Z's whole chain), with p2's own slack.
   await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toBeVisible();
-  await expect(page.getByText("1 milestone of this team drives the end of another project", { exact: false })).toBeVisible();
+  await expect(page.getByText("1 milestone of this team drives the end of other projects (one or more", { exact: false })).toBeVisible();
   await expect(drivesTable).toHaveCount(0);
   await showDrives.click();
   await expect(drivesTable.getByRole("row")).toHaveCount(2); // the header and p2
@@ -685,4 +685,112 @@ test("the roadmap overview shows the critical path to P: the folded program is o
   await expect(page.locator("[data-critical]")).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 3, name: /^Critical path to / })).toHaveCount(0);
   await expect(table).toHaveCount(0);
+});
+
+test("drives another project's end, 2.6: the driving project's page outlines and names the milestone, its Slack cell and the Critical chain section name and link the driven project, the Roadmap and its overview list it in the critical path panel with the milestone count; off takes the marks away", async ({ page }) => {
+  const world = await seedWorld();
+  const { p, p1, p2, program } = world;
+  const { z } = await seedDrivenProject(world);
+
+  // The owner of the program reads P's page: P is the DRIVING project (its p2 feeds Z's one milestone back to back), Z the driven one.
+  await login(page, world.owner.email, world.owner.password);
+  await openProject(page, p);
+  const p2Row = slackOf(page, new RegExp(`^${p2.name}`));
+  const p2Bar = grid(page).getByRole("img", { name: new RegExp(`^${p2.name}, `) });
+  const drivesTitle = page.getByText("Drives other projects", { exact: true });
+  const drivesTable = page.getByRole("table", { name: "Milestones that drive other projects" });
+  const showDrives = page.getByRole("button", { name: "Show the milestones that drive other projects" });
+
+  // Off by default: nothing says p2 drives anything.
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(p2Bar).not.toHaveAttribute("data-critical", "true");
+  await expect(p2Bar).not.toHaveAccessibleName(/drives/);
+  await expect(page.locator("[data-drives]")).toHaveCount(0);
+  await expect(drivesTitle).toHaveCount(0);
+
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+
+  // On: p2 has ten working days toward P's own end but none toward Z's, so its bar is outlined and named after what it drives - without "on the critical path", which it is not - while p1 is still critical.
+  await expect(p2Bar).toHaveAttribute("data-critical", "true");
+  await expect(p2Bar).toHaveAccessibleName(new RegExp(`^${p2.name}, .*drives the end of ${z.name}`));
+  await expect(p2Bar).not.toHaveAccessibleName(/on the critical path/);
+  await expect(grid(page).getByRole("img", { name: new RegExp(`^${p1.name}, .*on the critical path`) })).toHaveAttribute("data-critical", "true");
+  // Its Slack cell keeps its own figure and adds the dimmed second line naming Z (the sentence in the title), with no "critical path" reading; p1's cell has no such line.
+  const p2Drives = p2Row.locator("[data-drives]");
+  await expect(p2Drives).toHaveCount(1);
+  await expect(p2Drives).toContainText("10 working days");
+  await expect(p2Drives).toContainText(`drives ${z.name}`);
+  await expect(p2Drives).toHaveAttribute("title", `drives the end of ${z.name}`);
+  await expect(p2Row).not.toContainText("critical path");
+  await expect(page.locator("[data-drives]")).toHaveCount(1);
+
+  // The Critical chain section ends with "Drives other projects": the sentence, then - behind its own disclosure - a table with one row (p2), linking to the milestone and to Z.
+  await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toBeVisible();
+  await expect(drivesTitle).toBeVisible();
+  await expect(page.getByText("1 milestone of this project drives the end of other projects (one or more", { exact: false })).toBeVisible();
+  await expect(drivesTable).toHaveCount(0);
+  await showDrives.click();
+  await expect(drivesTable.getByRole("row")).toHaveCount(2); // the header and p2
+  const drivenRow = drivesTable.getByRole("row").filter({ has: page.getByRole("link", { name: `Open milestone ${p2.name}` }) });
+  await expect(drivenRow.getByRole("link", { name: `Open milestone ${p2.name}` })).toHaveAttribute("href", `/projects/${p.id}?milestone=${p2.id}`);
+  await expect(drivenRow).toContainText("10 working days");
+  const toZ = drivenRow.getByRole("link", { name: `Open project ${z.name}` });
+  await expect(toZ).toHaveAttribute("href", `/projects/${z.id}`);
+  await toZ.click();
+  await expect(page.getByRole("heading", { level: 2, name: z.name })).toBeVisible();
+
+  // Back on P's page the toggle is the stored choice; off takes the outline, the second line, the bar's words and the section away.
+  await openProject(page, p);
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(p2Drives).toHaveCount(1);
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(p2Bar).not.toHaveAttribute("data-critical", "true");
+  await expect(p2Bar).not.toHaveAccessibleName(/drives/);
+  await expect(page.locator("[data-drives]")).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Slack" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toHaveCount(0);
+  await expect(drivesTitle).toHaveCount(0);
+  await expect(showDrives).toHaveCount(0);
+  await expect(drivesTable).toHaveCount(0);
+
+  // The Roadmap (narrowed to the world's program): "Critical path to P" ends with "Drives other projects", one row for Z - its link, the program and "1 milestone" - and no outline of its own.
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PICK_KEY, JSON.stringify([program.id])]);
+  await page.goto("/roadmap");
+  await expect(page.getByRole("heading", { level: 2, name: "Roadmap" })).toBeVisible();
+  await expect(page.getByRole("grid", { name: "Roadmap timeline" })).toBeVisible();
+  await expect(page.getByText("Drives other projects", { exact: true })).toHaveCount(0);
+  await rowOperation(page, p.name, `Show critical path to this project: ${p.name}`);
+  await expect(page.getByRole("heading", { level: 3, name: `Critical path to ${p.name}` })).toBeVisible();
+  await expect(page.getByText("Drives other projects", { exact: true })).toBeVisible();
+  await expect(page.getByText(`Milestones of ${p.name} also drive the end of 1 other project`, { exact: false })).toBeVisible();
+  const roadmapDrives = page.getByRole("table", { name: `Projects whose end ${p.name} drives` });
+  await expect(roadmapDrives.getByRole("row")).toHaveCount(2); // the header and Z
+  await expect(roadmapDrives.getByRole("row").nth(1).getByRole("cell")).toHaveText([z.name, program.name, "1 milestone"]);
+  await expect(roadmapDrives.getByRole("link", { name: `Open project ${z.name}` })).toHaveAttribute("href", `/projects/${z.id}`);
+  await expect(roadmapDrives.getByText("(not shown)")).toHaveCount(0);
+  await expect(page.locator('[data-critical="true"]')).toHaveCount(5); // X, Y and P and the two bundle arrows, as without Z: the block outlines nothing
+
+  // The overview mode shares the panel: the program is folded, so Z's row is marked as not on the timeline; opening the program takes the mark away.
+  await page.goto("/roadmap?mode=overview");
+  const tree = page.getByRole("grid", { name: "Programs timeline" });
+  await expect(tree).toBeVisible();
+  const picker = page.getByRole("combobox", { name: "Critical path to…" });
+  await picker.click();
+  await picker.fill(p.name);
+  await page.getByRole("option", { name: p.name, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 3, name: `Critical path to ${p.name}` })).toBeVisible();
+  const overviewDrives = page.getByRole("table", { name: `Projects whose end ${p.name} drives` });
+  await expect(overviewDrives.getByRole("row").nth(1).getByRole("cell")).toHaveText([`${z.name} (folded or not picked)`, program.name, "1 milestone"]);
+  await tree.getByRole("button", { name: `Program ${program.name}`, exact: true }).click();
+  await expect(overviewDrives.getByText("(folded or not picked)")).toHaveCount(0);
+  await expect(overviewDrives.getByRole("row").nth(1).getByRole("cell")).toHaveText([z.name, program.name, "1 milestone"]);
+
+  // None clears the panel and its Drives block.
+  await picker.click();
+  await page.getByRole("option", { name: "None", exact: true }).click();
+  await expect(picker).toHaveValue("None");
+  await expect(page.getByText("Drives other projects", { exact: true })).toHaveCount(0);
+  await expect(overviewDrives).toHaveCount(0);
 });

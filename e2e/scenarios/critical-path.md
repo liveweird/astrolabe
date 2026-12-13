@@ -108,7 +108,7 @@ the afterEach (z1 and its link go with it). p2 keeps 10 working days of slack to
    - *Expected*: still four rows (p1, p2 and the chain's y1 and x1; none for z1) and two arrows. p2's bar carries `data-critical="true"` and is named "<p2>, <P>, <dates>, <estimate>, drives the end of <Z>" - not "on the critical path", it is not critical toward P's end; p1's bar is still critical.
    - *Expected*: p2's Slack cell keeps its own "10 working days" and adds a second dimmed line "drives <Z>" (the element with `data-drives`, its `title` the sentence "drives the end of <Z>"); no "critical path" is read in it; p1's cell has no second line and `data-drives` is on one element only.
 3. They read the **Critical chain** section.
-   - *Expected*: the h3 "Critical chain" and the sentence "1 milestone of this team drives the end of another project ..."; the table "Milestones that drive other projects" is closed until **Show the milestones that drive other projects** is pressed, then it has the header and one row: p2 as a link to its milestone, P as a link to `/projects/<P>`,
+   - *Expected*: the h3 "Critical chain" and the sentence "1 milestone of this team drives the end of other projects (one or more ..."; the table "Milestones that drive other projects" is closed until **Show the milestones that drive other projects** is pressed, then it has the header and one row: p2 as a link to its milestone, P as a link to `/projects/<P>`,
      "10 working days" and Z as a link to `/projects/<Z>` ("Drives the end of").
 4. They follow the link to Z.
    - *Expected*: Z's page opens with **Critical path** already pressed (the one stored choice) and p2 is a dimmed ghost row "<P> › <p2>" reading "0 critical path", its bar a read-only ghost image named "..., from project <P>, on the critical path, read-only" with `data-critical="true"`.
@@ -149,3 +149,28 @@ the afterEach (z1 and its link go with it). p2 keeps 10 working days of slack to
      bundle arrows `bundle:<X>-<Y>` and `bundle:<Y>-<P>` are the only arrows and carry it too; five elements carry the flag in all; the panel's "(folded or not picked)" marks are gone.
 5. They choose **None** in the picker.
    - *Expected*: the picker reads None, the live region says "Critical path hidden", no element has `data-critical` and the panel and its table are gone.
+
+## Scenario: drives another project's end, 2.6: the driving project's page outlines and names the milestone, its Slack cell and the Critical chain section name and link the driven project, the Roadmap and its overview list it in the critical path panel with the milestone count; off takes the marks away
+
+2.6.0. The world of the 2.5.0 scenario above (project Z with z1 and the finish-to-start link p2 -> z1, seeded afresh and deleted first by the afterEach), read from the other side: P is the DRIVING project (its p2 sets Z's end), Z the driven one.
+The owner of the program signs in and reads P's page, the Roadmap and its overview mode.
+
+1. The owner opens P's page.
+   - *Expected*: **Critical path** is not pressed; p2's bar has no `data-critical` and no "drives" in its accessible name, no element has `data-drives`, and there is no "Drives other projects" text.
+2. They press **Critical path**.
+   - *Expected*: p2's bar carries `data-critical="true"` and is named "<p2>, ..., drives the end of <Z>" - not "on the critical path"; p1's bar is still named "on the critical path" and critical.
+   - *Expected*: p2's Slack cell keeps "10 working days" and adds a second dimmed line "drives <Z>" (the one element with `data-drives`, its `title` "drives the end of <Z>"), with no "critical path" in the cell.
+3. They read the **Critical chain** section.
+   - *Expected*: after the h3 "Critical chain", the text "Drives other projects" and the sentence "1 milestone of this project drives the end of other projects (one or more ..."; the table "Milestones that drive other projects" is closed until **Show the milestones that drive other projects** is pressed, then it has the header and one row: p2 as a link to `/projects/<P>?milestone=<p2>`,
+     "10 working days" and Z as a link to `/projects/<Z>`.
+4. They follow the link to Z.
+   - *Expected*: Z's page opens (its h2 is Z's name).
+5. They open P's page again (the toggle, the stored choice, is still pressed) and press **Critical path** off.
+   - *Expected*: p2's bar is not outlined and its name has no "drives"; no `data-drives`, no Slack column, no "Critical chain" heading, no "Drives other projects" text, no disclosure and no table.
+6. They narrow the **Roadmap** to the world's program (the program pick), then choose **Show critical path to this project** from P's row menu.
+   - *Expected*: before the pick there is no "Drives other projects" text. After it the h3 "Critical path to <P>" is followed by "Drives other projects", the sentence "Milestones of <P> also drive the end of 1 other project ...", and the table "Projects whose end <P> drives" with the header and one row: Z, the program and "1 milestone"; Z links to `/projects/<Z>` and is not marked "(not shown)".
+   - *Expected*: exactly five elements still carry `data-critical="true"` (the three span bars and two bundle arrows of X -> Y -> P): the block outlines nothing.
+7. They open `/roadmap?mode=overview` and pick P in **Critical path to…**.
+   - *Expected*: the same table; its Z row reads "<Z> (folded or not picked)", the program and "1 milestone" while the program is folded. Opening the program takes the "(folded or not picked)" mark away.
+8. They choose **None** in the picker.
+   - *Expected*: the picker reads None; "Drives other projects" and its table are gone.
