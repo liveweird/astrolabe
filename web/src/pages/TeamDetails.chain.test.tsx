@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { DndContext } from "@dnd-kit/core";
 import { Route, Routes } from "react-router-dom";
 import TeamDetails from "./TeamDetails";
@@ -278,6 +278,53 @@ describe("the team page and the critical chain request", () => {
     await openPage(true);
     const bar = within(grid()).getByRole("img", { name: /^tg-far, Platform, Alpha, 2026-06-01 to 2026-06-05/ });
     expect(parseFloat((bar.parentElement as HTMLElement).style.left)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("the projects the team's milestones drive (2.5.0)", () => {
+  const DRIVING: TeamCriticalChain = { ...CHAIN, drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [2] }] };
+  const barOf = (name: RegExp) => within(grid()).getByRole("button", { name }).parentElement as HTMLElement;
+
+  test("the block's keys add no row, no arrow and no announcement text of their own, and leave the range as it was: the same sentence, the same rows, the same bar positions", async () => {
+    await openPage(true);
+    await waitFor(() => expect(rowHeaders()).toHaveLength(4));
+    const left = barOf(/^tv-a, Invoices/).style.left;
+    const arrowsBefore = arrows().sort();
+    const user = userEvent.setup();
+    await user.click(toggle());
+    await user.click(toggle());
+    await waitFor(() => expect(live()).toMatch(/Critical chain shown: 2 rows were added to the timeline\./));
+    cleanup();
+    chain = DRIVING;
+    await openPage(true);
+    await waitFor(() => expect(rowHeaders()).toHaveLength(4));
+    expect(barOf(/^tv-a, Invoices/).style.left).toBe(left);
+    expect(arrows().sort()).toEqual(arrowsBefore);
+    await user.click(toggle());
+    await user.click(toggle());
+    await waitFor(() => expect(live()).toMatch(/Critical chain shown: 2 rows were added to the timeline\./));
+    expect(live()).not.toMatch(/Eta|drive/);
+  });
+
+  test("a driven milestone that is not critical toward its own project gets the outline, its second Slack line and the section's table, which links the driven project", async () => {
+    chain = DRIVING;
+    await openPage(true);
+    await waitFor(() => expect(rowHeaders()).toHaveLength(4));
+    const driven = within(grid()).getByRole("button", { name: /^tv-b, Invoices, 2027-02-15 to 2027-02-16, 4 man-days, drives the end of Eta$/ });
+    expect(driven).toHaveAttribute("data-critical", "true");
+    expect(within(grid()).getByText("drives Eta")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Show the milestones that drive other projects" }));
+    expect(within(screen.getByRole("table", { name: "Milestones that drive other projects" })).getByRole("link", { name: "Open project Eta" })).toHaveAttribute("href", "/projects/31");
+    expect(screen.getAllByRole("heading", { level: 3, name: "Critical chain" })).toHaveLength(1);
+  });
+
+  test("off, the block's keys are not in the DOM: no outline on the milestone that drives, no table, no second line", async () => {
+    chain = DRIVING;
+    await openPage(false);
+    expect(document.querySelector("[data-critical], [data-drives]")).toBeNull();
+    expect(screen.queryByText(/drives/)).toBeNull();
+    expect(section()).toBeNull();
   });
 });
 

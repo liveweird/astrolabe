@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from "react";
 import { Group, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import type { TeamMilestone, TeamView } from "../api/teams";
+import type { TeamDrivenProject, TeamMilestone, TeamView } from "../api/teams";
 import { useHolidays } from "../hooks/useHolidays";
 import { useTeamColours } from "../hooks/useTeamColours";
 import { useTimelineColumns } from "../hooks/useTimelineColumns";
@@ -14,6 +14,7 @@ import { teamColourVar } from "../utils/teamColours";
 import { teamColumnPlan, teamTimelineColumns } from "../utils/teamTimelineColumns";
 import { proposalBars, proposalRows, type TeamProposalView } from "../utils/scheduleProposal";
 import { chainArrowSpecs, chainProjectNames } from "../utils/teamChain";
+import { drivesByMilestone, drivesSentence, isMarked, NO_DRIVES } from "../utils/teamDrives";
 import { ghostGroup, type LinkedEnd } from "../utils/teamLinkedRows";
 import type { TeamRunPreview } from "../utils/teamRunPreview";
 import type { BarId, RovingTarget, TimelineBarData, TimelineRowData } from "../utils/timelineModel";
@@ -23,7 +24,7 @@ import { jiraBar, jiraTrayBars, siteUrls, type JiraWindow } from "../utils/jiraB
 import { MilestoneFlags, NameWithFlags } from "./MilestoneFlags";
 import PinMark from "./PinMark";
 import PoolCell from "./PoolCell";
-import SlackCell from "./SlackCell";
+import TeamSlackCell from "./TeamSlackCell";
 import MilestoneMenu, { type TeamActions } from "./TeamTimelineMenu";
 import { baselineAppendedRows, estimateText, ghostGroupRows, jiraTrayAppendedRows, linkedRows, runDashedBars } from "./TeamTimelineRows";
 import Timeline, { type TimelineHandle } from "./Timeline";
@@ -95,6 +96,9 @@ const withConflicts = (t: TFunction, describe: string, count: number) => (count 
 /** The ", on the critical path" suffix of a critical bar's accessible name (after any ", N conflicts"; the Timeline adds ", read-only" last). */
 const withCritical = (t: TFunction, describe: string, critical: boolean) => (critical ? `${describe}, ${t("timeline.bar.critical")}` : describe);
 
+/** The ", drives the end of Z" suffix of a bar's accessible name (2.5.0; after the critical one, before the Timeline's ", read-only"); nothing for a milestone that drives no other project. */
+const withDrives = (t: TFunction, describe: string, drives: readonly TeamDrivenProject[]) => (drives.length > 0 ? `${describe}, ${drivesSentence(t, drives)}` : describe);
+
 /** The milestone's proposal bar as a list of zero or one bars (to spread into a row). */
 const proposalBarOf = (proposed: ReadonlyMap<number, TimelineBarData>, milestone: TeamMilestone): TimelineBarData[] => {
   const bar = proposed.get(milestone.id);
@@ -132,6 +136,8 @@ const proposalBarOf = (proposed: ReadonlyMap<number, TimelineBarData>, milestone
  * column appears after Flags (the project page's cell), a critical milestone's bar is emphasised (and its accessible name says so) and the critical links' arrows
  * are drawn heavier. Off, none of it is in the DOM. With the view's `criticalChain` (1.27, requested only while the toggle is on) the other teams' milestones and
  * whole projects on the chain through this team's work are appended as read-only ghost rows after the scheduled ones, and the chain's links are critical arrows between rows.
+ * With its `drivenProjects` (2.5.0) a milestone that drives the end of another project is outlined too, says so in a second Slack line and in its bar's name
+ * (`teamDrives.ts`; the figure stays its own project's).
  * With `linked` (2.4.0, the "Linked work" toggle) every other far end of a drawable link of the team's work joins them in ONE group, ordered by start, end, name; the links' arrows reach them as ever.
  *
  * With a `run` (1.38, a cross-team run planned from this page, `proposal` being this team's block of it) the other teams' milestones and the whole projects that a link of this team's work names and
@@ -193,19 +199,22 @@ export default function TeamTimeline({
    * The optional cells go just before the operations cell, Pool, Flags then Slack, each only while its column exists; `milestone` null = a row with nothing of
    * its own (empty cells). A tray milestone a preview appends has no slack (the cell renders nothing).
    */
+  // The critical chain (1.27, only while the toggle is on) and the projects whose end each milestone drives (2.5.0, from its block; empty without the keys).
+  const chain = criticalPath ? view.criticalChain : undefined;
+  const driven = drivesByMilestone(chain);
+  const drivesOf = (id: number) => driven.get(id) ?? NO_DRIVES;
   const withOptional = (cells: TimelineRowData["cells"], milestone: TeamMilestone | null, own?: ReactNode): TimelineRowData["cells"] => {
     if (!poolColumn && !flagsColumn && !criticalPath) return cells;
     const pool = milestone === null ? "" : <PoolCell key="pool" poolId={milestone.effectivePoolId} own={milestone.poolId !== null} />;
     const flags = milestone === null ? "" : <MilestoneFlags key="flags" flags={milestone.flags} link={milestone.jira} sites={sites} />;
-    const slack = milestone === null ? (own ?? "") : <SlackCell key="slack" slackDays={milestone.slackDays} critical={milestone.critical} />;
+    const slack = milestone === null ? (own ?? "") : <TeamSlackCell key="slack" slackDays={milestone.slackDays} critical={milestone.critical} drives={drivesOf(milestone.id)} />;
     return [...cells.slice(0, -1), ...(poolColumn ? [pool] : []), ...(flagsColumn ? [flags] : []), ...(criticalPath ? [slack] : []), ...cells.slice(-1)];
   };
   const proposed = proposalBars(proposal?.drawn ?? proposal?.moves ?? [], t);
   const columns = teamTimelineColumns(t, plan, criticalPath);
   const columnView = useTimelineColumns("team", columns);
   const rowIds = new Set<BarId>(view.scheduled.map((milestone) => milestone.id));
-  // The critical chain (1.27, only while the toggle is on): the ghost rows of the other teams' members, so a link to one is an arrow like any other.
-  const chain = criticalPath ? view.criticalChain : undefined;
+  // The chain's ghost rows (the other teams' members), so a link to one is an arrow like any other.
   const ghostIds = new Set<BarId>([...(chain?.members ?? []).map(ghostRowId), ...linked.map((end) => end.rowId)]);
   // A cross-team run's rows (1.38) are ghost rows too: the links' arrows reach them like the chain's. A run row that a chain or linked row already is takes the dashed bar there.
   const runRows = (run?.rows ?? []).filter((row) => !ghostIds.has(row.rowId));
@@ -241,26 +250,31 @@ export default function TeamTimeline({
               start: milestone.startDate,
               end: milestone.endDate,
               label: milestone.name,
-              describe: withCritical(
+              describe: withDrives(
                 t,
-                withConflicts(
+                withCritical(
                   t,
-                  withPinned(
+                  withConflicts(
                     t,
-                    t("teams.view.barAria", {
-                      name: milestone.name,
-                      project: milestone.projectName,
-                      start: milestone.startDate,
-                      end: milestone.endDate,
-                      estimate: estimateText(t, milestone),
-                    }),
-                    milestone.pinned,
+                    withPinned(
+                      t,
+                      t("teams.view.barAria", {
+                        name: milestone.name,
+                        project: milestone.projectName,
+                        start: milestone.startDate,
+                        end: milestone.endDate,
+                        estimate: estimateText(t, milestone),
+                      }),
+                      milestone.pinned,
+                    ),
+                    conflicts.get(milestone.id) ?? 0,
                   ),
-                  conflicts.get(milestone.id) ?? 0,
+                  criticalPath && milestone.critical,
                 ),
-                criticalPath && milestone.critical,
+                drivesOf(milestone.id),
               ),
-              ...(criticalPath && milestone.critical ? { emphasis: "critical" as const } : {}),
+              // The outline is the ONE predicate `isMarked`: critical toward its own project's end, or driving another project's end (2.5.0).
+              ...(criticalPath && isMarked(milestone, drivesOf(milestone.id)) ? { emphasis: "critical" as const } : {}),
               editable: view.team.can.schedule && !previewing,
               tint: ownTint,
             },

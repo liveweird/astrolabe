@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { screen, within } from "@testing-library/react";
 import TeamCriticalChain, { TeamCriticalNote } from "./TeamCriticalChain";
 import type { ProjectDependency } from "../api/dependencies";
-import type { TeamChainMember, TeamCriticalChain as ChainBlock } from "../api/teams";
+import type { TeamChainMember, TeamCriticalChain as ChainBlock, TeamMilestone } from "../api/teams";
 import { renderWithProviders } from "../test/render";
 
 // The Critical chain section (the accessible surface of the critical arrows) and the note under the timeline's title.
@@ -45,7 +45,11 @@ const ownLink = (id: number, critical: boolean): ProjectDependency =>
     critical,
   }) as unknown as ProjectDependency;
 
-const renderSection = (chain: ChainBlock | undefined = CHAIN, dependencies: ProjectDependency[] = []) => renderWithProviders(<TeamCriticalChain view={{ dependencies }} chain={chain} />);
+const scheduledMilestone = (id: number, name: string, over: Partial<TeamMilestone> = {}): TeamMilestone =>
+  ({ id, name, projectId: 7, projectName: "Invoices", slackDays: 0, critical: true, ...over }) as unknown as TeamMilestone;
+
+const renderSection = (chain: ChainBlock | undefined = CHAIN, dependencies: ProjectDependency[] = [], scheduled: TeamMilestone[] = []) =>
+  renderWithProviders(<TeamCriticalChain view={{ dependencies, scheduled }} chain={chain} />);
 
 describe("TeamCriticalChain", () => {
   test("an h3 'Critical chain', one sentence with the member count, and the table behind a disclosure (closed: no table in the DOM)", async () => {
@@ -66,7 +70,7 @@ describe("TeamCriticalChain", () => {
   });
 
   test("no sentence about a chain that has not arrived (the team's own critical link alone makes the section); an empty chain has a sentence of its own", () => {
-    const { unmount } = renderWithProviders(<TeamCriticalChain view={{ dependencies: [ownLink(41, true)] }} chain={undefined} />);
+    const { unmount } = renderWithProviders(<TeamCriticalChain view={{ dependencies: [ownLink(41, true)], scheduled: [] }} chain={undefined} />);
     expect(screen.getByRole("heading", { level: 3, name: "Critical chain" })).toBeInTheDocument();
     expect(screen.queryByText(/dimmed row/)).toBeNull();
     expect(screen.queryByText(/No milestone of another team/)).toBeNull();
@@ -118,8 +122,77 @@ describe("TeamCriticalChain", () => {
   test("the cut line only when the server cut the chain, naming how many members are drawn", () => {
     const { rerender } = renderSection();
     expect(screen.queryByText(/The chain is longer than the page shows/)).toBeNull();
-    rerender(<TeamCriticalChain view={{ dependencies: [] }} chain={{ ...CHAIN, truncated: true }} />);
+    rerender(<TeamCriticalChain view={{ dependencies: [], scheduled: [] }} chain={{ ...CHAIN, truncated: true }} />);
     expect(screen.getByText("The chain is longer than the page shows: the 3 members nearest to this team's milestones are drawn.")).toBeInTheDocument();
+  });
+});
+
+describe("TeamCriticalChain: the projects the team's milestones drive (2.5.0)", () => {
+  const PA = scheduledMilestone(11, "td-a", { projectId: 7, projectName: "Invoices", slackDays: 3, critical: false });
+  const PB = scheduledMilestone(12, "td-b", { projectId: 8, projectName: "Payouts", slackDays: 0, critical: true });
+  const DRIVING: ChainBlock = {
+    members: [],
+    links: [],
+    truncated: false,
+    drivenProjects: [
+      { projectId: 31, projectName: "Eta", milestoneIds: [11, 12] },
+      { projectId: 32, projectName: "Zeta", milestoneIds: [12] },
+    ],
+  };
+
+  test("the section mounts with driven rows and no critical arrow: the h3, the drives sentence with a count, a table behind its own disclosure, and none of the arrows' sentences", async () => {
+    renderSection(DRIVING, [], [PA, PB]);
+    expect(screen.getByRole("heading", { level: 3, name: "Critical chain" })).toBeInTheDocument();
+    expect(screen.getByText(/^2 milestones of this team drive the end of other projects/)).toBeInTheDocument();
+    expect(screen.queryByText(/No milestone of another team/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show the critical arrows" })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+    const button = screen.getByRole("button", { name: "Show the milestones that drive other projects" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await userEvent.setup().click(button);
+    expect(screen.getByRole("table", { name: "Milestones that drive other projects" })).toBeInTheDocument();
+  });
+
+  test("the table: the milestone, its own project, its own slack and the driven projects, each name a link to its page", async () => {
+    renderSection(DRIVING, [], [PA, PB]);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show the milestones that drive other projects" }));
+    const rows = within(screen.getByRole("table", { name: "Milestones that drive other projects" })).getAllByRole("row");
+    expect(rows.map((row) => within(row).getAllByRole(row === rows[0] ? "columnheader" : "cell").map((cell) => cell.textContent))).toEqual([
+      ["Milestone", "Project", "Slack", "Drives the end of"],
+      ["td-a", "Invoices", "3 working days", "Eta"],
+      ["td-b", "Payouts", "0 critical path", "EtaZeta"],
+    ]);
+    expect(within(rows[2]).getAllByRole("link").map((link) => [link.getAttribute("href"), link.getAttribute("aria-label")])).toEqual([
+      ["/projects/8?milestone=12", "Open milestone td-b"],
+      ["/projects/8", "Open project Payouts"],
+      ["/projects/31", "Open project Eta"],
+      ["/projects/32", "Open project Zeta"],
+    ]);
+  });
+
+  test("the sentence is singular for one milestone, and the arrows' table keeps its place when the team has critical arrows too", async () => {
+    renderSection({ ...DRIVING, drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [11] }] }, [ownLink(41, true)], [PA]);
+    expect(screen.getByText(/^1 milestone of this team drives the end of another project/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show the critical arrows" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show the milestones that drive other projects" })).toBeInTheDocument();
+  });
+
+  test("the cut sentence only when the server cut the list, naming how many projects are listed", () => {
+    const { rerender } = renderSection(DRIVING, [], [PA, PB]);
+    expect(screen.queryByText(/drives the end of more projects than the page lists/)).toBeNull();
+    rerender(<TeamCriticalChain view={{ dependencies: [], scheduled: [PA, PB] }} chain={{ ...DRIVING, drivenTruncated: true }} />);
+    expect(screen.getByText("This team drives the end of more projects than the page lists: the first 2 projects are listed.")).toBeInTheDocument();
+  });
+
+  test("a milestone the view does not hold has no row; with none, and no arrow, there is no section", () => {
+    renderSection(DRIVING, [], [scheduledMilestone(99, "td-other")]);
+    expect(screen.queryByRole("heading")).toBeNull();
+  });
+
+  test("a block without the keys changes nothing: the section is the arrows' alone", () => {
+    renderSection(CHAIN, [], [PA]);
+    expect(screen.queryByText(/drive the end/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /milestones that drive/ })).toBeNull();
   });
 });
 
@@ -131,6 +204,11 @@ describe("TeamCriticalNote", () => {
     expect(screen.queryByText(/longer than the page shows/)).toBeNull();
     rerender(<TeamCriticalNote id="note" chain={{ ...CHAIN, truncated: true }} />);
     expect(screen.getByText(/longer than the page shows/)).toBeInTheDocument();
+    // the second line of the cut projects (2.5.0), and a sentence on why an outlined bar may show slack
+    expect(document.getElementById("note")).toHaveTextContent(/An outlined bar may still show slack: the milestone then drives the end of another project/);
+    expect(screen.queryByText(/drives the end of more projects/)).toBeNull();
+    rerender(<TeamCriticalNote id="note" chain={{ ...CHAIN, drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [11] }], drivenTruncated: true }} />);
+    expect(screen.getByText("This team drives the end of more projects than the page lists: only one project is listed.")).toBeInTheDocument();
     // no block yet: the note alone
     rerender(<TeamCriticalNote id="note" chain={undefined} />);
     expect(screen.queryByText(/longer than the page shows/)).toBeNull();

@@ -242,6 +242,65 @@ describe("TeamTimeline with the critical chain", () => {
   });
 });
 
+describe("TeamTimeline with the projects the team's milestones drive (2.5.0)", () => {
+  // tp-b is not critical toward its own project (3 days of slack) but drives the end of Eta; tp-a is critical and drives Eta and Zeta.
+  const SLACK_B = milestone(2, "tp-b", { startDate: "2042-02-09", endDate: "2042-02-10", projectId: 8, projectName: "Payouts", slackDays: 3, critical: false });
+  const ETA = { projectId: 31, projectName: "Eta", milestoneIds: [1, 2] };
+  const ZETA = { projectId: 32, projectName: "Zeta", milestoneIds: [1] };
+  const drivingView = (keys: Partial<TeamCriticalChain> = { drivenProjects: [ETA, ZETA] }) => viewOf({ scheduled: [A, SLACK_B], criticalChain: { ...CHAIN, ...keys } });
+  const barNamed = (row: HTMLElement) => within(row).getByRole("button", { name: /^tp-/ });
+
+  test("off: the keys change nothing - the DOM equals the one of a block without them", () => {
+    const plain = renderTimeline(drivingView({}), false);
+    const before = withoutGeneratedIds(plain.container.innerHTML);
+    plain.unmount();
+    const { container } = renderTimeline(drivingView(), false);
+    expect(withoutGeneratedIds(container.innerHTML)).toBe(before);
+    expect(document.querySelector("[data-drives], [data-critical]")).toBeNull();
+  });
+
+  test("on, a block without the keys (or with an empty list) is today's DOM: no outline on the slack milestone, no second line, no description part", () => {
+    for (const keys of [{}, { drivenProjects: [] }]) {
+      const { unmount } = renderTimeline(drivingView(keys), true);
+      expect(document.querySelector("[data-drives]")).toBeNull();
+      expect(barNamed(rowOf("tp-b"))).not.toHaveAttribute("data-critical");
+      expect(barNamed(rowOf("tp-b"))).toHaveAccessibleName("tp-b, Payouts, 2042-02-09 to 2042-02-10, 4 man-days");
+      expect(within(rowOf("tp-b")).getAllByRole("gridcell")[2]).toHaveTextContent(/^3 working days$/);
+      unmount();
+    }
+  });
+
+  test("on: a milestone that is not critical toward its own project but drives another's end gets the critical outline, its own slack figure and a second line, and its name says what it drives", () => {
+    renderTimeline(drivingView(), true);
+    const bar = barNamed(rowOf("tp-b"));
+    expect(bar).toHaveAttribute("data-critical", "true");
+    expect(bar).toHaveAccessibleName("tp-b, Payouts, 2042-02-09 to 2042-02-10, 4 man-days, drives the end of Eta");
+    // the name is the row header, so the Slack cell is the third gridcell (Project, Estimate, Slack) - the figure is the milestone's own, the second line dimmed plain text, one project named
+    const slack = within(rowOf("tp-b")).getAllByRole("gridcell")[2];
+    expect(slack).toHaveTextContent("3 working days drives Eta");
+    expect(slack.querySelector("[data-drives]")).toHaveAttribute("data-drives", "1");
+    expect(slack.querySelector("a, button, [tabindex]")).toBeNull();
+  });
+
+  test("on: a milestone that drives several projects says so by count, with every name in the title and the bar's name; one that is also critical keeps 'on the critical path' first", () => {
+    renderTimeline(drivingView(), true);
+    const slack = within(rowOf("tp-a")).getAllByRole("gridcell")[2];
+    expect(slack).toHaveTextContent("0 critical path drives 2 projects");
+    expect(slack.querySelector("[data-drives]")).toHaveAttribute("title", "drives the end of 2 projects: Eta; Zeta");
+    expect(barNamed(rowOf("tp-a"))).toHaveAccessibleName("tp-a, Invoices, 2042-02-02 to 2042-02-06, 4 man-days, on the critical path, drives the end of 2 projects: Eta; Zeta");
+  });
+
+  test("the keys add no row and no arrow", () => {
+    renderTimeline(drivingView(), true);
+    expect(bodyRows().map((row) => row.querySelector('[role="rowheader"]')?.textContent)).toEqual(["tp-a", "tp-b", "Project Gamma", "tg-upPlatform", "tg-nearPlatform"]);
+    expect(arrows()).toEqual([
+      ["41", "true", "false"],
+      ["201", "true", "false"],
+      ["202", "true", "false"],
+    ]);
+  });
+});
+
 describe("TeamTimeline team colours (1.29)", () => {
   const TEAMS = {
     items: [{ id: 9, name: "Platform", description: null, managerPersonId: null, managerName: null, colour: "GRAPE", createdAt: 1, updatedAt: 2 }],

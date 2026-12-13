@@ -76,6 +76,7 @@ export type CapacityPoolShare = Schemas["CapacityPoolShare"];
 export type CapacityPoolSplitBody = Schemas["CapacityPoolSplitRequest"];
 export type TeamCriticalChain = Schemas["TeamCriticalChain"];
 export type TeamChainMember = Schemas["TeamChainMember"];
+export type TeamDrivenProject = Schemas["TeamDrivenProject"];
 
 /**
  * `baseline` (v0.9) is the id of the baseline to compare with: the document then gains its `baseline` block; absent or null = the plain view.
