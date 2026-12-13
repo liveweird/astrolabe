@@ -5,6 +5,7 @@ import { NO_HIDDEN_COLUMNS, type TimelineColumn, type TimelineStripData } from "
 import { headerRowHeightFor, stripHeightFor } from "../utils/timelineText";
 import { headerMeasure, HEAD_CELL_PAD_PX, placeToday, shownLabel } from "../utils/timelineToday";
 import { HEADER_WINDOW_THRESHOLD_PX, headerRows, headerWindow, toEpochDay, type HeaderCell, type TimelineScale } from "../utils/timelineScale";
+import { weekLetterOf } from "../utils/weekCode";
 import classes from "../theme.module.css";
 
 /**
@@ -99,7 +100,7 @@ export default function TimelineHeader({
     };
   }, [scrollRef, windowed]);
   const visibleRange = windowed ? headerWindow(scale, viewport.scrollLeft, viewport.width, leftWidth) : undefined;
-  const { groups, cells } = headerRows(scale, holidays, visibleRange);
+  const { groups, cells } = headerRows(scale, holidays, visibleRange, weekLetterOf(t));
   const todayDay = toEpochDay(today);
   const todayVisible = todayDay >= scale.from && todayDay <= scale.to;
   const trackStyle = { width: scale.totalWidth, height: headerRowHeightFor(textScale) };

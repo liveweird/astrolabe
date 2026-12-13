@@ -99,7 +99,7 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
                         )}
                       </Group>
                     </Table.Td>
-                    <Table.Td>{formatMd(period.mdPerWeek)}</Table.Td>
+                    <Table.Td>{formatMd(t, period.mdPerWeek)}</Table.Td>
                     <Table.Td>{period.wipLimit ?? "—"}</Table.Td>
                     {showSplit && (
                       <Table.Td>
@@ -109,7 +109,7 @@ export default function TeamCapacity({ view, readOnly = false }: { view: TeamVie
                             <Text span inherit style={{ whiteSpace: "nowrap" }}>
                               <Trans
                                 i18nKey="teams.view.split.item"
-                                values={{ percent: share.percent, md: formatMd(share.mdPerWeek) }}
+                                values={{ percent: share.percent, md: formatMd(t, share.mdPerWeek) }}
                                 components={{ pool: <PoolName poolId={share.poolId} /> }}
                               />
                             </Text>

@@ -17,10 +17,10 @@ export default function OutlineFigures({ figures }: { figures: Figures }) {
       {parts.map((part, index) => (
         <span key={part.key}>
           {index > 0 && " · "}
-          <abbr title={t(`outline.priority.${part.key}`)}>{t(`outline.priority.${part.key}Short`)}</abbr> {formatMd(part.md)}
+          <abbr title={t(`outline.priority.${part.key}`)}>{t(`outline.priority.${part.key}Short`)}</abbr> {formatMd(t, part.md)}
         </span>
       ))}
-      {none > 0 && ` · ${t("outline.priority.none").toLowerCase()} ${formatMd(none)}`}
+      {none > 0 && ` · ${t("outline.priority.none").toLowerCase()} ${formatMd(t, none)}`}
     </Text>
   );
 }

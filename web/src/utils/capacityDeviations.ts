@@ -24,7 +24,8 @@ export function capacityKindLabel(kind: CapacityDeviationKind, t: TFunction): st
  * with an earlier sprint.
  */
 function sharesDays(flowMd: number, flowTotalMd: number | null): flowTotalMd is number {
-  return flowTotalMd !== null && formatMdExact(flowTotalMd) !== formatMdExact(flowMd);
+  // the two figures compared at their two decimals, in cents (never the language's text)
+  return flowTotalMd !== null && Math.round(flowTotalMd * 100) !== Math.round(flowMd * 100);
 }
 
 function differs(detail: Detail, t: TFunction): string {
@@ -33,10 +34,10 @@ function differs(detail: Detail, t: TFunction): string {
   const base = t(gapMd > 0 ? "deviations.capacity.differsMore" : "deviations.capacity.differsLess", {
     sprint: sprintLabel(detail, t),
     plan: manDaysExactText(t, planMd),
-    flow: formatMdExact(flowMd),
-    gap: formatMdExact(Math.abs(gapMd)),
+    flow: formatMdExact(t, flowMd),
+    gap: formatMdExact(t, Math.abs(gapMd)),
   });
-  return sharesDays(flowMd, flowTotalMd) ? `${base}. ${t("deviations.capacity.fixedFigure", { total: manDaysExactText(t, flowTotalMd), flow: formatMdExact(flowMd) })}` : base;
+  return sharesDays(flowMd, flowTotalMd) ? `${base}. ${t("deviations.capacity.fixedFigure", { total: manDaysExactText(t, flowTotalMd), flow: formatMdExact(t, flowMd) })}` : base;
 }
 
 function missing(detail: Detail, t: TFunction): string {

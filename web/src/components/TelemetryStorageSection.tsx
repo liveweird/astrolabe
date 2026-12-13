@@ -25,8 +25,8 @@ export default function TelemetryStorageSection({ current, range, active }: { cu
           <TelemetryValueTable
             label={t("telemetry.storage.tableAria")}
             rows={[
-              { label: t("telemetry.storage.database"), value: formatBytes(storage.databaseBytes) },
-              ...storage.schemas.map((schema) => ({ label: t("telemetry.storage.schema", { name: schema.name }), value: formatBytes(schema.bytes) })),
+              { label: t("telemetry.storage.database"), value: formatBytes(t, storage.databaseBytes) },
+              ...storage.schemas.map((schema) => ({ label: t("telemetry.storage.schema", { name: schema.name }), value: formatBytes(t, schema.bytes) })),
             ]}
           />
         </Stack>

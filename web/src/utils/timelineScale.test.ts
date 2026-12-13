@@ -158,6 +158,15 @@ describe("headerRows", () => {
     expect(groups.every((g) => !g.weekend)).toBe(true);
   });
 
+  test("the week letter is the caller's: Polish T on the week groups and the week cells, the short form stays the bare number", () => {
+    const week = headerRows(makeScale("week", rangeOf("2026-09-16", "2026-09-22"), 1), undefined, undefined, "T");
+    expect(week.groups.map((g) => g.label)).toEqual(["T38 2026", "T39 2026"]);
+    const month = headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11"), 1), undefined, undefined, "T");
+    expect(month.cells.map((c) => [c.label, c.short])).toEqual([["T39", "39"], ["T40", "40"], ["T41", "41"]]);
+    // quarters and months have no week letter
+    expect(headerRows(makeScale("quarter", rangeOf("2026-08-15", "2027-01-10"), 1), undefined, undefined, "T").groups.map((g) => g.short)).toEqual(["Q3", "Q4", "Q1"]);
+  });
+
   test("month zoom: month groups over ISO-week cells (a week may straddle two groups)", () => {
     const { groups, cells } = headerRows(makeScale("month", rangeOf("2026-09-21", "2026-10-11"), 1));
     expect(groups.map((g) => g.label)).toEqual(["2026-09", "2026-10"]);

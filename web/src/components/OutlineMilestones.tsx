@@ -76,7 +76,7 @@ export default function OutlineMilestones({
               </Table.Td>
               <Table.Td />
               <Table.Td />
-              <Table.Td ta="right">{formatMd(totals.wontDoMd)}</Table.Td>
+              <Table.Td ta="right">{formatMd(t, totals.wontDoMd)}</Table.Td>
               {entries !== null && <Table.Td />}
             </Table.Tr>
           </Table.Tbody>

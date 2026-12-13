@@ -34,7 +34,7 @@ function MissingTable({ rows, ack, neighbours }: { rows: readonly CapacityDeviat
             <Table.Tr key={row.detail.sprintId ?? row.detail.start ?? "row"}>
               <Table.Td>{row.detail.sprintName ?? row.detail.sprintId ?? "—"}</Table.Td>
               <Table.Td>{row.detail.start === null || row.detail.end === null ? "—" : `${row.detail.start} – ${row.detail.end}`}</Table.Td>
-              <Table.Td ta="right">{row.detail.flowMd === null ? "—" : formatMdExact(row.detail.flowMd)}</Table.Td>
+              <Table.Td ta="right">{row.detail.flowMd === null ? "—" : formatMdExact(t, row.detail.flowMd)}</Table.Td>
               {ack !== undefined && (
                 <Table.Td>
                   <CapacityAckCell row={row} ack={ack} neighbours={neighbours(row)} />

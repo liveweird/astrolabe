@@ -1,5 +1,6 @@
-// Display formatting for the telemetry panel: units, deterministic and language-neutral (symbols, no locale APIs), so a
-// figure reads the same in a test, in CI and on a Polish browser.
+// Display formatting for the telemetry panel: units, deterministic (symbols, no locale APIs), so a figure reads the
+// same in a test, in CI and on a Polish browser; only the decimal separator follows the language ("83,3%"), through the `t` of the caller (`formatNumber.ts`).
+import type { TFunction } from "i18next";
 import { trimDecimals } from "./formatNumber";
 
 const DASH = "—";
@@ -13,34 +14,34 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /** Whole bytes as B / KB / MB / GB (binary multiples, the way a container limit is written: 768 MB is 768 MiB). */
-export function formatBytes(bytes: number | null | undefined): string {
+export function formatBytes(t: TFunction, bytes: number | null | undefined): string {
   if (bytes == null) return DASH;
   const abs = Math.abs(bytes);
-  if (abs >= GB) return `${trimDecimals(bytes / GB, 2)} GB`;
-  if (abs >= MB) return `${trimDecimals(bytes / MB, 1)} MB`;
-  if (abs >= KB) return `${trimDecimals(bytes / KB, 1)} KB`;
-  return `${trimDecimals(bytes, 0)} B`;
+  if (abs >= GB) return `${trimDecimals(t, bytes / GB, 2)} GB`;
+  if (abs >= MB) return `${trimDecimals(t, bytes / MB, 1)} MB`;
+  if (abs >= KB) return `${trimDecimals(t, bytes / KB, 1)} KB`;
+  return `${trimDecimals(t, bytes, 0)} B`;
 }
 
 /** Milliseconds as ms / s / min / h / d, one step up at each unit boundary. Also an age. */
-export function formatDuration(ms: number | null | undefined): string {
+export function formatDuration(t: TFunction, ms: number | null | undefined): string {
   if (ms == null) return DASH;
   const abs = Math.abs(ms);
-  if (abs < SECOND) return `${trimDecimals(ms, abs < 10 ? 1 : 0)} ms`;
-  if (abs < MINUTE) return `${trimDecimals(ms / SECOND, 1)} s`;
-  if (abs < HOUR) return `${trimDecimals(ms / MINUTE, 1)} min`;
-  if (abs < 2 * DAY) return `${trimDecimals(ms / HOUR, 1)} h`;
-  return `${trimDecimals(ms / DAY, 1)} d`;
+  if (abs < SECOND) return `${trimDecimals(t, ms, abs < 10 ? 1 : 0)} ms`;
+  if (abs < MINUTE) return `${trimDecimals(t, ms / SECOND, 1)} s`;
+  if (abs < HOUR) return `${trimDecimals(t, ms / MINUTE, 1)} min`;
+  if (abs < 2 * DAY) return `${trimDecimals(t, ms / HOUR, 1)} h`;
+  return `${trimDecimals(t, ms / DAY, 1)} d`;
 }
 
 /** A percentage that is already in percent (the server's `percentOfLimit`), one decimal. */
-export function formatPercent(percent: number | null | undefined): string {
-  return percent == null ? DASH : `${trimDecimals(percent, 1)}%`;
+export function formatPercent(t: TFunction, percent: number | null | undefined): string {
+  return percent == null ? DASH : `${trimDecimals(t, percent, 1)}%`;
 }
 
 /** A 0..1 ratio as a percentage. */
-export function formatRatio(ratio: number | null | undefined): string {
-  return ratio == null ? DASH : formatPercent(ratio * 100);
+export function formatRatio(t: TFunction, ratio: number | null | undefined): string {
+  return ratio == null ? DASH : formatPercent(t, ratio * 100);
 }
 
 /** A count with a no-break space between thousands ("64 000"), readable in both languages. */

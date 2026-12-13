@@ -23,7 +23,7 @@ function PercentOfLimit({ percent }: { percent: number | null }) {
   const level = memoryLevel(percent);
   return (
     <Group gap={6} justify="flex-end" wrap="nowrap">
-      <span>{formatPercent(percent)}</span>
+      <span>{formatPercent(t, percent)}</span>
       {level === "critical" && (
         <Badge color="red">
           {t("telemetry.memory.critical")}
@@ -52,17 +52,17 @@ function ProcessMemory({ process, intervalSeconds }: { process: TelemetryProcess
           <TelemetryValueTable
             label={t("telemetry.memory.tableAria", { process: process.instance })}
             rows={[
-              { label: t("telemetry.memory.limit"), value: limit == null ? t("telemetry.memory.noLimit") : formatBytes(limit) },
-              { label: t("telemetry.memory.workingSet"), value: formatBytes(m.workingSetBytes) },
+              { label: t("telemetry.memory.limit"), value: limit == null ? t("telemetry.memory.noLimit") : formatBytes(t, limit) },
+              { label: t("telemetry.memory.workingSet"), value: formatBytes(t, m.workingSetBytes) },
               { label: t("telemetry.memory.percentOfLimit"), value: <PercentOfLimit percent={m.percentOfLimit} /> },
-              { label: t("telemetry.memory.containerPeak"), value: formatBytes(m.cgroupPeakBytes) },
-              { label: t("telemetry.memory.heapUsed"), value: formatBytes(m.heapUsedBytes) },
-              { label: t("telemetry.memory.heapCommitted"), value: formatBytes(m.heapCommittedBytes) },
-              { label: t("telemetry.memory.heapMax"), value: formatBytes(m.heapMaxBytes) },
-              { label: t("telemetry.memory.oldGenPeak"), value: formatBytes(m.oldGenPeakBytes) },
-              { label: t("telemetry.memory.nonHeap"), value: formatBytes(m.nonHeapBytes) },
-              { label: t("telemetry.memory.direct"), value: formatBytes(m.directBytes) },
-              { label: t("telemetry.memory.rss"), value: formatBytes(m.rssBytes) },
+              { label: t("telemetry.memory.containerPeak"), value: formatBytes(t, m.cgroupPeakBytes) },
+              { label: t("telemetry.memory.heapUsed"), value: formatBytes(t, m.heapUsedBytes) },
+              { label: t("telemetry.memory.heapCommitted"), value: formatBytes(t, m.heapCommittedBytes) },
+              { label: t("telemetry.memory.heapMax"), value: formatBytes(t, m.heapMaxBytes) },
+              { label: t("telemetry.memory.oldGenPeak"), value: formatBytes(t, m.oldGenPeakBytes) },
+              { label: t("telemetry.memory.nonHeap"), value: formatBytes(t, m.nonHeapBytes) },
+              { label: t("telemetry.memory.direct"), value: formatBytes(t, m.directBytes) },
+              { label: t("telemetry.memory.rss"), value: formatBytes(t, m.rssBytes) },
             ]}
           />
           {limit == null && (

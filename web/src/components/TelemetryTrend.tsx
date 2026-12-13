@@ -90,7 +90,7 @@ export default function TelemetryTrend({
                       <Table.Td>{formatDateTime(time)}</Table.Td>
                       {all.map((column) => {
                         const value = column.values.get(time);
-                        return <Table.Td key={column.id}>{value === undefined ? "—" : formatTrendValue(column.unit, value)}</Table.Td>;
+                        return <Table.Td key={column.id}>{value === undefined ? "—" : formatTrendValue(t, column.unit, value)}</Table.Td>;
                       })}
                     </Table.Tr>
                   ))}

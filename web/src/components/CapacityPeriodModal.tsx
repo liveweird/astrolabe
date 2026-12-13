@@ -15,6 +15,7 @@ import {
 } from "../utils/capacityForm";
 import { usePools } from "../hooks/usePools";
 import { percentsInForce, percentsOfPeriod, toShares } from "../utils/poolSplit";
+import { decimalSeparatorOf } from "../utils/formatNumber";
 import { showSuccessToast } from "../utils/toast";
 import PlanDateInput from "./PlanDateInput";
 import PoolSplitFields from "./PoolSplitFields";
@@ -108,6 +109,7 @@ export default function CapacityPeriodModal({
             max={999999.99}
             step={0.5}
             decimalScale={2}
+            decimalSeparator={decimalSeparatorOf(t)}
             allowNegative={false}
             clampBehavior="none"
             {...form.getInputProps("mdPerWeek")}

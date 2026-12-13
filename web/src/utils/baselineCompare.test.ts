@@ -96,14 +96,19 @@ describe("compareTeams", () => {
 });
 
 describe("estimateText", () => {
+  const en = i18n.getFixedT("en");
+  const pl = i18n.getFixedT("pl");
   test("one figure when it did not change, then → now, the side that exists, a dash for neither", () => {
     const row = (frozen: number | null, live: number | null) =>
       milestone(1, 1, 1, { frozen: frozen === null ? null : { ...FIG, estimateMd: frozen }, live: live === null ? null : { ...FIG, estimateMd: live } });
-    expect(estimateText(row(3, 3))).toBe("3");
-    expect(estimateText(row(10, 12.5))).toBe("10 → 12.5");
-    expect(estimateText(row(null, 4))).toBe("4");
-    expect(estimateText(row(2.25, null))).toBe("2.25");
-    expect(estimateText(row(null, null))).toBe("—");
+    expect(estimateText(en, row(3, 3))).toBe("3");
+    expect(estimateText(en, row(10, 12.5))).toBe("10 → 12.5");
+    expect(estimateText(en, row(null, 4))).toBe("4");
+    expect(estimateText(en, row(2.25, null))).toBe("2.25");
+    expect(estimateText(en, row(null, null))).toBe("—");
+    // Polish reads the decimal comma
+    expect(estimateText(pl, row(10, 12.5))).toBe("10 → 12,5");
+    expect(estimateText(pl, row(2.25, null))).toBe("2,25");
   });
 });
 

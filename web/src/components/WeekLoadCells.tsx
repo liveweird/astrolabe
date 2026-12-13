@@ -61,6 +61,7 @@ const lineKey = (pool: PoolFigures) => {
  * "Pool over its share" is the same verdict), a week with no pool in play "—".
  */
 export function WeekPools({ week }: { week: WeekLoad }) {
+  const { t } = useTranslation();
   const pools = weekPools(week);
   if (pools.length === 0) return <>—</>;
   return (
@@ -69,7 +70,7 @@ export function WeekPools({ week }: { week: WeekLoad }) {
         <Text key={pool.poolId} size="sm" inherit fw={pool.overloaded ? 600 : undefined} style={{ whiteSpace: "nowrap" }}>
           <Trans
             i18nKey={lineKey(pool)}
-            values={{ load: formatMd(pool.load), capacity: formatMd(pool.capacity ?? 0), md: formatMd(pool.overloadMd ?? pool.load - (pool.capacity ?? 0)) }}
+            values={{ load: formatMd(t, pool.load), capacity: formatMd(t, pool.capacity ?? 0), md: formatMd(t, pool.overloadMd ?? pool.load - (pool.capacity ?? 0)) }}
             components={{ pool: <PoolName poolId={pool.poolId} fallback="—" /> }}
           />
         </Text>

@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { toEpochDay, type TimelineScale } from "./timelineScale";
 import { formatMd } from "./formatNumber";
 
@@ -88,17 +89,17 @@ function fillHeightOf(load: number, capacity: number | null): number {
   return Math.max(1, Math.round(Math.min(ratio, STRIP_MAX_RATIO) * STRIP_FULL_HEIGHT));
 }
 
-function textOf(week: LoadWeek, zoom: TimelineScale["zoom"]): string {
+function textOf(week: LoadWeek, zoom: TimelineScale["zoom"], t: TFunction): string {
   if (zoom === "quarter" || zoom === "year" || (week.load <= 0 && week.capacity === null)) return "";
-  if (zoom === "month" || week.capacity === null) return formatMd(week.load);
-  return `${formatMd(week.load)} / ${formatMd(week.capacity)}`;
+  if (zoom === "month" || week.capacity === null) return formatMd(t, week.load);
+  return `${formatMd(t, week.load)} / ${formatMd(t, week.capacity)}`;
 }
 
 /**
  * The cells for the weeks the range shows. A week partly outside the range is clipped to it (the header's rule); one wholly outside
- * is dropped. The order of `weeks` is kept.
+ * is dropped. The order of `weeks` is kept. `t` is the viewer's language (the figures' decimal separator).
  */
-export function stripCells(weeks: readonly LoadWeek[], scale: TimelineScale): StripCell[] {
+export function stripCells(weeks: readonly LoadWeek[], scale: TimelineScale, t: TFunction): StripCell[] {
   const cells: StripCell[] = [];
   for (const week of weeks) {
     const monday = toEpochDay(week.weekStart);
@@ -115,7 +116,7 @@ export function stripCells(weeks: readonly LoadWeek[], scale: TimelineScale): St
       load: week.load,
       capacity: week.capacity,
       overloaded: week.overloaded,
-      text: width < MIN_TEXT_WIDTH ? "" : textOf(week, scale.zoom),
+      text: width < MIN_TEXT_WIDTH ? "" : textOf(week, scale.zoom, t),
       maxWip: week.maxWip,
       wipExceeded: week.wipExceeded,
       wipText: scale.zoom === "quarter" || scale.zoom === "year" ? "" : String(week.maxWip),

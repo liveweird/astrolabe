@@ -1,8 +1,9 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import TeamWeeklyLoad from "./TeamWeeklyLoad";
 import type { WeekLoad } from "../api/teams";
+import i18n from "../i18n";
 import { renderWithProviders } from "../test/render";
 
 const week = (over: Partial<WeekLoad> = {}): WeekLoad => ({
@@ -22,6 +23,24 @@ async function rowsOf(weeks: WeekLoad[]) {
   const table = await screen.findByRole("table", { name: "Weekly load of the team" });
   return within(table).getAllByRole("row").slice(1);
 }
+
+describe("TeamWeeklyLoad in Polish: the week letter T and the decimal comma", () => {
+  afterEach(() => i18n.changeLanguage("en"));
+
+  test("a week reads T05 · date and its figures use the comma; English keeps W05 and the point", async () => {
+    const english = await rowsOf([week({ weekStart: "2027-02-01", load: 8.5, capacity: 10.25 })]);
+    expect(within(english[0]).getByText("W05 · 2027-02-01")).toBeInTheDocument();
+    expect(within(english[0]).getByText("8.5")).toBeInTheDocument();
+    cleanup();
+    await i18n.changeLanguage("pl");
+    renderWithProviders(<TeamWeeklyLoad weeks={[week({ weekStart: "2027-02-01", load: 8.5, capacity: 10.25 })]} truncated={false} />);
+    await userEvent.click(screen.getByRole("button", { name: /Pokaż/ }));
+    const row = within(await screen.findByRole("table")).getAllByRole("row")[1];
+    expect(within(row).getByText("T05 · 2027-02-01")).toBeInTheDocument();
+    expect(within(row).getByText("8,5")).toBeInTheDocument();
+    expect(within(row).getByText("10,25")).toBeInTheDocument();
+  });
+});
 
 describe("TeamWeeklyLoad: the Flow capacity verdict (1.9)", () => {
   test("a marked week reads 'Differs from Flow' beside its own verdict, orange for a warning and gray for an info; an unmarked week has none", async () => {

@@ -3,7 +3,7 @@ import type { Deviation, DeviationConnection, DeviationItem, DeviationKind, Devi
 import type { JiraLink } from "../api/roadmap";
 import { DAY_MS } from "./isoDate";
 import { hasStaleSource as hasStaleConnection, isStaleSource, verifiedAt as verifiedConnectionsAt } from "./staleness";
-import { manDaysOfServerText, trimDecimals } from "./formatNumber";
+import { localizeFigureText, manDaysOfServerText, trimDecimals } from "./formatNumber";
 
 /** The part of an item the phrasing needs besides the deviation itself (the estimate's unit is on Jira's side of the item). */
 type Phrased = { jira: Pick<DeviationItem["jira"], "estimateUnit"> };
@@ -70,7 +70,7 @@ function parentMismatch(detail: Deviation["detail"], t: TFunction): string {
 
 /** Two causes share this kind (no conversion declared, or the figure was read under another unit than the mapping names now): the sentence names neither. */
 function estimateNotComparable(detail: Deviation["detail"], item: Phrased, t: TFunction): string {
-  const jira = detail.jira ?? "?";
+  const jira = localizeFigureText(t, detail.jira ?? "?");
   const plan = detail.plan ?? "?";
   const unit = item.jira.estimateUnit;
   return unit == null
@@ -186,20 +186,20 @@ type Rollup = NonNullable<JiraLink["rollup"]>;
  * Jira's story-point figure as it is, never converted: at most two decimals, trailing zeros dropped ("34", "7.5").
  * @public a unit test calls it directly (knip's production run sees no importer)
  */
-export function formatPoints(points: number): string {
-  return trimDecimals(points, 2);
+export function formatPoints(t: TFunction, points: number): string {
+  return trimDecimals(t, points, 2);
 }
 
 /** The compact text of a roll-up: "5/12 · 34 pt" (the points part is omitted when no child carries a value). */
 export function rollupText(rollup: Rollup, t: TFunction): string {
   const { done, children, points } = rollup;
-  return points === null ? t("deviations.rollup.short", { done, children }) : t("deviations.rollup.shortPoints", { done, children, points: formatPoints(points) });
+  return points === null ? t("deviations.rollup.short", { done, children }) : t("deviations.rollup.shortPoints", { done, children, points: formatPoints(t, points) });
 }
 
 /** The full sentence behind the compact text, for the accessible name and the tooltip: "12 child issues in Jira, done: 5, story points: 34". */
 export function rollupSentence(rollup: Rollup, t: TFunction): string {
   const { done, children, points } = rollup;
-  return points === null ? t("deviations.rollup.sentence", { count: children, done }) : t("deviations.rollup.sentencePoints", { count: children, done, points: formatPoints(points) });
+  return points === null ? t("deviations.rollup.sentence", { count: children, done }) : t("deviations.rollup.sentencePoints", { count: children, done, points: formatPoints(t, points) });
 }
 
 const MINUTE_MS = 60_000;

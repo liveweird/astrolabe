@@ -71,8 +71,8 @@ export default function OutlineVersions({ projectId }: { projectId: number }) {
                     </Table.Td>
                     <Table.Td ta="right">{version.createdCount}</Table.Td>
                     <Table.Td ta="right">{version.updatedCount}</Table.Td>
-                    <Table.Td ta="right">{formatMd(version.totalMd)}</Table.Td>
-                    <Table.Td ta="right">{formatMd(version.wontDoMd)}</Table.Td>
+                    <Table.Td ta="right">{formatMd(t, version.totalMd)}</Table.Td>
+                    <Table.Td ta="right">{formatMd(t, version.wontDoMd)}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>

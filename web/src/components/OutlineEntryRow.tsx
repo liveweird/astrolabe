@@ -240,7 +240,7 @@ export default function OutlineEntryRow({
         <OutlineFigures figures={entry.byPriority} />
       </Table.Td>
       <Table.Td ta="right">
-        <Text size="sm">{formatMd(fromCenti(total))}</Text>
+        <Text size="sm">{formatMd(t, fromCenti(total))}</Text>
         {kept ? (
           <Text size="xs" c="dimmed">
             {t("outline.milestones.kept")}

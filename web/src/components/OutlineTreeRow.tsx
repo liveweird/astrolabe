@@ -106,7 +106,7 @@ export default function OutlineTreeRow({
           <EstimateCell node={node} editor={editor} editing={editing} />
         ) : (
           <Text size="sm" c="dimmed" title={t("outline.tree.sum", { md: manDaysText(t, fromCenti(rollUp)) })}>
-            {formatMd(fromCenti(rollUp))}
+            {formatMd(t, fromCenti(rollUp))}
           </Text>
         )}
       </Table.Td>

@@ -18,6 +18,7 @@ import {
   type MappingFormValues,
   type MappingLevel,
 } from "../utils/jiraMappingForm";
+import { decimalSeparatorOf } from "../utils/formatNumber";
 import { saveErrorMessage } from "../utils/saveError";
 import { showSuccessToast } from "../utils/toast";
 import FormErrorAlert from "./FormErrorAlert";
@@ -194,6 +195,7 @@ export default function JiraMappingEditor({
                 min={0}
                 max={MAX_MAN_DAYS_PER_UNIT}
                 decimalScale={2}
+                decimalSeparator={decimalSeparatorOf(t)}
                 allowNegative={false}
                 value={form.values.manDaysPerUnit}
                 onChange={(next) => form.setFieldValue("manDaysPerUnit", String(next))}

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders, screen, waitFor, within } from "../test/render";
+import i18n from "../i18n";
 import { jsonResponse } from "../test/http";
 import { DEFAULT_MAPPING, DISCOVERY, MAPPING_DEFAULTS_ONLY } from "../test/jira";
 import type { JiraMappingResponse } from "../api/jira";
@@ -118,6 +119,27 @@ describe("JiraMappingEditor", () => {
     await user.click(screen.getByRole("button", { name: "Save mapping" }));
     await waitFor(() => expect(putCall(mockFetch)).toBeDefined());
     expect(putBody(mockFetch).estimate).toEqual({ unit: "HOURS", manDaysPerUnit: 0.5 });
+  });
+
+  test("in Polish the factor takes a decimal comma (and a point) and is sent as a number", async () => {
+    await i18n.changeLanguage("pl");
+    try {
+      const user = userEvent.setup();
+      renderEditor();
+      await user.click(screen.getByRole("combobox", { name: "Jednostka szacunku" }));
+      await user.click(await screen.findByRole("option", { name: "Godziny" }));
+      const factor = screen.getByLabelText("Osobodni na jednostkę");
+      await user.type(factor, "0,25");
+      expect(factor).toHaveValue("0,25");
+      await user.clear(factor);
+      await user.type(factor, "1.5");
+      expect(factor).toHaveValue("1,5");
+      await user.click(screen.getByRole("button", { name: "Zapisz mapowanie" }));
+      await waitFor(() => expect(putCall(mockFetch)).toBeDefined());
+      expect(putBody(mockFetch).estimate).toEqual({ unit: "HOURS", manDaysPerUnit: 1.5 });
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   test("levels that do not decrease are refused before the request", async () => {

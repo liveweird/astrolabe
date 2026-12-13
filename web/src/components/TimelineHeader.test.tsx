@@ -122,6 +122,26 @@ describe("TimelineHeader's labels where a cell is too narrow for them", () => {
   });
 });
 
+describe("TimelineHeader's week labels follow the language", () => {
+  const labelsAt = (zoom: "week" | "month", from: string, to: string) => {
+    render(<TimelineHeader scale={makeScale(zoom, { from: toEpochDay(from), to: toEpochDay(to) }, 1)} columns={[]} leftWidth={LEFT_WIDTH} today="2040-01-01" scrollRef={scrollerAt(0)} />);
+    return [...document.querySelectorAll<HTMLElement>("[data-timeline-header-cell]")].map((cell) => cell.textContent);
+  };
+
+  test("English W, Polish T: the week group at week zoom and the week cells at month zoom", async () => {
+    expect(labelsAt("week", "2026-09-14", "2026-09-27")).toEqual(expect.arrayContaining(["W38 2026", "W39 2026"]));
+    cleanup();
+    expect(labelsAt("month", "2026-09-21", "2026-10-11")).toEqual(expect.arrayContaining(["W39", "W40", "W41"]));
+    cleanup();
+    await i18n.changeLanguage("pl");
+    const weeks = labelsAt("week", "2026-09-14", "2026-09-27");
+    expect(weeks).toEqual(expect.arrayContaining(["T38 2026", "T39 2026"]));
+    expect(weeks.some((label) => label?.startsWith("W"))).toBe(false);
+    cleanup();
+    expect(labelsAt("month", "2026-09-21", "2026-10-11")).toEqual(expect.arrayContaining(["T39", "T40", "T41"]));
+  });
+});
+
 describe("TimelineHeader's day cells follow the text size (week zoom)", () => {
   const RANGE = { from: toEpochDay("2026-09-14"), to: toEpochDay("2026-10-11") };
   const dayCells = (scale: typeof WIDE) => {

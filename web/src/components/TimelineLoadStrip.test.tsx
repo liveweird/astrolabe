@@ -6,6 +6,7 @@ import { act, screen } from "@testing-library/react";
 import TimelineLoadStrip from "./TimelineLoadStrip";
 import type { LoadWeek } from "../utils/timelineLoad";
 import { makeScale, toEpochDay, type Zoom } from "../utils/timelineScale";
+import i18n from "../i18n";
 import { renderWithProviders } from "../test/render";
 
 const scaleOf = (zoom: Zoom) => makeScale(zoom, { from: toEpochDay("2027-01-25"), to: toEpochDay("2027-02-21") }, 1);
@@ -93,6 +94,17 @@ describe("TimelineLoadStrip", () => {
     expect(cell("2027-02-01")).toHaveAttribute("title", "Week of 2027-02-01: 8.5 of 14 man-days; up to 2 milestones in progress");
     expect(cell("2027-02-08")).toHaveAttribute("title", "Week of 2027-02-08: 20 of 14 man-days; up to 3 milestones in progress, over the WIP limit");
     expect(cell("2027-01-25")).toHaveAttribute("title", "Week of 2027-01-25: 3 man-days, no capacity set; up to 1 milestone in progress");
+  });
+
+  test("in Polish the figures take the decimal comma, in the cell and in the title", async () => {
+    await i18n.changeLanguage("pl");
+    try {
+      renderStrip();
+      expect(cell("2027-02-01")).toHaveAttribute("title", expect.stringContaining("8,5 z 14 osobodni"));
+      expect(cell("2027-02-01").textContent).toContain("8,5 / 14");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 
   test("a week with nothing in progress leaves the peak out of the title", () => {

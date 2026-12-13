@@ -71,7 +71,7 @@ export default function OutlineApplyPreview({ outline }: { outline: ProjectOutli
                   <Table.Td ta="right" className={classes.noBreak}>
                     {update.estimateTo === null
                       ? manDaysText(t, update.estimateFrom)
-                      : t("outline.apply.change", { from: formatMd(update.estimateFrom), to: manDaysText(t, update.estimateTo) })}
+                      : t("outline.apply.change", { from: formatMd(t, update.estimateFrom), to: manDaysText(t, update.estimateTo) })}
                   </Table.Td>
                 </Table.Tr>
               ))}

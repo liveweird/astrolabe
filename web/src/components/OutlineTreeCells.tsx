@@ -26,7 +26,7 @@ export function EstimateCell({ node, editor, editing }: CellProps) {
     return (
       <TextCellEditor
         label={t("outline.edit.estimateAria", { name: node.name })}
-        initial={editing.initial ?? (node.estimateMd == null ? "" : String(node.estimateMd))}
+        initial={editing.initial ?? (node.estimateMd == null ? "" : formatMd(t, node.estimateMd))}
         typedFirst={editing.initial !== null}
         maxLength={9}
         inputMode="decimal"
@@ -36,7 +36,7 @@ export function EstimateCell({ node, editor, editing }: CellProps) {
       />
     );
   }
-  return <Text size="sm">{node.estimateMd == null ? t("outline.tree.noValue") : formatMd(node.estimateMd)}</Text>;
+  return <Text size="sm">{node.estimateMd == null ? t("outline.tree.noValue") : formatMd(t, node.estimateMd)}</Text>;
 }
 
 export function PriorityCell({ node, editor, editing }: CellProps) {

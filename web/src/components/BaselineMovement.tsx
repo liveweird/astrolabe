@@ -84,7 +84,7 @@ export default function BaselineMovement({ baseline, live, scope }: { baseline: 
                       <Table.Td>{row.movedTo === null ? <Figures figures={row.live} /> : t("timeline.baseline.movedTo", { team: row.movedTo })}</Table.Td>
                       <Table.Td ta="right">{signedDays(row.movement.startDays)}</Table.Td>
                       <Table.Td ta="right">{signedDays(row.movement.endDays)}</Table.Td>
-                      <Table.Td style={NO_WRAP}>{estimateText(row)}</Table.Td>
+                      <Table.Td style={NO_WRAP}>{estimateText(t, row)}</Table.Td>
                       <Table.Td style={SHRINK}>
                         <StatusBadge status={row.status} />
                       </Table.Td>

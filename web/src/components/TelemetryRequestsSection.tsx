@@ -8,6 +8,7 @@ import ScrollRegion from "./ScrollRegion";
 import TelemetryTrend from "./TelemetryTrend";
 
 function RouteRow({ stats, name }: { stats: TelemetryRouteStats; name: string }) {
+  const { t } = useTranslation();
   return (
     <Table.Tr>
       <Table.Td>
@@ -16,8 +17,8 @@ function RouteRow({ stats, name }: { stats: TelemetryRouteStats; name: string })
         </Text>
       </Table.Td>
       <Table.Td ta="right">{formatCount(stats.count)}</Table.Td>
-      <Table.Td ta="right">{formatDuration(stats.p50Ms)}</Table.Td>
-      <Table.Td ta="right">{formatDuration(stats.p95Ms)}</Table.Td>
+      <Table.Td ta="right">{formatDuration(t, stats.p50Ms)}</Table.Td>
+      <Table.Td ta="right">{formatDuration(t, stats.p95Ms)}</Table.Td>
       <Table.Td ta="right">
         {stats.serverErrors > 0 ? (
           <Badge color="red">

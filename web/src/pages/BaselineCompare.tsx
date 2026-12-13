@@ -333,7 +333,7 @@ function Comparison({ id }: { id: number }) {
                         <Table.Td><Figures figures={row.live} /></Table.Td>
                         <Table.Td ta="right">{signedDays(row.movement.startDays)}</Table.Td>
                         <Table.Td ta="right">{signedDays(row.movement.endDays)}</Table.Td>
-                        <Table.Td style={NO_WRAP}>{estimateText(row)}</Table.Td>
+                        <Table.Td style={NO_WRAP}>{estimateText(t, row)}</Table.Td>
                         <Table.Td style={SHRINK}>
                           <StatusBadge status={movementStatus(row.movement)} />
                         </Table.Td>

@@ -12,7 +12,7 @@ function titleOf(t: TFunction, cell: StripCell, pools: PoolNames | undefined): s
   const base =
     cell.capacity === null
       ? t("timeline.strip.cellNoCapacity", { week: cell.weekStart, load: manDaysText(t, cell.load) })
-      : t("timeline.strip.cell", { week: cell.weekStart, load: formatMd(cell.load), capacity: manDaysText(t, cell.capacity) });
+      : t("timeline.strip.cell", { week: cell.weekStart, load: formatMd(t, cell.load), capacity: manDaysText(t, cell.capacity) });
   const wip = cell.maxWip > 0 ? t("timeline.strip.wip", { count: cell.maxWip }) : "";
   const flow = cell.flowCapacity === null ? "" : t("timeline.strip.flowCapacity");
   const series = pools?.series == null ? "" : t("timeline.strip.pool", { pool: pools.series });
@@ -38,7 +38,7 @@ export type PoolNames = { series: string | null; nameOf: (poolId: number) => str
 export default function TimelineLoadStrip({ weeks, scale, pools }: { weeks: readonly LoadWeek[]; scale: TimelineScale; pools?: PoolNames }) {
   const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
-  const cells = stripCells(weeks, scale);
+  const cells = stripCells(weeks, scale, t);
   useStripFigureClip(host, weeks, scale);
   return (
     // `display: contents`: the cells stay positioned against the strip's track; the host only gives the clip hook its root

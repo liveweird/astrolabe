@@ -14,6 +14,7 @@ import {
   toMilestoneFormValues,
   type MilestoneFormValues,
 } from "../utils/milestoneForm";
+import { decimalSeparatorOf } from "../utils/formatNumber";
 import { showSuccessToast } from "../utils/toast";
 import { poolNameOf, usePools } from "../hooks/usePools";
 import PoolSelect from "./PoolSelect";
@@ -105,6 +106,7 @@ export default function MilestoneEditorModal({
             max={999999.99}
             step={0.25}
             decimalScale={2}
+            decimalSeparator={decimalSeparatorOf(t)}
             allowNegative={false}
             {...form.getInputProps("estimate")}
           />

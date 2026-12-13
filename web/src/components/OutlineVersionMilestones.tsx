@@ -63,8 +63,8 @@ export default function OutlineVersionMilestones({ version }: { version: Outline
                   </Table.Td>
                   <Table.Td ta="right" className={classes.noBreak}>
                     {entry.estimateFromMd != null && entry.estimateFromMd !== entry.estimateMd
-                      ? t("outline.apply.change", { from: formatMd(entry.estimateFromMd), to: formatMd(entry.estimateMd) })
-                      : formatMd(entry.estimateMd)}
+                      ? t("outline.apply.change", { from: formatMd(t, entry.estimateFromMd), to: formatMd(t, entry.estimateMd) })
+                      : formatMd(t, entry.estimateMd)}
                   </Table.Td>
                   <Table.Td ta="right">{entry.leafCount}</Table.Td>
                   <Table.Td>

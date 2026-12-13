@@ -20,7 +20,7 @@ const change = (t: TFunction, from: string, to: string) => t("outline.apply.chan
 
 /** How an item differs, one sentence per kind (a side the item is not on reads as a dash). */
 function nodeDetails(c: OutlineNodeChange, t: TFunction, label: (key: string) => string): string[] {
-  const md = (value: number | null) => (value === null ? NOTHING : formatMd(value));
+  const md = (value: number | null) => (value === null ? NOTHING : formatMd(t, value));
   const priority = (value: OutlineNodeChange["priorityFrom"]) => (value == null ? t("outline.priority.none") : t(`outline.priority.${value}`));
   const place = (side: OutlineNodeChange["assignmentFrom"]) => (side == null ? NOTHING : side.wontDo ? t("outline.tree.wontDo") : side.entryKey == null ? t("outline.tree.notAssigned") : label(side.entryKey));
   return c.kinds.map((kind) => {
@@ -44,10 +44,11 @@ function nodeDetails(c: OutlineNodeChange, t: TFunction, label: (key: string) =>
 }
 
 function Side({ total, figures }: { total: number | null; figures: OutlineEntryChange["figuresFrom"] }) {
+  const { t } = useTranslation();
   if (total === null || figures === null) return <Text size="sm">{NOTHING}</Text>;
   return (
     <>
-      <Text size="sm">{formatMd(total)}</Text>
+      <Text size="sm">{formatMd(t, total)}</Text>
       <OutlineFigures figures={figures} />
     </>
   );

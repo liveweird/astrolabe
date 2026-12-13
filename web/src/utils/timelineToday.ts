@@ -24,7 +24,7 @@ const HEAD_CELL_CHROME_PX = 2 * HEAD_CELL_PAD_PX + HEAD_CELL_BORDER_PX;
  * widest label differs from the sum by at most 0.02 em (kerning), which {@link LABEL_SLACK_EM} covers. A table, not a measurement at render time: the same numbers decide which form
  * a cell shows (`shownLabel`) and how far the Today pill moves a label (`placeToday`), so the two cannot disagree.
  */
-const GLYPH_WIDTH_EM: Readonly<Record<string, number>> = { "0": 0.631, "1": 0.407, "2": 0.61, "3": 0.618, "4": 0.646, "5": 0.594, "6": 0.621, "7": 0.566, "8": 0.619, "9": 0.621, "-": 0.46, Q: 0.765, W: 0.985 };
+const GLYPH_WIDTH_EM: Readonly<Record<string, number>> = { "0": 0.631, "1": 0.407, "2": 0.61, "3": 0.618, "4": 0.646, "5": 0.594, "6": 0.621, "7": 0.566, "8": 0.619, "9": 0.621, "-": 0.46, Q: 0.765, T: 0.646, W: 0.985 };
 const LABEL_SLACK_EM = 0.03;
 /** The room kept between a day number and the next cell's border (the cell's own right padding is 4 px, but a number may run into it). */
 const DAY_CELL_GAP_PX = 2;

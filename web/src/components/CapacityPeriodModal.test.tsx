@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { screen, waitFor, within } from "@testing-library/react";
 import CapacityPeriodModal from "./CapacityPeriodModal";
 import type { CapacityPeriod } from "../api/teams";
+import i18n from "../i18n";
 import { jsonResponse } from "../test/http";
 import { renderWithProviders } from "../test/render";
 
@@ -102,5 +103,39 @@ describe.each([
     mockFetch.mockResolvedValue(target === null ? jsonResponse(201, { ...PERIOD, id: 12 }) : new Response(null, { status: 204 }));
     await userEvent.setup().click(within(dialog).getByRole("button", { name: target === null ? "Create" : "Save" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("CapacityPeriodModal in Polish: the decimal comma", () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage("pl");
+  });
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  test("a stored 7.5 reads 7,5; a typed comma or point is sent as the JSON number", async () => {
+    mockFetch.mockResolvedValue(new Response(null, { status: 204 }));
+    const user = userEvent.setup();
+    renderWithProviders(<CapacityPeriodModal teamId={1} target={{ ...PERIOD, mdPerWeek: 7.5 }} periods={[PERIOD]} onClose={onClose} onSaved={onSaved} />);
+    const dialog = await screen.findByRole("dialog");
+    const field = within(dialog).getByRole("textbox", { name: "Osobodni na tydzień" });
+    expect(field).toHaveValue("7,5");
+    await user.clear(field);
+    await user.type(field, "8,25");
+    expect(field).toHaveValue("8,25");
+    await user.click(within(dialog).getByRole("button", { name: "Zapisz" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(JSON.parse((mockFetch.mock.calls.at(-1)?.[1] as RequestInit).body as string)).toMatchObject({ mdPerWeek: 8.25 });
+  });
+
+  test("a typed point is taken for the separator", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<CapacityPeriodModal teamId={1} target={PERIOD} periods={[PERIOD]} onClose={onClose} onSaved={onSaved} />);
+    const dialog = await screen.findByRole("dialog");
+    const field = within(dialog).getByRole("textbox", { name: "Osobodni na tydzień" });
+    await user.clear(field);
+    await user.type(field, "6.5");
+    expect(field).toHaveValue("6,5");
   });
 });

@@ -77,9 +77,9 @@ export default function TeamWeeklyLoad({
                       className={week.weekStart === arrival?.marked ? classes.rowCurrent : undefined}
                       aria-current={week.weekStart === arrival?.marked ? "true" : undefined}
                     >
-                      <Table.Td style={NO_WRAP}>{weekLabel(week.weekStart)}</Table.Td>
-                      <Table.Td>{formatMd(week.load)}</Table.Td>
-                      <Table.Td>{week.capacity === null ? "—" : formatMd(week.capacity)}</Table.Td>
+                      <Table.Td style={NO_WRAP}>{weekLabel(t, week.weekStart)}</Table.Td>
+                      <Table.Td>{formatMd(t, week.load)}</Table.Td>
+                      <Table.Td>{week.capacity === null ? "—" : formatMd(t, week.capacity)}</Table.Td>
                       {pools && (
                         <Table.Td>
                           <WeekPools week={week} />

@@ -25,10 +25,10 @@ export default function TelemetryJvmSection({ current, range, active }: { curren
               <TelemetryValueTable
                 label={t("telemetry.jvm.tableAria", { process: process.instance })}
                 rows={[
-                  { label: t("telemetry.jvm.cpu"), value: formatRatio(process.jvm.cpuRatio) },
+                  { label: t("telemetry.jvm.cpu"), value: formatRatio(t, process.jvm.cpuRatio) },
                   { label: t("telemetry.jvm.threads"), value: formatCount(process.jvm.threads) },
                   { label: t("telemetry.jvm.gcCount"), value: formatCount(process.jvm.gcCount) },
-                  { label: t("telemetry.jvm.gcTime"), value: formatDuration(process.jvm.gcTimeMs) },
+                  { label: t("telemetry.jvm.gcTime"), value: formatDuration(t, process.jvm.gcTimeMs) },
                   { label: t("telemetry.jvm.poolAcquired"), value: formatCount(process.jvm.poolAcquired) },
                   { label: t("telemetry.jvm.poolIdle"), value: formatCount(process.jvm.poolIdle) },
                   { label: t("telemetry.jvm.poolPending"), value: formatCount(process.jvm.poolPending) },

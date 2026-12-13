@@ -132,6 +132,12 @@
   "permissionHint": {
     "ROADMAP_EDITOR": "Może ustalać ranking projektów na roadmapie i ustawiać okno docelowe dowolnego projektu."
   },
+  "number": {
+    "decimalSeparator": ","
+  },
+  "week": {
+    "letter": "T"
+  },
   "unit": {
     "manDays_one": "{{md}} osobodzień",
     "manDays_few": "{{md}} osobodni",

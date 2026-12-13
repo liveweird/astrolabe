@@ -52,7 +52,7 @@ export default function TeamBaselineCapacity({ baseline }: { baseline: NonNullab
                 <Table.Tr key={period.from}>
                   <Table.Td style={NO_WRAP}>{period.from}</Table.Td>
                   <Table.Td style={NO_WRAP}>{period.to ?? t("teams.view.baselineCapacity.openEnd")}</Table.Td>
-                  <Table.Td>{formatMd(period.mdPerWeek)}</Table.Td>
+                  <Table.Td>{formatMd(t, period.mdPerWeek)}</Table.Td>
                   <Table.Td>{period.wipLimit ?? "—"}</Table.Td>
                   {showSplit && <Table.Td>{splitLine(period.pools, t) ?? "—"}</Table.Td>}
                 </Table.Tr>

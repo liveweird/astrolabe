@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
+import i18n from "../i18n";
 import { stripCells, stripFigureClipped, type LoadWeek } from "./timelineLoad";
 import { makeScale, toEpochDay, type Zoom } from "./timelineScale";
 
 // 2027-02-01 is a Monday; the range is the four whole weeks 2027-01-25 .. 2027-02-21.
+const en = i18n.getFixedT("en");
 const scaleOf = (zoom: Zoom, from = "2027-01-25", to = "2027-02-21") => makeScale(zoom, { from: toEpochDay(from), to: toEpochDay(to) }, 1);
 
 const week = (over: Partial<LoadWeek> = {}): LoadWeek => ({
@@ -16,7 +18,7 @@ const week = (over: Partial<LoadWeek> = {}): LoadWeek => ({
   ...over,
 });
 
-const only = (w: LoadWeek, zoom: Zoom = "week") => stripCells([w], scaleOf(zoom))[0];
+const only = (w: LoadWeek, zoom: Zoom = "week") => stripCells([w], scaleOf(zoom), en)[0];
 
 describe("a cell sits at xOf(monday) and spans seven days", () => {
   test.each([
@@ -28,7 +30,7 @@ describe("a cell sits at xOf(monday) and spans seven days", () => {
   });
 
   test("one cell per week, in the order given", () => {
-    const cells = stripCells([week({ weekStart: "2027-02-01" }), week({ weekStart: "2027-02-08" })], scaleOf("week"));
+    const cells = stripCells([week({ weekStart: "2027-02-01" }), week({ weekStart: "2027-02-08" })], scaleOf("week"), en);
     expect(cells.map((c) => [c.weekStart, c.x])).toEqual([
       ["2027-02-01", 196],
       ["2027-02-08", 392],
@@ -38,13 +40,13 @@ describe("a cell sits at xOf(monday) and spans seven days", () => {
   test("a week cut by the range start is clipped like the header's cells; one wholly outside is dropped", () => {
     // the range starts on Wednesday 2027-01-27: the week of 01-25 keeps Wed-Sun (5 days)
     const scale = scaleOf("week", "2027-01-27");
-    const cells = stripCells([week({ weekStart: "2027-01-18" }), week({ weekStart: "2027-01-25" }), week({ weekStart: "2027-02-01" })], scale);
+    const cells = stripCells([week({ weekStart: "2027-01-18" }), week({ weekStart: "2027-01-25" }), week({ weekStart: "2027-02-01" })], scale, en);
     expect(cells.map((c) => [c.weekStart, c.x, c.width])).toEqual([
       ["2027-01-25", 0, 5 * 28],
       ["2027-02-01", 5 * 28, 7 * 28],
     ]);
     // ... and by the range end (Wednesday 2027-02-10)
-    const tail = stripCells([week({ weekStart: "2027-02-08" }), week({ weekStart: "2027-02-15" })], scaleOf("week", "2027-01-25", "2027-02-10"));
+    const tail = stripCells([week({ weekStart: "2027-02-08" }), week({ weekStart: "2027-02-15" })], scaleOf("week", "2027-01-25", "2027-02-10"), en);
     expect(tail.map((c) => [c.weekStart, c.width])).toEqual([["2027-02-08", 3 * 28]]);
   });
 });
@@ -52,12 +54,12 @@ describe("a cell sits at xOf(monday) and spans seven days", () => {
 describe("a narrow edge cell", () => {
   test("a week cut to one day by the range start is 28 px wide and prints no figure; the column and the flags stay", () => {
     // the range starts on Sunday 2027-01-31: the week of 01-25 keeps one day
-    const [cell] = stripCells([week({ weekStart: "2027-01-25", load: 7, capacity: 14, wipExceeded: true, maxWip: 3 })], scaleOf("week", "2027-01-31"));
+    const [cell] = stripCells([week({ weekStart: "2027-01-25", load: 7, capacity: 14, wipExceeded: true, maxWip: 3 })], scaleOf("week", "2027-01-31"), en);
     expect(cell).toMatchObject({ x: 0, width: 28, text: "", fillHeight: 12, wipExceeded: true, wipText: "3" });
   });
 
   test("a cell of 40 px or more keeps its figure (cut to two days: 56 px)", () => {
-    const [cell] = stripCells([week({ weekStart: "2027-01-25" })], scaleOf("week", "2027-01-30"));
+    const [cell] = stripCells([week({ weekStart: "2027-01-25" })], scaleOf("week", "2027-01-30"), en);
     expect(cell).toMatchObject({ width: 2 * 28, text: "8.5 / 14" });
   });
 });
@@ -100,6 +102,10 @@ describe("the figure per zoom", () => {
   test("week: load / capacity; month: the load; quarter: none", () => {
     expect(only(week(), "week").text).toBe("8.5 / 14");
     expect(only(week(), "month").text).toBe("8.5");
+    // Polish reads the decimal comma, in the cell as in its title
+    const pl = i18n.getFixedT("pl");
+    expect(stripCells([week()], scaleOf("week"), pl)[0]?.text).toBe("8,5 / 14");
+    expect(stripCells([week()], scaleOf("month"), pl)[0]?.text).toBe("8,5");
     expect(only(week(), "quarter").text).toBe("");
     // year zoom is type-complete here (the strip is never shown there): it reads like quarter
     expect(only(week(), "year").text).toBe("");

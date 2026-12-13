@@ -132,6 +132,12 @@
   "permissionHint": {
     "ROADMAP_EDITOR": "May rank the projects on the roadmap and set the target window of any project."
   },
+  "number": {
+    "decimalSeparator": "."
+  },
+  "week": {
+    "letter": "W"
+  },
   "unit": {
     "manDays_one": "{{md}} man-day",
     "manDays_other": "{{md}} man-days"

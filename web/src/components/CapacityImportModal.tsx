@@ -71,12 +71,12 @@ function ItemRow({ item, from, checked, disabled, onToggle }: { item: CapacityPr
         )}
       </Table.Td>
       <Table.Td ta="right">{item.workingDays ?? "—"}</Table.Td>
-      <Table.Td ta="right">{item.flowMd == null ? "—" : formatMd(item.flowMd)}</Table.Td>
+      <Table.Td ta="right">{item.flowMd == null ? "—" : formatMd(t, item.flowMd)}</Table.Td>
       <Table.Td ta="right">
-        {item.mdPerWeek === null ? "—" : formatMd(item.mdPerWeek)}
+        {item.mdPerWeek === null ? "—" : formatMd(t, item.mdPerWeek)}
         {item.action === "UPDATE" && item.existing !== null && (
           <Text size="xs" c="dimmed">
-            {t("flow.import.was", { md: formatMd(item.existing.mdPerWeek) })}
+            {t("flow.import.was", { md: formatMd(t, item.existing.mdPerWeek) })}
           </Text>
         )}
       </Table.Td>
@@ -171,7 +171,7 @@ function PreviewBody({ preview, busy, onImport }: { preview: CapacityPreview; bu
                       />
                     </Table.Td>
                     <Table.Td>{removal.effectiveFrom}</Table.Td>
-                    <Table.Td ta="right">{formatMd(removal.mdPerWeek)}</Table.Td>
+                    <Table.Td ta="right">{formatMd(t, removal.mdPerWeek)}</Table.Td>
                     <Table.Td>{removal.flowSprintName ?? "—"}</Table.Td>
                   </Table.Tr>
                 ))}

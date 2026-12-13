@@ -1685,7 +1685,7 @@ works, no bar is drawn. A tray row's name cell adds "Jira: 2027-03-01 to 2027-03
   link's `rollup` is set: compact dimmed `xs` text `5/12 · 34 pt` (done of children, then Jira's story points as Jira states them, never converted; the points part is omitted when `points`
   is null). It shrinks with an ellipsis (`minWidth: 0`), so in a tray name cell a long name cannot widen the row.
 - `components/JiraRollupText.tsx` (`rollupText`/`rollupSentence`/`formatPoints` in `utils/deviations.ts`, keys `deviations.rollup.*`): the short text is `aria-hidden` and the ACCESSIBLE NAME is
-  the full sentence ("12 child issues in Jira, done: 5, story points: 34", plural forms on the children count), also the `title` and a visually hidden span; points show up to two decimals,
+  the full sentence ("12 child issues in Jira, done: 5, story points: 34", plural forms on the children count), also the `title` and a visually hidden span; points show up to two decimals (the language's separator),
   trailing zeros dropped; a link with `rollup: null` (a project link, a disabled connection, a childless epic) renders nothing of it, and the tray's `NameWithFlags` carries it through
   `MilestoneFlags`. The Deviations page's Jira cell shows the same component under the type/status line.
 
@@ -1708,7 +1708,7 @@ heading and alert; a failed Jira one leaves the Flow section standing).
   teams; warnings, infos and gone count the OPEN rows whatever Status lists, so under Acknowledged/All the Jira list's "open items only" note says it), "N teams shown" or, when the server cut
   the list, "N of M teams shown" from `totals.teams`. The poll is the Jira page's (`DEVIATIONS_POLL_MS` while `status.lastRun.running`, bounded).
 - **The sentence** (`capacityDeviationSentence`, EN/PL): `"<Flow's sprint name> (<start> – <end>): the plan has 36.00 man-days, Flow 30.00 — 6.00 more in the plan"` (`gapMd` > 0 = the plan
-  has more; man-days are JSON numbers shown with two decimals and a dot), plus a second sentence when `flowTotalMd` differs from `flowMd` (a fixed per-sprint figure that shares days with an
+  has more; man-days are JSON numbers shown with two decimals and the language's separator, "36.00" / Polish "36,00"), plus a second sentence when `flowTotalMd` differs from `flowMd` (a fixed per-sprint figure that shares days with an
   earlier sprint).
 - **An empty Open list** with rows acknowledged (`totals.acknowledged > 0`) says "No open capacity difference." and how many sprints are hidden - never "In line with Flow".
 
@@ -1786,7 +1786,7 @@ ADMIN), never the session's roles.
 - **Messages shared with the project page:** the busy / milestone-gone / stale / schedule-error / announce sentences are its keys (`project.busy`, `project.milestoneGone`, `project.stale`,
   `project.scheduleForbidden`, `project.announce.*`).
 - **The strip's data.** `view.weeks` is handed to `TimelineLoadStrip` as it is (the API's `WeekLoad` is structurally the strip's `LoadWeek`; `stripCells` normalises an absent `flowCapacity` to
-  `null`). The weekly table formats with two decimals (what the server flags on); the strip trims zeros.
+  `null`). The weekly table trims zeros like the strip (the weekly table's first cell reads "W05 · date", Polish "T05 · date"; figures take the language's decimal separator).
 
 ### Critical path and the pin
 
@@ -2328,6 +2328,12 @@ The rules (resources, typed keys, `common.*`, parity, Polish voice, English in t
 - **Keys are typed:** `src/i18next.d.ts` augments i18next's `CustomTypeOptions` with `typeof en` from `i18n.ts` (the `@public`-tagged export: knip can't trace the d.ts consumer), so every `t()` call
   and `i18nKey` is compile-checked against the EN tree: a typo or removed key fails `tsc`/`npm run build`. The `NavLeaf` `label` in `utils/navigation.ts` is the `ParseKeys` pattern.
 - **`common.*`** includes `common.dateFormatHint`, the date-input placeholder: `YYYY-MM-DD` in EN, `RRRR-MM-DD` in PL.
+- **Numbers follow the language (2.7.0).** `utils/formatNumber.ts` stays the ONE home of number formatting and deterministic (no `Intl`, no `toLocaleString`, no thousands grouping, in either language); only the decimal separator follows the language: "." in English ("7.5", "4.80", "66.7%"), "," in Polish ("7,5", "4,80", "66,7%").
+  It is read from the locale files (`common.number.decimalSeparator`) through the `t` the caller already holds, so every formatter is a pure function of (value, `t`) and no language is plumbed beside it: `formatMd(t, v)`, `formatMdExact(t, v)`, `trimDecimals(t, v, digits)`, `manDaysText(t, v)`, `manDaysOfServerText(t, text)` ("3.00" reads "3", "4.5" reads "4,5" in Polish), `localizeFigureText(t, text)` (a server text shown as it came, such as a raw Jira estimate) and the telemetry `formatBytes/formatDuration/formatPercent/formatRatio(t, v)`.
+  A test passes `i18n.getFixedT("pl")`, a component `useTranslation().t`, and a memo that formats a figure lists `t` (it changes with the language); a stub `t` that answers with its key reads as English. `pluralCount` treats either separator as a visible fraction (Polish "4,5 osobodnia").
+  Only DISPLAY is localised: dates stay ISO, and a URL, a query parameter, an API payload or anything meant for another tool keeps ".". A number INPUT that takes a decimal (a milestone's estimate, a team capacity period's man-days, the Jira mapping's factor) sets Mantine's `decimalSeparator={decimalSeparatorOf(t)}`: Polish shows and types "7,5", a typed "." is still taken (Mantine's default `allowedDecimalSeparators`), and the value is a JSON number either way; the outline's estimate cell prefills with `formatMd` and `parseOutlineEstimate` takes both.
+  `sourceConventions.test.ts` keeps `.toFixed(`, `toLocaleString`, `Intl.NumberFormat`, `toPrecision`, `toExponential` and a raw `${...Md}` / `String(...Md)` out of every other file.
+- **Week labels (2.7.0).** "W" in English, "T" (tydzień) in Polish, from `common.week.letter`: `weekCode(letter, week, year?)` (`utils/weekCode.ts`) is the ONE builder ("W05", "T05", the group "T49 2026"), `weekLetterOf(t)` reads the letter. `TimelineHeader` passes it to `headerRows` (its fourth parameter, English by default), the weekly table's first cell is `weekLabel(t, weekStart)` ("T05 · 2027-02-01", `utils/weekLoadText.ts`); the strip's titles name the week by its Monday's date and carry no letter.
 - **Parity.** `locales/parity.test.ts` auto-discovers language folders, requires every English key in each (language-specific plural variants are expected) and pins folders == `SUPPORTED_LANGUAGES`.
 
 ### Adding a language

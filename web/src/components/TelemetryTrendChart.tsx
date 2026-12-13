@@ -1,6 +1,7 @@
 import "@mantine/charts/styles.css";
 import { ChartTooltip, LineChart } from "@mantine/charts";
 import { Box } from "@mantine/core";
+import { useTranslation } from "react-i18next";
 import type { TelemetryRange } from "../api/telemetry";
 import { CATEGORY_PALETTE } from "../utils/chartColors";
 import { formatTrendValue, type TrendUnit } from "../utils/telemetryTrend";
@@ -28,6 +29,7 @@ export default function TelemetryTrendChart({
   range: TelemetryRange;
   ariaLabel: string;
 }) {
+  const { t } = useTranslation();
   const series = lines.map((line, index) => ({
     name: `s${index}`,
     label: line.label,
@@ -39,7 +41,7 @@ export default function TelemetryTrendChart({
   const last = rows[rows.length - 1]?.label;
   const crossesMidnight = typeof first === "string" && typeof last === "string" && first.slice(0, 10) !== last.slice(0, 10);
   const tick = (value: string) => (range === "24h" ? (crossesMidnight ? value.slice(5) : value.slice(11)) : value.slice(5, 10));
-  const format = (value: number) => formatTrendValue(unit, value);
+  const format = (value: number) => formatTrendValue(t, unit, value);
   return (
     <Box role="group" aria-label={ariaLabel}>
       <LineChart

@@ -1,10 +1,11 @@
 import { DAY_MS, epochMillisToIsoDate, isoDateToEpochMillis } from "./isoDate";
 import { dayCellNeedPx } from "./timelineToday";
+import { DEFAULT_WEEK_LETTER, weekCode } from "./weekCode";
 
 /**
  * The Timeline's coordinate model, pure: dates are ISO `YYYY-MM-DD` strings at the component boundary and EPOCH DAYS (whole days
  * since 1970-01-01, UTC) inside; a day is `dayWidth` pixels wide, the range `[from, to]` is inclusive on both ends, and a bar
- * spans from the left edge of its first day to the right edge of its last. Header labels are language-neutral (`W37`, `2026-09`,
+ * spans from the left edge of its first day to the right edge of its last. Header labels are language-neutral except the week letter (`W37` / Polish `T37`, `2026-09`,
  * `2026-Q3`, day numbers — the `formatDate.ts` rule). The calendar side is ported from Flow's `deepDiveCalendar.ts`
  * (`weekdayOf`, `isoWeekLabel`, the month partition clipped to the range).
  */
@@ -185,7 +186,7 @@ type Grain = "day" | "week" | "month" | "quarter" | "year";
 interface GrainSpec {
   end: (day: number) => number;
   key: (day: number) => string;
-  label: (day: number) => string;
+  label: (day: number, weekLetter: string) => string;
   /** The shorter form of the label, where it has one. */
   short?: (day: number) => string;
 }
@@ -199,7 +200,7 @@ const SPEC: Record<Grain, GrainSpec> = {
   week: {
     end: weekEnd,
     key: (day) => `w${weekStart(day)}`,
-    label: (day) => `W${pad2(isoWeekOf(day).week)}`,
+    label: (day, weekLetter) => weekCode(weekLetter, isoWeekOf(day).week),
     short: (day) => pad2(isoWeekOf(day).week),
   },
   month: {
@@ -222,13 +223,13 @@ const SPEC: Record<Grain, GrainSpec> = {
 };
 
 /** The cells of one grain partitioning the range, each clipped to it; a day cell on a holiday carries its name. */
-function partition(range: DayRange, grain: Grain, groupLabels = false, holidays?: ReadonlyMap<number, string>): HeaderCell[] {
+function partition(range: DayRange, grain: Grain, weekLetter: string, groupLabels = false, holidays?: ReadonlyMap<number, string>): HeaderCell[] {
   const spec = SPEC[grain];
   const out: HeaderCell[] = [];
   for (let start = range.from; start <= range.to; ) {
     const to = Math.min(range.to, spec.end(start));
     const label =
-      groupLabels && grain === "week" ? `W${pad2(isoWeekOf(start).week)} ${isoWeekOf(start).year}` : spec.label(start);
+      groupLabels && grain === "week" ? weekCode(weekLetter, isoWeekOf(start).week, isoWeekOf(start).year) : spec.label(start, weekLetter);
     const holiday = grain === "day" ? holidays?.get(start) : undefined;
     // a week GROUP ("W49 2026") keeps its whole label: it is 7 days wide
     const short = groupLabels && grain === "week" ? undefined : spec.short?.(start);
@@ -248,12 +249,12 @@ const HEADER_GRAINS: Record<Zoom, { group: Grain; cell: Grain }> = {
 /**
  * The two header rows: the group row (weeks / months / quarters) over the cell row (days / weeks / months) at week / month /
  * quarter zoom, and the year row over the quarter row at year zoom. Both PARTITION the range, so a group or cell crossing the range edge is clipped, never dropped.
- * `holidays` (epoch day to name, {@link holidayDayMap}) names the day cells (week zoom) that fall on a public holiday.
+ * `holidays` (epoch day to name, {@link holidayDayMap}) names the day cells (week zoom) on a public holiday; `weekLetter` is the language's (`weekLetterOf`: W / Polish T).
  */
-export function headerRows(scale: TimelineScale, holidays?: ReadonlyMap<number, string>, visibleRange?: DayRange): TimelineHeaderRows {
+export function headerRows(scale: TimelineScale, holidays?: ReadonlyMap<number, string>, visibleRange?: DayRange, weekLetter = DEFAULT_WEEK_LETTER): TimelineHeaderRows {
   const range = visibleRange ?? { from: scale.from, to: scale.to };
   const grains = HEADER_GRAINS[scale.zoom];
-  return { groups: partition(range, grains.group, true), cells: partition(range, grains.cell, false, holidays) };
+  return { groups: partition(range, grains.group, weekLetter, true), cells: partition(range, grains.cell, weekLetter, false, holidays) };
 }
 
 // ---- the weekend hatch -----------------------------------------------------------------------------------------------

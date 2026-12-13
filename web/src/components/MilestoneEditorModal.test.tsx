@@ -4,6 +4,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { POOLS_QUERY_KEY } from "../hooks/usePools";
 import type { ProjectMilestone } from "../api/milestones";
+import i18n from "../i18n";
 import { routeFetch } from "../test/http";
 import { renderWithProviders } from "../test/render";
 import MilestoneEditorModal from "./MilestoneEditorModal";
@@ -140,5 +141,58 @@ describe("the milestone editor's pool", () => {
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({ name: "Build", teamId: 3, estimateMd: 3 });
     expect(posted[0]).not.toHaveProperty("poolId");
+  });
+});
+
+describe("the estimate field in Polish: the decimal comma", () => {
+  beforeEach(async () => {
+    posted = [];
+    put = [];
+    localStorage.setItem("astrolabe.auth.token", "fake-token");
+    await i18n.changeLanguage("pl");
+  });
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    await i18n.changeLanguage("en");
+  });
+
+  test("a stored 4.5 reads 4,5; a typed comma sends the JSON number", async () => {
+    serve(ONE);
+    const user = userEvent.setup();
+    renderEditor({ ...MILESTONE, estimateMd: 4.5 });
+    const field = await screen.findByRole("textbox", { name: /Szacunek/ });
+    expect(field).toHaveValue("4,5");
+    await user.clear(field);
+    await user.type(field, "7,25");
+    expect(field).toHaveValue("7,25");
+    await user.click(screen.getByRole("button", { name: "Zapisz" }));
+    await waitFor(() => expect(put).toHaveLength(1));
+    expect(put[0]).toMatchObject({ estimateMd: 7.25 });
+  });
+
+  test("a typed point is accepted too: 2.5 reads 2,5 and sends 2.5", async () => {
+    serve(ONE);
+    const user = userEvent.setup();
+    renderEditor({ ...MILESTONE, estimateMd: 4.5 });
+    const field = await screen.findByRole("textbox", { name: /Szacunek/ });
+    await user.clear(field);
+    await user.type(field, "2.5");
+    expect(field).toHaveValue("2,5");
+    await user.click(screen.getByRole("button", { name: "Zapisz" }));
+    await waitFor(() => expect(put).toHaveLength(1));
+    expect(put[0]).toMatchObject({ estimateMd: 2.5 });
+  });
+
+  test("English keeps the point (and still takes a comma)", async () => {
+    await i18n.changeLanguage("en");
+    serve(ONE);
+    const user = userEvent.setup();
+    renderEditor({ ...MILESTONE, estimateMd: 4.5 });
+    const field = await screen.findByRole("textbox", { name: /Estimate/ });
+    expect(field).toHaveValue("4.5");
+    await user.clear(field);
+    await user.type(field, "1,5");
+    expect(field).toHaveValue("1.5");
   });
 });

@@ -115,9 +115,11 @@ describe("telemetryTrend", () => {
   });
 
   test("values format by unit", () => {
-    expect(formatTrendValue("BYTES", 1536)).toBe("1.5 KB");
-    expect(formatTrendValue("MILLISECONDS", 1500)).toBe("1.5 s");
-    expect(formatTrendValue("PERCENT", 12.34)).toBe("12.3%");
-    expect(formatTrendValue("COUNT", 12.4)).toBe("12");
+    expect(formatTrendValue(t, "BYTES", 1536)).toBe("1.5 KB");
+    expect(formatTrendValue(t, "MILLISECONDS", 1500)).toBe("1.5 s");
+    expect(formatTrendValue(t, "PERCENT", 12.34)).toBe("12.3%");
+    expect(formatTrendValue(i18n.getFixedT("pl"), "PERCENT", 12.34)).toBe("12,3%");
+    expect(formatTrendValue(i18n.getFixedT("pl"), "BYTES", 1536)).toBe("1,5 KB");
+    expect(formatTrendValue(t, "COUNT", 12.4)).toBe("12");
   });
 });

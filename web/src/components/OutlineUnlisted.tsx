@@ -63,7 +63,7 @@ export default function OutlineUnlisted({
                     name={milestone.teamName}
                   />
                 </Table.Td>
-                <Table.Td ta="right">{formatMd(milestone.estimateMd)}</Table.Td>
+                <Table.Td ta="right">{formatMd(t, milestone.estimateMd)}</Table.Td>
                 {editor !== null && (
                   <Table.Td ta="right" style={{ width: 1 }}>
                     <Button

@@ -104,7 +104,7 @@ describe("deviationSentence - every other kind, in both languages", () => {
     [
       { kind: "ESTIMATE_DIFFERS", severity: "INFO", detail: detail({ jira: "7.5", plan: "5" }) },
       "Estimate is 5 man-days in the plan and 7.5 man-days in Jira",
-      "Szacunek to 5 osobodni w planie i 7.5 osobodnia w Jirze",
+      "Szacunek to 5 osobodni w planie i 7,5 osobodnia w Jirze",
     ],
     [
       { kind: "ESTIMATE_NOT_COMPARABLE", severity: "INFO", detail: detail({ jira: "8", plan: "5" }) },
@@ -123,9 +123,14 @@ describe("deviationSentence - every other kind, in both languages", () => {
   test("the server's man-day figures are trimmed like every other one; a text that is no number is shown as sent", () => {
     const differs: Deviation = { kind: "ESTIMATE_DIFFERS", severity: "INFO", detail: detail({ jira: "2.50", plan: "3.00" }) };
     expect(deviationSentence(differs, POINTS, en)).toBe("Estimate is 3 man-days in the plan and 2.5 man-days in Jira");
-    expect(deviationSentence(differs, POINTS, pl)).toBe("Szacunek to 3 osobodni w planie i 2.5 osobodnia w Jirze");
+    expect(deviationSentence(differs, POINTS, pl)).toBe("Szacunek to 3 osobodni w planie i 2,5 osobodnia w Jirze");
     const notComparable: Deviation = { kind: "ESTIMATE_NOT_COMPARABLE", severity: "INFO", detail: detail({ jira: "8.00", plan: "4.00" }) };
     expect(deviationSentence(notComparable, POINTS, en)).toBe("Jira's estimate of 8.00 points cannot be compared with the plan's 4 man-days");
+    // a raw Jira figure is shown as sent, in the language's separator
+    const raw: Deviation = { kind: "ESTIMATE_NOT_COMPARABLE", severity: "INFO", detail: detail({ jira: "8.50", plan: "4.50" }) };
+    expect(deviationSentence(raw, POINTS, en)).toBe("Jira's estimate of 8.50 points cannot be compared with the plan's 4.5 man-days");
+    expect(deviationSentence(raw, POINTS, pl)).toContain("8,50");
+    expect(deviationSentence(raw, POINTS, pl)).toContain("4,5 osobodnia");
   });
 
   test("an estimate with no unit on the item reads without one", () => {
@@ -247,10 +252,11 @@ describe("rollupText and rollupSentence - Jira's own figures, never converted", 
   });
 
   test("points keep up to two decimals and drop trailing zeros; zero points are a figure, not an absence", () => {
-    expect(formatPoints(7.5)).toBe("7.5");
-    expect(formatPoints(13)).toBe("13");
-    expect(formatPoints(13.0)).toBe("13");
-    expect(formatPoints(0.125)).toBe("0.13");
+    expect(formatPoints(en, 7.5)).toBe("7.5");
+    expect(formatPoints(en, 13)).toBe("13");
+    expect(formatPoints(en, 13.0)).toBe("13");
+    expect(formatPoints(en, 0.125)).toBe("0.13");
+    expect(formatPoints(pl, 7.5)).toBe("7,5");
     expect(rollupText({ ...base, points: 0 }, en)).toBe("5/12 · 0 pt");
   });
 });

@@ -53,12 +53,12 @@ export function compareGroups(view: BaselineView, filters: CompareFilters): Proj
 }
 
 /** The estimate cell: "10" when it did not change, "10 → 12.5" when it did, the one side that exists otherwise, "—" for neither. */
-export function estimateText(row: Pick<BaselineViewMilestone, "frozen" | "live">): string {
+export function estimateText(t: TFunction, row: Pick<BaselineViewMilestone, "frozen" | "live">): string {
   const then = row.frozen?.estimateMd;
   const now = row.live?.estimateMd;
   if (then === undefined && now === undefined) return "—";
-  if (then === undefined || now === undefined) return formatMd((then ?? now) as number);
-  return then === now ? formatMd(now) : `${formatMd(then)} → ${formatMd(now)}`;
+  if (then === undefined || now === undefined) return formatMd(t, (then ?? now) as number);
+  return then === now ? formatMd(t, now) : `${formatMd(t, then)} → ${formatMd(t, now)}`;
 }
 
 /**

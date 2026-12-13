@@ -22,14 +22,14 @@ export interface TrendColumn {
 
 type Field = "avg" | "max";
 
-export function formatTrendValue(unit: TrendUnit, value: number): string {
+export function formatTrendValue(t: TFunction, unit: TrendUnit, value: number): string {
   switch (unit) {
     case "BYTES":
-      return formatBytes(value);
+      return formatBytes(t, value);
     case "MILLISECONDS":
-      return formatDuration(value);
+      return formatDuration(t, value);
     case "PERCENT":
-      return formatPercent(value);
+      return formatPercent(t, value);
     case "COUNT":
       return formatCount(value);
   }
