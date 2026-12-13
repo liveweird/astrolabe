@@ -3,6 +3,7 @@ package ch.nokillswit
 import ch.nokillswit.planning.ProgramsView
 import ch.nokillswit.planning.RoadmapCriticalPair
 import ch.nokillswit.planning.RoadmapCriticalProject
+import ch.nokillswit.planning.RoadmapDrivenProject
 import ch.nokillswit.planning.RoadmapView
 import ch.nokillswit.planning.UNKNOWN_BASELINE_PROBLEM
 import ch.nokillswit.plugins.ProblemDetail
@@ -72,6 +73,7 @@ class ProgramsViewCriticalPathTest {
             val block = assertNotNull(client.programsBlock(c.p), "the programs view answers the block")
             assertEquals(client.roadmapBlock(c.p), block, "the roadmap's block for the same target")
             assertEquals(c.p, block.projectId)
+            assertNull(block.drivenProjects, "P drives no other end")
             assertEquals(
                 listOf(
                     RoadmapCriticalProject(c.y, 0, true, 1),
@@ -92,6 +94,19 @@ class ProgramsViewCriticalPathTest {
         assertEquals(w.stranger.client.roadmapBlock(c.y), toY)
         assertEquals(listOf(RoadmapCriticalProject(c.x, 0, true, 1)), toY.projects)
         assertEquals(listOf(RoadmapCriticalPair(c.x, c.y)), toY.pairs)
+        assertEquals(listOf(RoadmapDrivenProject(c.p, 1)), toY.drivenProjects, "Y's milestone drives the end of P")
+    }
+
+    @Test
+    fun `the projects the picked project drives are the roadmap's, at any distance, on both views`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("pvcp-driven", teams = true)
+        val c = w.chain()
+        val client = w.stranger.client
+        val toX = assertNotNull(client.programsBlock(c.x))
+        assertEquals(listOf(RoadmapDrivenProject(c.y, 1), RoadmapDrivenProject(c.p, 1)), toX.drivenProjects)
+        assertEquals(client.roadmapBlock(c.x), toX, "the same block on the roadmap")
+        assertNull(client.programsBlock(c.z)?.drivenProjects, "a link with slack drives nothing")
     }
 
     @Test

@@ -5168,6 +5168,18 @@ export interface components {
             projects: components["schemas"]["RoadmapCriticalProject"][];
             /** @description The ordered project pairs holding at least one link on the chain, by (predecessor, successor) project id; a pair with a direct link and several milestone links is critical when any of them is (the per-link truth is the project view's). */
             pairs: components["schemas"]["RoadmapCriticalPair"][];
+            /** @description The OTHER projects whose end a milestone of the target drives (zero slack toward it, at any distance), by name case-insensitively, then id. Absent when none. One entry per plan project at most, so no cap. */
+            drivenProjects?: components["schemas"]["RoadmapDrivenProject"][];
+        };
+        /** @description A project whose end milestones of the target project drive; never the target itself. */
+        RoadmapDrivenProject: {
+            /** Format: int32 */
+            projectId: number;
+            /**
+             * Format: int32
+             * @description How many of the target's milestones drive that end.
+             */
+            milestones: number;
         };
         RoadmapCriticalProject: {
             /** Format: int32 */

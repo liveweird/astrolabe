@@ -9,6 +9,7 @@ import ch.nokillswit.planning.RankingResponse
 import ch.nokillswit.planning.RankingUpdateRequest
 import ch.nokillswit.planning.RoadmapCriticalPair
 import ch.nokillswit.planning.RoadmapCriticalProject
+import ch.nokillswit.planning.RoadmapDrivenProject
 import ch.nokillswit.planning.RoadmapLink
 import ch.nokillswit.planning.RoadmapProject
 import ch.nokillswit.planning.RoadmapView
@@ -21,6 +22,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
@@ -307,10 +309,36 @@ class RoadmapViewTest {
                 .sortedWith(compareBy({ it.predecessorProjectId }, { it.successorProjectId })),
             block.pairs,
         )
+        assertNull(block.drivenProjects, "P is the last project: it drives no other end")
         // Another target of the same plan: Y's chain is X alone; the same document otherwise.
         val toY = assertNotNull(w.stranger.client.get("$path?criticalPath=${c.y}").body<RoadmapView>().criticalPath)
         assertEquals(listOf(RoadmapCriticalProject(c.x, 0, true, 1)), toY.projects)
         assertEquals(listOf(RoadmapCriticalPair(c.x, c.y)), toY.pairs)
+        assertEquals(listOf(RoadmapDrivenProject(c.p, 1)), toY.drivenProjects, "Y's milestone drives the end of P")
+    }
+
+    @Test
+    fun `criticalPath names the projects the picked project drives - at any distance, by name, none for a slack link`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("rv-cp-driven", teams = true)
+        val c = w.chain()
+        val toX = assertNotNull(w.stranger.client.get("$path?criticalPath=${c.x}").body<RoadmapView>().criticalPath)
+        assertEquals(
+            listOf(RoadmapDrivenProject(c.y, 1), RoadmapDrivenProject(c.p, 1)),
+            toX.drivenProjects,
+            "X's one milestone reaches the end of Y (one link) and of P (two): the plan's names are cp1 < cp2; Z is no one's driver",
+        )
+        assertTrue(toX.projects.isEmpty() && toX.pairs.isEmpty(), "the upstream half is unchanged")
+        val toZ = assertNotNull(w.stranger.client.get("$path?criticalPath=${c.z}").body<RoadmapView>().criticalPath)
+        assertNull(toZ.drivenProjects, "z1 -> p1 has five working days of slack: it drives nothing")
+        val raw = (w.stranger.client.rawJson("$path?criticalPath=${c.x}") as JsonObject).getValue("criticalPath") as JsonObject
+        assertEquals(
+            listOf(c.y, c.p).map { "{\"projectId\":$it,\"milestones\":1}" },
+            (raw.getValue("drivenProjects") as JsonArray).map { it.toString() },
+            "the wire shape",
+        )
+        val none = (w.stranger.client.rawJson("$path?criticalPath=${c.z}") as JsonObject).getValue("criticalPath") as JsonObject
+        assertFalse(none.containsKey("drivenProjects"), "the key is omitted, not null")
     }
 
     @Test

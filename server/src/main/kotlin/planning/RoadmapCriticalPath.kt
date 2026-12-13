@@ -1,6 +1,11 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package ch.nokillswit.planning
 
+import ch.nokillswit.infra.time.WorkingCalendar
 import io.ktor.server.plugins.BadRequestException
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -8,14 +13,21 @@ import kotlinx.serialization.Serializable
  * target; [projects] are the OTHER projects upstream of its end (the target itself is implied: critical, slack 0), by hops, slack, id;
  * [pairs] are the ordered project pairs holding at least one link on the chain, by (predecessor, successor). Both are empty while the
  * target has nothing scheduled. Present only with the parameter, on `GET /views/roadmap` and (1.16) `GET /views/programs` - the same block
- * from the same step ([criticalPathTo]) (`planning-model.md` "The roadmap view").
+ * from the same step ([criticalPathTo]) (`planning-model.md` "The roadmap view"). Since 2.6.0 [drivenProjects] names the OTHER projects
+ * whose END a milestone of the target drives (the downstream mirror of [projects]), present only when there is one.
  */
 @Serializable
 data class RoadmapCriticalPath(
     val projectId: UInt,
     val projects: List<RoadmapCriticalProject>,
     val pairs: List<RoadmapCriticalPair>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val drivenProjects: List<RoadmapDrivenProject>? = null,
 )
+
+/** One other project whose end [milestones] of the target (how many, at least one) drive over zero-slack links, at any distance. */
+@Serializable
+data class RoadmapDrivenProject(val projectId: UInt, val milestones: Int)
 
 /**
  * One project upstream of the target: [slackDays] is the least slack among its upstream milestones (and itself, when a link names it),
@@ -66,15 +78,38 @@ object RoadmapCriticalPathKernels {
             .map { RoadmapCriticalPair(it.first, it.second) }
         return RoadmapCriticalPath(root, upstream, pairs)
     }
+
+    /**
+     * The OTHER projects whose end a milestone of [root] drives (2.6.0; [CriticalPathKernels.drivenEnds] with the root's own milestones as
+     * seeds, the project view's question), each with the number of those milestones, by name case-insensitively (from [projectNames]),
+     * then id; null when there is none. Uncapped: one entry per project of the plan, which the roadmap already lists whole. A project
+     * missing from [projectNames] (not one of the roadmap's) is skipped, never a failure.
+     */
+    fun drivenProjects(
+        root: UInt,
+        facts: Collection<PlanMilestoneFact>,
+        links: Collection<PlanLinkFact>,
+        calendar: WorkingCalendar,
+        projectNames: Map<UInt, String>,
+    ): List<RoadmapDrivenProject>? {
+        val seeds = facts.filter { it.projectId == root }.mapTo(HashSet()) { it.id }
+        return CriticalPathKernels.drivenEnds(seeds, facts, links, calendar)
+            .filterKeys { it in projectNames }
+            .map { (project, ids) -> RoadmapDrivenProject(project, ids.size) }
+            .sortedWith(compareBy({ projectNames.getValue(it.projectId).lowercase() }, { it.projectId }))
+            .ifEmpty { null }
+    }
 }
 
 /**
  * The chain toward [root] over the snapshot's own rows, the ONE step both `?criticalPath=N` views call (the roadmap's, 1.7, and the
- * programs view's, 1.16): no further statement. A plain `400` (no typed problem) when [root] is no ACTIVE project of the snapshot -
- * the id is a query value, plan ids are no secret and the page clears its own selection.
+ * programs view's, 1.16): no further statement (the driven projects, 2.6.0, are one more kernel pass over the same rows). A plain
+ * `400` (no typed problem) when [root] is no ACTIVE project of the snapshot - the id is a query value, plan ids are no secret and the
+ * page clears its own selection.
  */
 internal fun RoadmapSnapshot.criticalPathTo(root: UInt): RoadmapCriticalPath {
     if (projects.none { it.id == root }) throw BadRequestException("Unknown or deleted project id: $root")
     val result = CriticalPathKernels.analyse(root, facts, linkFacts, calendar)
-    return RoadmapCriticalPathKernels.rollUp(root, result, facts, linkFacts)
+    val driven = RoadmapCriticalPathKernels.drivenProjects(root, facts, linkFacts, calendar, projects.associate { it.id to it.name })
+    return RoadmapCriticalPathKernels.rollUp(root, result, facts, linkFacts).copy(drivenProjects = driven)
 }

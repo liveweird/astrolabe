@@ -13,9 +13,11 @@ import ch.nokillswit.planning.RoadmapCriticalPair
 import ch.nokillswit.planning.RoadmapCriticalPath
 import ch.nokillswit.planning.RoadmapCriticalPathKernels
 import ch.nokillswit.planning.RoadmapCriticalProject
+import ch.nokillswit.planning.RoadmapDrivenProject
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
  * The roadmap's roll-up of one project's critical path to projects and project pairs as a pure kernel (no server, no database), on
@@ -113,5 +115,52 @@ class RoadmapCriticalPathTest {
         val result = CriticalPathResult(emptyMap(), emptySet(), setOf(101u), emptyList())
         val r = RoadmapCriticalPathKernels.rollUp(p, result, facts, listOf(fs(101u, ms(99u), ms(3u))))
         assertEquals(emptyList(), r.pairs)
+    }
+
+    private val names = mapOf(x to "Xenon", y to "alpha", p to "Pivot", z to "Zulu")
+
+    private fun driven(facts: List<PlanMilestoneFact>, links: List<PlanLinkFact>, root: UInt = p) =
+        RoadmapCriticalPathKernels.drivenProjects(root, facts, links, WorkingCalendar.MON_FRI, names)
+
+    @Test
+    fun `the projects a milestone of the target drives - at any distance, a count per project, by name then id`() {
+        // P holds p1 and p2; p1 -> y1 -> x1 (x1 two links away) and p2 -> y1 (so both count for Y and for X), p2 -> z1 (slack: not driven).
+        val facts = listOf(
+            m(1u, p, "2027-02-01", "2027-02-05"), m(2u, p, "2027-02-01", "2027-02-05"), m(3u, y, "2027-02-08", "2027-02-12"),
+            m(4u, x, "2027-02-15", "2027-02-19"), m(5u, z, "2027-02-22", "2027-02-26"),
+        )
+        val links = listOf(fs(101u, ms(1u), ms(3u)), fs(102u, ms(2u), ms(3u)), fs(103u, ms(3u), ms(4u)), fs(104u, ms(2u), ms(5u)))
+        assertEquals(
+            listOf(RoadmapDrivenProject(y, 2), RoadmapDrivenProject(x, 2)),
+            driven(facts, links),
+            "Y (alpha) before X (Xenon), case-insensitively; both milestones reach X through Y (two links); Z is a week of slack away",
+        )
+    }
+
+    @Test
+    fun `equal names order by id, the target itself is never listed and the other projects see their own`() {
+        val same = mapOf(x to "Same", y to "Same", p to "Same")
+        val facts = listOf(
+            m(1u, p, "2027-02-01", "2027-02-05"), m(2u, x, "2027-02-08", "2027-02-12"), m(3u, y, "2027-02-08", "2027-02-12"),
+        )
+        val links = listOf(fs(101u, ms(1u), ms(2u)), fs(102u, ms(1u), ms(3u)))
+        assertEquals(
+            listOf(RoadmapDrivenProject(x, 1), RoadmapDrivenProject(y, 1)),
+            RoadmapCriticalPathKernels.drivenProjects(p, facts, links, WorkingCalendar.MON_FRI, same),
+        )
+        assertNull(RoadmapCriticalPathKernels.drivenProjects(x, facts, links, WorkingCalendar.MON_FRI, same), "X drives nothing")
+    }
+
+    @Test
+    fun `nothing driven is null - no links, an unscheduled target, a violated link, a project outside the names`() {
+        val facts = listOf(m(1u, p, "2027-02-01", "2027-02-05"), m(2u, x, "2027-02-08", "2027-02-12"))
+        assertNull(driven(facts, emptyList()), "no link")
+        assertNull(driven(listOf(m(1u, p, null), facts[1]), listOf(fs(101u, ms(1u), ms(2u)))), "an unscheduled milestone drives nothing")
+        val violated = listOf(m(1u, p, "2027-02-15", "2027-02-19"), m(2u, x, "2027-02-01", "2027-02-05"))
+        assertNull(driven(violated, listOf(fs(101u, ms(1u), ms(2u)))), "a violated link drives nothing")
+        assertNull(
+            RoadmapCriticalPathKernels.drivenProjects(p, facts, listOf(fs(101u, ms(1u), ms(2u))), WorkingCalendar.MON_FRI, mapOf(p to "P")),
+            "a driven project the roadmap does not list is skipped",
+        )
     }
 }

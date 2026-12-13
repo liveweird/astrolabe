@@ -7648,6 +7648,20 @@ components:
             direct link and several milestone links is critical when any of them is (the per-link truth is the project view's).
           items:
             $ref: '#/components/schemas/RoadmapCriticalPair'
+        drivenProjects:
+          type: array
+          description: >-
+            The OTHER projects whose end a milestone of the target drives (zero slack toward it, at any distance), by name
+            case-insensitively, then id. Absent when none. One entry per plan project at most, so no cap.
+          items:
+            $ref: '#/components/schemas/RoadmapDrivenProject'
+    RoadmapDrivenProject:
+      type: object
+      required: [projectId, milestones]
+      description: A project whose end milestones of the target project drive; never the target itself.
+      properties:
+        projectId: { type: integer, format: int32, minimum: 0 }
+        milestones: { type: integer, format: int32, minimum: 1, description: How many of the target's milestones drive that end. }
     RoadmapCriticalProject:
       type: object
       required: [projectId, slackDays, critical, hops]
