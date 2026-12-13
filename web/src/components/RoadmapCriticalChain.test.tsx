@@ -83,4 +83,32 @@ describe("RoadmapCriticalChain", () => {
     expect(screen.getByText(/Projects in a folded row or outside the program pick are listed too\./)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open project Gamma" }).closest("tr")).toHaveTextContent("Gamma (folded or not picked)");
   });
+
+  test("drivenProjects: a second block with the sentence and one row per driven project (link, program, count), the not-shown mark and its own order", () => {
+    const driving: RoadmapCriticalPath = { ...chain([{ projectId: 3, slackDays: 0, critical: true, hops: 1 }]), drivenProjects: [{ projectId: 2, milestones: 3 }, { projectId: 3, milestones: 1 }] };
+    renderWithProviders(panel(viewOf(driving), new Set([1, 2])));
+    expect(screen.getByText("Drives other projects")).toBeInTheDocument();
+    expect(screen.getByText(/Milestones of Alpha also drive the end of 2 other projects: they have no slack toward those ends\./)).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Projects whose end Alpha drives" });
+    expect(cells(table)).toEqual([
+      ["Beta", "Prog 2", "3 milestones"],
+      ["Gamma (not shown)", "Prog 3", "1 milestone"],
+    ]);
+    expect(within(table).getByRole("link", { name: "Open project Beta" })).toHaveAttribute("href", "/projects/2");
+    expect(within(table).getByRole("link", { name: "Open project Gamma" })).toHaveAttribute("href", "/projects/3");
+    // the upstream table is unchanged
+    expect(cells(screen.getByRole("table", { name: "Projects upstream of Alpha" }))).toHaveLength(1);
+  });
+
+  test("one driven project: the singular sentence; none (or no key): no block", () => {
+    renderWithProviders(panel(viewOf({ ...chain([]), drivenProjects: [{ projectId: 2, milestones: 1 }] }), ALL));
+    expect(screen.getByText(/Milestones of Alpha also drive the end of 1 other project: they have no slack toward that end\./)).toBeInTheDocument();
+    expect(screen.getByText("No other project is upstream of Alpha.")).toBeInTheDocument();
+  });
+
+  test("no drivenProjects key: nothing about driving", () => {
+    renderWithProviders(panel(viewOf(chain([{ projectId: 3, slackDays: 0, critical: true, hops: 1 }])), ALL));
+    expect(screen.queryByText("Drives other projects")).toBeNull();
+    expect(screen.queryByRole("table", { name: /whose end/ })).toBeNull();
+  });
 });

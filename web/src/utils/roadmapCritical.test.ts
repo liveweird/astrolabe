@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { RoadmapProject, RoadmapView } from "../api/roadmap";
-import { chainProjects, criticalIndex, withoutCriticalPath } from "./roadmapCritical";
+import { chainProjects, criticalIndex, drivenProjects, withoutCriticalPath } from "./roadmapCritical";
 import { allProjects, pairKey } from "./roadmapRows";
 
 const project = (id: number, name: string): RoadmapProject =>
@@ -47,6 +47,22 @@ describe("chainProjects", () => {
 
   test("without a block there is nothing to list", () => {
     expect(chainProjects(allProjects(view()), undefined)).toEqual([]);
+  });
+});
+
+describe("drivenProjects", () => {
+  const driving = { ...BLOCK, drivenProjects: [{ projectId: 3, milestones: 2 }, { projectId: 99, milestones: 1 }, { projectId: 2, milestones: 1 }] };
+
+  test("the server's order and counts, joined to the view's rows; a project the view does not hold is left out", () => {
+    expect(drivenProjects(allProjects(view(driving)), driving).map((row) => [row.project.name, row.milestones])).toEqual([
+      ["Gamma", 2],
+      ["Beta", 1],
+    ]);
+  });
+
+  test("no key, no block: nothing to list", () => {
+    expect(drivenProjects(allProjects(view(BLOCK)), BLOCK)).toEqual([]);
+    expect(drivenProjects(allProjects(view()), undefined)).toEqual([]);
   });
 });
 

@@ -193,6 +193,22 @@
     "notShown": "(ukryty filtrami)",
     "column": {
       "program": "Program"
+    },
+    "drives": {
+      "title": "Wyznaczają koniec innych projektów",
+      "intro_one": "Kamienie milowe projektu {{name}} wyznaczają też koniec {{count}} innego projektu (bez luzu względem tego końca). Tabela go wymienia, z liczbą kamieni milowych, które go wyznaczają; strona projektu rysuje cały jego łańcuch.",
+      "intro_few": "Kamienie milowe projektu {{name}} wyznaczają też koniec {{count}} innych projektów (bez luzu względem tych końców). Tabela je wymienia, z liczbą kamieni milowych, które wyznaczają każdy z nich; strona projektu rysuje cały jego łańcuch.",
+      "intro_many": "Kamienie milowe projektu {{name}} wyznaczają też koniec {{count}} innych projektów (bez luzu względem tych końców). Tabela je wymienia, z liczbą kamieni milowych, które wyznaczają każdy z nich; strona projektu rysuje cały jego łańcuch.",
+      "intro_other": "Kamienie milowe projektu {{name}} wyznaczają też koniec {{count}} innych projektów (bez luzu względem tych końców). Tabela je wymienia, z liczbą kamieni milowych, które wyznaczają każdy z nich; strona projektu rysuje cały jego łańcuch.",
+      "tableAria": "Projekty, których koniec wyznacza projekt {{name}}",
+      "column": {
+        "project": "Projekt",
+        "milestones": "Kamienie milowe wyznaczające jego koniec"
+      },
+      "milestones_one": "{{count}} kamień milowy",
+      "milestones_few": "{{count}} kamienie milowe",
+      "milestones_many": "{{count}} kamieni milowych",
+      "milestones_other": "{{count}} kamienia milowego"
     }
   },
   "proposal": {

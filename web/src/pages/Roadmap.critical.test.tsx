@@ -69,6 +69,9 @@ const CHAIN: RoadmapCriticalPath = {
   pairs: [{ predecessorProjectId: 1, successorProjectId: 3 }],
 };
 
+/** Taxes (Finance) drives the end of Audit (1 milestone) and Invoices (2): by name. */
+const TAXES_DRIVING: RoadmapCriticalPath = { projectId: 2, projects: [], pairs: [], drivenProjects: [{ projectId: 3, milestones: 1 }, { projectId: 1, milestones: 2 }] };
+
 const GONE = { type: "about:blank", title: "Bad Request", status: 400, detail: "Unknown or deleted project id: 3" };
 
 let view: RoadmapView;
@@ -109,6 +112,7 @@ beforeEach(() => {
         const criticalPath = { projectId: 1, projects: [{ projectId: 2, slackDays: 0, critical: true, hops: 1 }], pairs: [{ predecessorProjectId: 2, successorProjectId: 1 }] };
         return (holdOne ?? Promise.resolve()).then(() => jsonResponse(200, { ...view, criticalPath }));
       }
+      if (url.endsWith("?criticalPath=2")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: TAXES_DRIVING }));
       if (url.endsWith("?criticalPath=4")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: { projectId: 4, projects: [], pairs: [] } }));
       if (url.endsWith("?criticalPath=99")) return Promise.resolve(jsonResponse(400, GONE));
       return Promise.resolve(jsonResponse(200, view));
@@ -185,6 +189,9 @@ describe("Roadmap page: the critical path to a picked project", () => {
     ]);
     // the program is a link to its overview (1.31)
     expect(within(table).getAllByRole("link", { name: "Open program Billing" }).map((link) => link.getAttribute("href"))).toEqual(["/roadmap?mode=overview&programId=10", "/roadmap?mode=overview&programId=10"]);
+    // no drivenProjects key: no second block
+    expect(screen.queryByText("Drives other projects")).toBeNull();
+    expect(screen.queryByRole("table", { name: /whose end/ })).toBeNull();
     // the choice is a question, not a setting: nothing is stored
     expect(Object.keys(localStorage).filter((key) => key.includes("ritical"))).toEqual([]);
   });
@@ -298,6 +305,44 @@ describe("Roadmap page: the critical path to a picked project", () => {
     const table = await screen.findByRole("table", { name: "Projects upstream of Audit" });
     expect(within(table).getByRole("link", { name: "Open project Taxes" }).closest("tr")).toHaveTextContent("Taxes (not shown)");
     expect(within(table).getByRole("link", { name: "Open project Invoices" }).closest("tr")).not.toHaveTextContent("(not shown)");
+  });
+
+  test("the picked project's drivenProjects: a second block under the chain, one row per driven project with a link, its program and the count; the rows are not touched", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Roadmap />);
+    await waitForGrid();
+    await pickFromToolbar(user, "Taxes");
+    await screen.findByRole("heading", { level: 3, name: "Critical path to Taxes" });
+    expect(screen.getByText("Drives other projects")).toBeInTheDocument();
+    expect(screen.getByText(/Milestones of Taxes also drive the end of 2 other projects/)).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Projects whose end Taxes drives" });
+    expect(within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
+      ["Audit", "Billing", "1 milestone"],
+      ["Invoices", "Billing", "2 milestones"],
+    ]);
+    expect(within(table).getByRole("link", { name: "Open project Audit" })).toHaveAttribute("href", "/projects/3");
+    expect(within(table).getByRole("link", { name: "Open project Invoices" })).toHaveAttribute("href", "/projects/1");
+    // nothing else changes: only the target is outlined, there is no arrow on the chain and no extra heading
+    expect(criticalBars()).toEqual(["Taxes, 2026-02-02 to 2026-02-27, on the critical path, read-only"]);
+    expect(headingOutline()).toEqual([
+      [2, "Roadmap"],
+      [3, "Timeline"],
+      [3, "Flags"],
+      [3, "Critical path to Taxes"],
+      [3, "Dependencies"],
+    ]);
+  });
+
+  test("a driven project the filters hide is still listed, marked (not shown)", async () => {
+    localStorage.setItem("astrolabe.viewSettings.roadmap.filter.workStream", "2");
+    const user = userEvent.setup();
+    renderWithProviders(<Roadmap />);
+    await waitForGrid();
+    expect(screen.queryByRole("link", { name: "Open project Audit" })).toBeNull();
+    await pickFromToolbar(user, "Taxes");
+    const table = await screen.findByRole("table", { name: "Projects whose end Taxes drives" });
+    expect(within(table).getByRole("link", { name: "Open project Audit" }).closest("tr")).toHaveTextContent("Audit (not shown)");
+    expect(within(table).getByRole("link", { name: "Open project Invoices" }).closest("tr")).toHaveTextContent("Invoices (not shown)");
   });
 
   test("a 400 for the target clears the selection, says so inline and fetches the plain view once", async () => {

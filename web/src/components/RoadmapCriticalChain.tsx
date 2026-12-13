@@ -2,7 +2,8 @@ import { Stack, Text, Title } from "@mantine/core";
 import type { ParseKeys } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { RoadmapCriticalPath, RoadmapProject } from "../api/roadmap";
-import { chainProjects } from "../utils/roadmapCritical";
+import { chainProjects, drivenProjects } from "../utils/roadmapCritical";
+import RoadmapDrives from "./RoadmapDrives";
 import UpstreamTable, { type UpstreamRow } from "./UpstreamTable";
 
 /**
@@ -12,7 +13,8 @@ import UpstreamTable, { type UpstreamRow } from "./UpstreamTable";
  * upstream of it. `projects` = every project of the page's view (`allProjects(view)` / `treeProjects(view)`). `shown` = the ids of the rows left on the
  * timeline (by the roadmap's filters, by the programs page's folds and program pick): a project that is not shown is still listed (the panel is the plan's
  * answer, the rows are the page's), dimmed with the page's `notShown` mark. `intro` and `notShown` are the page's own typed keys: "hidden by the
- * filters" does not fit a tree, "folded or not picked" does not fit a flat list.
+ * filters" does not fit a tree, "folded or not picked" does not fit a flat list. With `criticalPath.drivenProjects` (2.6.0: the OTHER projects whose end a milestone of the target
+ * drives) a last block, `RoadmapDrives`, follows; the timeline marks nothing for it.
  */
 export default function RoadmapCriticalChain({
   projects,
@@ -64,6 +66,7 @@ export default function RoadmapCriticalChain({
           <UpstreamTable rows={rows} label={t("roadmap.critical.tableAria", { name: target.name })} contextHeader={t("roadmap.critical.column.program")} chainBadge />
         </>
       )}
+      <RoadmapDrives name={target.name} rows={drivenProjects(projects, block)} shown={shown} notShown={notShown} />
     </Stack>
   );
 }

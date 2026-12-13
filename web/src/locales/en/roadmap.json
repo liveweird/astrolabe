@@ -165,6 +165,18 @@
     "notShown": "(not shown)",
     "column": {
       "program": "Program"
+    },
+    "drives": {
+      "title": "Drives other projects",
+      "intro_one": "Milestones of {{name}} also drive the end of {{count}} other project: they have no slack toward that end. The table lists it and how many milestones drive it; its page draws its whole chain.",
+      "intro_other": "Milestones of {{name}} also drive the end of {{count}} other projects: they have no slack toward those ends. The table lists them and how many milestones drive each; a project's page draws its whole chain.",
+      "tableAria": "Projects whose end {{name}} drives",
+      "column": {
+        "project": "Project",
+        "milestones": "Milestones driving its end"
+      },
+      "milestones_one": "{{count}} milestone",
+      "milestones_other": "{{count}} milestones"
     }
   },
   "proposal": {

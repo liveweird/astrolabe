@@ -43,3 +43,20 @@ export function chainProjects(projects: readonly RoadmapProject[], block: Roadma
     return project === undefined ? [] : [{ project, slackDays: entry.slackDays, critical: entry.critical, hops: entry.hops }];
   });
 }
+
+/** A project whose end milestones of the target drive (2.6.0), joined to its row in the view: `milestones` = how many of the target's milestones drive it. */
+export type DrivenProject = { project: RoadmapProject; milestones: number };
+
+/**
+ * The panel's "Drives other projects" rows in the server's order (`criticalPath.drivenProjects`: by name, then id; absent when none); a project the page does not
+ * hold is left out like `chainProjects` does. Nothing is recomputed.
+ */
+export function drivenProjects(projects: readonly RoadmapProject[], block: RoadmapCriticalPath | undefined): DrivenProject[] {
+  const entries = block?.drivenProjects;
+  if (entries === undefined) return [];
+  const byId = new Map(projects.map((project) => [project.id, project]));
+  return entries.flatMap((entry) => {
+    const project = byId.get(entry.projectId);
+    return project === undefined ? [] : [{ project, milestones: entry.milestones }];
+  });
+}

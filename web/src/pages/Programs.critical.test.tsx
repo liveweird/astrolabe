@@ -83,6 +83,9 @@ const TOWARD_DASHBOARDS: RoadmapCriticalPath = {
 };
 const TOWARD_TAXES: RoadmapCriticalPath = { projectId: 2, projects: [{ projectId: 1, slackDays: 0, critical: true, hops: 1 }], pairs: [{ predecessorProjectId: 1, successorProjectId: 2 }] };
 
+/** Invoices drives the end of Taxes (1 milestone) and Dashboards (2): by name. */
+const INVOICES_DRIVING: RoadmapCriticalPath = { projectId: 1, projects: [], pairs: [], drivenProjects: [{ projectId: 3, milestones: 2 }, { projectId: 2, milestones: 1 }] };
+
 const GONE = { type: "about:blank", title: "Bad Request", status: 400, detail: "Unknown or deleted project id: 3" };
 const ANNOUNCE = "Showing the critical path to Dashboards";
 
@@ -122,6 +125,7 @@ beforeEach(() => {
         );
       if (url.endsWith("?criticalPath=3") && threeIsGone) return Promise.resolve(jsonResponse(400, GONE));
       if (url.endsWith("?criticalPath=3")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: TOWARD_DASHBOARDS }));
+      if (url.endsWith("?criticalPath=1")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: INVOICES_DRIVING }));
       if (url.endsWith("?criticalPath=2")) return (holdTwo ?? Promise.resolve()).then(() => jsonResponse(200, { ...view, criticalPath: TOWARD_TAXES }));
       return Promise.resolve(jsonResponse(200, view));
     }
@@ -260,6 +264,30 @@ describe("Programs page: the critical path to a picked project", () => {
     expect(criticalBars()).toEqual(["Billing, program span 2026-03-02 to 2026-06-05, holds a project on the critical path, read-only"]);
     expect(arrows()).toEqual([]);
     expect(screen.getByText("Target: Dashboards, 2026-08-03 to 2026-09-04.")).toBeInTheDocument();
+  });
+
+  test("the picked project's drivenProjects: a second block with links and counts; a driven project in a folded row is marked, one with its row on the timeline is not; no key, no block", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Programs />);
+    await waitForGrid();
+    await pickFromToolbar(user, "Dashboards");
+    await screen.findByRole("heading", { level: 3, name: "Critical path to Dashboards" });
+    expect(screen.queryByText("Drives other projects")).toBeNull();
+    await pickFromToolbar(user, "Invoices");
+    await screen.findByRole("heading", { level: 3, name: "Critical path to Invoices" });
+    expect(screen.getByText("Drives other projects")).toBeInTheDocument();
+    expect(screen.getByText(/Milestones of Invoices also drive the end of 2 other projects/)).toBeInTheDocument();
+    const rows = () => within(screen.getByRole("table", { name: "Projects whose end Invoices drives" })).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+    // every program is folded: both driven projects are marked
+    expect(rows()).toEqual([
+      ["Dashboards (folded or not picked)", "Reports", "2 milestones"],
+      ["Taxes (folded or not picked)", "Billing", "1 milestone"],
+    ]);
+    expect(screen.getByRole("link", { name: "Open project Dashboards" })).toHaveAttribute("href", "/projects/3");
+    // Billing open: Taxes has its row, Dashboards (Reports still folded) has none
+    await openProgram(user, "Billing");
+    await waitFor(() => expect(rows()[1]?.[0]).toBe("Taxes"));
+    expect(rows()[0]?.[0]).toBe("Dashboards (folded or not picked)");
   });
 
   test("the row menu's Show critical path sets the target, says so in the live region, and the item then reads Hide, which clears it at once", async () => {
