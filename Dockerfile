@@ -34,7 +34,7 @@ COPY server/build.gradle.kts server/gradle.lockfile server/buildscript-gradle.lo
 # download failures"). Lockfiles and verification metadata are in force here exactly as in installDist; `-PresolveScope=installDist` leaves out the
 # test, detekt and kover configurations this stage never builds. A source-only change then also keeps these downloads cached.
 COPY scripts/retry.sh scripts/retry.sh
-RUN sh scripts/retry.sh 4 20 ./gradlew help resolveDependencies -PresolveScope=installDist --no-daemon
+RUN sh scripts/retry.sh 6 30 ./gradlew help resolveDependencies -PresolveScope=installDist --no-daemon
 COPY core/src/ core/src/
 COPY server/src/ server/src/
 # installDist keeps every dependency as its own JAR, so Flyway's ServiceLoader
