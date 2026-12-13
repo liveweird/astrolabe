@@ -15,7 +15,7 @@ Scale assumed: about 15 teams, 5 work streams, 20 programs, 100 projects, 1,000 
 
 ## Roadmap
 
-Each increment gets its own plan (architect) before implementation; only v0.1.0 was specified up front. **Current version: 2.4.1**. Version numbers are not strictly roadmap milestones (`app-releases.md`): a user-visible fix between two increments is a patch bump. One row a version (patches ride their minor's row); the scope only, the detail is in `release-history.md`.
+Each increment gets its own plan (architect) before implementation; only v0.1.0 was specified up front. **Current version: 2.5.0**. Version numbers are not strictly roadmap milestones (`app-releases.md`): a user-visible fix between two increments is a patch bump. One row a version (patches ride their minor's row); the scope only, the detail is in `release-history.md`.
 
 ### 0.1 to 0.9: the plan
 
@@ -90,6 +90,7 @@ Each increment gets its own plan (architect) before implementation; only v0.1.0 
 | **2.2.0 The checkup** | One number format (man-days trimmed), one wording in both languages (Polish glossary), one page chrome (badges, links, not-found), a zoom keeps the centre date and a Gantt opens at its first bar; the outline's revision fields renamed on the wire (`fromRevision`, `appliedRevision`, `id`; breaking for the web only); knip in production as a gate; no migration |
 | **2.3.0 Okta sign-in** | Optional OIDC sign-in with explicit administrator-managed bindings for existing regular users, plus the existing password and email MFA flows (V39); 2.3.1: a linked account is Okta-only while Okta can let it in, Okta sessions capped at 12 h, the post-release review's hardening, plus fixes (large text sizes, a bounded schedule kernel and database deadline, Jira and capacity rules); no migration; 2.3.2: the Gantt headers, load strip and Today tag grow with the text, one link per name cell, the dependency rounds; 2.3.3: header labels never cut |
 | **2.4.0 Ghost rows** | With Critical path on, the project page draws its whole critical chain (any distance) as dimmed read-only rows with their arrows; the team page's remembered Linked work toggle (off by default) draws every other team's milestone linked to its work; no migration; 2.4.1: updated dependencies (Netty 4.2.22, Node 24.23, Mantine 9.9.1) |
+| **2.5.0 Driven ends** | With Critical path on, the team page outlines a milestone that drives another project's end (zero slack toward it), names that project under its slack and in a table linking to it; defaults taken overnight, awaiting review; no migration |
 
 ## Domain decisions taken with the user
 
@@ -126,7 +127,7 @@ An answer is the user's own, including "all recommended" (the user chose the rec
   3 or more working days with nothing in progress, hatched bands plus a table, on the project and team pages.
 - **Rulings with them (0.7.0).** A holiday write bumps the plan revision; the schedule PUT's "at least one working day" counts holidays, but a milestone that later loses its last working day to a new holiday keeps its dates (flagged `NO_WORKING_DAY` since 1.10); a holiday week's capacity divisor stays **5**; violated links are excluded from driving and slack; the page shows direct neighbours as ghost rows and farther members in a "Critical chain" list. Details:
   `planning-model.md` "The calendar", "Idle gaps", "The critical path".
-- **Critical path reach (1.7.0; "all recommended", 2026-11-09).** On the team page a milestone's slack is measured **toward its OWN project's end**, so the team page and the project page say the same, and a link is critical when it lies on the chain of a project one of the team's milestones belongs to. On the roadmap the chain is measured **toward a PICKED project** (`?criticalPath=<projectId>`), not toward the plan's end nor the union of every chain; the document is byte-identical without the parameter.
+- **Critical path reach (1.7.0; "all recommended", 2026-11-09).** On the team page a milestone's slack is measured **toward its OWN project's end** (since 2.5.0 a milestone that drives another project's end is outlined too and names it), so the team page and the project page say the same, and a link is critical when it lies on the chain of a project one of the team's milestones belongs to. On the roadmap the chain is measured **toward a PICKED project** (`?criticalPath=<projectId>`), not toward the plan's end nor the union of every chain; the document is byte-identical without the parameter.
   The **per-link slack** (`actual - required`, working days; `-shortfallDays` when violated) is in.
 
 ### Capacity

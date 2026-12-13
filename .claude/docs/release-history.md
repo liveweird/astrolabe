@@ -13,6 +13,23 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.5.0 — a milestone that drives another project's end, on its team's page
+
+The user's request of 2026-12-12 (the follow-up proposed for after 2.4.1, built overnight while the user was away: "Do you have enough work until 08:00am?"); the BACKLOG item "A milestone that drives another project's end is not marked on its team's page (1.27)". Planned by the architect, built on `rel/2.5.0` in three reviewed slices (server, web, e2e). No migration (schema 39), no new operation.
+
+Defaults taken unattended (the recommended option each time), **accepted as built by the user on 2026-12-13** ("Ship it"):
+
+- **D1 which projects count:** every other active project whose end the milestone's START reaches over zero-slack links, any distance, whether or not the team works on it, also for a milestone already critical for its own project: exactly what that project's own page shows as a critical ghost row (b: only projects the team does not work on; c: one link away; d: only milestones not critical for their own project).
+- **D2 how it is marked:** the existing critical outline, a second dimmed line under the own-project slack ("drives Z", "drives 3 projects", every name in the title) and the bar's accessible name; the slack figure keeps its 1.7 meaning (b: the least slack over all ends; c: text only; d: a new outline style).
+- **D3 chain rows toward the driven project:** none; the section's table links to the driven project's page, which draws its whole chain (b: add the driven projects as chain roots, BACKLOG).
+- **D4 caps:** 100 driven projects and 1,000 milestone-project pairs, with their own `drivenTruncated` flag.
+- **D5 pages:** the team page only (the project page and the Roadmap, BACKLOG).
+- **D6 wire:** computed only with `?criticalChain=true`, inside the team view's `criticalChain` block (`drivenProjects`, `drivenTruncated`, both left out when empty), so the plain document and the project view's block are unchanged.
+
+- **Built:** `CriticalPathKernels.drivenEnds` (zero-slack reachability from the team's milestone starts to other projects' ends, pinned against `analyse(P)` by a property test); the team page's outline predicate, `TeamSlackCell`, `TeamDrivesTable` in the Critical chain section, the cut sentence in the section and the note (`timeline-links.md`, `planning-model.md`).
+- **API:** `TeamCriticalChain.drivenProjects` (`TeamDrivenProject`) and `drivenTruncated`, team view only, optional.
+- **Not built (BACKLOG):** D3 b, D5's other pages; the Polish texts unread by a native speaker.
+
 ### v2.4.1 — Dependabot round 3
 
 The user's request of 2026-12-12 ("ship the Dependabot round as 2.4.1"): the five Dependabot PRs opened after 2.4.0 (#69 to #73), superseded by one hand-assembled change on `rel/2.4.1` (`dependencies.md` "Dependency history"). No migration (schema 39).

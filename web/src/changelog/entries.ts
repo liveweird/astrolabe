@@ -17,6 +17,16 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.5.0",
+    date: "2026-12-13",
+    en: `**The team page shows which other projects your work drives**
+
+- **Driven ends:** with Critical path on, a milestone of your team that sets the end date of another project (it has no slack toward that end) is now outlined like the critical ones, even when it has slack in its own project. Under its slack it says which project it drives, and the Critical chain section lists these milestones with links to the projects, whose pages draw the whole chain.`,
+    pl: `**Strona zespołu pokazuje, którym innym projektom Twoja praca wyznacza koniec**
+
+- **Wyznaczane końce:** przy włączonej Ścieżce krytycznej kamień milowy Twojego zespołu, który wyznacza datę końca innego projektu (nie ma luzu względem tego końca), jest teraz zarysowany jak krytyczne, nawet jeśli ma luz we własnym projekcie. Pod jego luzem widać, któremu projektowi wyznacza koniec, a sekcja Łańcuch krytyczny wymienia te kamienie milowe z linkami do projektów, których strony rysują cały łańcuch.`,
+  },
+  {
     version: "2.4.1",
     date: "2026-12-13",
     en: `**Updated foundations**
