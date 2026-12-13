@@ -6,7 +6,8 @@
 // P's team. 1.7 adds the same figures on the team page (the Slack column and the critical bars, the toggle shared with the project page) and 1.27 the whole chain
 // there (the other team's x1 and y1 as dimmed rows with their critical arrows, the Critical chain section and its table of arrows); 1.7 also adds the
 // roadmap's critical path TO P (the row menu, the emphasised span bars and bundle arrows, the chain panel with its hops); 1.16 adds the same question on the
-// programs page (the folded program that stands for the chain is outlined, opening it outlines X, Y and P and their arrows). Owns: its throwaway
+// programs page (the folded program that stands for the chain is outlined, opening it outlines X, Y and P and their arrows); 2.5.0 adds, on the team page, the milestone that drives
+// ANOTHER project's end (a fourth project Z fed by p2: outlined, named under its slack and in its bar's name, listed in the Critical chain section, drawn as a ghost row on Z's page). Owns: its throwaway
 // user, people, two teams, plan nodes (unique `e2e-cp-*` names), all seeded through the API and deleted by
 // the afterEach below (the projects first - their milestones and links go with them - then program, work stream, teams, people, user).
 // Every date is in 2041 and nothing else in the suite touches that year: the holiday dictionary is global, and `public-holidays.spec.ts`
@@ -52,6 +53,8 @@ interface World {
   teamX: Named;
   /** The program all three projects sit in (the roadmap test narrows the page to it with the program pick). */
   program: Named;
+  /** The person who owns the program and the projects (the "drives" test seeds a fourth project under the same owner). */
+  ownerPersonId: number;
 }
 
 async function seed(api: APIRequestContext, path: string, data: object, tear: string): Promise<number> {
@@ -120,7 +123,7 @@ async function seedWorld(): Promise<World> {
     const p2 = await milestone(p, "p2", teamP, WEEK_1);
     await link(y, x1, y1);
     await link(p, y1, p1);
-    return { owner, x, y, p, x1, y1, p1, p2, teamP, teamX, program };
+    return { owner, x, y, p, x1, y1, p1, p2, teamP, teamX, program, ownerPersonId: ownerPerson };
   } finally {
     await api.dispose();
   }
@@ -384,6 +387,29 @@ async function seedExtraLink({ x, p, p2, teamX }: World): Promise<Named> {
   }
 }
 
+/**
+ * A fourth project Z that only P's p2 feeds (2.5.0): z1 (Z, team X, week 2) with the finish-to-start link p2 (week 1) -> z1 (week 2), back to back. p2 keeps its ten working days of slack toward
+ * P's own end (2041-01-25) but has none toward Z's end (z1 ends 2041-01-18, the one milestone of Z), and P's team has no work in Z. Z is registered for teardown AFTER the world, so the afterEach
+ * deletes it first and z1 and its link go with it.
+ */
+async function seedDrivenProject({ program, ownerPersonId, p2, teamX }: World): Promise<{ z: Named; z1: Named }> {
+  const { api } = await apiAsAdmin();
+  try {
+    const z = { id: 0, name: uniqueText("e2e-cp-proj-z") };
+    z.id = await seed(api, `/api/v1/programs/${program.id}/projects`, { name: z.name, ownerPersonId }, "/api/v1/projects");
+    const name = uniqueText("e2e-cp-z1");
+    const created = await api.post(`/api/v1/projects/${z.id}/milestones`, { data: { name, teamId: teamX.id, estimateMd: 3 } });
+    expect(created.status(), await created.text()).toBe(201);
+    const z1 = { id: ((await created.json()) as { id: number }).id, name };
+    await schedule(api, z.id, z1.id, WEEK_2);
+    const linked = await api.post(`/api/v1/projects/${z.id}/dependencies`, { data: { predecessor: { kind: "MILESTONE", id: p2.id }, successor: { kind: "MILESTONE", id: z1.id }, type: "FS", lagDays: 0 } });
+    expect(linked.status(), await linked.text()).toBe(201);
+    return { z, z1 };
+  } finally {
+    await api.dispose();
+  }
+}
+
 test("linked work: the team page's Linked work toggle adds a dimmed row and a plain arrow for another team's milestone linked to the team's work, beside the critical chain's own; it survives a reload and off takes it away", async ({ page }) => {
   const world = await seedWorld();
   const { x, x1, y1, teamP, teamX } = world;
@@ -443,6 +469,97 @@ test("linked work: the team page's Linked work toggle adds a dimmed row and a pl
   await expect(arrows(page)).toHaveCount(0);
   await expect(teamGrid.getByText(q1.name)).toHaveCount(0);
   await expect(teamGrid.getByText(y1.name)).toHaveCount(0);
+});
+
+test("drives another project's end: on the team page a milestone critical only for another project's end is outlined, says which project under its slack and in the bar's name, and the Critical chain section links to that project, whose page draws it as a critical ghost row; off takes it away", async ({ page }) => {
+  const world = await seedWorld();
+  const { p, p1, p2, x1, y1, teamP } = world;
+  const { z, z1 } = await seedDrivenProject(world);
+
+  // The administrator reads the page (the figures are the same for every viewer); p2's bar is a movable button for them.
+  await login(page);
+  await page.goto(`/teams/${teamP.id}`);
+  await expect(page.getByRole("heading", { level: 2, name: teamP.name })).toBeVisible();
+  const teamGrid = page.getByRole("grid", { name: "Team milestone timeline" });
+  await expect(teamGrid).toBeVisible();
+  const p2Bar = teamGrid.getByRole("button", { name: new RegExp(`^${p2.name}, `) });
+  const p2Drives = teamSlackOf(page, p2.name).locator("[data-drives]");
+  const drivesTable = page.getByRole("table", { name: "Milestones that drive other projects" });
+  const showDrives = page.getByRole("button", { name: "Show the milestones that drive other projects" });
+
+  // Off by default: p2's bar is plain, its name and its row say nothing of Z, and there is no section.
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(p2Bar).not.toHaveAttribute("data-critical", "true");
+  await expect(p2Bar).not.toHaveAccessibleName(/drives/);
+  await expect(teamSlackOf(page, p2.name)).not.toContainText("drives");
+  await expect(page.locator("[data-drives]")).toHaveCount(0);
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(2);
+
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+
+  // On: the chain through p1 adds the two dimmed rows as before and NOTHING for z1 (P's team has no work in Z and z1 is on no chain toward P's end): four rows, two arrows.
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(4);
+  await expect(teamGrid.getByRole("rowheader").filter({ hasText: z1.name })).toHaveCount(0);
+  await expect(teamSlackOf(page, y1.name).getByRole("gridcell").filter({ hasText: "0 critical path" })).toHaveCount(1);
+  await expect(teamSlackOf(page, x1.name).getByRole("gridcell").filter({ hasText: "0 critical path" })).toHaveCount(1);
+  await expect(arrows(page)).toHaveCount(2);
+
+  // p2 has ten working days toward P's end (weeks 2 and 3) but none toward Z's: its bar is outlined, and its name says what it drives - without "on the critical path", which it is not.
+  await expect(p2Bar).toHaveAttribute("data-critical", "true");
+  await expect(p2Bar).toHaveAccessibleName(new RegExp(`^${p2.name}, .*, drives the end of ${z.name}`));
+  await expect(p2Bar).not.toHaveAccessibleName(/on the critical path/);
+  // Its Slack cell keeps its own figure, with the second dimmed line naming Z (the sentence in the title) and no "critical path" reading; p1, which drives P's own end alone, has no such line.
+  await expect(p2Drives).toHaveCount(1);
+  await expect(p2Drives).toContainText("10 working days");
+  await expect(p2Drives).toContainText(`drives ${z.name}`);
+  await expect(p2Drives).toHaveAttribute("title", `drives the end of ${z.name}`);
+  await expect(teamSlackOf(page, p2.name).getByRole("gridcell").filter({ hasText: "critical path" })).toHaveCount(0);
+  await expect(teamGrid.getByRole("button", { name: new RegExp(`^${p1.name}, .*on the critical path`) })).toHaveAttribute("data-critical", "true");
+  await expect(page.locator("[data-drives]")).toHaveCount(1);
+
+  // The Critical chain section: its sentence, then - behind its own disclosure - the table of the milestones that drive other projects, one row (p2), linking to the milestone,
+  // to P and to Z (the page that draws Z's whole chain), with p2's own slack.
+  await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toBeVisible();
+  await expect(page.getByText("1 milestone of this team drives the end of another project", { exact: false })).toBeVisible();
+  await expect(drivesTable).toHaveCount(0);
+  await showDrives.click();
+  await expect(drivesTable.getByRole("row")).toHaveCount(2); // the header and p2
+  const drivenRow = drivesTable.getByRole("row").filter({ has: page.getByRole("link", { name: `Open milestone ${p2.name}` }) });
+  await expect(drivenRow.getByRole("link", { name: `Open milestone ${p2.name}` })).toHaveAttribute("href", `/projects/${p.id}?milestone=${p2.id}`);
+  await expect(drivenRow.getByRole("link", { name: `Open project ${p.name}` })).toHaveAttribute("href", `/projects/${p.id}`);
+  await expect(drivenRow).toContainText("10 working days");
+  const toZ = drivenRow.getByRole("link", { name: `Open project ${z.name}` });
+  await expect(toZ).toHaveAttribute("href", `/projects/${z.id}`);
+
+  // Z's page (the toggle is the one stored choice, so it opens pressed): p2 is a dimmed ghost row, "0 critical path" toward Z's end, its bar critical and named on the critical path.
+  await toZ.click();
+  await expect(page.getByRole("heading", { level: 2, name: z.name })).toBeVisible();
+  await expect(grid(page)).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+  const ghostName = new RegExp(`${p.name} › ${p2.name}`);
+  await expect(grid(page).getByRole("rowheader", { name: ghostName })).toBeVisible();
+  await expect(slackOf(page, ghostName)).toHaveText("0 critical path");
+  const ghostBar = page.getByRole("img", { name: new RegExp(`^${p2.name}, .*from project ${p.name}, on the critical path, read-only$`) });
+  await expect(ghostBar).toHaveAttribute("data-critical", "true");
+  await expect(ghostBar).toHaveAttribute("data-tone", "ghost");
+
+  // Back on the team page with the toggle off: the outline, the second line, the bar's words, the section and the table are all gone; the page is as before.
+  await page.goto(`/teams/${teamP.id}`);
+  await expect(teamGrid).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(p2Drives).toHaveCount(1);
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(p2Bar).not.toHaveAttribute("data-critical", "true");
+  await expect(p2Bar).not.toHaveAccessibleName(/drives/);
+  await expect(page.locator("[data-drives]")).toHaveCount(0);
+  await expect(page.locator("[data-critical]")).toHaveCount(0);
+  await expect(teamGrid.getByRole("columnheader", { name: "Slack" })).toHaveCount(0);
+  await expect(teamGrid.getByRole("rowheader")).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toHaveCount(0);
+  await expect(showDrives).toHaveCount(0);
+  await expect(drivesTable).toHaveCount(0);
 });
 
 test("the roadmap shows the critical path to P: X and Y emphasised, the chain panel lists them with their hops, None clears everything", async ({ page }) => {

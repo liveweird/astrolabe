@@ -97,6 +97,24 @@ The administrator reads P's team page (P's team has p1 and p2, linked to other t
 5. They press **Linked work** off.
    - *Expected*: it is not pressed; the timeline has the team's own two rows, q1's and y1's rows and every arrow are gone.
 
+## Scenario: drives another project's end: on the team page a milestone critical only for another project's end is outlined, says which project under its slack and in the bar's name, and the Critical chain section links to that project, whose page draws it as a critical ghost row; off takes it away
+
+2.5.0. The same world, plus ONE fourth project Z (same program and owner) with a milestone z1 (team X, 2041-01-14..18) and the finish-to-start link p2 (P, 2041-01-07..11) -> z1, back to back, seeded afresh in the test and deleted first by
+the afterEach (z1 and its link go with it). p2 keeps 10 working days of slack toward P's own end (2041-01-25) but has none toward Z's end; P's team has no work in Z, and z1 is on no chain toward P's end. The administrator reads P's team page.
+
+1. The administrator opens P's team page.
+   - *Expected*: **Critical path** is not pressed; p2's bar has no `data-critical` and no "drives" in its accessible name, its row says nothing of Z, no element has `data-drives`, and the timeline has the team's two rows.
+2. They press **Critical path**.
+   - *Expected*: still four rows (p1, p2 and the chain's y1 and x1; none for z1) and two arrows. p2's bar carries `data-critical="true"` and is named "<p2>, <P>, <dates>, <estimate>, drives the end of <Z>" - not "on the critical path", it is not critical toward P's end; p1's bar is still critical.
+   - *Expected*: p2's Slack cell keeps its own "10 working days" and adds a second dimmed line "drives <Z>" (the element with `data-drives`, its `title` the sentence "drives the end of <Z>"); no "critical path" is read in it; p1's cell has no second line and `data-drives` is on one element only.
+3. They read the **Critical chain** section.
+   - *Expected*: the h3 "Critical chain" and the sentence "1 milestone of this team drives the end of another project ..."; the table "Milestones that drive other projects" is closed until **Show the milestones that drive other projects** is pressed, then it has the header and one row: p2 as a link to its milestone, P as a link to `/projects/<P>`,
+     "10 working days" and Z as a link to `/projects/<Z>` ("Drives the end of").
+4. They follow the link to Z.
+   - *Expected*: Z's page opens with **Critical path** already pressed (the one stored choice) and p2 is a dimmed ghost row "<P> › <p2>" reading "0 critical path", its bar a read-only ghost image named "..., from project <P>, on the critical path, read-only" with `data-critical="true"`.
+5. They open P's team page again and press **Critical path** off.
+   - *Expected*: p2's bar is not outlined and its name has no "drives"; no `data-drives`, no `data-critical`, no Slack column, no "Critical chain" heading, no disclosure and no table; the timeline has its two rows again.
+
 ## Scenario: the roadmap shows the critical path to P: X and Y emphasised, the chain panel lists them with their hops, None clears everything
 
 1. The owner signs in, sets the program pick to the world's program (so the page shows only X, Y and P) and opens the **Roadmap**.
