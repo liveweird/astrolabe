@@ -21,6 +21,7 @@ import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.CannotTransformContentToTypeException
 import io.ktor.server.plugins.PayloadTooLargeException
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.plugins.statuspages.StatusPagesConfig
 import io.ktor.server.request.path
 import io.netty.handler.timeout.ReadTimeoutException
 import io.r2dbc.spi.R2dbcException
@@ -209,126 +210,19 @@ private fun ApplicationCall.hasNegativeIdSegment(): Boolean {
         path.split('/').any { NEGATIVE_ID_SEGMENT.matches(it.decodeURLPart()) }
 }
 
+/**
+ * Every error answers an RFC 7807 problem (`authorization.md`). StatusPages is installed once; each family of
+ * mappings has its own installer below (2.8.0, from the 2.2 checkup), in the order they were always registered.
+ * Ktor picks the most specific exception class, so the order only matters for readability.
+ */
 fun Application.configureErrorHandling() {
     val rateLimitAudit = RateLimitAuditThrottle()
     install(StatusPages) {
-        // The RateLimit plugin (the per-IP buckets and the per-USER ones) rejects with a bodiless 429; give it the same RFC 7807
-        // body every other error carries. NOTE: this status handler intercepts EVERY 429 that
-        // StatusPages itself didn't produce — so caller-specific 429s (the login lockout) must
-        // go through TooManyRequestsException below (handled calls are marked and skipped),
-        // never a direct respondProblem, or their specific detail would be replaced.
-        status(HttpStatusCode.TooManyRequests) { call, status ->
-            // A rate-limit rejection leaves the security trail too (checkup 2C15): the bucket (stamped by the
-            // bucket's own requestKey, plugins/RateLimits.kt) and the path — never the client address
-            // (X-Forwarded-For-derived, so attacker-chosen text) or the query string. Coalesced to one event per
-            // bucket per minute (per bucket AND user for the per-USER buckets, which also name `byUserId`)
-            // carrying `suppressed` (the rejections folded in since the previous one), so a flood cannot write a
-            // line per request.
-            val bucket = call.attributes.getOrNull(RateLimitBucketKey) ?: "unknown"
-            // A per-USER bucket also stamped the verified caller, so the event names who (`byUserId`) and coalesces per user.
-            val userId = call.attributes.getOrNull(RateLimitUserKey)
-            rateLimitAudit.admit(if (userId == null) bucket else "$bucket:$userId")?.let { suppressed ->
-                val fields = arrayOf(
-                    "bucket" to bucket,
-                    "method" to call.request.local.method.value,
-                    "path" to call.request.path(),
-                    "suppressed" to suppressed,
-                )
-                audit("rate_limit.exceeded", *(if (userId == null) fields else fields + ("byUserId" to userId.toLong())))
-            }
-            call.respondProblem(status, "Rate limit exceeded — retry later")
-        }
-        // Routing's wrong-method-on-an-existing-path rejection is a bodiless 405; give it the
-        // RFC 7807 body every other error carries (MT-004; API-ERR-001). No `Allow` header —
-        // Ktor does not surface the allowed-method set at this point (noted in the guidelines).
-        status(HttpStatusCode.MethodNotAllowed) { call, status ->
-            call.respondProblem(status, "Method not allowed for this resource")
-        }
-        exception<TooManyRequestsException> { call, cause ->
-            call.respondProblem(HttpStatusCode.TooManyRequests, cause.message ?: "Too many requests", type = cause.problemType)
-        }
-        // A bounded resource is full (the schedule kernel's permits): `503` + `Retry-After`, the problem `type` the SPA reads. ONE WARN
-        // with the method and the path (no exception, so no stack): an operational refusal, not a security event, so no audit line; the
-        // per-user run bucket bounds how often one login can reach it.
-        exception<ServiceBusyException> { call, cause ->
-            val method = call.request.local.method.value
-            call.application.log.warn("Refused with 503 (${cause.problemType}) while processing $method ${call.request.path()}")
-            call.response.headers.append(HttpHeaders.RetryAfter, cause.retryAfterSeconds.toString())
-            call.respondProblem(HttpStatusCode.ServiceUnavailable, cause.message, type = cause.problemType)
-        }
-        // The global RequestBodyLimit plugin (plugins/Http.kt) rejects oversized bodies with
-        // this exception; give the 413 the RFC 7807 body every other error carries.
-        exception<PayloadTooLargeException> { call, _ ->
-            call.respondProblem(HttpStatusCode.PayloadTooLarge, "Request body exceeds the size limit")
-        }
-        exception<BadRequestException> { call, cause ->
-            call.respondProblem(
-                HttpStatusCode.BadRequest, clientSafeBadRequestDetail(cause),
-                type = (cause as? TypedBadRequestException)?.problemType ?: "about:blank",
-            )
-        }
-        // A POST/PUT with NO Content-Type (a truly body-less request) never enters
-        // ContentNegotiation (no converter matches ContentType.Any), so `call.receive` throws
-        // this instead of the BadRequestException the converter path wraps malformed JSON in —
-        // and it used to escape to the 500 catch-all (v2.34.0; the 22021 central-mapping
-        // precedent). Deliberately NOT the abstract ContentTransformationException parent:
-        // that would mislabel PayloadTooLarge (413, mapped above) / a future
-        // UnsupportedMediaType (415).
-        exception<CannotTransformContentToTypeException> { call, _ ->
-            if (call.request.headers[HttpHeaders.ContentType] == null) {
-                call.respondProblem(HttpStatusCode.BadRequest, "Request body is missing or not JSON")
-            } else {
-                call.respondProblem(HttpStatusCode.UnsupportedMediaType, "Request body must use application/json")
-            }
-        }
-        exception<UnauthorizedException> { call, cause ->
-            call.respondProblem(HttpStatusCode.Unauthorized, cause.message ?: "Unauthorized")
-        }
-        exception<ForbiddenException> { call, cause ->
-            // Denials are part of the security audit trail: who tried what they may not do.
-            audit(
-                "authz.denied",
-                "method" to call.request.local.method.value,
-                "path" to call.request.path(),
-                "byUserId" to call.principal<JWTPrincipal>()?.payload?.getClaim("userId")?.asLong(),
-                "detail" to cause.message,
-            )
-            call.respondProblem(HttpStatusCode.Forbidden, cause.message ?: "Forbidden")
-        }
-        exception<NotFoundException> { call, cause ->
-            call.respondProblem(HttpStatusCode.NotFound, cause.message ?: "Resource not found")
-        }
-        exception<ConflictException> { call, cause ->
-            call.respondProblem(
-                HttpStatusCode.Conflict, cause.message ?: "Conflict",
-                instance = cause.instance, type = cause.problemType, cycle = cause.cycle,
-            )
-        }
-        // Non-unique DB failures fall through to a 500 problem (logged) instead of rethrowing,
-        // which would escape StatusPages and yield a bodiless default 500.
-        exception<ExposedSQLException> { call, cause ->
-            call.respondDbFailure(cause)
-        }
-        exception<R2dbcException> { call, cause ->
-            call.respondDbFailure(cause)
-        }
-        exception<Throwable> { call, cause ->
-            // A cancelled call is not a server fault and has no one left to answer: Netty's read timeout already wrote the 408
-            // and cancelled the call with a CancellationException caused by ReadTimeoutException (`security.md` "Slow requests"),
-            // and a client that hung up cancels it the same way. One INFO line for the timeout, DEBUG for the rest; no 500.
-            // Only when the CALL itself is cancelled: a CancellationException thrown inside a live call (a timeout in a handler)
-            // still answers the 500 below.
-            if (cause is CancellationException && !currentCoroutineContext().isActive) {
-                val request = "${call.request.local.method.value} ${call.request.path()}"
-                if (cause.anyInChain { it is ReadTimeoutException }) {
-                    call.application.log.info("Request timed out waiting for bytes (408): $request")
-                } else {
-                    call.application.log.debug("Call cancelled: $request")
-                }
-                return@exception
-            }
-            call.respondInternalError(cause)
-        }
+        bodiesForBodilessStatuses(rateLimitAudit)
+        requestErrors()
+        accessErrors()
+        databaseErrors()
+        everythingElse()
     }
     // The negative-id rejection (MT-005) runs before routing, so no handler ever sees the
     // silently wrapped value; StatusPages above turns the throw into the problem body.
@@ -336,5 +230,145 @@ fun Application.configureErrorHandling() {
         if (call.hasNegativeIdSegment()) {
             throw BadRequestException("Path id must be a non-negative integer")
         }
+    }
+}
+
+/** The 429 and 405 that other plugins answer without a body get the problem body (and the 429 its coalesced audit line). */
+private fun StatusPagesConfig.bodiesForBodilessStatuses(rateLimitAudit: RateLimitAuditThrottle) {
+    // The RateLimit plugin (the per-IP buckets and the per-USER ones) rejects with a bodiless 429; give it the same RFC 7807
+    // body every other error carries. NOTE: this status handler intercepts EVERY 429 that
+    // StatusPages itself didn't produce — so caller-specific 429s (the login lockout) must
+    // go through TooManyRequestsException below (handled calls are marked and skipped),
+    // never a direct respondProblem, or their specific detail would be replaced.
+    status(HttpStatusCode.TooManyRequests) { call, status ->
+        // A rate-limit rejection leaves the security trail too (checkup 2C15): the bucket (stamped by the
+        // bucket's own requestKey, plugins/RateLimits.kt) and the path — never the client address
+        // (X-Forwarded-For-derived, so attacker-chosen text) or the query string. Coalesced to one event per
+        // bucket per minute (per bucket AND user for the per-USER buckets, which also name `byUserId`)
+        // carrying `suppressed` (the rejections folded in since the previous one), so a flood cannot write a
+        // line per request.
+        val bucket = call.attributes.getOrNull(RateLimitBucketKey) ?: "unknown"
+        // A per-USER bucket also stamped the verified caller, so the event names who (`byUserId`) and coalesces per user.
+        val userId = call.attributes.getOrNull(RateLimitUserKey)
+        rateLimitAudit.admit(if (userId == null) bucket else "$bucket:$userId")?.let { suppressed ->
+            val fields = arrayOf(
+                "bucket" to bucket,
+                "method" to call.request.local.method.value,
+                "path" to call.request.path(),
+                "suppressed" to suppressed,
+            )
+            audit("rate_limit.exceeded", *(if (userId == null) fields else fields + ("byUserId" to userId.toLong())))
+        }
+        call.respondProblem(status, "Rate limit exceeded — retry later")
+    }
+    // Routing's wrong-method-on-an-existing-path rejection is a bodiless 405; give it the
+    // RFC 7807 body every other error carries (MT-004; API-ERR-001). No `Allow` header —
+    // Ktor does not surface the allowed-method set at this point (noted in the guidelines).
+    status(HttpStatusCode.MethodNotAllowed) { call, status ->
+        call.respondProblem(status, "Method not allowed for this resource")
+    }
+}
+
+/** What the request itself got wrong or could not be served now: 429, 503, 413, 400, 415. */
+private fun StatusPagesConfig.requestErrors() {
+    exception<TooManyRequestsException> { call, cause ->
+        call.respondProblem(HttpStatusCode.TooManyRequests, cause.message ?: "Too many requests", type = cause.problemType)
+    }
+    // A bounded resource is full (the schedule kernel's permits): `503` + `Retry-After`, the problem `type` the SPA reads. ONE WARN
+    // with the method and the path (no exception, so no stack): an operational refusal, not a security event, so no audit line; the
+    // per-user run bucket bounds how often one login can reach it.
+    exception<ServiceBusyException> { call, cause ->
+        val method = call.request.local.method.value
+        call.application.log.warn("Refused with 503 (${cause.problemType}) while processing $method ${call.request.path()}")
+        call.response.headers.append(HttpHeaders.RetryAfter, cause.retryAfterSeconds.toString())
+        call.respondProblem(HttpStatusCode.ServiceUnavailable, cause.message, type = cause.problemType)
+    }
+    // The global RequestBodyLimit plugin (plugins/Http.kt) rejects oversized bodies with
+    // this exception; give the 413 the RFC 7807 body every other error carries.
+    exception<PayloadTooLargeException> { call, _ ->
+        call.respondProblem(HttpStatusCode.PayloadTooLarge, "Request body exceeds the size limit")
+    }
+    exception<BadRequestException> { call, cause ->
+        call.respondProblem(
+            HttpStatusCode.BadRequest, clientSafeBadRequestDetail(cause),
+            type = (cause as? TypedBadRequestException)?.problemType ?: "about:blank",
+        )
+    }
+    // A POST/PUT with NO Content-Type (a truly body-less request) never enters
+    // ContentNegotiation (no converter matches ContentType.Any), so `call.receive` throws
+    // this instead of the BadRequestException the converter path wraps malformed JSON in —
+    // and it used to escape to the 500 catch-all (v2.34.0; the 22021 central-mapping
+    // precedent). Deliberately NOT the abstract ContentTransformationException parent:
+    // that would mislabel PayloadTooLarge (413, mapped above) / a future
+    // UnsupportedMediaType (415).
+    exception<CannotTransformContentToTypeException> { call, _ ->
+        if (call.request.headers[HttpHeaders.ContentType] == null) {
+            call.respondProblem(HttpStatusCode.BadRequest, "Request body is missing or not JSON")
+        } else {
+            call.respondProblem(HttpStatusCode.UnsupportedMediaType, "Request body must use application/json")
+        }
+    }
+}
+
+/** Who may see or change what: 401, 403 (audited), 404, 409. */
+private fun StatusPagesConfig.accessErrors() {
+    exception<UnauthorizedException> { call, cause ->
+        call.respondProblem(HttpStatusCode.Unauthorized, cause.message ?: "Unauthorized")
+    }
+    exception<ForbiddenException> { call, cause ->
+        // Denials are part of the security audit trail: who tried what they may not do.
+        audit(
+            "authz.denied",
+            "method" to call.request.local.method.value,
+            "path" to call.request.path(),
+            "byUserId" to call.principal<JWTPrincipal>()?.payload?.getClaim("userId")?.asLong(),
+            "detail" to cause.message,
+        )
+        call.respondProblem(HttpStatusCode.Forbidden, cause.message ?: "Forbidden")
+    }
+    exception<NotFoundException> { call, cause ->
+        call.respondProblem(HttpStatusCode.NotFound, cause.message ?: "Resource not found")
+    }
+    exception<ConflictException> { call, cause ->
+        call.respondProblem(
+            HttpStatusCode.Conflict, cause.message ?: "Conflict",
+            instance = cause.instance, type = cause.problemType, cycle = cause.cycle,
+        )
+    }
+}
+
+/**
+ * Database failures (`respondDbFailure`): a unique violation is a 409, a NUL character a 400, a timed-out
+ * statement its own 500 type, the rest a logged 500.
+ */
+private fun StatusPagesConfig.databaseErrors() {
+    // Non-unique DB failures fall through to a 500 problem (logged) instead of rethrowing,
+    // which would escape StatusPages and yield a bodiless default 500.
+    exception<ExposedSQLException> { call, cause ->
+        call.respondDbFailure(cause)
+    }
+    exception<R2dbcException> { call, cause ->
+        call.respondDbFailure(cause)
+    }
+}
+
+/** The catch-all: a cancelled call answers nothing; anything else is a logged 500. */
+private fun StatusPagesConfig.everythingElse() {
+    exception<Throwable> { call, cause ->
+        // A cancelled call is not a server fault and has no one left to answer: Netty's read timeout already wrote the 408
+        // and cancelled the call with a CancellationException caused by ReadTimeoutException (`security.md` "Slow requests"),
+        // and a client that hung up cancels it the same way. One INFO line for the timeout, DEBUG for the rest; no 500.
+        // Only when the CALL itself is cancelled: a CancellationException thrown inside a live call (a timeout in a handler)
+        // still answers the 500 below.
+        if (cause is CancellationException && !currentCoroutineContext().isActive) {
+            val request = "${call.request.local.method.value} ${call.request.path()}"
+            if (cause.anyInChain { it is ReadTimeoutException }) {
+                call.application.log.info("Request timed out waiting for bytes (408): $request")
+            } else {
+                call.application.log.debug("Call cancelled: $request")
+            }
+            return@exception
+        }
+        call.respondInternalError(cause)
     }
 }
