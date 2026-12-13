@@ -1,6 +1,7 @@
 package ch.nokillswit.planning
 
 import ch.nokillswit.infra.time.WorkingCalendar
+import java.util.TreeMap
 
 /**
  * One entity of ANOTHER project that lies upstream of the viewed project's end: [slackDays] is how many working days it could slip
@@ -184,6 +185,43 @@ object CriticalPathKernels {
             ChainRef(ref, (points.mapNotNull { back[it] } + points.mapNotNull { forward[it] }).min())
         }
         return CriticalChain(members.sortedWith(compareBy({ it.hops }, { it.ref.kind }, { it.ref.id })), linkIds)
+    }
+
+    /**
+     * The projects whose END a seed milestone drives (team view, `?criticalChain=true`): project id to the ascending ids of the
+     * [seedMilestones] whose START reaches that END over zero-slack edges, i.e. exactly the seeds the project's own page lists as
+     * critical (every slack is >= 0 and a milestone's start-to-end edge is 0). A seed's own project is never one of its keys, an
+     * unscheduled seed drives nothing, and a project no seed drives is no key. The graph and its edges are those of [analyseAll].
+     */
+    fun drivenEnds(
+        seedMilestones: Set<UInt>,
+        milestones: Collection<PlanMilestoneFact>,
+        links: Collection<PlanLinkFact>,
+        calendar: WorkingCalendar,
+    ): Map<UInt, List<UInt>> {
+        val values = Values(milestones, calendar)
+        val projectOf = HashMap<TimePoint, UInt>()
+        for (m in milestones) {
+            val start = TimePoint(EndpointRef(EndpointKind.MILESTONE, m.id), TimeSide.START)
+            if (m.id in seedMilestones && values.of(start) != null) projectOf[start] = m.projectId
+        }
+        if (projectOf.isEmpty()) return emptyMap()
+        val into = HashMap<TimePoint, List<Edge>>()
+        val out = HashMap<TimePoint, MutableList<Edge>>()
+        for ((head, edges) in incomingEdges(values, milestones, links)) {
+            val tight = edges.filter { it.slack == 0L }
+            into[head] = tight
+            for (e in tight) out.getOrPut(e.from) { ArrayList() }.add(e)
+        }
+        val driven = TreeMap<UInt, List<UInt>>()
+        for (point in hopsFrom(projectOf.keys, out) { it.to }.keys) {
+            if (point.side != TimeSide.END || point.entity.kind != EndpointKind.PROJECT) continue
+            val upstream = reaching(point, into)
+            val seeds = projectOf.filter { (start, project) -> project != point.entity.id && start in upstream }
+                .map { it.key.entity.id }.sorted()
+            if (seeds.isNotEmpty()) driven[point.entity.id] = seeds
+        }
+        return driven
     }
 
     /**

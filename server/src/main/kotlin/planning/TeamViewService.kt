@@ -19,7 +19,8 @@ val TeamViewServiceKey = AttributeKey<TeamViewService>("TeamViewService")
  * ([viewDependencies]), and reads the critical path of each project the team works on ([loadCriticalPaths], 1.7: slack toward the
  * milestone's OWN project's end; a link is critical when it lies on the chain of one of those projects) and, for `criticalChain`
  * (1.27), the chain's members of other teams through the team's milestones ([teamCriticalChain], the same read, no extra statement;
- * [maxChainMembers] and [maxChainLinks] cap it). The team must be active (null = the route's 404). Reads `Teams`, `People`, the plan
+ * [maxChainMembers] and [maxChainLinks] cap it; the projects whose end the team's milestones drive ride on it, capped by
+ * [maxDrivenProjects] and [maxDrivenPairs]). The team must be active (null = the route's 404). Reads `Teams`, `People`, the plan
  * tables, `RoadmapEntries`, the order tables, `CapacityPeriods`, `Dependencies` and `PublicHolidays` (the working calendar,
  * [loadWorkingCalendar], read right after the revision) and writes nothing (`persistence.md`). The milestones' Jira links and flags (1.3)
  * and the team's Flow capacity flag and marked weeks (1.9) come from [external] inside the same snapshot, after the calendar: through
@@ -31,6 +32,8 @@ class TeamViewService(
     private val external: ExternalFlagSource = NoExternalFlags,
     private val maxChainMembers: Int = MAX_TEAM_CHAIN_MEMBERS,
     private val maxChainLinks: Int = MAX_TEAM_CHAIN_LINKS,
+    private val maxDrivenProjects: Int = MAX_TEAM_DRIVEN_PROJECTS,
+    private val maxDrivenPairs: Int = MAX_TEAM_DRIVEN_PAIRS,
 ) {
     suspend fun view(
         teamId: UInt, actor: PlanActor,
@@ -100,7 +103,11 @@ class TeamViewService(
             baseline = baseline?.let {
                 teamBaseline(it, teamId, team[teams.name], rows.map { r -> r.live() }, calendar)
             },
-            criticalChain = if (criticalChain) teamCriticalChain(critical, maxChainMembers, maxChainLinks) else null,
+            criticalChain = if (criticalChain) {
+                teamCriticalChain(critical, maxChainMembers, maxChainLinks, maxDrivenProjects, maxDrivenPairs)
+            } else {
+                null
+            },
         )
     }
 

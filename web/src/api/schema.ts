@@ -1425,7 +1425,7 @@ export interface paths {
         };
         /**
          * One team's milestones, weekly load against capacity, and WIP
-         * @description Answers one team's milestones, its weekly load against capacity and WIP, its dependencies and idle gaps, in one document bounded by that team. Any authenticated user; `404` when the team is deleted, for every caller. `scheduled` (the timeline rows) and `unscheduled` (the tray) both come in the team's effective order (`order`). `weeks` holds the load, capacity and WIP of each ISO week, at most 520; an overloaded week and one over the WIP limit are warnings only, nothing is ever moved. `team.can` and each dependency's `can` are the actions this caller may take, by the rules the writes enforce. `dependencies` are the project view's links with an end among the team's milestones. Milestones carry the critical-path figures toward their own project's end and the Jira flags of `GET /views/roadmap`. `revision` is the plan revision read before the rows; the team's order revision is `order.revision`. With `?baseline=N` the document gains `baseline` (`TeamBaseline`); with `?criticalChain=true`, `criticalChain` (`TeamCriticalChain`), the chain's members of other teams.
+         * @description Answers one team's milestones, its weekly load against capacity and WIP, its dependencies and idle gaps, in one document bounded by that team. Any authenticated user; `404` when the team is deleted, for every caller. `scheduled` (the timeline rows) and `unscheduled` (the tray) both come in the team's effective order (`order`). `weeks` holds the load, capacity and WIP of each ISO week, at most 520; an overloaded week and one over the WIP limit are warnings only, nothing is ever moved. `team.can` and each dependency's `can` are the actions this caller may take, by the rules the writes enforce. `dependencies` are the project view's links with an end among the team's milestones. Milestones carry the critical-path figures toward their own project's end and the Jira flags of `GET /views/roadmap`. `revision` is the plan revision read before the rows; the team's order revision is `order.revision`. With `?baseline=N` the document gains `baseline` (`TeamBaseline`); with `?criticalChain=true`, `criticalChain` (`TeamCriticalChain`), the chain's members of other teams and the other projects whose end the team's milestones drive.
          */
         get: operations["getTeamView"];
         put?: never;
@@ -4549,6 +4549,18 @@ export interface components {
             links: components["schemas"]["TeamChainLink"][];
             /** @description True when either list was cut at its cap. */
             truncated: boolean;
+            /** @description Team view only: the OTHER projects whose end a milestone of the team drives (zero slack toward it, at any distance, whether or not the team works there), by name case-insensitively, then id. Absent when none. At most 100 projects and 1,000 (project, milestone) pairs; a cut keeps the first in that order. */
+            drivenProjects?: components["schemas"]["TeamDrivenProject"][];
+            /** @description Team view only. Present, and then `true`, only when `drivenProjects` was cut at its caps; absent otherwise. */
+            drivenTruncated?: boolean;
+        };
+        /** @description A project whose end milestones of the viewed team drive; the project is never the project of any of those milestones. */
+        TeamDrivenProject: {
+            /** Format: int32 */
+            projectId: number;
+            projectName: string;
+            /** @description The ids, ascending, of the team's milestones whose start reaches this project's end over zero-slack links (at least one). */
+            milestoneIds: number[];
         };
         /** @description A milestone of another team (team view) or of another project (project view), or a whole project, on the critical chain. */
         TeamChainMember: {

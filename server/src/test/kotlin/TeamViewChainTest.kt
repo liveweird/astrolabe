@@ -4,6 +4,7 @@ import ch.nokillswit.plugins.ProblemDetail
 import ch.nokillswit.planning.DependencyType
 import ch.nokillswit.planning.EndpointKind
 import ch.nokillswit.planning.PlanActor
+import ch.nokillswit.planning.ProjectView
 import ch.nokillswit.planning.TeamView
 import ch.nokillswit.planning.TeamViewService
 import ch.nokillswit.planning.UNKNOWN_BASELINE_PROBLEM
@@ -259,6 +260,85 @@ class TeamViewChainTest {
         val both = client.get("${path(c.teamP)}?criticalChain=maybe&baseline=$MISSING_TEAM")
         assertEquals("about:blank", both.body<ProblemDetail>().type, "the malformed chain parameter comes first")
         assertEquals(HttpStatusCode.Unauthorized, jsonClient().get("${path(c.teamP)}?criticalChain=maybe").status)
+    }
+
+    private suspend fun HttpClient.projectName(projectId: UInt): String =
+        get("/api/v1/views/project/$projectId").body<ProjectView>().project.name
+
+    @Test
+    fun `the block names the other projects whose end the team's milestones drive, whether or not the team works in them`() =
+        testApplication {
+            usePostgresTestcontainer()
+            val w = planWorld("tvdr1", teams = true)
+            val t = w.requireTeams()
+            val x = secondProject(w, "tvdr1-x")
+            val y = secondProject(w, "tvdr1-y")
+            val x1 = scheduled(x.projectId, t.otherTeamId, "x1", week1)
+            val y1 = scheduled(y.projectId, t.otherTeamId, "y1", week2)
+            val p1 = scheduled(w.projectId, t.teamId, "p1", week3)
+            TestPlan.dependency(milestoneRef(x1), milestoneRef(y1))
+            TestPlan.dependency(milestoneRef(y1), milestoneRef(p1))
+            val client = w.admin.client
+            // Team X has no milestone in P: y1 still drives P's end, x1 drives it through y1 and drives Y's end through its link.
+            val block = assertNotNull(client.chainView(t.otherTeamId).criticalChain)
+            val driven = assertNotNull(block.drivenProjects)
+            assertEquals(
+                mapOf(w.projectId to listOf(x1, y1), y.projectId to listOf(x1)),
+                driven.associate { it.projectId to it.milestoneIds },
+            )
+            assertEquals(driven.map { it.projectName }.sortedBy { it.lowercase() }, driven.map { it.projectName })
+            assertEquals(client.projectName(w.projectId), driven.single { it.projectId == w.projectId }.projectName)
+            assertNull(block.drivenTruncated)
+            // Team P's p1 ends P and drives nothing beyond it: no driven projects at all.
+            val own = assertNotNull(client.chainView(t.teamId).criticalChain)
+            assertNull(own.drivenProjects)
+            assertNull(own.drivenTruncated)
+        }
+
+    @Test
+    fun `the keys exist only when there is something to say, and the project view never carries them`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("tvdr2")
+        val client = c.w.admin.client
+        val quiet = client.rawJson(chainPath(c.teamP)).jsonObject.getValue("criticalChain").jsonObject
+        assertEquals(setOf("members", "links", "truncated"), quiet.keys, "p1 drives only its own project's end")
+        val busy = client.rawJson(chainPath(c.teamX)).jsonObject.getValue("criticalChain").jsonObject
+        assertEquals(setOf("members", "links", "truncated", "drivenProjects"), busy.keys, "not cut: no drivenTruncated")
+        val project = client.rawJson("/api/v1/views/project/${c.w.projectId}").jsonObject.getValue("criticalChain").jsonObject
+        assertEquals(setOf("members", "links", "truncated"), project.keys)
+        assertFalse(client.get(path(c.teamX)).bodyAsText().contains("driven"), "the plain document is unchanged")
+    }
+
+    @Test
+    fun `the driven projects are the same for every caller`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("tvdr3")
+        val t = c.w.requireTeams()
+        val callers = listOf(c.w.admin, c.w.stranger, c.w.personless, c.w.editor, t.manager, t.otherManager, c.w.projectOwner)
+        val driven = callers.map { it.client.rawJson(chainPath(c.teamX)).jsonObject.getValue("criticalChain").jsonObject["drivenProjects"] }
+        assertEquals(1, driven.distinct().size)
+        assertNotNull(driven.first())
+    }
+
+    @Test
+    fun `a small cap cuts the driven list in order and says so, and exactly the cap is no cut`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("tvdr4")
+        val admin = PlanActor(isAdmin = true, personId = null, roadmapEditor = false, managedTeamIds = emptySet())
+        val db = sharedDatabaseForTests()
+        val all = assertNotNull(assertNotNull(TeamViewService(db).view(c.teamX, admin, criticalChain = true)).criticalChain)
+        assertEquals(setOf(c.projectY, c.w.projectId), all.drivenProjects?.map { it.projectId }?.toSet())
+        val first = all.drivenProjects.orEmpty().first().projectId
+        val one = assertNotNull(TeamViewService(db, maxDrivenProjects = 1).view(c.teamX, admin, criticalChain = true)?.criticalChain)
+        assertEquals(listOf(first), one.drivenProjects?.map { it.projectId })
+        assertEquals(true, one.drivenTruncated)
+        assertFalse(one.truncated, "the chain's own flag is its own")
+        val exact = assertNotNull(TeamViewService(db, maxDrivenProjects = 2).view(c.teamX, admin, criticalChain = true)?.criticalChain)
+        assertEquals(2, exact.drivenProjects?.size)
+        assertNull(exact.drivenTruncated)
+        val pairs = assertNotNull(TeamViewService(db, maxDrivenPairs = 1).view(c.teamX, admin, criticalChain = true)?.criticalChain)
+        assertEquals(1, pairs.drivenProjects?.sumOf { it.milestoneIds.size })
+        assertEquals(true, pairs.drivenTruncated)
     }
 
     private companion object {

@@ -11,7 +11,9 @@ import ch.nokillswit.planning.EndpointRef
 import ch.nokillswit.planning.MilestoneFactRow
 import ch.nokillswit.planning.PlanLinkFact
 import ch.nokillswit.planning.PlanMilestoneFact
+import ch.nokillswit.planning.TeamCriticalChain
 import ch.nokillswit.planning.teamCriticalChain
+import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -126,5 +128,69 @@ class TeamCriticalChainTest {
         val cut = teamCriticalChain(load(mapOf(1u to result), rows, links), maxMembers = 100, maxLinks = 2)
         assertEquals(listOf(104u, 103u), cut.links.map { it.id })
         assertTrue(cut.truncated)
+    }
+
+    private fun driven(
+        driven: Map<UInt, List<UInt>>,
+        names: Map<UInt, String>,
+        maxProjects: Int = 100,
+        maxPairs: Int = 1_000,
+    ) = teamCriticalChain(CriticalPathsLoad(emptyMap(), emptyList(), names, emptyList(), driven), 100, 500, maxProjects, maxPairs)
+
+    @Test
+    fun `driven projects are ordered by name case-insensitively then id, their milestone ids ascending`() {
+        val names = mapOf(1u to "beta", 2u to "Alpha", 3u to "alpha", 4u to "Zulu")
+        val block = driven(mapOf(4u to listOf(7u), 1u to listOf(9u, 3u), 3u to listOf(5u), 2u to listOf(8u, 6u)), names)
+        assertEquals(listOf(2u, 3u, 1u, 4u), block.drivenProjects?.map { it.projectId })
+        assertEquals(listOf("Alpha", "alpha", "beta", "Zulu"), block.drivenProjects?.map { it.projectName })
+        assertEquals(listOf(listOf(6u, 8u), listOf(5u), listOf(3u, 9u), listOf(7u)), block.drivenProjects?.map { it.milestoneIds })
+        assertEquals(null, block.drivenTruncated)
+    }
+
+    @Test
+    fun `nothing driven leaves both keys out of the block, byte for byte`() {
+        val block = driven(emptyMap(), mapOf(1u to "Alpha"))
+        assertEquals(null, block.drivenProjects)
+        assertEquals(null, block.drivenTruncated)
+        val json = Json { encodeDefaults = true }.encodeToString(TeamCriticalChain.serializer(), block)
+        assertEquals("""{"members":[],"links":[],"truncated":false}""", json)
+    }
+
+    @Test
+    fun `the project cap cuts the far end in order and says so, and exactly the cap is no cut`() {
+        val names = mapOf(1u to "A", 2u to "B", 3u to "C")
+        val all = mapOf(3u to listOf(1u), 1u to listOf(1u), 2u to listOf(1u))
+        val cut = driven(all, names, maxProjects = 2)
+        assertEquals(listOf(1u, 2u), cut.drivenProjects?.map { it.projectId })
+        assertEquals(true, cut.drivenTruncated)
+        val exact = driven(all, names, maxProjects = 3)
+        assertEquals(3, exact.drivenProjects?.size)
+        assertEquals(null, exact.drivenTruncated)
+        val none = driven(all, names, maxProjects = 0)
+        assertEquals(null, none.drivenProjects)
+        assertEquals(true, none.drivenTruncated, "everything was cut: the flag is the only key")
+    }
+
+    @Test
+    fun `the pair cap cuts inside a project and drops the rest, and exactly the cap is no cut`() {
+        val names = mapOf(1u to "A", 2u to "B")
+        val all = mapOf(1u to listOf(1u, 2u, 3u), 2u to listOf(4u, 5u))
+        val inside = driven(all, names, maxPairs = 4)
+        assertEquals(listOf(listOf(1u, 2u, 3u), listOf(4u)), inside.drivenProjects?.map { it.milestoneIds })
+        assertEquals(true, inside.drivenTruncated)
+        val exact = driven(all, names, maxPairs = 5)
+        assertEquals(listOf(listOf(1u, 2u, 3u), listOf(4u, 5u)), exact.drivenProjects?.map { it.milestoneIds })
+        assertEquals(null, exact.drivenTruncated)
+        val boundary = driven(all, names, maxPairs = 3)
+        assertEquals(listOf(1u), boundary.drivenProjects?.map { it.projectId }, "a project with no room left is dropped whole")
+        assertEquals(true, boundary.drivenTruncated)
+    }
+
+    @Test
+    fun `the driven list and the chain are independent - the chain's own flag is untouched by a driven cut`() {
+        val names = mapOf(1u to "A", 2u to "B")
+        val block = driven(mapOf(1u to listOf(1u), 2u to listOf(1u)), names, maxProjects = 1)
+        assertFalse(block.truncated)
+        assertTrue(block.drivenTruncated == true)
     }
 }

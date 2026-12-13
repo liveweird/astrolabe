@@ -2537,7 +2537,8 @@ paths:
         are the project view's links with an end among the team's milestones. Milestones carry the critical-path figures toward their
         own project's end and the Jira flags of `GET /views/roadmap`. `revision` is the plan revision read before the rows; the team's
         order revision is `order.revision`. With `?baseline=N` the document gains `baseline` (`TeamBaseline`); with
-        `?criticalChain=true`, `criticalChain` (`TeamCriticalChain`), the chain's members of other teams.
+        `?criticalChain=true`, `criticalChain` (`TeamCriticalChain`), the chain's members of other teams and the other projects whose end the team's
+        milestones drive.
       responses:
         '200':
           description: The team view
@@ -7035,6 +7036,30 @@ components:
           items:
             $ref: '#/components/schemas/TeamChainLink'
         truncated: { type: boolean, description: 'True when either list was cut at its cap.' }
+        drivenProjects:
+          type: array
+          maxItems: 100
+          description: >-
+            Team view only: the OTHER projects whose end a milestone of the team drives (zero slack toward it, at any distance, whether or
+            not the team works there), by name case-insensitively, then id. Absent when none. At most 100 projects and 1,000 (project,
+            milestone) pairs; a cut keeps the first in that order.
+          items:
+            $ref: '#/components/schemas/TeamDrivenProject'
+        drivenTruncated:
+          type: boolean
+          description: Team view only. Present, and then `true`, only when `drivenProjects` was cut at its caps; absent otherwise.
+    TeamDrivenProject:
+      type: object
+      required: [projectId, projectName, milestoneIds]
+      description: A project whose end milestones of the viewed team drive; the project is never the project of any of those milestones.
+      properties:
+        projectId: { type: integer, format: int32, minimum: 0 }
+        projectName: { type: string }
+        milestoneIds:
+          type: array
+          maxItems: 1000
+          description: The ids, ascending, of the team's milestones whose start reaches this project's end over zero-slack links (at least one).
+          items: { type: integer, format: int32, minimum: 0 }
     TeamChainMember:
       type: object
       required: [kind, id, name, projectId, projectName, teamId, teamName, startDate, endDate, hops, chainOf]

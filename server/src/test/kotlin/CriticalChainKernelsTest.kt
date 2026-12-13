@@ -7,6 +7,7 @@ import ch.nokillswit.planning.CriticalPathKernels
 import ch.nokillswit.planning.CriticalPathResult
 import ch.nokillswit.planning.DaySpan
 import ch.nokillswit.planning.DependencyType
+import ch.nokillswit.planning.EndpointKind
 import ch.nokillswit.planning.EndpointRef
 import ch.nokillswit.planning.PlanLinkFact
 import ch.nokillswit.planning.PlanMilestoneFact
@@ -208,5 +209,118 @@ class CriticalChainKernelsTest {
         assertTrue(plain.values.all { it.chain == CriticalChain.NONE }, "no seeds, no chain")
         assertTrue(seeded.getValue(p).chain.members.isNotEmpty())
         assertEquals(CriticalChain.NONE, seeded.getValue(6u).chain, "a root with nothing scheduled")
+    }
+
+    // --- the projects whose end a seed drives (`drivenEnds`) -------------------------------------------------------------------
+
+    private fun driven(seeds: Set<UInt>, milestones: List<PlanMilestoneFact>, links: List<PlanLinkFact>) =
+        CriticalPathKernels.drivenEnds(seeds, milestones, links, WorkingCalendar.MON_FRI)
+
+    @Test
+    fun `one hop downstream - the seed drives the next project's end, and never its own`() {
+        assertEquals(mapOf(p to listOf(2u)), driven(setOf(2u), line, lineLinks), "y1 -> p1: P's end, not Y's own")
+        assertEquals(emptyMap(), driven(setOf(3u), line, lineLinks), "p1 ends P and drives nothing beyond it")
+        assertEquals(mapOf(p to listOf(2u)), driven(setOf(2u, 3u), line, lineLinks), "its own project is no key for p1 either")
+    }
+
+    @Test
+    fun `one seed drives two projects, at any distance, and two seeds are listed ascending`() {
+        assertEquals(mapOf(y to listOf(1u), p to listOf(1u)), driven(setOf(1u), line, lineLinks))
+        assertEquals(mapOf(y to listOf(1u), p to listOf(1u, 2u)), driven(setOf(2u, 1u), line, lineLinks))
+    }
+
+    @Test
+    fun `a start-to-start link drives through the start point alone`() {
+        val milestones = listOf(m(1u, x, week1), m(2u, p, week1))
+        assertEquals(mapOf(p to listOf(1u)), driven(setOf(1u), milestones, listOf(fs(101u, ms(1u), ms(2u), DependencyType.SS))))
+    }
+
+    @Test
+    fun `a whole project's end is passed through, and its own milestone drives what follows it`() {
+        val milestones = listOf(m(1u, x, week1), m(2u, v, week2), m(3u, p, week3))
+        val links = listOf(fs(101u, ms(1u), projectRef(v)), fs(102u, projectRef(v), ms(3u)))
+        assertEquals(mapOf(v to listOf(1u), p to listOf(1u)), driven(setOf(1u), milestones, links))
+        assertEquals(mapOf(p to listOf(2u)), driven(setOf(2u), milestones, links), "v1 ends V, which drives p1")
+    }
+
+    @Test
+    fun `a violated link ends the path, and so does a one-day gap`() {
+        val violated = listOf(m(1u, x, week2), m(2u, y, week2), m(3u, p, week3))
+        assertEquals(emptyMap(), driven(setOf(1u), violated, lineLinks), "x1 -> y1 is violated: left out")
+        assertEquals(mapOf(p to listOf(2u)), driven(setOf(2u), violated, lineLinks))
+        val gap = listOf(m(1u, x, week1), m(2u, p, "2027-02-09" to "2027-02-12"))
+        assertEquals(emptyMap(), driven(setOf(1u), gap, listOf(fs(101u, ms(1u), ms(2u)))), "one working day of slack is not driving")
+    }
+
+    @Test
+    fun `an unscheduled seed drives nothing and an id that is no milestone is ignored`() {
+        val milestones = listOf(m(1u, x, week1), PlanMilestoneFact(2u, y, 1u, null), m(3u, p, week3))
+        val links = lineLinks
+        assertEquals(emptyMap(), driven(setOf(2u), milestones, links))
+        assertEquals(emptyMap(), driven(setOf(99u), milestones, links))
+        assertEquals(emptyMap(), driven(emptySet(), line, lineLinks))
+    }
+
+    @Test
+    fun `a seed with slack toward its own end can still drive another project's end`() {
+        // m1 (Feb 1-5) and m3 (Feb 22-26) are P's; m1 -> q1 (Feb 8-12) is tight, but P ends three weeks after m1 does.
+        val milestones = listOf(m(1u, p, week1), m(2u, q, week2), m(3u, p, week4))
+        val links = listOf(fs(101u, ms(1u), ms(2u)))
+        assertEquals(15L, analyse(p, emptySet(), milestones, links).slackByMilestone[1u])
+        assertEquals(mapOf(q to listOf(1u)), driven(setOf(1u), milestones, links))
+    }
+
+    private fun worlds(): List<Pair<List<PlanMilestoneFact>, List<PlanLinkFact>>> = listOf(
+        line to lineLinks,
+        (line + m(4u, p, week3)) to (lineLinks + fs(103u, ms(2u), ms(4u))),
+        listOf(m(1u, x, week1), m(2u, v, week2), m(3u, p, week3)) to
+            listOf(fs(101u, ms(1u), projectRef(v)), fs(102u, projectRef(v), ms(3u))),
+        listOf(m(1u, x, week2), m(2u, y, week2), m(3u, p, week3)) to lineLinks,
+        listOf(m(1u, x, week1), m(2u, p, week1)) to listOf(fs(101u, ms(1u), ms(2u), DependencyType.SS)),
+        listOf(m(1u, x, week1), m(2u, p, week2)) to listOf(fs(101u, ms(1u), ms(2u), DependencyType.FF, lag = 5)),
+        listOf(m(1u, x, week1), m(2u, p, week2)) to listOf(fs(101u, ms(1u), ms(2u), DependencyType.SF, lag = 10)),
+        listOf(m(1u, v, week2), m(2u, x, week1), m(3u, p, week3)) to
+            listOf(fs(101u, ms(2u), projectRef(v), DependencyType.FF, lag = 5), fs(102u, projectRef(v), ms(3u))),
+        listOf(m(1u, p, week1), m(2u, q, week2), m(3u, p, week4)) to listOf(fs(101u, ms(1u), ms(2u))),
+    )
+
+    @Test
+    fun `a project's own page lists exactly the seeds that drive its end - the same answer both ways`() {
+        for ((milestones, links) in worlds()) {
+            val ids = milestones.map { it.id }.toSet()
+            val seedSets = listOf(ids, ids.filter { it % 2u == 1u }.toSet(), setOf(ids.min()))
+            for (seeds in seedSets) {
+                val answer = driven(seeds, milestones, links)
+                for (project in milestones.map { it.projectId }.toSet() + 6u) {
+                    val critical = analyse(project, emptySet(), milestones, links).upstream
+                        .filter { it.critical && it.ref.kind == EndpointKind.MILESTONE && it.ref.id in seeds }.map { it.ref.id }.sorted()
+                    assertEquals(critical, answer[project].orEmpty(), "project $project, seeds $seeds, world $milestones")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a fully tight grid of a hundred projects is answered exactly`() {
+        // Cell (r, c) = project r * 10 + c + 1 with one milestone in week c; (r, c) -> (r, c + 1) and (r, c) -> (r + 1, c + 1), all tight.
+        fun id(r: Int, c: Int) = (r * 10 + c + 1).toUInt()
+        val monday = LocalDate.parse("2027-02-01")
+        val milestones = (0 until 10).flatMap { r ->
+            (0 until 10).map { c ->
+                PlanMilestoneFact(id(r, c), id(r, c), 1u, DaySpan(monday.plusWeeks(c.toLong()), monday.plusWeeks(c.toLong()).plusDays(4)))
+            }
+        }
+        var link = 1000u
+        val links = (0 until 10).flatMap { r ->
+            (0 until 9).flatMap { c ->
+                listOf(r, r + 1).filter { it < 10 }.map { rr -> fs(link++, ms(id(r, c)), ms(id(rr, c + 1))) }
+            }
+        }
+        val answer = driven(milestones.map { it.id }.toSet(), milestones, links)
+        for (r in 0 until 10) for (c in 0 until 10) {
+            val expected = (0 until 10).flatMap { r0 -> (0 until c).filter { c0 -> r - r0 in 0..(c - c0) }.map { c0 -> id(r0, c0) } }
+                .sorted()
+            assertEquals(expected, answer[id(r, c)].orEmpty(), "cell ($r, $c)")
+        }
     }
 }

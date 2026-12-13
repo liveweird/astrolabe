@@ -124,6 +124,8 @@ internal class CriticalPathsLoad(
     val milestones: List<MilestoneFactRow>,
     val projectNames: Map<UInt, String>,
     val links: List<PlanLinkFact>,
+    /** Project id to the ascending seed milestones driving that project's end ([CriticalPathKernels.drivenEnds]); empty without seeds. */
+    val driven: Map<UInt, List<UInt>> = emptyMap(),
 ) {
     companion object {
         val EMPTY = CriticalPathsLoad(emptyMap(), emptyList(), emptyMap(), emptyList())
@@ -134,7 +136,8 @@ internal class CriticalPathsLoad(
  * The critical path of every project of [projectIds] over ONE load of the plan graph and ONE build of the kernel's edges
  * ([CriticalPathKernels.analyseAll]), INSIDE the caller's snapshot: the same graph and the same figures as [loadCriticalPath] per
  * project, without the upstream entries' names (a team view reads only the slack and the chain's ids). [chainSeeds] (the team's
- * milestone ids, only when the chain block is asked for) adds each result's chain through them; no extra statement either way.
+ * milestone ids, only when the chain block is asked for) adds each result's chain through them and the load's `driven` ends (the
+ * projects, the team works on or not, whose end a seed drives); no extra statement either way.
  */
 internal suspend fun loadCriticalPaths(
     projectIds: Collection<UInt>,
@@ -145,6 +148,8 @@ internal suspend fun loadCriticalPaths(
     val projectNames = activeProjectNames()
     val rows = milestoneFacts().filter { it.fact.projectId in projectNames }
     val links = linkFacts()
-    val results = CriticalPathKernels.analyseAll(projectIds, rows.map { it.fact }, links, calendar, chainSeeds)
-    return CriticalPathsLoad(results, rows, projectNames, links)
+    val facts = rows.map { it.fact }
+    val results = CriticalPathKernels.analyseAll(projectIds, facts, links, calendar, chainSeeds)
+    val driven = if (chainSeeds.isEmpty()) emptyMap() else CriticalPathKernels.drivenEnds(chainSeeds, facts, links, calendar)
+    return CriticalPathsLoad(results, rows, projectNames, links, driven)
 }

@@ -1,5 +1,9 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package ch.nokillswit.planning
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import java.util.TreeSet
 
@@ -9,15 +13,37 @@ const val MAX_TEAM_CHAIN_MEMBERS = 100
 /** At most this many links of a chain block (the team view's and the project view's) are listed (both ends are listed members). */
 const val MAX_TEAM_CHAIN_LINKS = 500
 
+/** At most this many driven projects ([TeamCriticalChain.drivenProjects]) are listed. */
+const val MAX_TEAM_DRIVEN_PROJECTS = 100
+
+/** At most this many (project, milestone) pairs are listed over all of [TeamCriticalChain.drivenProjects]. */
+const val MAX_TEAM_DRIVEN_PAIRS = 1_000
+
 /**
  * The chain block both views share. The team view's `criticalChain` (1.27, `?criticalChain=true` only): the critical chain's members
  * that are NOT the team's own milestones - other teams' milestones, and a whole project when a chain link names it - and the chain's
  * [links] between two such members. The project view's (2.4.0, always): the critical upstream entities of the project, the same
  * shape. [links] with an end in the viewed team's or project's own milestones are already `dependencies[]` rows, `critical: true`.
  * [truncated]: either list was cut at [MAX_TEAM_CHAIN_MEMBERS] / [MAX_TEAM_CHAIN_LINKS].
+ *
+ * Team view only (the project view never carries them, the bytes are unchanged): [drivenProjects] are the OTHER projects whose end a
+ * milestone of the team drives (zero slack toward it, whether or not the team works on it), present only when there is one;
+ * [drivenTruncated] is `true` only when that list was cut at [MAX_TEAM_DRIVEN_PROJECTS] / [MAX_TEAM_DRIVEN_PAIRS], else absent.
  */
 @Serializable
-data class TeamCriticalChain(val members: List<TeamChainMember>, val links: List<TeamChainLink>, val truncated: Boolean)
+data class TeamCriticalChain(
+    val members: List<TeamChainMember>,
+    val links: List<TeamChainLink>,
+    val truncated: Boolean,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val drivenProjects: List<TeamDrivenProject>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val drivenTruncated: Boolean? = null,
+)
+
+/** One project whose end the team's milestones [milestoneIds] (ascending, all of the team, none of this project) drive. */
+@Serializable
+data class TeamDrivenProject(val projectId: UInt, val projectName: String, val milestoneIds: List<UInt>)
 
 /**
  * One member: a milestone ([teamId]/[teamName] its team, [projectId] its project) or a whole project ([projectId] its own id, no
@@ -51,7 +77,13 @@ private val MEMBER_ORDER: Comparator<TeamChainMember> =
  * Assembles the team view's block (pure) from [load], whose results hold one [CriticalChain] per project the team works on: the union
  * of their members (one per kind and id: `hops` the minimum, `chainOf` the union) and links (one per id), then [assembleCriticalChain].
  */
-internal fun teamCriticalChain(load: CriticalPathsLoad, maxMembers: Int, maxLinks: Int): TeamCriticalChain {
+internal fun teamCriticalChain(
+    load: CriticalPathsLoad,
+    maxMembers: Int,
+    maxLinks: Int,
+    maxDrivenProjects: Int = MAX_TEAM_DRIVEN_PROJECTS,
+    maxDrivenPairs: Int = MAX_TEAM_DRIVEN_PAIRS,
+): TeamCriticalChain {
     val hops = HashMap<EndpointRef, Int>()
     val chainOf = HashMap<EndpointRef, TreeSet<UInt>>()
     val linkIds = HashSet<UInt>()
@@ -62,7 +94,35 @@ internal fun teamCriticalChain(load: CriticalPathsLoad, maxMembers: Int, maxLink
         }
         linkIds.addAll(result.chain.linkIds)
     }
-    return assembleCriticalChain(hops, chainOf, linkIds, load.milestones, load.projectNames, load.links, maxMembers, maxLinks)
+    val chain = assembleCriticalChain(hops, chainOf, linkIds, load.milestones, load.projectNames, load.links, maxMembers, maxLinks)
+    val (driven, cut) = drivenProjects(load.driven, load.projectNames, maxDrivenProjects, maxDrivenPairs)
+    return chain.copy(drivenProjects = driven.ifEmpty { null }, drivenTruncated = true.takeIf { cut })
+}
+
+/**
+ * The driven projects (pure): one row per key of [driven] (project to its ascending seed ids), ordered by name (case-insensitive)
+ * then id and cut in that order at [maxProjects] rows and [maxPairs] ids over all rows (a row that loses ids keeps its smallest; a
+ * row with none left is dropped). The flag is true when anything was dropped, so exactly the cap is not a cut.
+ */
+internal fun drivenProjects(
+    driven: Map<UInt, List<UInt>>,
+    projectNames: Map<UInt, String>,
+    maxProjects: Int,
+    maxPairs: Int,
+): Pair<List<TeamDrivenProject>, Boolean> {
+    val ordered = driven.keys.sortedWith(compareBy({ projectNames.getValue(it).lowercase() }, { it }))
+    val kept = ArrayList<TeamDrivenProject>()
+    var pairs = 0
+    var cut = false
+    for (projectId in ordered) {
+        val ids = driven.getValue(projectId).sorted()
+        val room = minOf(ids.size, maxPairs - pairs)
+        if (kept.size >= maxProjects || room <= 0 || room < ids.size) cut = true
+        if (kept.size >= maxProjects || room <= 0) continue
+        kept.add(TeamDrivenProject(projectId, projectNames.getValue(projectId), ids.take(room)))
+        pairs += room
+    }
+    return kept to cut
 }
 
 /**
