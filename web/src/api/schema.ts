@@ -4284,7 +4284,7 @@ export interface components {
             /** @description The idle gaps inside the span of the milestones that hold a working day: the maximal runs of 3 or more working days on which none of the project's milestones is in progress (weekends and public holidays neither count nor break a run), by start date; empty when there are none. */
             idleGaps: components["schemas"]["IdleGap"][];
             criticalPath: components["schemas"]["CriticalPath"];
-            /** @description The whole zero-slack chain toward this project's end, at any distance: `members` are the critical entries of `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500; one with an end in this project is in `dependencies`). `drivenProjects`: the other projects whose end this project drives. */
+            /** @description The zero-slack chain toward this project's end, at any distance: `members` are the critical entries of `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500). Always present, live (a `?baseline=N` does not change it). `drivenProjects`: the other projects whose end this one drives. */
             criticalChain: components["schemas"]["TeamCriticalChain"];
             /** @description The Jira connections, enabled or not, that a binding in this document's scope links to (a roadmap or programs document also lists a connection that only has milestone bindings), by connection id, once per document; the client builds a row's browse URL as `siteUrl + "/browse/" + jira.issueKey`. Empty when nothing is linked. */
             jiraSites: components["schemas"]["JiraSite"][];
@@ -5168,7 +5168,7 @@ export interface components {
             projects: components["schemas"]["RoadmapCriticalProject"][];
             /** @description The ordered project pairs holding at least one link on the chain, by (predecessor, successor) project id; a pair with a direct link and several milestone links is critical when any of them is (the per-link truth is the project view's). */
             pairs: components["schemas"]["RoadmapCriticalPair"][];
-            /** @description The OTHER projects whose end a milestone of the target drives (zero slack toward it, at any distance), by name case-insensitively, then id. Absent when none. One entry per plan project at most, so no cap. */
+            /** @description The OTHER projects whose end a milestone of the target drives (zero slack toward it, at any distance), by name case-insensitively, then id. Absent when none. At most one entry per project. A project-level SS/SF link out of the target is not seen (seeds are milestone STARTs). */
             drivenProjects?: components["schemas"]["RoadmapDrivenProject"][];
         };
         /** @description A project whose end milestones of the target project drive; never the target itself. */

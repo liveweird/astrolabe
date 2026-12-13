@@ -82,8 +82,8 @@ object RoadmapCriticalPathKernels {
     /**
      * The OTHER projects whose end a milestone of [root] drives (2.6.0; [CriticalPathKernels.drivenEnds] with the root's own milestones as
      * seeds, the project view's question), each with the number of those milestones, by name case-insensitively (from [projectNames]),
-     * then id; null when there is none. Uncapped: one entry per project of the plan, which the roadmap already lists whole. A project
-     * missing from [projectNames] (not one of the roadmap's) is skipped, never a failure.
+     * then id; null when there is none. Uncapped: one entry per project of the plan, which the roadmap already lists whole. Every driven
+     * project is one of the roadmap's, so [projectNames] names it: a missing name is a failed invariant, never a silent skip.
      */
     fun drivenProjects(
         root: UInt,
@@ -93,10 +93,11 @@ object RoadmapCriticalPathKernels {
         projectNames: Map<UInt, String>,
     ): List<RoadmapDrivenProject>? {
         val seeds = facts.filter { it.projectId == root }.mapTo(HashSet()) { it.id }
+        fun nameOf(project: UInt) = checkNotNull(projectNames[project]) { "driven project $project is not a project of the roadmap" }
         return CriticalPathKernels.drivenEnds(seeds, facts, links, calendar)
-            .filterKeys { it in projectNames }
-            .map { (project, ids) -> RoadmapDrivenProject(project, ids.size) }
-            .sortedWith(compareBy({ projectNames.getValue(it.projectId).lowercase() }, { it.projectId }))
+            .map { (project, ids) -> nameOf(project).lowercase() to RoadmapDrivenProject(project, ids.size) }
+            .sortedWith(compareBy({ it.first }, { it.second.projectId }))
+            .map { it.second }
             .ifEmpty { null }
     }
 }

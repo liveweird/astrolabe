@@ -6739,9 +6739,9 @@ components:
           $ref: '#/components/schemas/CriticalPath'
         criticalChain:
           description: >-
-            The whole zero-slack chain toward this project's end, at any distance: `members` are the critical entries of
-            `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500; one
-            with an end in this project is in `dependencies`). `drivenProjects`: the other projects whose end this project drives.
+            The zero-slack chain toward this project's end, at any distance: `members` are the critical entries of
+            `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500).
+            Always present, live (a `?baseline=N` does not change it). `drivenProjects`: the other projects whose end this one drives.
           allOf:
             - $ref: '#/components/schemas/TeamCriticalChain'
         jiraSites:
@@ -7652,7 +7652,8 @@ components:
           type: array
           description: >-
             The OTHER projects whose end a milestone of the target drives (zero slack toward it, at any distance), by name
-            case-insensitively, then id. Absent when none. One entry per plan project at most, so no cap.
+            case-insensitively, then id. Absent when none. At most one entry per project. A project-level SS/SF link out of the target
+            is not seen (seeds are milestone STARTs).
           items:
             $ref: '#/components/schemas/RoadmapDrivenProject'
     RoadmapDrivenProject:

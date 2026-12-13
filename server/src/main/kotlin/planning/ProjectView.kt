@@ -38,7 +38,8 @@ data class ProjectView(
     /**
      * The whole critical chain toward this project's end, beyond its direct neighbours (2.4.0): every critical upstream entity, nearest
      * first, and the critical links between two of them ([TeamCriticalChain], `TeamCriticalChain.kt`; capped, `truncated`). Always
-     * present, live (a `?baseline=N` does not change it), the same for every caller.
+     * present, live (a `?baseline=N` does not change it), the same for every caller. Since 2.6.0 it also carries `drivenProjects` and
+     * `drivenTruncated`: the other projects whose end a milestone of this project drives (live too, same caps as the team view).
      */
     val criticalChain: TeamCriticalChain,
     /** The Jira connections a binding in scope links to (empty without a binding), once per document ([JiraSite]). */

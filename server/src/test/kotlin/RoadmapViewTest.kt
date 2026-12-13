@@ -376,6 +376,10 @@ class RoadmapViewTest {
                     both.copy(criticalPath = null),
                     "independent blocks",
                 )
+                val drivenAlone = assertNotNull(client.get("$path?criticalPath=${c.x}").body<RoadmapView>().criticalPath?.drivenProjects)
+                val withBaseline = client.get("$path?baseline=$id&criticalPath=${c.x}").body<RoadmapView>()
+                val drivenWithBaseline = withBaseline.criticalPath?.drivenProjects
+                assertEquals(drivenAlone, drivenWithBaseline, "?baseline=N does not change drivenProjects")
             } finally {
                 TestPlan.deleteBaseline(id)
             }

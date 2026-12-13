@@ -17,7 +17,9 @@ import ch.nokillswit.planning.RoadmapDrivenProject
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The roadmap's roll-up of one project's critical path to projects and project pairs as a pure kernel (no server, no database), on
@@ -152,15 +154,20 @@ class RoadmapCriticalPathTest {
     }
 
     @Test
-    fun `nothing driven is null - no links, an unscheduled target, a violated link, a project outside the names`() {
+    fun `nothing driven is null - no links, an unscheduled target, a violated link`() {
         val facts = listOf(m(1u, p, "2027-02-01", "2027-02-05"), m(2u, x, "2027-02-08", "2027-02-12"))
         assertNull(driven(facts, emptyList()), "no link")
         assertNull(driven(listOf(m(1u, p, null), facts[1]), listOf(fs(101u, ms(1u), ms(2u)))), "an unscheduled milestone drives nothing")
         val violated = listOf(m(1u, p, "2027-02-15", "2027-02-19"), m(2u, x, "2027-02-01", "2027-02-05"))
         assertNull(driven(violated, listOf(fs(101u, ms(1u), ms(2u)))), "a violated link drives nothing")
-        assertNull(
-            RoadmapCriticalPathKernels.drivenProjects(p, facts, listOf(fs(101u, ms(1u), ms(2u))), WorkingCalendar.MON_FRI, mapOf(p to "P")),
-            "a driven project the roadmap does not list is skipped",
-        )
+    }
+
+    @Test
+    fun `a driven project the names do not carry fails the invariant instead of being dropped`() {
+        val facts = listOf(m(1u, p, "2027-02-01", "2027-02-05"), m(2u, x, "2027-02-08", "2027-02-12"))
+        val failure = assertFailsWith<IllegalStateException> {
+            RoadmapCriticalPathKernels.drivenProjects(p, facts, listOf(fs(101u, ms(1u), ms(2u))), WorkingCalendar.MON_FRI, mapOf(p to "P"))
+        }
+        assertTrue("$x" in failure.message.orEmpty(), failure.message)
     }
 }

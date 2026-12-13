@@ -8,7 +8,9 @@ import ch.nokillswit.planning.ProjectViewService
 import ch.nokillswit.planning.TeamView
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.jsonObject
@@ -189,6 +191,12 @@ class ProjectViewChainTest {
         val client = c.w.admin.client
         val baselineId = TestPlan.baseline()
         try {
+            val drivenBefore = assertNotNull(client.projectView(c.projectX).criticalChain.drivenProjects)
+            assertEquals(
+                drivenBefore,
+                client.projectView(c.projectX, "?baseline=$baselineId").criticalChain.drivenProjects,
+                "?baseline=N does not change drivenProjects",
+            )
             val plain = client.rawJson(path(c.w.projectId)).jsonObject.getValue("criticalChain")
             // The chain moves after the baseline: the block follows the live plan, as `criticalPath` does.
             TestPlan.schedule(c.x1, "2027-01-25", "2027-01-29")
@@ -223,6 +231,17 @@ class ProjectViewChainTest {
         val y = assertNotNull(client.projectView(c.projectY).criticalChain.drivenProjects)
         assertEquals(mapOf(c.w.projectId to listOf(c.y1, c.y2)), y.associate { it.projectId to it.milestoneIds })
         assertNull(client.projectView(c.projectX).criticalChain.drivenTruncated)
+    }
+
+    @Test
+    fun `a deleted project is no longer listed as driven`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvdr3")
+        val client = c.w.admin.client
+        assertTrue(assertNotNull(client.projectView(c.projectX).criticalChain.drivenProjects).any { it.projectId == c.projectY })
+        assertEquals(HttpStatusCode.NoContent, client.delete("/api/v1/projects/${c.projectY}").status)
+        val after = client.projectView(c.projectX).criticalChain.drivenProjects.orEmpty()
+        assertTrue(after.none { it.projectId == c.projectY }, "the soft-deleted project drops out: $after")
     }
 
     @Test
