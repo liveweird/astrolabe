@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.7.0",
+    date: "2026-12-13",
+    en: `**Polish numbers and weeks**
+
+- **Decimal comma in Polish:** with Polish chosen, every figure reads with a comma ("7,5", "66,7%"), in tables, charts and outlines alike. The estimate and capacity fields show the comma too and accept either "7,5" or "7.5".
+- **Polish week labels:** the timeline header and the team's weekly table name weeks "T48" in Polish ("W48" in English).
+- **Under the hood:** updated libraries and a more patient build. Nothing changes in English.`,
+    pl: `**Polskie liczby i tygodnie**
+
+- **Przecinek dziesiętny:** po wybraniu języka polskiego każda liczba ma przecinek („7,5", „66,7%") — w tabelach, na wykresach i w konspektach. Pola szacunku i przepustowości też pokazują przecinek i przyjmują zarówno „7,5", jak i „7.5".
+- **Polskie oznaczenia tygodni:** nagłówek osi czasu i tygodniowa tabela zespołu nazywają tygodnie „T48" (po angielsku „W48").
+- **Pod spodem:** zaktualizowane biblioteki i cierpliwsze budowanie. Po angielsku nic się nie zmienia.`,
+  },
+  {
     version: "2.6.1",
     date: "2026-12-13",
     en: `**Small fixes**

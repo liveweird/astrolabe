@@ -13,6 +13,19 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.7.0 — Polish numbers and weeks
+
+The user's "yes" of 2026-12-13 to the recommendation: the Polish decimal comma and week labels (BACKLOG, from the 2.2.0 checkup), CI riding out a Plugin Portal outage, and Dependabot #76; the capacity pool merge stays in BACKLOG until a pool needs retiring. No migration (schema 39), no API change.
+
+- **Decimal comma:** in Polish every figure the web app shows uses "," (man-days, percentages, chart ticks and tooltips, telemetry, outlines, the server's figure texts such as a deviation's detail); English is unchanged. Still deterministic (no `Intl`, no grouping); the separator lives in the locale files and travels in the `t` each caller holds (`utils/formatNumber.ts`, `web-internals.md` "Internationalization"). URLs, query parameters and API payloads keep ".".
+- **Inputs:** the milestone estimate, a capacity period's man-days per week and the Jira man-days-per-unit factor show and accept "," in Polish ("." still works; the API still gets a JSON number); the outline's estimate text already took both.
+- **Week labels:** "T48" in Polish, "W48" in English, through one builder (`utils/weekCode.ts`) for the timeline header (also "T48 2026") and the team's weekly table; the load strip names weeks by their Monday date.
+- **Exceptions, deliberate:** whole counts keep their no-break-space grouping; the Jira peek shows a resolved estimate as Jira sent it (only its separator localised).
+- **CI:** a resolution step retries 6 times with waits of 30 to 150 s (about 10 minutes), after a 4½-minute Plugin Portal outage outlasted the 2.6.1 retry (`ci.md` "Transient download failures").
+- **Dependencies:** `@tanstack/react-virtual` 3.14.34, `@types/node` 24.19.5 (Dependabot #76).
+- **e2e:** the i18n spec seeds a team and checks the Polish week row "T14 · 2027-04-05" and the figure "1,5".
+- **Not built (BACKLOG):** the capacity pool merge; PostgreSQL 19 (#51, held).
+
 ### v2.6.1 — the Polish review, a retried dependency download, Dependabot #75
 
 The user's request of 2026-12-13 ("yes, go-go" to: the CI download fix with Dependabot #75 as 2.6.1, and a list of the Polish texts to review). No migration (schema 39), no API change.

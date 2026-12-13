@@ -1,6 +1,6 @@
 # Product backlog
 
-Updated 2026-12-13 (2.6.1 released). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
+Updated 2026-12-13 (2.7.0 released). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
 - [README.md](README.md);
 - the [application changelog](web/src/changelog/entries.ts);
 - the topic guides under `.claude/docs/`.
@@ -48,8 +48,6 @@ Each increment gets its own plan (architect) before implementation. The domain s
 - [new] **Import an outline from Jira or a file (2.1).** An outline is typed or built in the editor; seeding one from Jira issues (no new Jira links, so only by hand today) or from an outline file (CSV or Markdown) is not built.
 - [new] **A hard-delete path for projects that have outline versions (2.1).** An outline version is frozen history (its triggers refuse DELETE), so a project that has one cannot be removed from the database for good; soft delete works. A purge would need a deliberate, audited way past the trigger.
 - [new] **Freeze the team id in outline versions so team names can link (2.2).** A version freezes names, not ids, so its page shows team names as plain text while its milestones link; storing the id beside the name would be an additive `STORED_OUTLINE_FORMAT` growth and one more field on the version's wire shape.
-- [new] **The Polish decimal comma (2.2).** Figures print "7.5" in Polish; a locale-aware number format would read "7,5" and needs the one number-format util, the tests and the e2e texts to follow together.
-- [new] **Polish week labels (2.2).** The labels read "W48" in both languages because they are built language-neutral; a Polish abbreviation ("T48") would need a language-aware builder shared by the timeline header, the load strip and the tests.
 - [new] **The trays follow the hidden columns (1.34).** Hiding columns changes only the Gantt: the Unscheduled tray and the tables beside it keep their own columns.
 - [new] **The Roadmap's rank can be hidden (1.34 D1 b).** In Prioritization the rank and the project name stay, as the mode's subject and the grid's row header (`focusRow` and the row header are bound to the first column); only Flags hides.
 - [new] **The account menu's language and theme as `Menu.RadioItem` (1.34).** Mantine 9.8.2 ships the menu's checkbox and radio items (`menuitemcheckbox`, `menuitemradio`, `aria-checked`); the columns menu uses the checkbox ones, and `UserMenu` still draws its language and theme choices as plain items with `closeMenuOnClick={false}`.
