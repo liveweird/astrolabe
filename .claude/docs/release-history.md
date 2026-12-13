@@ -21,7 +21,7 @@ The user's "yes" of 2026-12-13 to the recommendation: the Polish decimal comma a
 - **Inputs:** the milestone estimate, a capacity period's man-days per week and the Jira man-days-per-unit factor show and accept "," in Polish ("." still works; the API still gets a JSON number); the outline's estimate text already took both.
 - **Week labels:** "T48" in Polish, "W48" in English, through one builder (`utils/weekCode.ts`) for the timeline header (also "T48 2026") and the team's weekly table; the load strip names weeks by their Monday date.
 - **Exceptions, deliberate:** whole counts keep their no-break-space grouping; the Jira peek shows a resolved estimate as Jira sent it (only its separator localised).
-- **CI:** a resolution step retries 6 times with waits of 30 to 150 s (about 10 minutes), after a 4½-minute Plugin Portal outage outlasted the 2.6.1 retry (`ci.md` "Transient download failures").
+- **CI:** a resolution step retries 6 times with waits of 30 to 150 s (about 10 minutes), after a 4½-minute Plugin Portal outage outlasted the 2.6.1 retry (`ci.md` "Transient download failures"); the `server` job's timeout went from 25 to 35 minutes and the vulnerability scan's from 10 to 20 so the window fits.
 - **Dependencies:** `@tanstack/react-virtual` 3.14.34, `@types/node` 24.19.5 (Dependabot #76).
 - **e2e:** the i18n spec seeds a team and checks the Polish week row "T14 · 2027-04-05" and the figure "1,5".
 - **Not built (BACKLOG):** the capacity pool merge; PostgreSQL 19 (#51, held).

@@ -72,8 +72,9 @@ jobs:
     # ubuntu-24.04 ships a Docker daemon — Testcontainers starts the pinned PostgreSQL 18 image on it.
     runs-on: ubuntu-24.04
     # The timeout is headroom for runner variance, not a target (`.claude/docs/build-times.md`); the job's own
-    # budget (`ci.server` in `scripts/timings/budgets.json`, re-baselined from measured runs in 1.26 G5) sits well under it.
-    timeout-minutes: 25
+    # budget (`ci.server` in `scripts/timings/budgets.json`, re-baselined from measured runs in 1.26 G5) sits well under it. 35, not 25, since 2.8.0:
+    # the retried resolution step may wait about 11 minutes through a repository outage (ci.md "Transient download failures") on top of a ~14-minute job.
+    timeout-minutes: 35
     env:
       # One fork count for the build (-Pforks) and the fork-balance report, so the report's ideal never drifts. Two forks since 1.24 (G2):
       # two test JVMs, each with its own Testcontainers Postgres, on the 4 vCPU / 16 GB runner; `build-times.md` Astrolabe WHY 3 holds the keep rule.
@@ -160,7 +161,8 @@ jobs:
   gradle-vulnerability-scan:
     # Scan resolved project and plugin classpaths, including build and test dependencies.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # 20, not 10, since 2.8.0: the retried plugin audit alone may wait about 11 minutes through an outage (ci.md "Transient download failures").
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Runner facts
