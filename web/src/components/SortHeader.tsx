@@ -4,7 +4,7 @@ import { IconArrowDown, IconArrowUp, IconArrowsSort } from "@tabler/icons-react"
 export type SortDir = "asc" | "desc";
 
 /**
- * A sortable column header cycling the list sort (pair with usePagedSort's toggleSort).
+ * A sortable column header cycling the list sort (pair with usePagedSort's toggleSort, or a page's own client-side sort such as the Teams table's `nextSort`).
  * Renders its own `Table.Th` so the sort state also lands as `aria-sort` on the header
  * cell — the icon alone is mouse-eyes-only. The button inherits the header cell's font size and
  * line height (the theme's 12 px, `.tableHead th`): Mantine's own button is 16 px, which made a sortable

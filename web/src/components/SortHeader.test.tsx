@@ -39,4 +39,16 @@ describe("SortHeader", () => {
     expect(button.style.lineHeight).toBe("inherit");
     expect(button.style.minHeight).toBe("24px");
   });
+  test("align right puts the header cell's text on the right, as the figures under it", () => {
+    renderWithProviders(
+      <Table>
+        <Table.Thead>
+          <Table.Tr>
+            <SortHeader field="name" label="Count" activeField="name" activeDir="asc" onToggle={vi.fn()} align="right" />
+          </Table.Tr>
+        </Table.Thead>
+      </Table>,
+    );
+    expect(getComputedStyle(screen.getByRole("columnheader", { name: "Count" })).textAlign).toBe("right");
+  });
 });

@@ -34,6 +34,14 @@ describe("sortTeams", () => {
     expect(names(sortTeams(ROWS, field, "asc"))).toBe(fewestFirst);
   });
 
+  test("two teams with the same manager (one differing only in case) keep the document's order in both directions", () => {
+    const F = teamLoadRow({ id: 6, name: "F", managerName: "Alex Rivera" });
+    const G = teamLoadRow({ id: 7, name: "G", managerName: "Bo" });
+    const H = teamLoadRow({ id: 8, name: "H", managerName: "alex rivera" });
+    expect(names(sortTeams([F, G, H], "manager", "asc"))).toBe("FHG");
+    expect(names(sortTeams([F, G, H], "manager", "desc"))).toBe("GFH");
+  });
+
   test("never mutates the rows it is given and always answers a new array", () => {
     const given = [...ROWS];
     for (const field of TEAM_SORT_FIELDS) {
