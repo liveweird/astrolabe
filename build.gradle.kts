@@ -27,6 +27,31 @@ allprojects {
     }
 }
 
+// Downloads every dependency artifact (POMs, module metadata, jars) of every resolvable configuration of the project, so a transient
+// repository failure (Maven Central answered HTTP 429 on 2026-12-13, which Gradle's own retry does not cover) lands in a step CI retries
+// (`scripts/retry.sh`, ci.md "Transient download failures") and not in the long build step. Strictness is the build's own: the locks (STRICT)
+// and `--dependency-verification strict` apply to this resolution exactly as to `check :server:installDist`, and nothing here is lenient,
+// so a failed download fails the task. Unset, every configuration (compile, test, detekt, kover, compiler plugins); `-PresolveScope=installDist`
+// (the Dockerfile, which only packages) skips the test, detekt, kover and settings-audit ones, about half the download. Gradle caches what it
+// resolves in the user home, so the later build finds it there.
+allprojects {
+    tasks.register("resolveDependencies") {
+        group = "help"
+        description = "Downloads every dependency artifact of every resolvable configuration (retried by CI before the build)."
+        val installDistOnly = providers.gradleProperty("resolveScope").map { it == "installDist" }.getOrElse(false)
+        val resolvable = configurations.matching { it.isCanBeResolved }
+        doLast {
+            val onlyTheTests = Regex("(?i)test|^detekt|^kover|^settingsPluginAudit$")
+            val wanted = resolvable.filter { !installDistOnly || !onlyTheTests.containsMatchIn(it.name) }
+            wanted.forEach { configuration ->
+                // `incoming.files` resolves the graph and fetches the files; no lenient view, so a download failure propagates.
+                configuration.incoming.files.files
+            }
+            logger.lifecycle("${project.path}: resolved ${wanted.size} configurations")
+        }
+    }
+}
+
 subprojects {
     group = "ch.nokillswit"
     version = "1.0.0-SNAPSHOT"

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Bounded retry for a step that fails only when a remote repository blips (the Gradle Plugin Portal answered "could not resolve
-# plugin artifact" for a few minutes on 2026-12-05 and, earlier, in the 2.2.0 gradle-vulnerability-scan job; ci.md "Transient
-# plugin-portal failures"). Use it for the cheap resolution steps (`./gradlew help`, `:verifySettingsPluginAudit`), never around a
+# plugin artifact" for a few minutes on 2026-12-05 and, earlier, in the 2.2.0 gradle-vulnerability-scan job; Maven Central answered 429
+# on 2026-12-13; ci.md "Transient download failures"). Use it for the resolution steps (`./gradlew help resolveDependencies`,
+# `:verifySettingsPluginAudit`), never around a
 # build or a test run: a deterministic failure there would run every attempt.
 #
 #   sh scripts/retry.sh <attempts> <seconds> <command> [args...]   waits <seconds>, then 2x, 3x ... between attempts; exit = the last attempt's
