@@ -8,6 +8,8 @@ import type { TFunction } from "i18next";
  * Man-days are TRIMMED everywhere ("14", "8.5", "0.8"); only the Flow capacity-comparison rows keep their two decimals (`formatMdExact`), because the server flags on exactly that figure
  * and "4.80" must read as the figure it compares. Only DISPLAY goes through here: a URL, a query parameter, an API payload or anything copied for another tool keeps ".".
  * A scanner test (`sourceConventions.test.ts`) keeps `.toFixed(` and the locale number APIs out of every other file.
+ * Two exceptions, both deliberate: whole counts (`formatCount`, telemetry) keep their no-break-space thousands grouping in both languages, and the Jira peek shows a
+ * resolved estimate as Jira sent it (`localizeFigureText`, only its separator localised), not rounded.
  */
 
 /** The decimal separator of the language `t` speaks: "," when its locale file says so, "." otherwise (also for a stub `t` that returns its key). */

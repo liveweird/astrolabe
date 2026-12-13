@@ -7,7 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ApiError, isDatabaseTimeout } from "../api/http";
 import { isJiraMappingInvalid, isJiraNotDiscovered, isJiraTokenUnreadable, peekJiraIssue, type JiraPeekResponse } from "../api/jira";
 import { jiraFailure, type JiraFailureKeys } from "../utils/jiraFailure";
-import { trimDecimals } from "../utils/formatNumber";
+import { localizeFigureText } from "../utils/formatNumber";
 import { ISSUE_KEY_PATTERN } from "../utils/jiraForm";
 import FormErrorAlert from "./FormErrorAlert";
 import JiraKeyLink from "./JiraKeyLink";
@@ -81,7 +81,7 @@ function ResultTable({ result, siteUrl }: { result: JiraPeekResponse; siteUrl: s
           {row("rlevel", t("jira.peek.planLevel"), resolved.level ? t(`jira.mapping.level.${resolved.level.toLowerCase() as "program" | "project" | "milestone"}`) : t("jira.peek.noLevel"))}
           {row("start", t("jira.peek.start"), resolved.start ?? dash)}
           {row("end", t("jira.peek.end"), resolved.end ?? dash)}
-          {row("estimate", t("jira.peek.estimate"), resolved.estimate == null ? dash : `${trimDecimals(t, resolved.estimate, 2)} ${t(`jira.mapping.unitOption.${resolved.unit}`)}`)}
+          {row("estimate", t("jira.peek.estimate"), resolved.estimate == null ? dash : `${localizeFigureText(t, String(resolved.estimate))} ${t(`jira.mapping.unitOption.${resolved.unit}`)}`)}
           {row("team", t("jira.peek.team"), resolved.teamName ?? dash)}
           {group("raw", t("jira.peek.raw"))}
           {raw.length === 0
