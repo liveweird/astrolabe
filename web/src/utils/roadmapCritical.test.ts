@@ -60,6 +60,16 @@ describe("drivenProjects", () => {
     ]);
   });
 
+  test("byStart (2.8.0): true only for drivenByStart === true; a start-only entry has no milestones", () => {
+    const starting = { ...BLOCK, drivenProjects: [{ projectId: 3, milestones: 0, drivenByStart: true }, { projectId: 2, milestones: 2, drivenByStart: true }, { projectId: 1, milestones: 1 }] };
+    expect(drivenProjects(allProjects(view(starting)), starting).map((row) => [row.project.name, row.milestones, row.byStart])).toEqual([
+      ["Gamma", 0, true],
+      ["Beta", 2, true],
+      ["Alpha", 1, false],
+    ]);
+    expect(drivenProjects(allProjects(view(driving)), driving).every((row) => !row.byStart)).toBe(true);
+  });
+
   test("no key, no block: nothing to list", () => {
     expect(drivenProjects(allProjects(view(BLOCK)), BLOCK)).toEqual([]);
     expect(drivenProjects(allProjects(view()), undefined)).toEqual([]);

@@ -1,12 +1,13 @@
-import { Stack, Text, Title } from "@mantine/core";
+import { Group, Stack, Text, Title } from "@mantine/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import type { ProjectView, UpstreamEntity } from "../api/milestones";
-import { drivenRows } from "../utils/drives";
+import { drivenRows, startDriven } from "../utils/drives";
 import { chainEntries } from "../utils/projectDependencies";
 import { criticalArrowRows } from "../utils/teamChain";
 import CriticalArrowsTable from "./CriticalArrowsTable";
 import DrivesTable from "./DrivesTable";
+import EntityLink from "./EntityLink";
 import TableDisclosure from "./TableDisclosure";
 import UpstreamTable, { type UpstreamRow } from "./UpstreamTable";
 
@@ -36,7 +37,8 @@ function rowsOf(entries: readonly UpstreamEntity[], ownProjectId: number, t: TFu
  * "Critical arrows" is the arrows' text equivalent (the team page's table, shared) and "Upstream with slack" (behind a disclosure) = the rest by slack, with a note
  * (counting the rows listed) when the server cut it at its cap. With a milestone of this project that drives another project's end (2.6.0, `criticalChain.drivenProjects`) a last part,
  * "Drives other projects", follows: a sentence (which also says why an outlined bar can show slack), the cut line when the server cut the list and the table (`DrivesTable`, a link to
- * each driven project's page) - only when a row exists. Information only; nothing moves.
+ * each driven project's page) - only when a row exists. With the projects this project's own START drives (2.8.0, `drivenByStart`: no milestone behind them) the part also mounts
+ * with no row: one dimmed sentence and a link to each. Information only; nothing moves.
  */
 export default function CriticalChain({ view }: { view: ProjectView }) {
   const { t } = useTranslation();
@@ -44,6 +46,8 @@ export default function CriticalChain({ view }: { view: ProjectView }) {
   const { upstreamTruncated } = view.criticalPath;
   const arrows = criticalArrowRows(view, view.criticalChain);
   const driven = drivenRows(view, view.criticalChain);
+  // The projects this project's own START drives (2.8.0): no milestone is behind them, so they have no table row, only a sentence and the links.
+  const start = startDriven(view.criticalChain);
   // "Empty" means two things: no critical member upstream at all (the chain lies inside this project), or every one is drawn on the timeline.
   const allDrawn = onChain.length === 0 && view.criticalPath.upstream.some((entry) => entry.critical);
   return (
@@ -87,20 +91,42 @@ export default function CriticalChain({ view }: { view: ProjectView }) {
           {withSlack.length === 0 ? t("project.critical.truncatedNone") : t("project.critical.truncated", { count: withSlack.length })}
         </Text>
       )}
-      {driven.length > 0 && (
+      {(driven.length > 0 || start.length > 0) && (
         <>
           <Text size="sm" fw={600}>
             {t("project.drives.title")}
           </Text>
-          <Text size="sm" c="dimmed">
-            {t("project.drives.intro", { count: driven.length })}
-          </Text>
-          {view.criticalChain.drivenTruncated === true && (
-            <Text size="sm" c="dimmed">
-              {t("project.drives.truncated", { count: view.criticalChain.drivenProjects?.length ?? 0 })}
-            </Text>
+          {driven.length > 0 && (
+            <>
+              <Text size="sm" c="dimmed">
+                {t("project.drives.intro", { count: driven.length })}
+              </Text>
+              {view.criticalChain.drivenTruncated === true && (
+                <Text size="sm" c="dimmed">
+                  {t("project.drives.truncated", { count: view.criticalChain.drivenProjects?.length ?? 0 })}
+                </Text>
+              )}
+              <DrivesTable rows={driven} projectColumn={false} />
+            </>
           )}
-          <DrivesTable rows={driven} projectColumn={false} />
+          {start.length > 0 && (
+            <>
+              {/* with no milestone row the cut line (the server cut the list, start entries included) belongs here */}
+              {driven.length === 0 && view.criticalChain.drivenTruncated === true && (
+                <Text size="sm" c="dimmed">
+                  {t("project.drives.truncated", { count: view.criticalChain.drivenProjects?.length ?? 0 })}
+                </Text>
+              )}
+              <Text size="sm" c="dimmed">
+                {t("project.drives.start", { count: start.length })}
+              </Text>
+              <Group gap="md">
+                {start.map((project) => (
+                  <EntityLink key={project.projectId} entity={{ kind: "project", id: project.projectId }} name={project.projectName} size="sm" />
+                ))}
+              </Group>
+            </>
+          )}
         </>
       )}
     </Stack>

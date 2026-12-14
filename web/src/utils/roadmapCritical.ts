@@ -44,8 +44,11 @@ export function chainProjects(projects: readonly RoadmapProject[], block: Roadma
   });
 }
 
-/** A project whose end milestones of the target drive (2.6.0), joined to its row in the view: `milestones` = how many of the target's milestones drive it. */
-export type DrivenProject = { project: RoadmapProject; milestones: number };
+/**
+ * A project whose end milestones of the target drive (2.6.0), joined to its row in the view: `milestones` = how many of the target's milestones drive it, and `byStart` (2.8.0) = the
+ * target's own start drives it too (`drivenByStart`; then `milestones` may be 0).
+ */
+export type DrivenProject = { project: RoadmapProject; milestones: number; byStart: boolean };
 
 /**
  * The panel's "Drives other projects" rows in the server's order (`criticalPath.drivenProjects`: by name, then id; absent when none); a project the page does not
@@ -58,6 +61,6 @@ export function drivenProjects(projects: readonly RoadmapProject[], block: Roadm
   return entries.flatMap((entry) => {
     // Unreachable in practice (the block and the rows come from the same server snapshot, which fails closed); the guard only keeps the join total.
     const project = byId.get(entry.projectId);
-    return project === undefined ? [] : [{ project, milestones: entry.milestones }];
+    return project === undefined ? [] : [{ project, milestones: entry.milestones, byStart: entry.drivenByStart === true }];
   });
 }

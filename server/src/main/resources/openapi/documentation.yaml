@@ -7051,7 +7051,7 @@ components:
     TeamDrivenProject:
       type: object
       required: [projectId, projectName, milestoneIds]
-      description: A project whose end milestones of the viewed team or project drive; the project is never the project of any of those milestones.
+      description: A project whose end milestones of the viewed team or project, or the viewed project's own start, drive; the project is never the project of any of those milestones.
       properties:
         projectId: { type: integer, format: int32, minimum: 0 }
         projectName: { type: string }

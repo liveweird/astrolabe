@@ -200,10 +200,16 @@
       "intro_few": "Kamienie milowe projektu {{name}} wyznaczają też koniec {{count}} innych projektów (bez luzu względem tych końców). Tabela je wymienia, z liczbą kamieni milowych, które wyznaczają każdy z nich; strona projektu rysuje cały jego łańcuch.",
       "intro_many": "Kamienie milowe projektu {{name}} wyznaczają też koniec {{count}} innych projektów (bez luzu względem tych końców). Tabela je wymienia, z liczbą kamieni milowych, które wyznaczają każdy z nich; strona projektu rysuje cały jego łańcuch.",
       "intro_other": "Kamienie milowe projektu {{name}} wyznaczają też koniec {{count}} innych projektów (bez luzu względem tych końców). Tabela je wymienia, z liczbą kamieni milowych, które wyznaczają każdy z nich; strona projektu rysuje cały jego łańcuch.",
+      "start": "początek projektu",
+      "startIntro_one": "Początek projektu {{name}} wyznacza też koniec {{count}} innego projektu (powiązanie wychodzące z całego projektu nie ma luzu względem tego końca). Tabela go wymienia; strona projektu rysuje cały jego łańcuch.",
+      "startIntro_few": "Początek projektu {{name}} wyznacza też koniec {{count}} innych projektów (powiązania wychodzące z całego projektu nie mają luzu względem tych końców). Tabela je wymienia; strona projektu rysuje cały jego łańcuch.",
+      "startIntro_many": "Początek projektu {{name}} wyznacza też koniec {{count}} innych projektów (powiązania wychodzące z całego projektu nie mają luzu względem tych końców). Tabela je wymienia; strona projektu rysuje cały jego łańcuch.",
+      "startIntro_other": "Początek projektu {{name}} wyznacza też koniec {{count}} innych projektów (powiązania wychodzące z całego projektu nie mają luzu względem tych końców). Tabela je wymienia; strona projektu rysuje cały jego łańcuch.",
+      "startNote": "Tam, gdzie tabela podaje „początek projektu”, koniec wyznacza sam początek projektu {{name}} (powiązanie wychodzące z całego projektu).",
       "tableAria": "Projekty, których koniec wyznacza projekt {{name}}",
       "column": {
         "project": "Projekt",
-        "milestones": "Kamienie milowe wyznaczające jego koniec"
+        "milestones": "Co wyznacza jego koniec"
       },
       "milestones_one": "{{count}} kamień milowy",
       "milestones_few": "{{count}} kamienie milowe",

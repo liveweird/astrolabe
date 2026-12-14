@@ -140,4 +140,27 @@ describe("CriticalChain", () => {
     renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: [], criticalChain: chain } as unknown as ProjectView} />);
     expect(screen.queryByText("Drives other projects")).toBeNull();
   });
+  test("a project whose START drives another's end (no milestone behind it): the part mounts with the sentence and a link, no milestone intro, no table", () => {
+    const own = [{ id: 5, name: "Own", projectId: 7, slackDays: 3, critical: false }];
+    const chain: TeamCriticalChain = { members: [], links: [], truncated: false, drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [], drivenByStart: true }, { projectId: 21, projectName: "Eta", milestoneIds: [], drivenByStart: true }] };
+    renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: own, criticalChain: chain } as unknown as ProjectView} />);
+    expect(screen.getByText("Drives other projects")).toBeInTheDocument();
+    expect(screen.getByText("The start of this project drives the end of 2 other projects (dependencies from the whole project have no slack toward those ends):")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open project Zeta" })).toHaveAttribute("href", "/projects/20");
+    expect(screen.getByRole("link", { name: "Open project Eta" })).toHaveAttribute("href", "/projects/21");
+    expect(screen.queryByText(/milestones? of this project drives?/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show the milestones that drive other projects" })).toBeNull();
+  });
+
+  test("a cut list with only start entries still says so, counting the projects listed", () => {
+    const chain: TeamCriticalChain = { members: [], links: [], truncated: false, drivenTruncated: true, drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [], drivenByStart: true }, { projectId: 21, projectName: "Eta", milestoneIds: [], drivenByStart: true }] };
+    renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: [], criticalChain: chain } as unknown as ProjectView} />);
+    expect(screen.getByText("This project's milestones drive the end of more projects than the page lists: the first 2 projects are listed.")).toBeInTheDocument();
+  });
+
+  test("a start with no scheduled milestone page rows at all still mounts the part (the start needs no row)", () => {
+    const chain: TeamCriticalChain = { members: [], links: [], truncated: false, drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [], drivenByStart: true }] };
+    renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: [], criticalChain: chain } as unknown as ProjectView} />);
+    expect(screen.getByText("The start of this project drives the end of 1 other project (a dependency from the whole project has no slack toward that end):")).toBeInTheDocument();
+  });
 });

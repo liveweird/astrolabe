@@ -86,6 +86,9 @@ const TOWARD_TAXES: RoadmapCriticalPath = { projectId: 2, projects: [{ projectId
 /** Invoices drives the end of Taxes (1 milestone) and Dashboards (2): by name. */
 const INVOICES_DRIVING: RoadmapCriticalPath = { projectId: 1, projects: [], pairs: [], drivenProjects: [{ projectId: 3, milestones: 2 }, { projectId: 2, milestones: 1 }] };
 
+/** What the pick of Invoices answers instead of `INVOICES_DRIVING` while a test sets it (2.8.0: the start drives an end). */
+let invoicesAnswer: RoadmapCriticalPath | null = null;
+
 const GONE = { type: "about:blank", title: "Bad Request", status: 400, detail: "Unknown or deleted project id: 3" };
 const ANNOUNCE = "Showing the critical path to Dashboards";
 
@@ -111,6 +114,7 @@ beforeEach(() => {
   puts = [];
   threeIsGone = false;
   holdTwo = null;
+  invoicesAnswer = null;
   mockFetch = vi.fn((url: string, init?: RequestInit) => {
     if (url.startsWith("/api/v1/views/programs")) {
       viewUrls.push(url);
@@ -125,7 +129,7 @@ beforeEach(() => {
         );
       if (url.endsWith("?criticalPath=3") && threeIsGone) return Promise.resolve(jsonResponse(400, GONE));
       if (url.endsWith("?criticalPath=3")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: TOWARD_DASHBOARDS }));
-      if (url.endsWith("?criticalPath=1")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: INVOICES_DRIVING }));
+      if (url.endsWith("?criticalPath=1")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: invoicesAnswer ?? INVOICES_DRIVING }));
       if (url.endsWith("?criticalPath=2")) return (holdTwo ?? Promise.resolve()).then(() => jsonResponse(200, { ...view, criticalPath: TOWARD_TAXES }));
       return Promise.resolve(jsonResponse(200, view));
     }
@@ -288,6 +292,22 @@ describe("Programs page: the critical path to a picked project", () => {
     await openProgram(user, "Billing");
     await waitFor(() => expect(rows()[1]?.[0]).toBe("Taxes"));
     expect(rows()[0]?.[0]).toBe("Dashboards (folded or not picked)");
+  });
+
+  test("the picked project's START drives an end (2.8.0): the start intro, 'the project's start' in the count cell, the folded mark kept", async () => {
+    invoicesAnswer = { projectId: 1, projects: [], pairs: [], drivenProjects: [{ projectId: 3, milestones: 0, drivenByStart: true }, { projectId: 2, milestones: 0, drivenByStart: true }] };
+    const user = userEvent.setup();
+    renderWithProviders(<Programs />);
+    await waitForGrid();
+    await pickFromToolbar(user, "Invoices");
+    await screen.findByRole("heading", { level: 3, name: "Critical path to Invoices" });
+    expect(screen.getByText(/^The start of Invoices also drives the end of 2 other projects: links from the whole project have no slack toward those ends\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Where the table says/)).toBeNull();
+    const rows = within(screen.getByRole("table", { name: "Projects whose end Invoices drives" })).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ["Dashboards (folded or not picked)", "Reports", "the project's start"],
+      ["Taxes (folded or not picked)", "Billing", "the project's start"],
+    ]);
   });
 
   test("the row menu's Show critical path sets the target, says so in the live region, and the item then reads Hide, which clears it at once", async () => {

@@ -7,6 +7,7 @@ import type { Movement } from "../api/baselines";
 import type { ProjectDependency } from "../api/dependencies";
 import type { ProjectMilestone, ProjectView as ProjectViewDocument } from "../api/milestones";
 import type { TeamCriticalChain } from "../api/teams";
+import i18n from "../i18n";
 import { routeFetch } from "../test/http";
 import { planView } from "../test/planView";
 import { renderWithProviders } from "../test/render";
@@ -131,9 +132,10 @@ beforeEach(() => {
   localStorage.setItem("astrolabe.auth.token", "fake-token");
   localStorage.setItem("astrolabe.auth.roles", JSON.stringify(["USER"]));
 });
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllGlobals();
   localStorage.clear();
+  await i18n.changeLanguage("en");
 });
 
 const toggleOn = () => localStorage.setItem("astrolabe.viewSettings.timeline.criticalPath", "true");
@@ -294,5 +296,145 @@ describe("Project view page: the milestones that drive another project's end", (
     await timeline();
     expect(withKeys).toContain("Milestone timeline");
     expect(normalized(pageOf(second.container))).toBe(withKeys);
+  });
+});
+
+// 2.8.0: a zero-slack SS/SF link that leaves the WHOLE project makes the project's START the driver (`drivenByStart`, no milestone behind it): the summary row says so.
+const WHOLE_PROJECT = { kind: "PROJECT" as const, id: 7, name: "Invoices", projectId: 7, projectName: "Invoices", teamId: null, teamName: null, startDate: "2027-01-11", endDate: "2027-01-29" };
+const START_LINK: ProjectDependency = {
+  id: 41,
+  predecessor: WHOLE_PROJECT,
+  successor: { kind: "MILESTONE", id: 90, name: "Kickoff", projectId: 20, projectName: "Zeta", teamId: 4, teamName: "Other", startDate: "2027-01-11", endDate: "2027-01-14" },
+  type: "SS",
+  lagDays: 0,
+  check: { status: "OK", shortfallDays: null, slackDays: 0, requiredDate: "2027-01-11", actualDate: "2027-01-11" },
+  critical: false,
+  can: { edit: true, delete: true },
+};
+const SUMMARY_NAME = "Invoices, the project's span 2027-01-11 to 2027-01-29";
+const BY_START: TeamCriticalChain["drivenProjects"] = [{ projectId: 20, projectName: "Zeta", milestoneIds: [], drivenByStart: true }];
+const startView = (drivenProjects: TeamCriticalChain["drivenProjects"], over: Partial<ProjectViewDocument> = {}): ProjectViewDocument => ({
+  ...viewOf({ drivenProjects }),
+  dependencies: [START_LINK],
+  ...over,
+});
+const summaryBar = () => screen.getByRole("img", { name: new RegExp(`^${SUMMARY_NAME}`) });
+/** The Slack cell of the summary row (name, team, estimate, slack). */
+const summarySlack = () => within(rowOf(/\(whole project\)/)).getAllByRole("gridcell")[2];
+
+describe("Project view page: the project's own start drives another project's end", () => {
+  test("toggle on: the summary bar is outlined and named for it (never 'on the critical path'), its Slack cell says it in one dimmed line", async () => {
+    toggleOn();
+    view = startView(BY_START);
+    renderPage();
+    await timeline();
+    const bar = summaryBar();
+    expect(bar).toHaveAttribute("data-critical", "true");
+    expect(bar).toHaveAttribute("data-tone", "summary");
+    expect(bar).toHaveAccessibleName(`${SUMMARY_NAME}, its start drives the end of Zeta, read-only`);
+    const cell = summarySlack();
+    expect(cell).toHaveTextContent("start drives Zeta");
+    const line = cell.querySelector("[data-drives-start]");
+    expect(line).toHaveAttribute("data-drives-start", "1");
+    expect(line).toHaveAttribute("title", "its start drives the end of Zeta");
+    // not the milestone cells' marker (the 2.6 e2e counts it), and no milestone is marked by it
+    expect(document.querySelector("[data-drives]")).toBeNull();
+    expect(barOf("Discovery")).not.toHaveAttribute("data-critical");
+  });
+
+  test("several projects: the plural sentence names every one, the cell counts them", async () => {
+    toggleOn();
+    view = startView([
+      { projectId: 21, projectName: "Eta", milestoneIds: [], drivenByStart: true },
+      { projectId: 22, projectName: "Theta", milestoneIds: [], drivenByStart: true },
+      { projectId: 20, projectName: "Zeta", milestoneIds: [], drivenByStart: true },
+    ]);
+    renderPage();
+    await timeline();
+    expect(summaryBar()).toHaveAccessibleName(`${SUMMARY_NAME}, its start drives the end of 3 projects: Eta; Theta; Zeta, read-only`);
+    expect(summarySlack()).toHaveTextContent("start drives 3 projects");
+    expect(summarySlack().querySelector("[data-drives-start]")).toHaveAttribute("data-drives-start", "3");
+  });
+
+  test("a critical link on the project as well: both phrases, in that order", async () => {
+    toggleOn();
+    view = startView(BY_START, { dependencies: [{ ...START_LINK, critical: true }], criticalPath: { upstream: [], upstreamTruncated: false } });
+    renderPage();
+    await timeline();
+    expect(summaryBar()).toHaveAccessibleName(`${SUMMARY_NAME}, on the critical path, its start drives the end of Zeta, read-only`);
+  });
+
+  test("the Critical chain section: only the start - the sentence and a link to the project, no milestone intro, no table", async () => {
+    toggleOn();
+    view = startView(BY_START);
+    renderPage();
+    await timeline();
+    expect(screen.getByText("Drives other projects")).toBeInTheDocument();
+    expect(screen.getByText("The start of this project drives the end of 1 other project (a dependency from the whole project has no slack toward that end):")).toBeInTheDocument();
+    // (the section's Stack: the timeline's ghost row of Zeta is a link to it too)
+    const section = screen.getByText("Drives other projects").parentElement as HTMLElement;
+    expect(within(section).getByRole("link", { name: "Open project Zeta" })).toHaveAttribute("href", "/projects/20");
+    expect(screen.queryByText(/milestones? of this project drives?/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show the milestones that drive other projects" })).toBeNull();
+    expect(screen.queryByRole("table", { name: "Milestones that drive other projects" })).toBeNull();
+  });
+
+  test("a start and a milestone for the same project: the milestone's marks and table stay, the start sentence follows the table", async () => {
+    toggleOn();
+    const user = userEvent.setup();
+    view = startView([{ projectId: 20, projectName: "Zeta", milestoneIds: [1], drivenByStart: true }]);
+    renderPage();
+    await timeline();
+    expect(barOf("Discovery")).toHaveAccessibleName(/, drives the end of Zeta/);
+    expect(summaryBar()).toHaveAccessibleName(/, its start drives the end of Zeta/);
+    expect(document.querySelectorAll("[data-drives]")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-drives-start]")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Show the milestones that drive other projects" }));
+    const table = screen.getByRole("table", { name: "Milestones that drive other projects" });
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByText(/^The start of this project drives the end of 1 other project/)).toBeInTheDocument();
+  });
+
+  test("entries that are not by start add nothing to the summary row", async () => {
+    toggleOn();
+    view = startView(DRIVEN);
+    renderPage();
+    await timeline();
+    expect(summaryBar()).not.toHaveAttribute("data-critical");
+    expect(document.querySelector("[data-drives-start]")).toBeNull();
+    expect(screen.queryByText(/^The start of this project/)).toBeNull();
+  });
+
+  test("toggle off: the page is the one a view without the start entry draws", async () => {
+    const pageOf = (container: HTMLElement) => container.querySelector("main")?.innerHTML ?? "";
+    const normalized = (html: string) => html.replace(/mantine-[a-z0-9]+/g, "mantine-id").replace(/DndDescribedBy-\d+|DndLiveRegion-\d+/g, "dnd-id").replace(/[:«»_]r_?[a-z0-9]+[:«»_]/g, "id");
+    view = startView(BY_START);
+    const first = renderPage();
+    await timeline();
+    expect(summaryBar()).not.toHaveAttribute("data-critical");
+    expect(document.querySelector("[data-drives-start]")).toBeNull();
+    expect(screen.queryByText(/start drives/i)).toBeNull();
+    const withEntry = normalized(pageOf(first.container));
+    first.unmount();
+    view = startView(undefined);
+    const second = renderPage();
+    await timeline();
+    expect(withEntry).toContain("(whole project)");
+    expect(normalized(pageOf(second.container))).toBe(withEntry);
+  });
+
+  test("speaks Polish: the bar, the cell and the section", async () => {
+    await i18n.changeLanguage("pl");
+    toggleOn();
+    view = startView([
+      { projectId: 21, projectName: "Eta", milestoneIds: [], drivenByStart: true },
+      { projectId: 22, projectName: "Theta", milestoneIds: [], drivenByStart: true },
+    ]);
+    renderPage();
+    await screen.findByRole("grid", { name: "Oś czasu kamieni milowych" });
+    const cell = within(screen.getByRole("rowheader", { name: /\(cały projekt\)/ }).closest<HTMLElement>('[role="row"]') as HTMLElement).getAllByRole("gridcell")[2];
+    expect(cell).toHaveTextContent("początek wyznacza koniec 2 projektów");
+    expect(cell.querySelector("[data-drives-start]")).toHaveAttribute("title", "jego początek wyznacza koniec 2 projektów: Eta; Theta");
+    expect(screen.getByText("Początek tego projektu wyznacza koniec 2 innych projektów (zależności wychodzące z całego projektu nie mają luzu względem tych końców):")).toBeInTheDocument();
   });
 });

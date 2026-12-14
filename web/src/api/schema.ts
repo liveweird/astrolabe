@@ -4554,7 +4554,7 @@ export interface components {
             /** @description Team and project views. Present, and then `true`, only when `drivenProjects` was cut at its caps; absent otherwise. */
             drivenTruncated?: boolean;
         };
-        /** @description A project whose end milestones of the viewed team or project drive; the project is never the project of any of those milestones. */
+        /** @description A project whose end milestones of the viewed team or project, or the viewed project's own start, drive; the project is never the project of any of those milestones. */
         TeamDrivenProject: {
             /** Format: int32 */
             projectId: number;

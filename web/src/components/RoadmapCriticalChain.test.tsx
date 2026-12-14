@@ -1,7 +1,8 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { screen, within } from "@testing-library/react";
 import RoadmapCriticalChain from "./RoadmapCriticalChain";
 import type { RoadmapCriticalPath, RoadmapProject, RoadmapView } from "../api/roadmap";
+import i18n from "../i18n";
 import { renderWithProviders } from "../test/render";
 import { allProjects } from "../utils/roadmapRows";
 
@@ -25,6 +26,10 @@ const ALL = new Set([1, 2, 3]);
 const cells = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
 
 describe("RoadmapCriticalChain", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
   test("no block: nothing at all", () => {
     renderWithProviders(panel(viewOf(undefined), ALL));
     expect(screen.queryByRole("heading")).toBeNull();
@@ -110,5 +115,46 @@ describe("RoadmapCriticalChain", () => {
     renderWithProviders(panel(viewOf(chain([{ projectId: 3, slackDays: 0, critical: true, hops: 1 }])), ALL));
     expect(screen.queryByText("Drives other projects")).toBeNull();
     expect(screen.queryByRole("table", { name: /whose end/ })).toBeNull();
+  });
+  test("a start-only list (2.8.0): the start intro, and the count cell says 'the project's start' with no milestone count", () => {
+    const starting: RoadmapCriticalPath = { ...chain([]), drivenProjects: [{ projectId: 2, milestones: 0, drivenByStart: true }, { projectId: 3, milestones: 0, drivenByStart: true }] };
+    renderWithProviders(panel(viewOf(starting), ALL));
+    expect(screen.getByText("The start of Alpha also drives the end of 2 other projects: links from the whole project have no slack toward those ends. The table lists them; a project's page draws its whole chain.")).toBeInTheDocument();
+    expect(screen.queryByText(/Milestones of Alpha also drive/)).toBeNull();
+    expect(screen.queryByText(/Where the table says/)).toBeNull();
+    const table = screen.getByRole("table", { name: "Projects whose end Alpha drives" });
+    expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Project", "Program", "What drives its end"]);
+    expect(cells(table)).toEqual([
+      ["Beta", "Prog 2", "the project's start"],
+      ["Gamma", "Prog 3", "the project's start"],
+    ]);
+  });
+
+  test("a mixed list: the milestone intro (counting the milestone rows), the note about the start, and 'the project's start, 2 milestones'", () => {
+    const mixed: RoadmapCriticalPath = { ...chain([]), drivenProjects: [{ projectId: 2, milestones: 2, drivenByStart: true }, { projectId: 3, milestones: 1 }] };
+    renderWithProviders(panel(viewOf(mixed), ALL));
+    expect(screen.getByText(/^Milestones of Alpha also drive the end of 2 other projects: they have no slack toward those ends\./)).toBeInTheDocument();
+    expect(screen.getByText("Where the table says \"the project's start\", the start of Alpha itself drives that end (a link from the whole project).")).toBeInTheDocument();
+    expect(screen.queryByText(/^The start of Alpha also drives/)).toBeNull();
+    expect(cells(screen.getByRole("table", { name: "Projects whose end Alpha drives" }))).toEqual([
+      ["Beta", "Prog 2", "the project's start, 2 milestones"],
+      ["Gamma", "Prog 3", "1 milestone"],
+    ]);
+  });
+
+  test("a single start-only project: the singular start intro", () => {
+    renderWithProviders(panel(viewOf({ ...chain([]), drivenProjects: [{ projectId: 2, milestones: 0, drivenByStart: true }] }), ALL));
+    expect(screen.getByText("The start of Alpha also drives the end of 1 other project: a link from the whole project has no slack toward that end. The table lists it; its page draws its whole chain.")).toBeInTheDocument();
+  });
+
+  test("speaks Polish", async () => {
+    await i18n.changeLanguage("pl");
+    const mixed: RoadmapCriticalPath = { ...chain([]), drivenProjects: [{ projectId: 2, milestones: 2, drivenByStart: true }, { projectId: 3, milestones: 1 }] };
+    const { unmount } = renderWithProviders(panel(viewOf(mixed), ALL));
+    expect(screen.getByText("Tam, gdzie tabela podaje „początek projektu”, koniec wyznacza sam początek projektu Alpha (powiązanie wychodzące z całego projektu).")).toBeInTheDocument();
+    expect(cells(screen.getByRole("table", { name: "Projekty, których koniec wyznacza projekt Alpha" }))[0]?.[2]).toBe("początek projektu, 2 kamienie milowe");
+    unmount();
+    renderWithProviders(panel(viewOf({ ...chain([]), drivenProjects: [{ projectId: 2, milestones: 0, drivenByStart: true }, { projectId: 3, milestones: 0, drivenByStart: true }] }), ALL));
+    expect(screen.getByText(/^Początek projektu Alpha wyznacza też koniec 2 innych projektów \(powiązania wychodzące z całego projektu nie mają luzu względem tych końców\)\./)).toBeInTheDocument();
   });
 });

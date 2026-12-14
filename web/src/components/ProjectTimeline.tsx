@@ -4,7 +4,7 @@ import type { ProjectView } from "../api/milestones";
 import { useHolidays } from "../hooks/useHolidays";
 import { useTeamColours } from "../hooks/useTeamColours";
 import { useTimelineColumns } from "../hooks/useTimelineColumns";
-import { drivesByMilestone } from "../utils/drives";
+import { drivesByMilestone, NO_DRIVES, startDriven } from "../utils/drives";
 import { jiraTrayNote } from "../utils/flagSentences";
 import { jiraTrayBars, siteUrls, type JiraWindow } from "../utils/jiraBars";
 import { namesTwoPools } from "../utils/poolColumn";
@@ -100,11 +100,13 @@ export default function ProjectTimeline({
   const upstream = criticalPath ? upstreamIndex(view) : null;
   // The projects whose end each milestone drives (2.6.0): only while the toggle is on, so the toggle-off rows are the 2.5.x ones.
   const drives = criticalPath ? drivesByMilestone(view.criticalChain) : NO_DRIVES_BY_MILESTONE;
+  // The projects whose end this project's own START drives (2.8.0): the summary row's, only while the toggle is on.
+  const start = criticalPath ? startDriven(view.criticalChain) : NO_DRIVES;
   // The direct neighbours and, with the critical path on, the whole chain: one group of dimmed rows.
   const ghosts = ghostRows(view, criticalPath);
   const appended = { criticalPath, flagsColumn, poolColumn, trayBars: jiraTrayBars(view.unscheduled, jira, t), scheduleOnJira: actions.scheduleOnJira };
   const built = [
-    ...(summaryRowNeeded(view) || proposal !== undefined ? [summaryRow(view, t, conflicts, criticalPath, flagsColumn, poolColumn)] : []),
+    ...(summaryRowNeeded(view) || proposal !== undefined ? [summaryRow(view, t, conflicts, criticalPath, flagsColumn, poolColumn, start)] : []),
     ...milestoneRows(view, t, { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current, drives }),
     ...baselineRows(view, t, appended),
     ...jiraRows(view, t, appended),

@@ -51,3 +51,16 @@ export const drivesLine = (t: TFunction, drives: readonly TeamDrivenProject[]): 
 /** Every driven project's name in one sentence: the cell's `title` and the part of the bar's accessible description (`timeline.drives.bar`, translated whole, never concatenated). */
 export const drivesSentence = (t: TFunction, drives: readonly TeamDrivenProject[]): string =>
   t("timeline.drives.bar", { count: drives.length, project: drives[0]?.projectName ?? "", projects: drives.map((project) => project.projectName).join("; ") });
+
+/** The projects whose end THIS project's own start drives (2.8.0, `drivenByStart`: a zero-slack link out of the whole project); empty without the block, the key or such an entry. */
+export const startDriven = (chain: TeamCriticalChain | undefined): readonly TeamDrivenProject[] => {
+  const start = chain?.drivenProjects?.filter((project) => project.drivenByStart === true) ?? [];
+  return start.length === 0 ? NO_DRIVES : start;
+};
+
+/** The summary row's Slack cell: "start drives Z" for one project, "start drives 3 projects" for several (a plural family, `timeline.drives.startCell`). */
+export const startDrivesLine = (t: TFunction, start: readonly TeamDrivenProject[]): string => t("timeline.drives.startCell", { count: start.length, project: start[0]?.projectName ?? "" });
+
+/** The summary bar's part of the accessible description and the cell's `title` (`timeline.drives.startBar`, translated whole): "its start drives the end of Z". */
+export const startDrivesSentence = (t: TFunction, start: readonly TeamDrivenProject[]): string =>
+  t("timeline.drives.startBar", { count: start.length, project: start[0]?.projectName ?? "", projects: start.map((project) => project.projectName).join("; ") });

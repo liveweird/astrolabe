@@ -72,6 +72,9 @@ const CHAIN: RoadmapCriticalPath = {
 /** Taxes (Finance) drives the end of Audit (1 milestone) and Invoices (2): by name. */
 const TAXES_DRIVING: RoadmapCriticalPath = { projectId: 2, projects: [], pairs: [], drivenProjects: [{ projectId: 3, milestones: 1 }, { projectId: 1, milestones: 2 }] };
 
+/** What the pick of Taxes answers instead of `TAXES_DRIVING` while a test sets it (2.8.0: the start drives an end). */
+let taxesAnswer: RoadmapCriticalPath | null = null;
+
 const GONE = { type: "about:blank", title: "Bad Request", status: 400, detail: "Unknown or deleted project id: 3" };
 
 /** What the baseline-picked documents answer to ?criticalPath=N: the chain toward Audit (3) and the ends Taxes (2) drives. */
@@ -97,6 +100,7 @@ beforeEach(() => {
   viewUrls = [];
   threeIsGone = false;
   holdOne = null;
+  taxesAnswer = null;
   mockFetch = vi.fn((url: string) => {
     if (url.startsWith("/api/v1/views/roadmap")) {
       viewUrls.push(url);
@@ -115,7 +119,7 @@ beforeEach(() => {
         const criticalPath = { projectId: 1, projects: [{ projectId: 2, slackDays: 0, critical: true, hops: 1 }], pairs: [{ predecessorProjectId: 2, successorProjectId: 1 }] };
         return (holdOne ?? Promise.resolve()).then(() => jsonResponse(200, { ...view, criticalPath }));
       }
-      if (url.endsWith("?criticalPath=2")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: TAXES_DRIVING }));
+      if (url.endsWith("?criticalPath=2")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: taxesAnswer ?? TAXES_DRIVING }));
       if (url.endsWith("?criticalPath=4")) return Promise.resolve(jsonResponse(200, { ...view, criticalPath: { projectId: 4, projects: [], pairs: [] } }));
       if (url.endsWith("?criticalPath=99")) return Promise.resolve(jsonResponse(400, GONE));
       return Promise.resolve(jsonResponse(200, view));
@@ -333,6 +337,37 @@ describe("Roadmap page: the critical path to a picked project", () => {
       [3, "Flags"],
       [3, "Critical path to Taxes"],
       [3, "Dependencies"],
+    ]);
+  });
+
+  test("the picked project's START drives an end (2.8.0): a start-only list has its own intro and the count cell reads 'the project's start'; the rows and bars are not touched", async () => {
+    taxesAnswer = { projectId: 2, projects: [], pairs: [], drivenProjects: [{ projectId: 3, milestones: 0, drivenByStart: true }] };
+    const user = userEvent.setup();
+    renderWithProviders(<Roadmap />);
+    await waitForGrid();
+    await pickFromToolbar(user, "Taxes");
+    await screen.findByRole("heading", { level: 3, name: "Critical path to Taxes" });
+    expect(screen.getByText("Drives other projects")).toBeInTheDocument();
+    expect(screen.getByText(/^The start of Taxes also drives the end of 1 other project: a link from the whole project has no slack toward that end\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Milestones of Taxes also drive/)).toBeNull();
+    const table = screen.getByRole("table", { name: "Projects whose end Taxes drives" });
+    expect(within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([["Audit", "Billing", "the project's start"]]);
+    expect(criticalBars()).toEqual(["Taxes, 2026-02-02 to 2026-02-27, on the critical path, read-only"]);
+  });
+
+  test("a start and milestones together: the milestone intro plus the note, 'the project's start, 1 milestone'", async () => {
+    taxesAnswer = { projectId: 2, projects: [], pairs: [], drivenProjects: [{ projectId: 3, milestones: 1, drivenByStart: true }, { projectId: 1, milestones: 2 }] };
+    const user = userEvent.setup();
+    renderWithProviders(<Roadmap />);
+    await waitForGrid();
+    await pickFromToolbar(user, "Taxes");
+    await screen.findByRole("heading", { level: 3, name: "Critical path to Taxes" });
+    expect(screen.getByText(/^Milestones of Taxes also drive the end of 2 other projects/)).toBeInTheDocument();
+    expect(screen.getByText("Where the table says \"the project's start\", the start of Taxes itself drives that end (a link from the whole project).")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Projects whose end Taxes drives" });
+    expect(within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
+      ["Audit", "Billing", "the project's start, 1 milestone"],
+      ["Invoices", "Billing", "2 milestones"],
     ]);
   });
 

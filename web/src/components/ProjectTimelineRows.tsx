@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { Text } from "@mantine/core";
+import { Box, Text } from "@mantine/core";
 import type { TFunction } from "i18next";
 import type { DependencyEndpoint } from "../api/dependencies";
 import type { ProjectMilestone, ProjectView, UpstreamEntity } from "../api/milestones";
 import type { TeamDrivenProject } from "../api/teams";
 import { barList, baselineBars, newSince, removedRows } from "../utils/baselineOverlay";
-import { drivesSentence, isMarked, NO_DRIVES } from "../utils/drives";
+import { drivesSentence, isMarked, NO_DRIVES, startDrivesLine, startDrivesSentence } from "../utils/drives";
 import { idleBands } from "../utils/idleGaps";
 import { addDays } from "../utils/isoDate";
 import { baselineUnscheduledIds, jiraBar, jiraScheduleDates, jiraTrayRowId, jiraTrayRows, siteUrls, type JiraWindow } from "../utils/jiraBars";
@@ -21,6 +21,7 @@ import { MilestoneFlags } from "./MilestoneFlags";
 import MilestoneMenu, { type MilestoneActions } from "./MilestoneMenu";
 import NameCell from "./MilestoneNameCell";
 import PoolCell from "./PoolCell";
+import { SecondLine } from "./PlanProjectCells";
 import SlackCell from "./SlackCell";
 import TeamNameCell from "./TeamNameCell";
 import EntityLink from "./EntityLink";
@@ -57,10 +58,17 @@ export function bandsOf(view: ProjectView, t: TFunction): TimelineBandData[] {
  * The critical-path emphasis of one bar, applied only while the page's toggle is on: the bar's `emphasis` (the outline) and the suffixes of its accessible name. The outline is
  * `isMarked` (critical, or driving another project's end - `drives`, 2.6.0); the words are separate: ", on the critical path" only when the entity IS critical, and the drives
  * phrase (", drives the end of Z") only for a milestone that drives. A bar marked only because it drives says the second alone. Anything else keeps its name and carries no `emphasis` at all.
+ * The summary bar passes the projects its START drives (2.8.0) with `startDrivesSentence` instead: the same two rules, another sentence.
  */
-const emphasized = (t: TFunction, critical: boolean, describe: string, drives: readonly TeamDrivenProject[] = NO_DRIVES): Pick<TimelineBarData, "describe" | "emphasis"> => {
+const emphasized = (
+  t: TFunction,
+  critical: boolean,
+  describe: string,
+  drives: readonly TeamDrivenProject[] = NO_DRIVES,
+  sentence: (t: TFunction, drives: readonly TeamDrivenProject[]) => string = drivesSentence,
+): Pick<TimelineBarData, "describe" | "emphasis"> => {
   const named = critical ? `${describe}, ${t("timeline.bar.critical")}` : describe;
-  const said = drives.length > 0 ? `${named}, ${drivesSentence(t, drives)}` : named;
+  const said = drives.length > 0 ? `${named}, ${sentence(t, drives)}` : named;
   return isMarked({ critical }, drives) ? { describe: said, emphasis: "critical" } : { describe: said };
 };
 
@@ -82,9 +90,18 @@ const withConflicts = (t: TFunction, describe: string, count: number) => (count 
 
 /**
  * The summary row: the project itself as a dependency endpoint (its name, its derived span as a hollow bar; no bar while nothing is
- * scheduled). Present only while some link ends on the whole project.
+ * scheduled). Present only while some link ends on the whole project. `start` (2.8.0, empty while the toggle is off) = the projects whose end this project's own start drives: the bar is outlined and
+ * named for it, and the Slack cell says it in one dimmed line (`data-drives-start`; never `data-drives`, the milestone cells' marker).
  */
-export function summaryRow(view: ProjectView, t: TFunction, conflicts: ReadonlyMap<BarId, number>, criticalPath: boolean, flagsColumn: boolean, poolColumn: boolean): TimelineRowData {
+export function summaryRow(
+  view: ProjectView,
+  t: TFunction,
+  conflicts: ReadonlyMap<BarId, number>,
+  criticalPath: boolean,
+  flagsColumn: boolean,
+  poolColumn: boolean,
+  start: readonly TeamDrivenProject[] = NO_DRIVES,
+): TimelineRowData {
   const id = projectRowId(view.project.id);
   const { name } = view.project;
   return {
@@ -105,7 +122,15 @@ export function summaryRow(view: ProjectView, t: TFunction, conflicts: ReadonlyM
         null,
       ],
       flagsColumn ? "" : null,
-      criticalPath ? "" : null,
+      criticalPath ? (
+        start.length === 0 ? (
+          ""
+        ) : (
+          <Box key="slack" data-drives-start={start.length} title={startDrivesSentence(t, start)} style={{ minWidth: 0 }}>
+            <SecondLine>{startDrivesLine(t, start)}</SecondLine>
+          </Box>
+        )
+      ) : null,
       poolColumn ? "" : null,
     ),
     bars:
@@ -117,7 +142,7 @@ export function summaryRow(view: ProjectView, t: TFunction, conflicts: ReadonlyM
               start: view.span.start,
               end: view.span.end,
               label: name,
-              ...emphasized(t, criticalPath && summaryCritical(view), withConflicts(t, t("timeline.bar.summary", { name, start: view.span.start, end: view.span.end }), conflicts.get(id) ?? 0)),
+              ...emphasized(t, criticalPath && summaryCritical(view), withConflicts(t, t("timeline.bar.summary", { name, start: view.span.start, end: view.span.end }), conflicts.get(id) ?? 0), start, startDrivesSentence),
               editable: false,
               tone: "summary",
             },
