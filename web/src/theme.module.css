@@ -1227,11 +1227,13 @@ table.table {
    (inline, `timelineScale.ts`) holds while the bars, bands and the rest are decided one by one. A filled body keeps its fill, its ring's gap and a team tint
    (the frame's inline `--timeline-bar`, kept on purpose like the team swatch) and gets a CanvasText border; the held bar is Highlight; the baseline's shadow bar
    CanvasText. A warning is CanvasText plus a SHAPE (the overloaded column hatched, a violated arrow dashed, a drift edge dotted); Mark is not used (fixed yellow,
-   1.07:1 on white). The summary, proposal and Jira outlines stay as forced, deliberately. This block sits AFTER every rule it overrides (the handle, the arrows,
+   1.07:1 on white). The summary, proposal and Jira outlines stay as forced, deliberately. Every selector here carries a `:root` prefix: postcss-preset-mantine
+   lowers each `light-dark()` into a base rule plus `[data-mantine-color-scheme=dark] .x` (one class more), which would beat an equal-class override in the dark
+   scheme only; `:root .x` has the same specificity and sits later, so it wins in both. This block sits AFTER every rule it overrides (the handle, the arrows,
    the drop line, the today line, the strip, the bands; theme.test.ts). Structure only is pinned (theme.test.ts, the e2e forced-colours spec), never a colour:
    the system palette is the user's. */
 @media (forced-colors: active) {
-  .timelineGrid {
+  :root .timelineGrid {
     --timeline-bar: CanvasText;
     --timeline-critical: CanvasText;
     --timeline-ring: Highlight;
@@ -1248,97 +1250,100 @@ table.table {
   }
 
   /* The row's track holds its hatch image; its children opt back in, then the parts that draw with an image, a mix or a transparent border opt out again. */
-  .timelineTrack {
+  :root .timelineTrack {
     forced-color-adjust: none;
   }
 
-  .timelineTrack > * {
+  :root .timelineTrack > * {
     forced-color-adjust: auto;
   }
 
-  .timelineBandIdle,
-  .timelineBarGhost,
-  .timelineStripFill,
-  .timelineStripWipDot,
-  .timelineStripPoolOver,
-  .timelineStripFlowWarning {
+  :root .timelineBandIdle,
+  :root .timelineBarGhost,
+  :root .timelineStripFill,
+  :root .timelineStripWipDot,
+  :root .timelineStripPoolOver,
+  :root .timelineStripFlowWarning {
     forced-color-adjust: none;
   }
 
-  .timelineHeadWeekend {
+  :root .timelineHeadWeekend {
     forced-color-adjust: none;
     color: CanvasText;
   }
 
-  .timelineBarBody:not([data-tone]) {
+  :root .timelineBarBody:not([data-tone]) {
     forced-color-adjust: none;
     border: 1px solid CanvasText;
   }
 
-  .timelineBarBody.timelineBarDragging:not([data-tone]) {
+  :root .timelineBarBody.timelineBarDragging:not([data-tone]) {
     background: Highlight;
   }
 
-  .timelineBarBaseline {
+  :root .timelineBarBaseline {
     forced-color-adjust: none;
     background: CanvasText;
   }
 
-  .timelineBarGhost {
+  :root .timelineBarGhost {
     border-color: CanvasText;
   }
 
-  .timelineBandDrift { border-inline-style: dotted; background: transparent; }
+  :root .timelineBandDrift {
+    border-inline-style: dotted;
+    background: transparent;
+  }
 
-  .timelineBarWindow.timelineBarDragging {
+  :root .timelineBarWindow.timelineBarDragging {
     border-inline-color: Highlight;
   }
 
-  .timelineToday {
+  :root .timelineToday {
     forced-color-adjust: none;
     background: Highlight;
     opacity: 1;
   }
 
-  .timelineTodayTag {
+  :root .timelineTodayTag {
     forced-color-adjust: none;
     color: HighlightText;
     background: Highlight;
   }
 
-  .timelineHandle {
+  :root .timelineHandle {
     forced-color-adjust: none;
     box-sizing: border-box;
     background: Canvas;
     border: 1px solid CanvasText;
   }
 
-  .timelineHandle:hover {
+  :root .timelineHandle:hover {
     background: Highlight;
   }
 
-  .timelineCell:focus-visible,
-  .timelineHandle:focus-visible {
+  :root .timelineCell:focus-visible,
+  :root .timelineHandle:focus-visible {
     outline-color: Highlight;
   }
 
-  .timelineStripFillOverloaded {
+  :root .timelineStripFillOverloaded {
     background: repeating-linear-gradient(-45deg, CanvasText 0, CanvasText 2px, transparent 2px, transparent 6px);
   }
 
-  .timelineStripPoolOver {
+  :root .timelineStripPoolOver {
     outline-color: Canvas;
   }
 
-  .timelineArrow {
+  :root .timelineArrow {
     opacity: 1;
   }
 
-  .timelineArrowViolated {
+  :root .timelineArrowViolated {
     stroke-dasharray: 5 3;
   }
 
-  .timelineRowDropLine {
+  :root .timelineRowDropLine {
     background: Highlight;
   }
 }

@@ -522,7 +522,9 @@ The mechanism: the grid's tokens go to system colours; `.timelineTrack` opts out
 | Row drop line | Highlight |
 | Summary, proposal, Jira outlines | as forced (deliberate) |
 
-Pinned by: `theme.test.ts` (each rule, the reset-before-opt-outs order, the block after the rules it overrides). Proved by Chromium emulation (`emulateMedia({ forcedColors: "active", colorScheme })`, light and dark, screenshots read by eye); real Windows themes and Firefox are not walked.
+Every selector of the block is prefixed `:root `: postcss-preset-mantine lowers each `light-dark()` into a base rule plus `[data-mantine-color-scheme=dark] .x` (one class more), so an equal-class override would lose in the dark scheme only; `:root .x` ties it and sits later. The raw CSS keeps native `light-dark()`, so only the BUILT CSS shows the loss (check a forced-colours change against `vite build`, not the source file).
+
+Pinned by: `theme.test.ts` (each rule, the prefix on every selector, the reset-before-opt-outs order, the block after the rules it overrides). Proved by Chromium emulation (`emulateMedia({ forcedColors: "active", colorScheme })`, light and dark, screenshots read by eye); real Windows themes and Firefox are not walked.
 
 ## Print and export
 

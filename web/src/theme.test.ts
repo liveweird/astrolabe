@@ -251,43 +251,57 @@ describe("theme colour tokens (WCAG AA)", () => {
       "--timeline-hatch": "color-mix\\(in srgb, GrayText 30%, transparent\\)",
       "--timeline-idle-ink": "GrayText",
     };
-    const grid = /\.timelineGrid\s*\{([^}]*)\}/.exec(block)?.[1] ?? "";
+    const grid = /:root \.timelineGrid\s*\{([^}]*)\}/.exec(block)?.[1] ?? "";
     for (const [token, value] of Object.entries(tokens)) {
       expect(grid, token).toMatch(new RegExp(`${token}:\\s*${value};`));
     }
     // The track opts out, its children opt back in, THEN the per-part opt-outs (same specificity: later wins).
-    expect(block).toMatch(/\.timelineTrack\s*\{\s*forced-color-adjust:\s*none;/);
-    expect(block).toMatch(/\.timelineTrack > \*\s*\{\s*forced-color-adjust:\s*auto;/);
+    expect(block).toMatch(/:root \.timelineTrack\s*\{\s*forced-color-adjust:\s*none;/);
+    expect(block).toMatch(/:root \.timelineTrack > \*\s*\{\s*forced-color-adjust:\s*auto;/);
     expect(block).toMatch(
-      /\.timelineBandIdle,\s*\.timelineBarGhost,\s*\.timelineStripFill,\s*\.timelineStripWipDot,\s*\.timelineStripPoolOver,\s*\.timelineStripFlowWarning\s*\{\s*forced-color-adjust:\s*none;/,
+      /:root \.timelineBandIdle,\s*:root \.timelineBarGhost,\s*:root \.timelineStripFill,\s*:root \.timelineStripWipDot,\s*:root \.timelineStripPoolOver,\s*:root \.timelineStripFlowWarning\s*\{\s*forced-color-adjust:\s*none;/,
     );
-    for (const optOut of [".timelineBandIdle,", ".timelineHeadWeekend {", ".timelineBarBody:not([data-tone]) {", ".timelineToday {", ".timelineTodayTag {", ".timelineHandle {"]) {
-      expect(block.indexOf(".timelineTrack > *"), `the reset precedes ${optOut}`).toBeLessThan(block.indexOf(optOut));
+    for (const optOut of [":root .timelineBandIdle,", ":root .timelineHeadWeekend {", ":root .timelineBarBody:not([data-tone]) {", ":root .timelineToday {", ":root .timelineTodayTag {", ":root .timelineHandle {"]) {
+      expect(block.indexOf(":root .timelineTrack > *"), `the reset precedes ${optOut}`).toBeLessThan(block.indexOf(optOut));
     }
-    expect(block).toMatch(/\.timelineHeadWeekend\s*\{[^}]*forced-color-adjust:\s*none;[^}]*color:\s*CanvasText;/);
+    expect(block).toMatch(/:root \.timelineHeadWeekend\s*\{[^}]*forced-color-adjust:\s*none;[^}]*color:\s*CanvasText;/);
     // The filled bar body, the held and the baseline bar (1.30).
-    expect(block).toMatch(/\.timelineBarBody:not\(\[data-tone\]\)\s*\{[^}]*forced-color-adjust:\s*none;[^}]*border:\s*1px solid CanvasText;/);
-    expect(block).toMatch(/\.timelineBarBody\.timelineBarDragging:not\(\[data-tone\]\)\s*\{[^}]*background:\s*Highlight;/);
-    expect(block).toMatch(/\.timelineBarBaseline\s*\{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*CanvasText;/);
+    expect(block).toMatch(/:root \.timelineBarBody:not\(\[data-tone\]\)\s*\{[^}]*forced-color-adjust:\s*none;[^}]*border:\s*1px solid CanvasText;/);
+    expect(block).toMatch(/:root \.timelineBarBody\.timelineBarDragging:not\(\[data-tone\]\)\s*\{[^}]*background:\s*Highlight;/);
+    expect(block).toMatch(/:root \.timelineBarBaseline\s*\{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*CanvasText;/);
     // The edges: the ghost's dashed CanvasText, the drift band dotted, the held window bar Highlight.
-    expect(block).toMatch(/\.timelineBarGhost\s*\{\s*border-color:\s*CanvasText;/);
+    expect(block).toMatch(/:root \.timelineBarGhost\s*\{\s*border-color:\s*CanvasText;/);
     // Translucent shading and a transparent drift band, so the today line and the bands under a track stay visible on a weekend or holiday.
-    expect(block).toMatch(/\.timelineBandDrift\s*\{\s*border-inline-style:\s*dotted;\s*background:\s*transparent;/);
-    expect(block).toMatch(/\.timelineBarWindow\.timelineBarDragging\s*\{\s*border-inline-color:\s*Highlight;/);
+    expect(block).toMatch(/:root \.timelineBandDrift\s*\{\s*border-inline-style:\s*dotted;\s*background:\s*transparent;/);
+    expect(block).toMatch(/:root \.timelineBarWindow\.timelineBarDragging\s*\{\s*border-inline-color:\s*Highlight;/);
     // Today: the line and the pill in Highlight, the pill's text HighlightText.
-    expect(block).toMatch(/\.timelineToday\s*\{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*Highlight;[^}]*opacity:\s*1;/);
-    expect(block).toMatch(/\.timelineTodayTag\s*\{[^}]*forced-color-adjust:\s*none;[^}]*color:\s*HighlightText;[^}]*background:\s*Highlight;/);
+    expect(block).toMatch(/:root \.timelineToday\s*\{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*Highlight;[^}]*opacity:\s*1;/);
+    expect(block).toMatch(/:root \.timelineTodayTag\s*\{[^}]*forced-color-adjust:\s*none;[^}]*color:\s*HighlightText;[^}]*background:\s*Highlight;/);
     // The handles: a Canvas face with a CanvasText border, Highlight on hover and focus.
-    expect(block).toMatch(/\.timelineHandle\s*\{[^}]*forced-color-adjust:\s*none;[^}]*box-sizing:\s*border-box;[^}]*background:\s*Canvas;[^}]*border:\s*1px solid CanvasText;/);
-    expect(block).toMatch(/\.timelineHandle:hover\s*\{\s*background:\s*Highlight;/);
-    expect(block).toMatch(/\.timelineCell:focus-visible,\s*\.timelineHandle:focus-visible\s*\{\s*outline-color:\s*Highlight;/);
+    expect(block).toMatch(/:root \.timelineHandle\s*\{[^}]*forced-color-adjust:\s*none;[^}]*box-sizing:\s*border-box;[^}]*background:\s*Canvas;[^}]*border:\s*1px solid CanvasText;/);
+    expect(block).toMatch(/:root \.timelineHandle:hover\s*\{\s*background:\s*Highlight;/);
+    expect(block).toMatch(/:root \.timelineCell:focus-visible,\s*:root \.timelineHandle:focus-visible\s*\{\s*outline-color:\s*Highlight;/);
     // The strip: the overloaded column is a CanvasText hatch (a shape, not a hue), the pool diamond keeps a Canvas outline.
-    expect(block).toMatch(/\.timelineStripFillOverloaded\s*\{\s*background:\s*repeating-linear-gradient\(-45deg, CanvasText 0, CanvasText 2px, transparent 2px, transparent 6px\);/);
-    expect(block).toMatch(/\.timelineStripPoolOver\s*\{\s*outline-color:\s*Canvas;/);
+    expect(block).toMatch(/:root \.timelineStripFillOverloaded\s*\{\s*background:\s*repeating-linear-gradient\(-45deg, CanvasText 0, CanvasText 2px, transparent 2px, transparent 6px\);/);
+    expect(block).toMatch(/:root \.timelineStripPoolOver\s*\{\s*outline-color:\s*Canvas;/);
     // The arrows at full opacity (plain arrows are drawn at 0.7 in normal mode), a violated one dashed; the row drop line Highlight.
-    expect(block).toMatch(/\.timelineArrow\s*\{\s*opacity:\s*1;/);
-    expect(block).toMatch(/\.timelineArrowViolated\s*\{\s*stroke-dasharray:\s*5 3;/);
-    expect(block).toMatch(/\.timelineRowDropLine\s*\{\s*background:\s*Highlight;/);
+    expect(block).toMatch(/:root \.timelineArrow\s*\{\s*opacity:\s*1;/);
+    expect(block).toMatch(/:root \.timelineArrowViolated\s*\{\s*stroke-dasharray:\s*5 3;/);
+    expect(block).toMatch(/:root \.timelineRowDropLine\s*\{\s*background:\s*Highlight;/);
+    // Every selector of the block carries `:root `. postcss-preset-mantine lowers each `light-dark()` into a base rule plus `[data-mantine-color-scheme=dark] .x`
+    // (one class more), so an equal-class override here would lose in the dark scheme only (the handle kept its translucent white, the tokens kept their hues).
+    // `:root .x` ties that rule's specificity and is declared later. The raw file keeps native `light-dark()`, which is why only the built CSS shows the bug.
+    // The block has no nesting, so splitting on braces alternates selector list, body, selector list, body.
+    const selectors = block
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split(/[{}]/)
+      .filter((_, index) => index % 2 === 0)
+      .flatMap((list) => list.split(","))
+      .filter((selector) => selector.trim() !== "");
+    expect(selectors.length).toBeGreaterThan(20);
+    for (const selector of selectors) {
+      expect(selector.trim(), "a forced-colours selector").toMatch(/^:root \./);
+    }
     // The block sits AFTER every rule it overrides (same specificity, later wins): the grid's tokens, the bar rules, the handle, the arrows, the drop line, the
     // today line, the strip, the bands, the ghost and the track.
     const at = found?.index ?? -1;
