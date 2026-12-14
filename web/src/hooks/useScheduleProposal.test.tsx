@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { useScheduleProposal } from "./useScheduleProposal";
 import { teamViewKey, useTeamSchedule } from "./useTeamSchedule";
 import type { ScheduleProposal, TeamView } from "../api/teams";
+import { deferred } from "../test/deferred";
 import { jsonResponse } from "../test/http";
 
 const toast = vi.hoisted(() => vi.fn());
@@ -324,6 +325,39 @@ describe("accept", () => {
     await waitFor(() => expect(result.current.outcome).not.toBeNull());
     expect(bodies(/milestone-schedules$/)[1]).toMatchObject({ expectedRevision: 14, scopeHash: "c".repeat(64) });
     expect(result.current.rescoped).toBe(false);
+  });
+
+  test("a stale-revision 409 keeps the accept running (`applying`) until the plan reload is in: the mutation returns the core's refusal", async () => {
+    batchAnswer = jsonResponse(409, STALE);
+    const { result } = await opened();
+    // The `["plan"]` refetch stays pending behind the gate until the test lets it land.
+    const gate = deferred();
+    const invalidate = vi.spyOn(client, "invalidateQueries").mockReturnValue(gate.promise);
+    act(() => void result.current.accept());
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["plan"] }));
+    expect(result.current.stale).toBe(true);
+    // Everything that could have settled the accept has run: it still reads as running.
+    await act(async () => {});
+    expect(result.current.applying).toBe(true);
+    await act(async () => {
+      gate.resolve();
+    });
+    await waitFor(() => expect(result.current.applying).toBe(false));
+  });
+
+  test("a stale-scope 409 settles the accept at once, without waiting for the plan refresh (the fresh preview is never shown under a running accept)", async () => {
+    batchAnswer = jsonResponse(409, STALE_SCOPE);
+    const { result } = await opened();
+    const gate = deferred();
+    const invalidate = vi.spyOn(client, "invalidateQueries").mockReturnValue(gate.promise);
+    act(() => void result.current.accept());
+    await waitFor(() => expect(result.current.proposal?.revision).toBe(12));
+    await waitFor(() => expect(result.current.rescoped).toBe(true));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["plan"] }));
+    // The gate is still held: the refresh is under way, yet the accept is over.
+    expect(result.current.applying).toBe(false);
+    expect(bodies(/schedule-proposal$/)).toHaveLength(2);
+    gate.resolve();
   });
 
   test("a stale-scope refusal whose fresh proposal has nothing to show opens nothing and leaves the usual note", async () => {
