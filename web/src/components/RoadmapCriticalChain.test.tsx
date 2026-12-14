@@ -142,6 +142,17 @@ describe("RoadmapCriticalChain", () => {
     ]);
   });
 
+  test("a start-only row beside a milestone row: the intro counts only the milestone row, the table lists both", () => {
+    const mixed: RoadmapCriticalPath = { ...chain([]), drivenProjects: [{ projectId: 2, milestones: 0, drivenByStart: true }, { projectId: 3, milestones: 1 }] };
+    renderWithProviders(panel(viewOf(mixed), ALL));
+    expect(screen.getByText(/^Milestones of Alpha also drive the end of 1 other project: they have no slack toward that end\./)).toBeInTheDocument();
+    expect(screen.getByText("Where the table says \"the project's start\", the start of Alpha itself drives that end (a link from the whole project).")).toBeInTheDocument();
+    expect(cells(screen.getByRole("table", { name: "Projects whose end Alpha drives" }))).toEqual([
+      ["Beta", "Prog 2", "the project's start"],
+      ["Gamma", "Prog 3", "1 milestone"],
+    ]);
+  });
+
   test("a single start-only project: the singular start intro", () => {
     renderWithProviders(panel(viewOf({ ...chain([]), drivenProjects: [{ projectId: 2, milestones: 0, drivenByStart: true }] }), ALL));
     expect(screen.getByText("The start of Alpha also drives the end of 1 other project: a link from the whole project has no slack toward that end. The table lists it; its page draws its whole chain.")).toBeInTheDocument();

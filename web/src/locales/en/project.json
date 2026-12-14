@@ -176,8 +176,8 @@
     "intro_other": "{{count}} milestones of this project drive the end of other projects: they have no slack toward those ends. That is why an outlined bar can show slack toward this project's end; the second line of its Slack cell names the projects. The table below lists them; a project's page draws its whole chain.",
     "start_one": "The start of this project drives the end of {{count}} other project (a dependency from the whole project has no slack toward that end):",
     "start_other": "The start of this project drives the end of {{count}} other projects (dependencies from the whole project have no slack toward those ends):",
-    "truncated_one": "This project's milestones drive the end of more projects than the page lists: only one project is listed.",
-    "truncated_other": "This project's milestones drive the end of more projects than the page lists: the first {{count}} projects are listed."
+    "truncated_one": "This project drives the end of more projects than the page lists: only one project is listed.",
+    "truncated_other": "This project drives the end of more projects than the page lists: the first {{count}} projects are listed."
   },
   "summaryTag": "(whole project)",
   "ghostName": "{{project}} › {{name}}",

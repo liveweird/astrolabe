@@ -202,10 +202,10 @@
     "start_few": "Początek tego projektu wyznacza koniec {{count}} innych projektów (zależności wychodzące z całego projektu nie mają luzu względem tych końców):",
     "start_many": "Początek tego projektu wyznacza koniec {{count}} innych projektów (zależności wychodzące z całego projektu nie mają luzu względem tych końców):",
     "start_other": "Początek tego projektu wyznacza koniec {{count}} innych projektów (zależności wychodzące z całego projektu nie mają luzu względem tych końców):",
-    "truncated_one": "Kamienie milowe tego projektu wyznaczają koniec większej liczby projektów, niż wypisuje strona: wypisano tylko jeden projekt.",
-    "truncated_few": "Kamienie milowe tego projektu wyznaczają koniec większej liczby projektów, niż wypisuje strona: wypisano pierwsze {{count}} projekty.",
-    "truncated_many": "Kamienie milowe tego projektu wyznaczają koniec większej liczby projektów, niż wypisuje strona: wypisano pierwszych {{count}} projektów.",
-    "truncated_other": "Kamienie milowe tego projektu wyznaczają koniec większej liczby projektów, niż wypisuje strona: wypisano pierwszego {{count}} projektu."
+    "truncated_one": "Ten projekt wyznacza koniec większej liczby projektów, niż wypisuje strona: wypisano tylko jeden projekt.",
+    "truncated_few": "Ten projekt wyznacza koniec większej liczby projektów, niż wypisuje strona: wypisano pierwsze {{count}} projekty.",
+    "truncated_many": "Ten projekt wyznacza koniec większej liczby projektów, niż wypisuje strona: wypisano pierwszych {{count}} projektów.",
+    "truncated_other": "Ten projekt wyznacza koniec większej liczby projektów, niż wypisuje strona: wypisano pierwszego {{count}} projektu."
   },
   "summaryTag": "(cały projekt)",
   "ghostName": "{{project}} › {{name}}",

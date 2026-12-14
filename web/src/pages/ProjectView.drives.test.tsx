@@ -216,7 +216,7 @@ describe("Project view page: the milestones that drive another project's end", (
     view = viewOf({ drivenProjects: DRIVEN, drivenTruncated: true });
     renderPage();
     await timeline();
-    expect(screen.getByText("This project's milestones drive the end of more projects than the page lists: the first 3 projects are listed.")).toBeInTheDocument();
+    expect(screen.getByText("This project drives the end of more projects than the page lists: the first 3 projects are listed.")).toBeInTheDocument();
   });
 
   test("a project whose milestones drive nothing has no such part, and no marks, with the toggle on", async () => {

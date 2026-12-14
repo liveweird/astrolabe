@@ -155,7 +155,7 @@ describe("CriticalChain", () => {
   test("a cut list with only start entries still says so, counting the projects listed", () => {
     const chain: TeamCriticalChain = { members: [], links: [], truncated: false, drivenTruncated: true, drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [], drivenByStart: true }, { projectId: 21, projectName: "Eta", milestoneIds: [], drivenByStart: true }] };
     renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: [], criticalChain: chain } as unknown as ProjectView} />);
-    expect(screen.getByText("This project's milestones drive the end of more projects than the page lists: the first 2 projects are listed.")).toBeInTheDocument();
+    expect(screen.getByText("This project drives the end of more projects than the page lists: the first 2 projects are listed.")).toBeInTheDocument();
   });
 
   test("a start with no scheduled milestone page rows at all still mounts the part (the start needs no row)", () => {
