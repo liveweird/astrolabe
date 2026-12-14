@@ -207,6 +207,15 @@ describe("CriticalChain", () => {
       expect(screen.queryByText(/The way to the end of the projects this project drives/)).toBeNull();
     });
 
+    test("a cut way with no link and no dependency: the cut line shows, the arrows sentence does not (the page's own critical link still makes the table)", () => {
+      const view = viewOf([], false, [], { members: [], links: [], truncated: true, drivenChain: { members: [], links: [], dependencyIds: [], truncated: true } });
+      const own = { id: 701, predecessor: { kind: "MILESTONE", id: 1, name: "m1", projectId: 91, projectName: "P1", startDate: "2027-02-01", endDate: "2027-02-05" }, successor: { kind: "MILESTONE", id: 2, name: "m2", projectId: 7, projectName: "Mine", startDate: "2027-02-08", endDate: "2027-02-09" }, type: "FS", lagDays: 0, critical: true };
+      renderWithProviders(<CriticalChain view={{ ...view, dependencies: [own] } as unknown as ProjectView} />);
+      expect(screen.getByText("The way to the end of the projects this project drives is longer than the timeline shows: the rows and arrows nearest to this project are drawn.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Show the critical arrows" })).toBeInTheDocument();
+      expect(screen.queryByText(/The arrows below also include the way/)).toBeNull();
+    });
+
     test("without the key there is neither the sentence nor the cut line", () => {
       renderWithProviders(<CriticalChain view={viewOf([], false, [], { members: [], links: [], truncated: false, drivenProjects: WAY().drivenProjects })} />);
       expect(screen.queryByText(/The arrows below also include the way/)).toBeNull();

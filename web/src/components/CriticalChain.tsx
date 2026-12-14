@@ -47,6 +47,8 @@ export default function CriticalChain({ view }: { view: ProjectView }) {
   const { upstreamTruncated } = view.criticalPath;
   const arrows = criticalArrowRows(view, view.criticalChain);
   const driven = drivenRows(view, view.criticalChain);
+  const way = view.criticalChain.drivenChain;
+  const wayArrows = way !== undefined && (way.links.length > 0 || way.dependencyIds.length > 0);
   // The projects this project's own START drives (2.8.0): no milestone is behind them, so they have no table row, only a sentence and the links.
   const start = startDriven(view.criticalChain);
   // "Empty" means two things: no critical member upstream at all (the chain lies inside this project), or every one is drawn on the timeline.
@@ -79,7 +81,8 @@ export default function CriticalChain({ view }: { view: ProjectView }) {
           <Text size="sm" fw={600}>
             {t("project.critical.arrows")}
           </Text>
-          {view.criticalChain.drivenChain !== undefined && (
+          {/* A way with no link and no dependency (a cut block) has nothing to say about the arrows. */}
+          {wayArrows && (
             <Text size="sm" c="dimmed">
               {t("project.critical.drivenArrows")}
             </Text>

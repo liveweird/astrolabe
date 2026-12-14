@@ -333,6 +333,14 @@ describe("TeamTimeline with the way toward a driven project's end (2.9.0)", () =
     expect(within(rowOf("tg-up")).getByRole("img", { name: /on the critical chain of Invoices, Eta, read-only$/ })).toBeInTheDocument();
   });
 
+  test("a member in both lists is ONE row: its slack cell reads '0 critical path' and its bar names the chain projects of both blocks", () => {
+    renderTimeline(drivenView(), true);
+    expect(names().filter((name) => name?.startsWith("tg-up"))).toHaveLength(1);
+    expect(within(rowOf("tg-up")).getAllByRole("gridcell").slice(0, 4).map((cell) => cell.textContent)).toEqual(["Alpha", "", "0 critical path", ""]);
+    expect(within(rowOf("tg-up")).getAllByRole("img")).toHaveLength(1);
+    expect(within(rowOf("tg-up")).getByRole("img")).toHaveAccessibleName("tg-up, Platform, Alpha, 2042-01-12 to 2042-01-16, on the critical chain of Invoices, Eta, read-only");
+  });
+
   test("every link of the way is a heavy arrow, the dependencies[] row on it too (its own critical is false), and a link in no list is not", () => {
     const heavy = renderTimeline(drivenView(), true);
     expect(arrows()).toEqual([

@@ -55,6 +55,8 @@ export default function TeamCriticalChain({ view, chain }: { view: Pick<TeamView
   const memberCount = chain?.members.length ?? 0;
   // The rows the way toward a driven project's end adds to the chain's own (2.9.0): `shownChain` merges the two lists, one row per kind + id.
   const drivenCount = (shownChain(chain)?.members.length ?? 0) - memberCount;
+  // The chain has no member of its own but the way has: the way's sentence stands alone ("more" would count from nothing, and the table is not only this team's own milestones).
+  const wayOnly = memberCount === 0 && drivenCount > 0;
   return (
     <Stack gap="xs">
       <Title order={3} size="h4">
@@ -62,7 +64,7 @@ export default function TeamCriticalChain({ view, chain }: { view: Pick<TeamView
       </Title>
       {/* Nothing is said of a chain that has not arrived: the plain document is on screen, with the team's own critical links alone.
           With no arrow the chain's sentences name a table that is not there. */}
-      {chain !== undefined && rows.length > 0 && (
+      {chain !== undefined && rows.length > 0 && !wayOnly && (
         <Text size="sm" c="dimmed">
           {memberCount === 0 ? t("teams.view.chain.introNone") : t("teams.view.chain.intro", { count: memberCount })}
         </Text>
@@ -74,7 +76,7 @@ export default function TeamCriticalChain({ view, chain }: { view: Pick<TeamView
       )}
       {chain !== undefined && rows.length > 0 && drivenCount > 0 && (
         <Text size="sm" c="dimmed">
-          {t("teams.view.chain.drivenIntro", { count: drivenCount })}
+          {t(wayOnly ? "teams.view.chain.drivenIntroOnly" : "teams.view.chain.drivenIntro", { count: drivenCount })}
         </Text>
       )}
       {chain?.drivenChain?.truncated === true && rows.length > 0 && (

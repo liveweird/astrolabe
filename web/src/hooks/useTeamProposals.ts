@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ScheduleProposal, TeamView } from "../api/teams";
 import { ghostRowId } from "../utils/dependencyArrows";
+import { shownChain } from "../utils/drivenChain";
 import { drawnMoves, overlayCheck } from "../utils/scheduleProposal";
 import { linkedTeamIds, teamRunPreview } from "../utils/teamRunPreview";
 import { applyAcceptedBatch } from "../utils/teamViewUpdate";
@@ -71,7 +72,8 @@ export function useTeamProposals(teamId: number, announce: (text: string) => voi
   const ticksAll = run !== null && together.canAccept && movesOf(run).every((move) => tickable.has(move.milestoneId));
   const followed = useTickedProjects(run, check, ticksAll);
   const dependencies = view?.dependencies;
-  const chainMembers = chain ? view?.criticalChain?.members : undefined;
+  // The rows the critical chain draws: its own members and the way toward a driven project's end (2.9.0), merged as the page draws them.
+  const chainMembers = chain ? shownChain(view?.criticalChain)?.members : undefined;
   const preview = useMemo(
     () =>
       run === null || dependencies === undefined

@@ -85,7 +85,7 @@ beforeEach(() => {
   } as unknown as TeamView;
   mockFetch = vi.fn((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
-    if (url === "/api/v1/views/team/1") return holdView ? holdView.then(() => jsonResponse(200, VIEW)) : Promise.resolve(jsonResponse(200, VIEW));
+    if (url === "/api/v1/views/team/1" || url === "/api/v1/views/team/1?criticalChain=true") return holdView ? holdView.then(() => jsonResponse(200, VIEW)) : Promise.resolve(jsonResponse(200, VIEW));
     if (url === PER_TEAM_URL) return Promise.resolve(jsonResponse(200, SOLO));
     if (url === RUN_URL) return Promise.resolve(jsonResponse(200, RUN));
     if (url === TEAMS_URL) return Promise.resolve(jsonResponse(200, { items: manages.map((id) => ({ id, name: `Team ${id}` })), truncated: false }));
@@ -194,6 +194,29 @@ describe("together (teams chosen)", () => {
     expect(result.current.proposals.preview?.byRow.get("ghost:m:31")?.drawn).toBe(true);
     act(() => result.current.proposals.toggle(21));
     expect(result.current.proposals.preview?.rows.map((entry) => [entry.id, entry.drawn])).toEqual([[21, false]]);
+  });
+
+  test("Critical path on: a run entry that is a member of the way toward a driven end only (2.9.0) is a chain row, its proposed dates are in preview.days", async () => {
+    const wayOnly = { kind: "MILESTONE" as const, id: 31, name: "g1", projectId: 7, projectName: "Invoices", teamId: 3, teamName: "Gamma", startDate: "2042-03-09", endDate: "2042-03-10", hops: 1, chainOf: [31] };
+    VIEW = { ...VIEW, criticalChain: { members: [], links: [], truncated: false, drivenChain: { members: [wayOnly], links: [], dependencyIds: [], truncated: false } } } as unknown as TeamView;
+    const draws = async (chainOn: boolean) => {
+      const rendered = renderHook(
+        () => {
+          const schedule = useTeamSchedule(1, null, chainOn);
+          return { schedule, proposals: useTeamProposals(1, announce, schedule.placeholder, null, chainOn, schedule.view) };
+        },
+        { wrapper },
+      );
+      await waitFor(() => expect(rendered.result.current.schedule.view).toBeDefined());
+      act(() => rendered.result.current.proposals.picker.onChange([2, 3]));
+      await waitFor(() => expect(rendered.result.current.proposals.rights.ready).toBe(true));
+      act(() => void rendered.result.current.proposals.propose());
+      await waitFor(() => expect(rendered.result.current.proposals.preview).not.toBeNull());
+      return rendered.result.current.proposals.preview;
+    };
+    // Gamma's 31 is linked to nothing: off, it has no row and its proposed dates stay out of the range
+    expect((await draws(false))?.days).not.toContain("2042-04-20");
+    expect((await draws(true))?.days).toEqual(expect.arrayContaining(["2042-04-20", "2042-04-21", "2042-03-09"]));
   });
 
   test("accept sends the run's one accept with acceptTeamIds = the teams of the ticked moves (an unticked team drops out)", async () => {

@@ -517,6 +517,33 @@ describe("Project view page: the way toward a driven project's end", () => {
     expect(heavyArrows()).toEqual(["501", "502"]);
   });
 
+  test("members that stand on a neighbour project's row (same days) add their driven projects to that ONE row: the union in its line, its title and the outline", async () => {
+    toggleOn();
+    // Zeta is a neighbour (a link of this page ends on the project); two milestones of it span the very same days and lie on the way to different projects' ends.
+    const ZETA_SPAN = { startDate: "2027-02-08", endDate: "2027-02-12" };
+    const zetaEnd = (id: number, name: string, chainOf: number[]) => ({ ...way("MILESTONE", id, name, 20, ZETA_SPAN.startDate, ZETA_SPAN.endDate, 2), projectName: "Zeta", chainOf });
+    const ZETA_END_NEIGHBOUR = { kind: "PROJECT" as const, id: 20, name: "Zeta", projectId: 20, projectName: "Zeta", teamId: null, teamName: null, ...ZETA_SPAN };
+    const TO_ZETA: ProjectDependency = { ...DISCOVERY_TO_OUTSIDE, id: 52, successor: ZETA_END_NEIGHBOUR as unknown as ProjectDependency["successor"] };
+    view = {
+      ...viewOf({
+        drivenProjects: [
+          { projectId: 22, projectName: "Theta", milestoneIds: [1] },
+          { projectId: 20, projectName: "Zeta", milestoneIds: [1] },
+        ],
+        drivenChain: { members: [zetaEnd(61, "Zeta build", [20]), zetaEnd(62, "Zeta launch", [22])], links: [], dependencyIds: [52], truncated: false },
+      }),
+      dependencies: [TO_ZETA],
+    };
+    renderPage();
+    await timeline();
+    const row = ghostRowNamed(/^Zeta - open project Zeta$/);
+    expect(row.querySelector("[data-critical]")).not.toBeNull();
+    expect(row.querySelector("[data-drives]")).toHaveAttribute("title", "drives the end of 2 projects: Theta; Zeta");
+    expect(within(row).getAllByRole("gridcell")[2]).toHaveTextContent(/^—.*drives 2 projects$/);
+    // the members have no row of their own: they stand on the project's
+    expect(screen.queryByRole("link", { name: /Zeta build|Zeta launch/ })).toBeNull();
+  });
+
   test("a cut way says so in the section", async () => {
     toggleOn();
     view = wayView({ ...WAY_CHAIN, drivenChain: { ...WAY_CHAIN.drivenChain!, truncated: true } });
