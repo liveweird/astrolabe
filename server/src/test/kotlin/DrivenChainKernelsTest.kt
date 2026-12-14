@@ -92,6 +92,17 @@ class DrivenChainKernelsTest {
     }
 
     @Test
+    fun `a project the team works on is a member at hops 0 when a tight link leaves its end, reached by containment`() {
+        // The page owns milestone 1, the last (here the only) end of project A: END(m1) -> END(A) by containment, END(A) -FS-> y1 -> z1.
+        val milestones = listOf(m(1u, a, 0), m(5u, y, 1), m(3u, z, 2))
+        val links = listOf(link(101u, projectRef(a), ms(5u)), link(102u, ms(5u), ms(3u)))
+        val r = paths(mapOf(z to Drivers(listOf(1u))), milestones, links, own = setOf(1u))
+        assertEquals(listOf(member(projectRef(a), 0, z), member(ms(5u), 1, z), member(ms(3u), 2, z)), r.members)
+        assertEquals(setOf(101u, 102u), r.memberLinkIds, "the link out of the project's end names two members: it is no page link")
+        assertEquals(emptySet(), r.pageLinkIds)
+    }
+
+    @Test
     fun `a violated link, a one-day gap and an unscheduled end each end the path`() {
         val violated = listOf(m(1u, a, 1), m(5u, y, 1), m(3u, z, 2))
         val viol = toZ(violated, listOf(link(101u, ms(1u), ms(5u)), link(102u, ms(5u), ms(3u))))
@@ -202,6 +213,17 @@ class DrivenChainKernelsTest {
             val to = milestones.filter { it.projectId > from.toUInt() }.random(random)
             links.add(link(next++, projectRef(from.toUInt()), ms(to.id), DependencyType.FS, 0))
         }
+        // Project-START links (SS or SF) toward a milestone of the same or a higher project: the drivers of a start-driven row.
+        val projectStart = milestones.groupBy { it.projectId }.mapValues { (_, own) -> own.minOf { slot(it.id) } }
+        repeat(40) {
+            val from = 1 + random.nextInt(5)
+            val to = milestones.filter { it.projectId >= from.toUInt() }.random(random)
+            val type = if (random.nextBoolean()) DependencyType.SS else DependencyType.SF
+            val gap = slot(to.id) - projectStart.getValue(from.toUInt())
+            val wanted = if (type == DependencyType.SS) gap == 0 else gap == 1
+            val lag = if (type == DependencyType.SF) 10 else 0
+            if (wanted || random.nextInt(10) == 0) links.add(link(next++, projectRef(from.toUInt()), ms(to.id), type, lag))
+        }
         return milestones to links
     }
 
@@ -251,4 +273,134 @@ class DrivenChainKernelsTest {
             assertTrue(r.memberLinkIds.intersect(r.pageLinkIds).isEmpty())
         }
     }
+
+    @Test
+    fun `the paths equal an independent oracle - the critical links forward-reachable from the drivers, their entities and their hops`() {
+        var startTargets = 0
+        var members = 0
+        for (seed in 1..100) {
+            val (milestones, links) = randomWorld(seed)
+            val oracle = ChainOracle(milestones, links)
+            for (project in 1u..6u) {
+                val own = page(milestones, project)
+                val byMilestones = CriticalPathKernels.drivenEnds(own, milestones, links, WorkingCalendar.MON_FRI)
+                val byStart = CriticalPathKernels.startDrivenEnds(project, milestones, links, WorkingCalendar.MON_FRI)
+                val driven = (byMilestones.keys + byStart).sorted()
+                    .associateWith { Drivers(byMilestones[it].orEmpty(), project.takeIf { _ -> it in byStart }) }
+                val r = paths(driven, milestones, links, own, setOf(project))
+                val expectedMembers = HashMap<EndpointRef, Pair<Int, Set<UInt>>>()
+                val expectedLinks = HashSet<UInt>()
+                val expectedPageLinks = HashSet<UInt>()
+                for ((target, drivers) in driven) {
+                    val critical = CriticalPathKernels.analyse(target, milestones, links, WorkingCalendar.MON_FRI).criticalDependencies
+                    val reach = oracle.distances(drivers)
+                    for (e in oracle.pathLinks(drivers, critical, reach)) {
+                        val named = listOf(e.from.ref, e.to.ref)
+                        val outside = named.filterNot { it.isOwn(own, project) }
+                        (if (outside.size < named.size) expectedPageLinks else expectedLinks).add(checkNotNull(e.link))
+                        for (ref in outside) {
+                            val hops = oracle.hopsOf(ref, reach)
+                            expectedMembers.merge(ref, hops to setOf(target)) { (h1, c1), (h2, c2) -> minOf(h1, h2) to c1 + c2 }
+                        }
+                    }
+                    if (drivers.startOf != null) startTargets++
+                }
+                val actual = r.members.associate { it.ref to (it.hops to it.chainOf.toSet()) }
+                assertEquals(expectedMembers, actual, "seed $seed, page $project: members, hops and chainOf")
+                assertEquals(r.members.size, actual.size, "seed $seed, page $project: a member once")
+                assertEquals(expectedLinks, r.memberLinkIds, "seed $seed, page $project: links between members")
+                assertEquals(expectedPageLinks, r.pageLinkIds, "seed $seed, page $project: the page's own dependencies")
+                members += actual.size
+            }
+        }
+        assertTrue(members > 150 && startTargets > 20, "the worlds exercise the oracle ($members members, $startTargets start-driven)")
+    }
+
+    private fun EndpointRef.isOwn(own: Set<UInt>, project: UInt) =
+        if (kind == EndpointKind.MILESTONE) id in own else id == project
+}
+
+/** A point of the oracle's graph: the start or the end of a milestone or a project. */
+private data class Pt(val ref: EndpointRef, val start: Boolean)
+
+/** One tight edge of the oracle's graph; [link] is the dependency's id, null for containment and a milestone's own start-to-end. */
+private class OEdge(val from: Pt, val to: Pt, val link: UInt?)
+
+/**
+ * The oracle of the driven chain, written without the kernel's graph primitives: working-day values straight from the weekly slot
+ * (a milestone in week w is the half-open [5w, 5w + 5), a project spans its milestones), the tight edges (slack 0) from first
+ * principles, and a plain relaxation for the fewest links from the drivers. [pathLinks] keeps a tight link that
+ * `CriticalPathKernels.analyse(Z)` names critical (it reaches Z's end over tight edges) whose `from` point a driver reaches, or that
+ * leaves a start driver's START(project).
+ */
+private class ChainOracle(private val milestones: List<PlanMilestoneFact>, links: List<PlanLinkFact>) {
+    private val value = HashMap<Pt, Int>()
+    private val tight = ArrayList<OEdge>()
+
+    init {
+        val epoch = LocalDate.parse("2027-02-01")
+        for (m in milestones) {
+            val week = java.time.temporal.ChronoUnit.WEEKS.between(epoch, checkNotNull(m.span).start).toInt()
+            val ref = milestoneRef(m.id)
+            val project = projectRef(m.projectId)
+            value[Pt(ref, true)] = 5 * week
+            value[Pt(ref, false)] = 5 * week + 5
+            value.merge(Pt(project, true), 5 * week, ::minOf)
+            value.merge(Pt(project, false), 5 * week + 5, ::maxOf)
+        }
+        fun add(from: Pt, to: Pt, offset: Int, link: UInt?) {
+            val a = value[from] ?: return
+            val b = value[to] ?: return
+            if (b - a - offset == 0) tight.add(OEdge(from, to, link))
+        }
+        for (m in milestones) {
+            val ref = milestoneRef(m.id)
+            val project = projectRef(m.projectId)
+            add(Pt(ref, true), Pt(ref, false), 5, null)
+            add(Pt(project, true), Pt(ref, true), 0, null)
+            add(Pt(ref, false), Pt(project, false), 0, null)
+        }
+        for (l in links) {
+            val from = Pt(l.predecessor, l.type == DependencyType.SS || l.type == DependencyType.SF)
+            val to = Pt(l.successor, l.type == DependencyType.SS || l.type == DependencyType.FS)
+            add(from, to, l.lagDays, l.id)
+        }
+    }
+
+    /** The links leaving START(project) for something outside the project: a start driver's first step. */
+    private fun startLinks(project: UInt?): List<OEdge> {
+        if (project == null) return emptyList()
+        val inside = milestones.filter { it.projectId == project }.map { it.id }.toSet()
+        return tight.filter {
+            it.link != null && it.from == Pt(projectRef(project), true) &&
+                !(it.to.ref.kind == EndpointKind.MILESTONE && it.to.ref.id in inside)
+        }
+    }
+
+    /** The fewest links from the drivers to each point: START of a driver milestone 0, the far end of a start link 1, then relax. */
+    fun distances(drivers: Drivers): Map<Pt, Int> {
+        val dist = HashMap<Pt, Int>()
+        for (id in drivers.milestoneIds) if (Pt(milestoneRef(id), true) in value) dist[Pt(milestoneRef(id), true)] = 0
+        for (e in startLinks(drivers.startOf)) dist.merge(e.to, 1, ::minOf)
+        do {
+            var changed = false
+            for (e in tight) {
+                val here = dist[e.from] ?: continue
+                val there = here + (if (e.link != null) 1 else 0)
+                if (there < (dist[e.to] ?: Int.MAX_VALUE)) {
+                    dist[e.to] = there
+                    changed = true
+                }
+            }
+        } while (changed)
+        return dist
+    }
+
+    fun pathLinks(drivers: Drivers, critical: Set<UInt>, reach: Map<Pt, Int>): List<OEdge> {
+        val starts = startLinks(drivers.startOf).toSet()
+        return tight.filter { it.link != null && it.link in critical && (it.from in reach || it in starts) }
+    }
+
+    fun hopsOf(ref: EndpointRef, reach: Map<Pt, Int>): Int =
+        checkNotNull(listOf(true, false).mapNotNull { reach[Pt(ref, it)] }.minOrNull()) { "$ref is named by a path link: reached" }
 }

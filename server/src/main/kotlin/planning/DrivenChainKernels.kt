@@ -14,8 +14,9 @@ class Drivers(val milestoneIds: Collection<UInt>, val startOf: UInt? = null)
 data class DrivenMember(val ref: EndpointRef, val hops: Int, val chainOf: List<UInt>)
 
 /**
- * The paths [DrivenChainKernels.pathsToEnds] found: the [members] (every entity a path link names, the page's own rows left out), the
- * links between two of them ([memberLinkIds]) and the links with an end in the page's own rows ([pageLinkIds], its `dependencies[]`).
+ * The paths [DrivenChainKernels.pathsToEnds] found: the [members] (every entity a path link names, the page's own rows left out; in a
+ * deterministic order of their own, the order a response shows is `assembleCriticalChain`'s), the links between two of them
+ * ([memberLinkIds]) and the links with an end in the page's own rows ([pageLinkIds], its `dependencies[]`).
  */
 class DrivenPaths(val members: List<DrivenMember>, val memberLinkIds: Set<UInt>, val pageLinkIds: Set<UInt>) {
     companion object {
@@ -49,13 +50,14 @@ object DrivenChainKernels {
         val chainOf = HashMap<EndpointRef, TreeSet<UInt>>()
         val memberLinks = HashSet<UInt>()
         val pageLinks = HashSet<UInt>()
+        val startLinksOf = HashMap<UInt, List<Edge>>()
 
         fun own(ref: EndpointRef) =
             if (ref.kind == EndpointKind.MILESTONE) ref.id in ownMilestones else ref.id in ownProjects
 
         for ((z, drivers) in TreeMap(driven)) {
             val toEnd = reaching(TimePoint(EndpointRef(EndpointKind.PROJECT, z), TimeSide.END), into)
-            val startLinks = startLinks(drivers.startOf, out, milestones)
+            val startLinks = drivers.startOf?.let { startLinksOf.getOrPut(it) { startLinks(it, out, milestones) } }.orEmpty()
             val hops = forwardHops(drivers, startLinks, out)
             val onPath = HashMap<UInt, Edge>()
             for (point in hops.keys) for (e in out[point].orEmpty()) if (e.linkId != null && e.to in toEnd) onPath[e.linkId] = e
@@ -71,12 +73,12 @@ object DrivenChainKernels {
             }
         }
         val members = nearest.map { (ref, hops) -> DrivenMember(ref, hops, chainOf.getValue(ref).toList()) }
+        // A stable order for callers and tests; what a response lists, and in which order, is assembleCriticalChain's (MEMBER_ORDER).
         return DrivenPaths(members.sortedWith(compareBy({ it.hops }, { it.ref.kind }, { it.ref.id })), memberLinks, pageLinks)
     }
 
     /** The tight links leaving START([project]) for something outside the project (a link to its own milestone is not followed). */
-    private fun startLinks(project: UInt?, out: Map<TimePoint, List<Edge>>, milestones: Collection<PlanMilestoneFact>): List<Edge> {
-        if (project == null) return emptyList()
+    private fun startLinks(project: UInt, out: Map<TimePoint, List<Edge>>, milestones: Collection<PlanMilestoneFact>): List<Edge> {
         val own = milestones.filter { it.projectId == project }.mapTo(HashSet()) { it.id }
         return out[TimePoint(EndpointRef(EndpointKind.PROJECT, project), TimeSide.START)].orEmpty()
             .filter { it.linkId != null && !(it.to.entity.kind == EndpointKind.MILESTONE && it.to.entity.id in own) }

@@ -64,7 +64,7 @@ ch.nokillswit.DeviationScopeNodesTest	0.9
 ch.nokillswit.DeviationViewAckTest	1.9
 ch.nokillswit.DeviationViewScopeTest	1.4
 ch.nokillswit.DeviationViewTest	1.5
-ch.nokillswit.DrivenChainKernelsTest	0.0
+ch.nokillswit.DrivenChainKernelsTest	0.5
 ch.nokillswit.DurationConfigBoundsTest	0.1
 ch.nokillswit.EncryptedAtRestBootTest	0.3
 ch.nokillswit.ExternalFlagsTest	0.0

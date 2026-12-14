@@ -1,11 +1,11 @@
 package ch.nokillswit
 
+import ch.nokillswit.infra.time.WorkingCalendar
 import ch.nokillswit.planning.ChainRef
 import ch.nokillswit.planning.CriticalChain
 import ch.nokillswit.planning.CriticalPathResult
 import ch.nokillswit.planning.CriticalPathsLoad
 import ch.nokillswit.planning.DaySpan
-import ch.nokillswit.infra.time.WorkingCalendar
 import ch.nokillswit.planning.DependencyType
 import ch.nokillswit.planning.DrivenPage
 import ch.nokillswit.planning.EndpointKind
@@ -17,14 +17,14 @@ import ch.nokillswit.planning.TeamCriticalChain
 import ch.nokillswit.planning.TeamDrivenProject
 import ch.nokillswit.planning.teamCriticalChain
 import ch.nokillswit.planning.withDriven
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The pure assembly of the team view's `criticalChain` block (`teamCriticalChain`): the union of the per-project chains, one member
