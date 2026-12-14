@@ -232,6 +232,9 @@ object CriticalPathKernels {
         calendar: WorkingCalendar,
     ): List<UInt> {
         val start = TimePoint(EndpointRef(EndpointKind.PROJECT, projectId), TimeSide.START)
+        // Most projects have no SS/SF link out of their own start: skip the edge build then.
+        val fromStart = setOf(DependencyType.SS, DependencyType.SF)
+        if (links.none { it.predecessor == start.entity && it.type in fromStart }) return emptyList()
         val (_, out) = tightEdges(Values(milestones, calendar), milestones, links)
         val own = milestones.filter { it.projectId == projectId }.mapTo(HashSet()) { it.id }
         val heads = out[start].orEmpty()
