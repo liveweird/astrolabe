@@ -258,6 +258,34 @@ class ViewValidatorInputsTest {
     }
 
     @Test
+    fun `a rename of a driven chain member's team moves the team view's tag with the parameter and the project view's`() =
+        testApplication {
+            usePostgresTestcontainer()
+            val w = planWorld("vidc", teams = true)
+            val t = w.requireTeams()
+            // p1 (the viewed team and project) -> y1 -> z1: p1 drives Y's and Z's ends; z1 (a third team) is a member of the driven chain
+            // two links away and is named in no dependencies[] row and in no chain member.
+            val far = TestTeams.seed("0vi-${planName("dfar")}", null)
+            val y = secondProject(w, "vidc-y")
+            val z = secondProject(w, "vidc-z")
+            val p1 = TestPlan.milestone(w.projectId, t.teamId, "p1").also { TestPlan.schedule(it, "2027-02-01", "2027-02-05") }
+            val y1 = TestPlan.milestone(y.projectId, t.otherTeamId, "y1").also { TestPlan.schedule(it, "2027-02-08", "2027-02-12") }
+            val z1 = TestPlan.milestone(z.projectId, far, "z1").also { TestPlan.schedule(it, "2027-02-15", "2027-02-19") }
+            TestPlan.dependency(milestoneRef(p1), milestoneRef(y1))
+            TestPlan.dependency(milestoneRef(y1), milestoneRef(z1))
+            val plain = "/api/v1/views/team/${t.teamId}"
+            val withChain = "$plain?criticalChain=true"
+            val project = "/api/v1/views/project/${w.projectId}"
+            val client = w.stranger.client
+            val plainTag = client.assertRevalidates(plain)
+            val renamed = "0vi-renamed-${planName("dfar")}"
+            client.followsWrite(mapOf(withChain to renamed, project to renamed)) {
+                w.admin.client.putJson("/api/v1/teams/$far", TeamUpdateRequest(renamed, null, null)).ok("rename the member's team")
+            }
+            assertEquals(HttpStatusCode.NotModified, client.conditional(plain, plainTag).status, "the plain document holds no such name")
+        }
+
+    @Test
     fun `a holiday is a plan write - the revision and the tag both move`() = testApplication {
         usePostgresTestcontainer()
         val w = planWorld("viho")

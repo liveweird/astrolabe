@@ -28,7 +28,8 @@ const val MAX_TEAM_DRIVEN_PAIRS = 1_000
  *
  * Both views (2.5.0 the team's, 2.6.0 the project's): [drivenProjects] are the OTHER projects whose end a milestone of the team (the
  * project) drives (zero slack toward it, whether or not the team works on it), present only when there is one; [drivenTruncated] is
- * `true` only when that list was cut at [MAX_TEAM_DRIVEN_PROJECTS] / [MAX_TEAM_DRIVEN_PAIRS], else absent.
+ * `true` only when that list was cut at [MAX_TEAM_DRIVEN_PROJECTS] / [MAX_TEAM_DRIVEN_PAIRS], else absent. 2.9.0: [drivenChain] is
+ * the way to those ends ([TeamDrivenChain], its own caps), present only when [drivenProjects] has a project with a path.
  */
 @Serializable
 data class TeamCriticalChain(
@@ -39,6 +40,8 @@ data class TeamCriticalChain(
     val drivenProjects: List<TeamDrivenProject>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val drivenTruncated: Boolean? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val drivenChain: TeamDrivenChain? = null,
 )
 
 /**
@@ -105,7 +108,9 @@ internal fun teamCriticalChain(
         linkIds.addAll(result.chain.linkIds)
     }
     val chain = assembleCriticalChain(hops, chainOf, linkIds, load.milestones, load.projectNames, load.links, maxMembers, maxLinks)
-    return chain.withDriven(load.driven, load.projectNames, maxDrivenProjects, maxDrivenPairs)
+        .withDriven(load.driven, load.projectNames, maxDrivenProjects, maxDrivenPairs)
+    // A project the team works on is already a chain root: its path is drawn today.
+    return chain.withDrivenChain(load.page, load.results.keys, load.milestones, load.projectNames, load.links, maxMembers, maxLinks)
 }
 
 /**

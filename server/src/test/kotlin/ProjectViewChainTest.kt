@@ -254,7 +254,7 @@ class ProjectViewChainTest {
             suspend fun keys(id: UInt) = client.rawJson(path(id)).jsonObject.getValue("criticalChain").jsonObject.keys
             assertEquals(setOf("members", "links", "truncated"), keys(c.w.projectId), "P ends the chain")
             assertEquals(setOf("members", "links", "truncated"), keys(c.projectZ), "z1 reaches p1 with slack")
-            assertEquals(setOf("members", "links", "truncated", "drivenProjects"), keys(c.projectX))
+            assertEquals(setOf("members", "links", "truncated", "drivenProjects", "drivenChain"), keys(c.projectX))
             for (source in listOf(c.projectX, c.projectY)) {
                 for (driven in assertNotNull(client.projectView(source).criticalChain.drivenProjects)) {
                     val theirs = client.projectView(driven.projectId)
@@ -371,5 +371,77 @@ class ProjectViewChainTest {
         assertEquals(listOf(emptyList()), one.drivenProjects?.map { it.milestoneIds }, "the start took the one pair")
         assertEquals(listOf(true), one.drivenProjects?.map { it.drivenByStart })
         assertEquals(true, one.drivenTruncated)
+    }
+
+    @Test
+    fun `the way from X's milestone to the ends it drives - the entities between, the links between two of them, the own link by id`() =
+        testApplication {
+            usePostgresTestcontainer()
+            val c = chain("pvdc1")
+            val client = c.w.admin.client
+            val block = client.projectView(c.projectX).criticalChain
+            assertEquals(setOf(c.projectY, c.w.projectId), block.drivenProjects?.map { it.projectId }?.toSet())
+            val way = assertNotNull(block.drivenChain)
+            // x1 -> y1 -> p1 (P's end); y2 (x1 -SS-> y2 has slack) and z1 (feeds p1, not driven by x1) are not on it.
+            assertEquals(listOf(c.y1, c.p1), way.members.map { it.id })
+            assertEquals(listOf(1, 2), way.members.map { it.hops })
+            assertEquals(listOf(listOf(c.projectY, c.w.projectId).sorted(), listOf(c.w.projectId)), way.members.map { it.chainOf })
+            assertEquals(listOf(c.yp), way.links.map { it.id })
+            assertEquals(listOf(c.xy), way.dependencyIds, "x1 -> y1 has an end in X itself")
+            assertFalse(way.truncated)
+            // The chain block is untouched by the way.
+            assertTrue(block.members.isEmpty())
+        }
+
+    @Test
+    fun `a project that drives nothing has no drivenChain, and a baseline leaves the live one alone`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvdc2")
+        val client = c.w.admin.client
+        assertNull(client.projectView(c.w.projectId).criticalChain.drivenChain)
+        val baselineId = TestPlan.baseline()
+        try {
+            val live = client.rawJson(path(c.projectX)).jsonObject.getValue("criticalChain")
+            val with = client.rawJson("${path(c.projectX)}?baseline=$baselineId").jsonObject.getValue("criticalChain")
+            assertEquals(live, with, "the block, the way included, is live")
+            assertTrue("drivenChain" in with.jsonObject)
+        } finally {
+            TestPlan.deleteBaseline(baselineId)
+        }
+    }
+
+    @Test
+    fun `the project's own start is a driver - the way starts at the first link out of the project`() = testApplication {
+        usePostgresTestcontainer()
+        val (w, q, q1) = startWorld("pvdc3", week1)
+        // V's start drives q1's start; q1 -> q2 (week 2) ends Q.
+        val q2 = scheduled(q, w.requireTeams().otherTeamId, "q2", week2)
+        val link = TestPlan.dependency(projectRef(w.projectId), milestoneRef(q1), DependencyType.SS)
+        val next = TestPlan.dependency(milestoneRef(q1), milestoneRef(q2))
+        val block = w.admin.client.projectView(w.projectId).criticalChain
+        assertEquals(true, block.drivenProjects?.single()?.drivenByStart)
+        val way = assertNotNull(block.drivenChain)
+        assertEquals(listOf(q1, q2), way.members.map { it.id })
+        assertEquals(listOf(1, 2), way.members.map { it.hops })
+        assertEquals(listOf(next), way.links.map { it.id })
+        assertEquals(listOf(link), way.dependencyIds, "a link out of the project itself is one of its dependencies")
+    }
+
+    @Test
+    fun `small caps cut the way on its own and say so, whatever the chain block says`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("pvdc4")
+        val db = sharedDatabaseForTests()
+        val members = assertNotNull(ProjectViewService(db, maxChainMembers = 1).view(c.projectX, admin)).criticalChain
+        assertEquals(listOf(c.y1), members.drivenChain?.members?.map { it.id })
+        assertEquals(emptyList(), members.drivenChain?.links, "y1 -> p1 lost p1")
+        assertEquals(true, members.drivenChain?.truncated)
+        assertEquals(listOf(c.xy), members.drivenChain?.dependencyIds, "an own link whose other end is listed stays")
+        val links = assertNotNull(ProjectViewService(db, maxChainLinks = 0).view(c.projectX, admin)).criticalChain
+        assertEquals(listOf(c.y1, c.p1), links.drivenChain?.members?.map { it.id })
+        assertEquals(emptyList(), links.drivenChain?.links)
+        assertEquals(true, links.drivenChain?.truncated)
+        val exact = assertNotNull(ProjectViewService(db, maxChainMembers = 2, maxChainLinks = 1).view(c.projectX, admin)).criticalChain
+        assertEquals(false, exact.drivenChain?.truncated, "exactly the caps is no cut")
     }
 }

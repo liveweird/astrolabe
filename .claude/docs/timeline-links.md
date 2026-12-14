@@ -96,6 +96,17 @@ It is read, never recomputed (`utils/drives.ts`, inverted to milestone id -> pro
   - Roadmap/programs: the count cell reads "the project's start" (", N milestones" when some also drive it); the intro is the milestone one plus a note, or `startIntro` when every row is start-only.
 - No chain row, heavy arrow, ghost row or `dependencies[].critical` follows from a driven end.
 
+## The driven chain
+
+The way from a driven end back to its drivers (2.9.0; the server's wire, the pages' rows and arrows follow it): `criticalChain.drivenChain` (`TeamDrivenChain`: `members[]`, `links[]`, `dependencyIds[]`, `truncated`) on the team view (`?criticalChain=true`) and the project view. ABSENT when there is no path; the rest of the block (`members`, `links`, `truncated`, `drivenProjects`) and `dependencies[].critical` keep their bytes. Live under `?baseline=N`, the same for every caller, inside the ETag's hash.
+
+- **What it holds.** For each KEPT `drivenProjects` row Z, every entity a link names on a zero-slack path from a driver to END(Z), FORWARD only (what feeds a driver is not asked): the drivers are the page's milestones in `milestoneIds` and, for `drivenByStart`, the project's own start (its first link counts one hop).
+- **The path.** A link is on a path when it is tight, its `from` is forward-reachable from the drivers and its `to` reaches END(Z) over tight edges (`DrivenChainKernels.pathsToEnds`, pure, the graph primitives of `CriticalPathGraph.kt`); a violated link ends it. The team view leaves out a Z the team works on: its path is the chain's, drawn today.
+- **Members** are those entities minus the page's own rows (a team's milestones; a project's milestones and the project): `TeamChainMember`, `hops` the fewest links from the nearest driver, `chainOf` the driven projects' ids (ascending) whose path holds it. A project met only through containment is named by no link, so it is no member. A member may also be a member of the chain block: it is then in both lists.
+- **Links.** `links` are the path links with NO end among the page's own rows, both ends listed members; a path link with an end among them is a `dependencies[]` row and is named in `dependencyIds` (ascending), when its other end is an own row or a listed member: the arrows stay between rows the page draws.
+- **Caps**, its own and separate from the chain's: at most 100 members (nearest first, as the chain's order) and 500 links, `truncated` when either list was cut. A block cut empty still answers with `truncated: true`. The service knobs `maxChainMembers`/`maxChainLinks` set both blocks' caps.
+- **Cost.** Assembled after `withDriven` from the rows the load holds (`withDrivenChain`, `DrivenChain.kt`): no statement; one more build of the tight edges plus, per kept Z, a forward walk and a `reaching` pass, only when a driven project is listed. Measured (`TeamChainScaleTest`, 12 driven ends, 100 members, 88 links): 33,154 B, the view's median 20 ms with it.
+
 ## The team page's linked rows
 
 A second toggle, **Linked work** (2.4.0; the user's D3), in the team timeline's `toolbar` after Critical path: `LinkedWorkToggle` (a `Button`, `aria-pressed`), ONE remembered boolean `timeline.linkedWork` (`useLinkedWork`, **off by default**, the team page's own; it is independent of Critical path and, changing no request, never locked). Off, nothing changes: no row, no arrow, no note (`TeamDetails.linked.test.tsx`).

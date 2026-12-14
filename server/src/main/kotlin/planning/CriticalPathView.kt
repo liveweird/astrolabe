@@ -65,6 +65,8 @@ internal class ProjectCriticalPath(
     private val driven: Map<UInt, List<UInt>> = emptyMap(),
     /** Ids of the projects the viewed project's own START drives ([CriticalPathKernels.startDrivenEnds], 2.8.0). */
     private val drivenByStart: Set<UInt> = emptySet(),
+    /** What the driven chain leaves out and the calendar it runs on (2.9.0); null = no `drivenChain`. */
+    private val page: DrivenPage? = null,
 ) {
     /**
      * The project view's `criticalChain` (2.4.0): every critical upstream entity of [projectId] (whatever its distance, `hops` the
@@ -72,7 +74,8 @@ internal class ProjectCriticalPath(
      * read ([result]'s `upstream` and `criticalDependencies`; no extra statement). A link with an end in the project itself is a
      * `dependencies[]` row with `critical: true` and is not repeated; the project's own milestones are never members. Since 2.6.0 it
      * also names the OTHER projects whose end the project's milestones drive ([driven], capped by [maxDrivenProjects] and
-     * [maxDrivenPairs]; the same read, one more kernel pass), and since 2.8.0 those its own start drives ([drivenByStart]).
+     * [maxDrivenPairs]; the same read, one more kernel pass), and since 2.8.0 those its own start drives ([drivenByStart]). Since
+     * 2.9.0 the way to those ends is its `drivenChain` ([withDrivenChain], its own caps).
      */
     fun chain(
         projectId: UInt,
@@ -89,6 +92,7 @@ internal class ProjectCriticalPath(
             milestones = milestones, projectNames = projectNames, links = links,
             maxMembers = maxMembers, maxLinks = maxLinks,
         ).withDriven(driven, projectNames, maxDrivenProjects, maxDrivenPairs, drivenByStart)
+            .withDrivenChain(page, emptySet(), milestones, projectNames, links, maxMembers, maxLinks)
     }
 }
 
@@ -127,7 +131,8 @@ internal suspend fun loadCriticalPath(projectId: UInt, calendar: WorkingCalendar
             hops = up.hops,
         )
     }
-    return ProjectCriticalPath(result, orderUpstream(entries), rows, projectNames, links, driven, byStart)
+    val page = DrivenPage(calendar, own, setOf(projectId), projectId)
+    return ProjectCriticalPath(result, orderUpstream(entries), rows, projectNames, links, driven, byStart, page)
 }
 
 /**
@@ -141,6 +146,8 @@ internal class CriticalPathsLoad(
     val links: List<PlanLinkFact>,
     /** Project id to the ascending seed milestones driving that project's end ([CriticalPathKernels.drivenEnds]); empty without seeds. */
     val driven: Map<UInt, List<UInt>> = emptyMap(),
+    /** The team's own rows and the calendar of the driven chain (2.9.0); null without seeds. */
+    val page: DrivenPage? = null,
 ) {
     companion object {
         val EMPTY = CriticalPathsLoad(emptyMap(), emptyList(), emptyMap(), emptyList())
@@ -166,5 +173,6 @@ internal suspend fun loadCriticalPaths(
     val facts = rows.map { it.fact }
     val results = CriticalPathKernels.analyseAll(projectIds, facts, links, calendar, chainSeeds)
     val driven = if (chainSeeds.isEmpty()) emptyMap() else CriticalPathKernels.drivenEnds(chainSeeds, facts, links, calendar)
-    return CriticalPathsLoad(results, rows, projectNames, links, driven)
+    val page = DrivenPage(calendar, chainSeeds).takeIf { chainSeeds.isNotEmpty() }
+    return CriticalPathsLoad(results, rows, projectNames, links, driven, page)
 }

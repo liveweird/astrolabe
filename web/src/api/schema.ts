@@ -1425,7 +1425,7 @@ export interface paths {
         };
         /**
          * One team's milestones, weekly load against capacity, and WIP
-         * @description Answers one team's milestones, its weekly load against capacity and WIP, its dependencies and idle gaps, in one document bounded by that team. Any authenticated user; `404` when the team is deleted, for every caller. `scheduled` (the timeline rows) and `unscheduled` (the tray) both come in the team's effective order (`order`). `weeks` holds the load, capacity and WIP of each ISO week, at most 520; an overloaded week and one over the WIP limit are warnings only, nothing is ever moved. `team.can` and each dependency's `can` are the actions this caller may take, by the rules the writes enforce. `dependencies` are the project view's links with an end among the team's milestones. Milestones carry the critical-path figures toward their own project's end and the Jira flags of `GET /views/roadmap`. `revision` is the plan revision read before the rows; the team's order revision is `order.revision`. With `?baseline=N` the document gains `baseline` (`TeamBaseline`); with `?criticalChain=true`, `criticalChain` (`TeamCriticalChain`), the chain's members of other teams and the other projects whose end the team's milestones drive.
+         * @description Answers one team's milestones, its weekly load against capacity and WIP, its dependencies and idle gaps, in one document bounded by that team. Any authenticated user; `404` when the team is deleted, for every caller. `scheduled` (the timeline rows) and `unscheduled` (the tray) both come in the team's effective order (`order`). `weeks` holds the load, capacity and WIP of each ISO week, at most 520; an overloaded week and one over the WIP limit are warnings only, nothing is ever moved. `team.can` and each dependency's `can` are the actions this caller may take, by the rules the writes enforce. `dependencies` are the project view's links with an end among the team's milestones. Milestones carry the critical-path figures toward their own project's end and the Jira flags of `GET /views/roadmap`. `revision` is the plan revision read before the rows; the team's order revision is `order.revision`. With `?baseline=N` the document gains `baseline` (`TeamBaseline`); with `?criticalChain=true`, `criticalChain` (`TeamCriticalChain`), the chain's members of other teams, the other projects whose end the team's milestones drive and (`drivenChain`) the way to those ends.
          */
         get: operations["getTeamView"];
         put?: never;
@@ -4284,7 +4284,7 @@ export interface components {
             /** @description The idle gaps inside the span of the milestones that hold a working day: the maximal runs of 3 or more working days on which none of the project's milestones is in progress (weekends and public holidays neither count nor break a run), by start date; empty when there are none. */
             idleGaps: components["schemas"]["IdleGap"][];
             criticalPath: components["schemas"]["CriticalPath"];
-            /** @description The zero-slack chain toward this project's end, at any distance: `members` are the critical entries of `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500). Always present, live (a `?baseline=N` does not change it). `drivenProjects`: the other projects whose end this one's milestones or its own start drive. */
+            /** @description The zero-slack chain toward this project's end, at any distance: `members` are the critical entries of `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500). Always present, live (a `?baseline=N` does not change it). `drivenProjects` and `drivenChain`: the other projects whose end this one drives, and the way to them. */
             criticalChain: components["schemas"]["TeamCriticalChain"];
             /** @description The Jira connections, enabled or not, that a binding in this document's scope links to (a roadmap or programs document also lists a connection that only has milestone bindings), by connection id, once per document; the client builds a row's browse URL as `siteUrl + "/browse/" + jira.issueKey`. Empty when nothing is linked. */
             jiraSites: components["schemas"]["JiraSite"][];
@@ -4541,7 +4541,7 @@ export interface components {
             baseline?: components["schemas"]["TeamBaseline"];
             criticalChain?: components["schemas"]["TeamCriticalChain"];
         };
-        /** @description The critical chain's members that are not the viewed entity's own milestones, and the critical links between two of them. Team view: present only with `?criticalChain=true`, the chain THROUGH the team's milestones, toward the end of each project the team works on. Project view: always present, the whole zero-slack chain toward the project's end. A member lies on a zero-slack path; it need not be an end of a listed link. Both views may add `drivenProjects`. The same for every caller. */
+        /** @description The critical chain's members that are not the viewed entity's own milestones, and the critical links between two of them. Team view: present only with `?criticalChain=true`, the chain THROUGH the team's milestones, toward the end of each project the team works on. Project view: always present, the whole zero-slack chain toward the project's end. A member lies on a zero-slack path; it need not be an end of a listed link. Both views may add `drivenProjects` and `drivenChain`. The same for every caller. */
         TeamCriticalChain: {
             /** @description The milestones of other teams, and a project as a whole when a chain link names it, one per kind and id whatever number of the team's milestones or projects share it, nearest first (`hops`, start date, end date, name case-insensitively, kind, id). At most 100: the cut keeps every member with fewer hops, so it shortens the far end of the chain and opens no gap. */
             members: components["schemas"]["TeamChainMember"][];
@@ -4553,6 +4553,19 @@ export interface components {
             drivenProjects?: components["schemas"]["TeamDrivenProject"][];
             /** @description Team and project views. Present, and then `true`, only when `drivenProjects` was cut at its caps; absent otherwise. */
             drivenTruncated?: boolean;
+            /** @description The way from the page's drivers to the ends in `drivenProjects`, forward only, with its OWN caps (the lists above are not touched). Present only when some listed driven project has a path (the team view leaves out a project the team works on, whose chain is the one above); absent otherwise. */
+            drivenChain?: components["schemas"]["TeamDrivenChain"];
+        };
+        /** @description Every entity a link names on a zero-slack path from a driver (a milestone of the viewed team or project, or the viewed project's own start) to the END of a driven project, minus the page's own rows, and the links of those paths. A path link with an end in the page's own rows is in the page's `dependencies` and is named in `dependencyIds`, not repeated in `links`. Live (a `?baseline=N` does not change it). Forward only: what feeds a driver is not asked. */
+        TeamDrivenChain: {
+            /** @description One per kind and id, nearest first (`hops` from the nearest driver, start date, end date, name case-insensitively, kind, id); `chainOf` holds the ids of the driven projects whose path holds it. At most 100: the cut keeps every member with fewer hops. A member may also be a member of the chain above; it is then listed in both. */
+            members: components["schemas"]["TeamChainMember"][];
+            /** @description The path links with NO end among the page's own rows, both ends listed in `members`, one per id, nearest first (the larger of its two ends' `hops`, then id). At most 500. */
+            links: components["schemas"]["TeamChainLink"][];
+            /** @description Ids, ascending, of the page's `dependencies` rows that lie on a path and whose other end is an own row of the page or a listed member. */
+            dependencyIds: number[];
+            /** @description True when `members` or `links` was cut at its cap. */
+            truncated: boolean;
         };
         /** @description A project whose end milestones of the viewed team or project, or the viewed project's own start, drive; the project is never the project of any of those milestones. */
         TeamDrivenProject: {
@@ -4591,10 +4604,10 @@ export interface components {
             endDate: string;
             /**
              * Format: int32
-             * @description The fewest links between it and one of the team's milestones (on the project view: this project's end, so at least 1; containment and a milestone's own start-to-end cost nothing, so 0 is a project that holds one of them and is named by a chain link).
+             * @description The fewest links between it and one of the team's milestones (on the project view: this project's end, so at least 1; in `drivenChain`: the nearest driver; containment and a milestone's own start-to-end cost nothing, so 0 is a project that holds one of them and is named by a chain link).
              */
             hops: number;
-            /** @description The ids of the team's projects, ascending, whose chain holds it (at least one); on the project view always this project's id. */
+            /** @description The ids of the team's projects, ascending, whose chain holds it (at least one); on the project view always this project's id. In `drivenChain`: the ids of the driven projects whose path holds it. */
             chainOf: number[];
         };
         /** @description A link of the chain between two listed members; the members carry the names and dates. */

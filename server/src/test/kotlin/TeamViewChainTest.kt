@@ -304,11 +304,17 @@ class TeamViewChainTest {
         val quiet = client.rawJson(chainPath(c.teamP)).jsonObject.getValue("criticalChain").jsonObject
         assertEquals(setOf("members", "links", "truncated"), quiet.keys, "p1 drives only its own project's end")
         val busy = client.rawJson(chainPath(c.teamX)).jsonObject.getValue("criticalChain").jsonObject
-        assertEquals(setOf("members", "links", "truncated", "drivenProjects"), busy.keys, "not cut: no drivenTruncated")
+        assertEquals(
+            setOf("members", "links", "truncated", "drivenProjects"), busy.keys,
+            "not cut: no drivenTruncated; team X works on every project it drives, so no drivenChain",
+        )
         val project = client.rawJson("/api/v1/views/project/${c.w.projectId}").jsonObject.getValue("criticalChain").jsonObject
         assertEquals(setOf("members", "links", "truncated"), project.keys, "P's own milestones drive nothing beyond P")
         val drives = client.rawJson("/api/v1/views/project/${c.projectX}").jsonObject.getValue("criticalChain").jsonObject
-        assertEquals(setOf("members", "links", "truncated", "drivenProjects"), drives.keys, "since 2.6.0 the project view has them too")
+        assertEquals(
+            setOf("members", "links", "truncated", "drivenProjects", "drivenChain"), drives.keys,
+            "since 2.6.0 the project view has the driven projects, since 2.9.0 the way to their ends",
+        )
         assertFalse(client.get(path(c.teamX)).bodyAsText().contains("driven"), "the plain document is unchanged")
     }
 
@@ -342,6 +348,96 @@ class TeamViewChainTest {
         val pairs = assertNotNull(TeamViewService(db, maxDrivenPairs = 1).view(c.teamX, admin, criticalChain = true)?.criticalChain)
         assertEquals(1, pairs.drivenProjects?.sumOf { it.milestoneIds.size })
         assertEquals(true, pairs.drivenTruncated)
+    }
+
+    /** Team A (the page) has a1 (week 1) in the world's project; team B has y1 (project Y, week 2) and z1 (project Z, week 3). */
+    private class Drive(
+        val w: PlanWorld, val teamA: UInt, val teamB: UInt, val y: UInt, val z: UInt, val a1: UInt, val y1: UInt, val z1: UInt,
+    )
+
+    private suspend fun ApplicationTestBuilder.drive(prefix: String): Drive {
+        val w = planWorld(prefix, teams = true)
+        val t = w.requireTeams()
+        val y = secondProject(w, "$prefix-y").projectId
+        val z = secondProject(w, "$prefix-z").projectId
+        return Drive(
+            w, t.teamId, t.otherTeamId, y, z,
+            a1 = scheduled(w.projectId, t.teamId, "a1", week1),
+            y1 = scheduled(y, t.otherTeamId, "y1", week2),
+            z1 = scheduled(z, t.otherTeamId, "z1", week3),
+        )
+    }
+
+    @Test
+    fun `the way to a driven end - the members between, the link between two of them, the team's own link by id`() = testApplication {
+        usePostgresTestcontainer()
+        val d = drive("tvdc1")
+        val ay = TestPlan.dependency(milestoneRef(d.a1), milestoneRef(d.y1))
+        val yz = TestPlan.dependency(milestoneRef(d.y1), milestoneRef(d.z1))
+        val view = d.w.admin.client.chainView(d.teamA)
+        val block = assertNotNull(view.criticalChain)
+        assertEquals(setOf(d.y, d.z), block.drivenProjects?.map { it.projectId }?.toSet())
+        val chain = assertNotNull(block.drivenChain)
+        assertEquals(listOf(d.y1, d.z1), chain.members.map { it.id })
+        assertEquals(listOf(1, 2), chain.members.map { it.hops })
+        assertEquals(listOf(listOf(d.y, d.z).sorted(), listOf(d.z)), chain.members.map { it.chainOf })
+        assertEquals(listOf("y1", d.teamB), chain.members.first().let { listOf(it.name, it.teamId) })
+        assertEquals(listOf(yz), chain.links.map { it.id })
+        assertEquals(listOf(ay), chain.dependencyIds, "a1 -> y1 has an end among the team's milestones: a dependencies[] row")
+        assertEquals(listOf(ay), view.dependencies.map { it.id })
+        assertFalse(chain.truncated)
+        assertTrue(block.members.isEmpty(), "the chain block is untouched: nothing feeds the team's own project ends")
+    }
+
+    @Test
+    fun `a project the team works on is left out of the driven chain, and with nothing else the key is absent`() = testApplication {
+        usePostgresTestcontainer()
+        val d = drive("tvdc2")
+        TestPlan.dependency(milestoneRef(d.a1), milestoneRef(d.y1))
+        TestPlan.dependency(milestoneRef(d.y1), milestoneRef(d.z1))
+        scheduled(d.z, d.teamA, "a2", week3)
+        val block = assertNotNull(d.w.admin.client.chainView(d.teamA).criticalChain)
+        assertEquals(setOf(d.y, d.z), block.drivenProjects?.map { it.projectId }?.toSet(), "Z is still a driven project")
+        val chain = assertNotNull(block.drivenChain)
+        assertEquals(listOf(d.y1), chain.members.map { it.id }, "only the way to Y: Z is the team's own, its path is the chain's")
+        assertEquals(listOf(listOf(d.y)), chain.members.map { it.chainOf })
+        assertEquals(emptyList(), chain.links)
+        // Y too becomes the team's own: nothing is left to draw.
+        scheduled(d.y, d.teamA, "a3", week2)
+        val none = d.w.admin.client.rawJson(chainPath(d.teamA)).jsonObject.getValue("criticalChain").jsonObject
+        assertFalse("drivenChain" in none.keys, "absent, never empty: ${none.keys}")
+    }
+
+    @Test
+    fun `without the parameter the plain document has no drivenChain, and a baseline leaves the live chain alone`() = testApplication {
+        usePostgresTestcontainer()
+        val d = drive("tvdc3")
+        TestPlan.dependency(milestoneRef(d.a1), milestoneRef(d.y1))
+        TestPlan.dependency(milestoneRef(d.y1), milestoneRef(d.z1))
+        val client = d.w.admin.client
+        assertFalse(client.get(path(d.teamA)).bodyAsText().contains("drivenChain"))
+        val baselineId = TestPlan.baseline()
+        try {
+            val live = client.rawJson(chainPath(d.teamA))
+            val both = client.rawJson("${chainPath(d.teamA)}&baseline=$baselineId")
+            assertTrue("drivenChain" in both.jsonObject.getValue("criticalChain").jsonObject)
+            assertEquals(live, both.withoutBaseline())
+        } finally {
+            TestPlan.deleteBaseline(baselineId)
+        }
+    }
+
+    @Test
+    fun `the driven chain is the same for every caller`() = testApplication {
+        usePostgresTestcontainer()
+        val d = drive("tvdc4")
+        TestPlan.dependency(milestoneRef(d.a1), milestoneRef(d.y1))
+        TestPlan.dependency(milestoneRef(d.y1), milestoneRef(d.z1))
+        val t = d.w.requireTeams()
+        val callers = listOf(d.w.admin, d.w.stranger, d.w.personless, d.w.editor, t.manager, t.otherManager, d.w.projectOwner)
+        val chains = callers.map { it.client.rawJson(chainPath(d.teamA)).jsonObject.getValue("criticalChain").jsonObject["drivenChain"] }
+        assertEquals(1, chains.distinct().size)
+        assertNotNull(chains.first())
     }
 
     private companion object {

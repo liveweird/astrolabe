@@ -2537,8 +2537,8 @@ paths:
         are the project view's links with an end among the team's milestones. Milestones carry the critical-path figures toward their
         own project's end and the Jira flags of `GET /views/roadmap`. `revision` is the plan revision read before the rows; the team's
         order revision is `order.revision`. With `?baseline=N` the document gains `baseline` (`TeamBaseline`); with
-        `?criticalChain=true`, `criticalChain` (`TeamCriticalChain`), the chain's members of other teams and the other projects whose end the team's
-        milestones drive.
+        `?criticalChain=true`, `criticalChain` (`TeamCriticalChain`), the chain's members of other teams, the other projects whose end the team's
+        milestones drive and (`drivenChain`) the way to those ends.
       responses:
         '200':
           description: The team view
@@ -6741,7 +6741,7 @@ components:
           description: >-
             The zero-slack chain toward this project's end, at any distance: `members` are the critical entries of
             `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500).
-            Always present, live (a `?baseline=N` does not change it). `drivenProjects`: the other projects whose end this one's milestones or its own start drive.
+            Always present, live (a `?baseline=N` does not change it). `drivenProjects` and `drivenChain`: the other projects whose end this one drives, and the way to them.
           allOf:
             - $ref: '#/components/schemas/TeamCriticalChain'
         jiraSites:
@@ -7015,7 +7015,7 @@ components:
         The critical chain's members that are not the viewed entity's own milestones, and the critical links between two of them. Team
         view: present only with `?criticalChain=true`, the chain THROUGH the team's milestones, toward the end of each project the team
         works on. Project view: always present, the whole zero-slack chain toward the project's end. A member lies on a zero-slack path;
-        it need not be an end of a listed link. Both views may add `drivenProjects`. The same for every caller.
+        it need not be an end of a listed link. Both views may add `drivenProjects` and `drivenChain`. The same for every caller.
       properties:
         members:
           type: array
@@ -7048,6 +7048,46 @@ components:
         drivenTruncated:
           type: boolean
           description: Team and project views. Present, and then `true`, only when `drivenProjects` was cut at its caps; absent otherwise.
+        drivenChain:
+          description: >-
+            The way from the page's drivers to the ends in `drivenProjects`, forward only, with its OWN caps (the lists above are
+            not touched). Present only when some listed driven project has a path (the team view leaves out a project the team works on,
+            whose chain is the one above); absent otherwise.
+          allOf:
+            - $ref: '#/components/schemas/TeamDrivenChain'
+    TeamDrivenChain:
+      type: object
+      required: [members, links, dependencyIds, truncated]
+      description: >-
+        Every entity a link names on a zero-slack path from a driver (a milestone of the viewed team or project, or the viewed project's
+        own start) to the END of a driven project, minus the page's own rows, and the links of those paths. A path link with an end in
+        the page's own rows is in the page's `dependencies` and is named in `dependencyIds`, not repeated in `links`. Live (a
+        `?baseline=N` does not change it). Forward only: what feeds a driver is not asked.
+      properties:
+        members:
+          type: array
+          maxItems: 100
+          description: >-
+            One per kind and id, nearest first (`hops` from the nearest driver, start date, end date, name case-insensitively, kind, id);
+            `chainOf` holds the ids of the driven projects whose path holds it. At most 100: the cut keeps every member with fewer
+            hops. A member may also be a member of the chain above; it is then listed in both.
+          items:
+            $ref: '#/components/schemas/TeamChainMember'
+        links:
+          type: array
+          maxItems: 500
+          description: >-
+            The path links with NO end among the page's own rows, both ends listed in `members`, one per id, nearest first (the larger
+            of its two ends' `hops`, then id). At most 500.
+          items:
+            $ref: '#/components/schemas/TeamChainLink'
+        dependencyIds:
+          type: array
+          description: >-
+            Ids, ascending, of the page's `dependencies` rows that lie on a path and whose other end is an own row of the page or a
+            listed member.
+          items: { type: integer, format: int32, minimum: 0 }
+        truncated: { type: boolean, description: 'True when `members` or `links` was cut at its cap.' }
     TeamDrivenProject:
       type: object
       required: [projectId, projectName, milestoneIds]
@@ -7086,11 +7126,13 @@ components:
           format: int32
           minimum: 0
           description: >-
-            The fewest links between it and one of the team's milestones (on the project view: this project's end, so at least 1; containment and a milestone's own start-to-end cost nothing, so
+            The fewest links between it and one of the team's milestones (on the project view: this project's end, so at least 1; in `drivenChain`: the nearest driver; containment and a milestone's own start-to-end cost nothing, so
             0 is a project that holds one of them and is named by a chain link).
         chainOf:
           type: array
-          description: The ids of the team's projects, ascending, whose chain holds it (at least one); on the project view always this project's id.
+          description: >-
+            The ids of the team's projects, ascending, whose chain holds it (at least one); on the project view always this project's id.
+            In `drivenChain`: the ids of the driven projects whose path holds it.
           items: { type: integer, format: int32, minimum: 0 }
     TeamChainLink:
       type: object

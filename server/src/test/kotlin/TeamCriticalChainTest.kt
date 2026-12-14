@@ -5,7 +5,9 @@ import ch.nokillswit.planning.CriticalChain
 import ch.nokillswit.planning.CriticalPathResult
 import ch.nokillswit.planning.CriticalPathsLoad
 import ch.nokillswit.planning.DaySpan
+import ch.nokillswit.infra.time.WorkingCalendar
 import ch.nokillswit.planning.DependencyType
+import ch.nokillswit.planning.DrivenPage
 import ch.nokillswit.planning.EndpointKind
 import ch.nokillswit.planning.EndpointRef
 import ch.nokillswit.planning.MilestoneFactRow
@@ -15,11 +17,13 @@ import ch.nokillswit.planning.TeamCriticalChain
 import ch.nokillswit.planning.TeamDrivenProject
 import ch.nokillswit.planning.teamCriticalChain
 import ch.nokillswit.planning.withDriven
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -269,5 +273,89 @@ class TeamCriticalChainTest {
         val names = mapOf(1u to "A", 2u to "B")
         val all = mapOf(1u to listOf(1u, 2u, 3u), 2u to listOf(4u, 5u))
         assertEquals(driven(all, names, maxPairs = 4), withStart(all, emptySet(), names, maxPairs = 4))
+    }
+
+    // --- the driven chain (2.9.0) --------------------------------------------------------------------------------------------------------
+
+    private fun week(n: Int) = LocalDate.parse("2027-02-01").plusWeeks(n.toLong()).let { it to it.plusDays(4) }
+
+    private fun placed(id: UInt, project: UInt, week: Int) =
+        week(week).let { (start, end) -> MilestoneFactRow(PlanMilestoneFact(id, project, 5u, DaySpan(start, end)), "Team Five", "m$id") }
+
+    /**
+     * The page owns milestones 1 (week 0) and 2 (week 2) of project 1; project 9 holds 11..14 in weeks 1, 2, 3, 4 and 14 ends it.
+     * Links 101 (1 -> 11), 102 (11 -> 12), 103 (12 -> 13), 104 (13 -> 14) and 105 (2 -> 13) are all tight finish-to-start.
+     */
+    private val drivenRows = listOf(
+        placed(1u, 1u, 0), placed(2u, 1u, 2), placed(11u, 9u, 1), placed(12u, 9u, 2), placed(13u, 9u, 3), placed(14u, 9u, 4),
+    )
+    private val drivenLinks = listOf(
+        link(101u, ms(1u), ms(11u)), link(102u, ms(11u), ms(12u)), link(103u, ms(12u), ms(13u)), link(104u, ms(13u), ms(14u)),
+        link(105u, ms(2u), ms(13u)),
+    )
+
+    private val drivenPage = DrivenPage(WorkingCalendar.MON_FRI, setOf(1u, 2u))
+
+    private fun drivenLoad(results: Map<UInt, CriticalPathResult> = emptyMap(), page: DrivenPage? = drivenPage) =
+        CriticalPathsLoad(results, drivenRows, mapOf(1u to "Alpha", 9u to "Gamma"), drivenLinks, mapOf(9u to listOf(1u, 2u)), page)
+
+    @Test
+    fun `the driven chain lists the entities between, the links between two of them and the page's own links by id`() {
+        val chain = assertNotNull(teamCriticalChain(drivenLoad(), 100, 500).drivenChain)
+        assertEquals(listOf(11u, 13u, 12u, 14u), chain.members.map { it.id }, "hops 1 by start date (13 is next to driver 2), then 2")
+        assertEquals(listOf(1, 1, 2, 2), chain.members.map { it.hops })
+        assertEquals(listOf(listOf(9u)), chain.members.map { it.chainOf }.distinct())
+        assertEquals(listOf(102u, 103u, 104u), chain.links.map { it.id }.sorted())
+        assertEquals(listOf(101u, 105u), chain.dependencyIds)
+        assertFalse(chain.truncated)
+    }
+
+    @Test
+    fun `the driven chain has its own caps - the nearest members and links stay, the flag says so, exactly the caps is no cut`() {
+        val members = assertNotNull(teamCriticalChain(drivenLoad(), 1, 500).drivenChain)
+        assertEquals(listOf(11u), members.members.map { it.id })
+        assertEquals(emptyList(), members.links, "every link lost an end")
+        assertEquals(listOf(101u), members.dependencyIds, "105 reaches 13, which was cut")
+        assertTrue(members.truncated)
+        val links = assertNotNull(teamCriticalChain(drivenLoad(), 100, 1).drivenChain)
+        assertEquals(4, links.members.size)
+        assertEquals(1, links.links.size)
+        assertTrue(links.truncated)
+        val exact = assertNotNull(teamCriticalChain(drivenLoad(), 4, 3).drivenChain)
+        assertFalse(exact.truncated)
+        val none = assertNotNull(teamCriticalChain(drivenLoad(), 0, 0).drivenChain)
+        assertEquals(emptyList(), none.members)
+        assertEquals(emptyList(), none.dependencyIds)
+        assertTrue(none.truncated, "a block cut empty still says so")
+    }
+
+    @Test
+    fun `the chain block's caps and keys are not touched by the driven chain`() {
+        val plain = teamCriticalChain(drivenLoad(page = null), 2, 1)
+        val with = teamCriticalChain(drivenLoad(), 2, 1)
+        assertEquals(plain.copy(drivenChain = null), with.copy(drivenChain = null))
+        assertEquals(null, plain.drivenChain)
+        assertEquals(listOf(9u), with.drivenProjects?.map { it.projectId })
+    }
+
+    @Test
+    fun `a project the team works on is left out, and with nothing else left the key is absent`() {
+        val worked = teamCriticalChain(drivenLoad(mapOf(9u to CriticalPathResult.EMPTY)), 100, 500)
+        assertEquals(listOf(9u), worked.drivenProjects?.map { it.projectId }, "still listed as driven")
+        assertEquals(null, worked.drivenChain)
+    }
+
+    @Test
+    fun `nothing driven or no page leaves the block's bytes as they were, and the key follows drivenTruncated when there is one`() {
+        val json = Json { encodeDefaults = true }
+        val empty = CriticalPathsLoad(emptyMap(), emptyList(), emptyMap(), emptyList(), emptyMap(), drivenPage)
+        val none = teamCriticalChain(empty, 100, 500)
+        assertEquals("""{"members":[],"links":[],"truncated":false}""", json.encodeToString(TeamCriticalChain.serializer(), none))
+        val without = json.encodeToString(TeamCriticalChain.serializer(), teamCriticalChain(drivenLoad(page = null), 100, 500))
+        assertFalse(without.contains("drivenChain"))
+        val keys = json.parseToJsonElement(json.encodeToString(TeamCriticalChain.serializer(), teamCriticalChain(drivenLoad(), 100, 500)))
+        assertEquals(listOf("members", "links", "truncated", "drivenProjects", "drivenChain"), keys.jsonObject.keys.toList())
+        val chainKeys = keys.jsonObject.getValue("drivenChain").jsonObject.keys.toList()
+        assertEquals(listOf("members", "links", "dependencyIds", "truncated"), chainKeys)
     }
 }
