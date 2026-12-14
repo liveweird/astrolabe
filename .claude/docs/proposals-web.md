@@ -6,7 +6,7 @@ The web side of the server's schedule proposals (`scheduling.md`): the preview o
 
 ### The schedule proposal
 
-A third write path, `hooks/useScheduleProposal.ts`. "Propose schedule" (timeline header; since 1.39 drawn for every viewer, though only a viewer with `team.can.schedule` reaches the per-team route, the others get "Plan together with") POSTs the viewer's local day as
+A third write path, `hooks/useScheduleProposal.ts` (a wrapper of `hooks/useProposalCore.ts`, the flow's state and steps). "Propose schedule" (timeline header; since 1.39 drawn for every viewer, though only a viewer with `team.can.schedule` reaches the per-team route, the others get "Plan together with") POSTs the viewer's local day as
 `asOf`. A proposal with something to show opens the **Proposed schedule section** (`components/TeamProposal.tsx`, h3, under the timeline before the Unscheduled tray; its summary line, table and
 unplaced rows are `components/ProposalTable.tsx`, a controlled, action-free table over the structural `ProposalContent`, which the cross-team page composes once per team); one with nothing to show
 (nothing to propose / no capacity: add a period first) opens nothing and says so in a note. The page is read-only while a proposal is requested or open (`hooks/useProposalLock.ts`).
@@ -78,7 +78,7 @@ Every login previews ONE cross-team run on the tree (the run, rights and section
 
 ## The cross-team run
 
-Files: `api/scheduleProposals.ts`; `hooks/use{CrossTeamProposal,ProposalRights,ScheduleCheck,SavedRun,StatusAnnouncer}.ts`;
+Files: `api/scheduleProposals.ts`; `hooks/use{ProposalCore,CrossTeamProposal,ProposalRights,ScheduleCheck,SavedRun,StatusAnnouncer}.ts`;
 `utils/{planProposal,scheduleProposal,savedProposal}.ts`; `components/CrossTeam{Facts,ProposalSection,RunView}.tsx`; saved: `api/savedProposals.ts`, `components/Saved{ProposalsPanel,ProposalsTable,RunHeader,ProposalState}.tsx`, `SaveProposalModal.tsx`.
 
 There is no page of its own (gone in 1.33 with its nav leaf). The run is previewed on the Roadmap overview, the project page and (1.38) the team page ("The Roadmap overview" "The schedule proposal" - the host, the bars, the lock) and accepts the
@@ -147,6 +147,6 @@ The overview's and project page's hooks spread `picker` (`useOverviewProposal`, 
 
 ### Tests
 
-Co-located: `Programs.{proposal,saved,save,runTeams}.test.tsx`, `Roadmap.proposal.test.tsx`, `ProjectView.runTeams.test.tsx`, `TeamDetails.run.test.tsx`, `useTeamProposals`, `teamRunPreview`, `RunTeamsPicker`, `useRunTeams`, `Saved*`, `CrossTeam*`, `useCrossTeamProposal*`, `planProposal` (fixtures `test/{crossTeamRun,overviewRun}.ts`); e2e `roadmap-proposal.spec.ts`, `team-run.spec.ts`.
+Co-located: `Programs.{proposal,saved,save,runTeams}.test.tsx`, `Roadmap.proposal.test.tsx`, `ProjectView.runTeams.test.tsx`, `TeamDetails.run.test.tsx`, `useTeamProposals`, `teamRunPreview`, `RunTeamsPicker`, `useRunTeams`, `Saved*`, `CrossTeam*`, `useCrossTeamProposal*`, `useProposalCore` (the two refresh timings), `planProposal` (fixtures `test/{crossTeamRun,overviewRun}.ts`); e2e `roadmap-proposal.spec.ts`, `team-run.spec.ts`.
 
 The checks shared by the hosts and the Gantt preview: `proposals-preview.md` ("Shared checks", "The Gantt preview").

@@ -1,13 +1,10 @@
-import { useRef, useState } from "react";
 import { useIsMutating, useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { isStaleRevision } from "../api/roadmap";
-import { isStaleScope, proposeTeamSchedule, scheduleTeamMilestones, type ScheduleProposal, type TeamView } from "../api/teams";
+import { proposeTeamSchedule, scheduleTeamMilestones, type ScheduleProposal, type TeamView } from "../api/teams";
 import { localIsoDate } from "../utils/isoDate";
-import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
-import { saveErrorMessage } from "../utils/saveError";
-import { acceptItems, noteOf, outcomeOf, outcomeSentence, poolsWithoutShare, type ProposalNote, type ProposalOutcome, type SharePeriod } from "../utils/scheduleProposal";
+import { acceptItems, noteOf, poolsWithoutShare, type SharePeriod } from "../utils/scheduleProposal";
 import { applyAcceptedBatch } from "../utils/teamViewUpdate";
+import { useProposalCore } from "./useProposalCore";
 import { useRefusal } from "./useRefusal";
 import { teamViewKey, teamWriteKey } from "./useTeamSchedule";
 
@@ -26,7 +23,8 @@ const PROPOSE_ERROR_KEYS = {
 type AcceptVariables = { expectedRevision: number; scopeHash: string; items: ReturnType<typeof acceptItems>; key: QueryKey };
 
 /**
- * The team page's schedule proposal (the third write path of the page, v0.8).
+ * The team page's schedule proposal (the third write path of the page, v0.8). The state and the steps it shares with the cross-team run are `useProposalCore`'s; this
+ * hook keeps the per-team route, the page's write key (and what counts as busy on it), its words, and the cached view it patches.
  *
  * `propose()` asks the server for a proposal for the viewer's local calendar day (`asOf`; a computation, nothing is written or stored).
  * A proposal with something to show OPENS (`proposal`, every move selected). One without opens nothing and says why in `note`:
@@ -67,29 +65,13 @@ export function useScheduleProposal(
 ) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [proposal, setProposal] = useState<ScheduleProposal | null>(null);
-  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
-  const [note, setNote] = useState<ProposalNote | null>(null);
-  const [noteDate, setNoteDate] = useState("");
-  const [noteText, setNoteText] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<ProposalOutcome | null>(null);
-  const [stale, setStale] = useState(false);
-  const [rescoped, setRescoped] = useState(false);
-  // The ticks of the proposal a stale-scope refusal voided, until the fresh proposal that replaces it has taken them over.
-  const keptTicks = useRef<ReadonlySet<number> | null>(null);
-
-  const close = () => {
-    setProposal(null);
-    setSelected(new Set());
-    // The ticked-subset checks (1.8) belong to the proposal that closes: drop them before the `["plan"]` refresh below can re-ask an active one.
-    queryClient.removeQueries({ queryKey: ["plan", "schedule-check"] });
-  };
+  const core = useProposalCore<ScheduleProposal>(announce);
+  const { proposal, selected } = core;
 
   const request = useMutation({
     mutationFn: () => proposeTeamSchedule(teamId, localIsoDate()),
     onSuccess: (result) => {
-      const kept = keptTicks.current;
-      keptTicks.current = null;
+      const kept = core.takeKept();
       const found = noteOf(result);
       if (found !== null) {
         // No capacity because the split gives the milestones' pool no share (the team itself has capacity): say that, not "add a period".
@@ -97,20 +79,14 @@ export function useScheduleProposal(
         const text = lacking.length > 0 && shares
           ? t("teams.proposal.noShare", { count: lacking.length, pools: lacking.map(shares.poolName).join(", "), date: result.asOf })
           : null;
-        setNote(text === null ? found : "noShare");
-        setNoteDate(result.asOf);
-        setNoteText(text);
-        announce(text ?? (found === "nothing" ? t("teams.proposal.nothing") : t("teams.proposal.noCapacity", { date: result.asOf })));
+        const sentence = text ?? (found === "nothing" ? t("teams.proposal.nothing") : t("teams.proposal.noCapacity", { date: result.asOf }));
+        core.leaveNote(text === null ? found : "noShare", result.asOf, sentence, text);
         return;
       }
-      setProposal(result);
-      setSelected(new Set(result.moves.map((move) => move.milestoneId).filter((id) => kept === null || kept.has(id))));
-      setRescoped(kept !== null);
-      announce(t("teams.proposal.ready", { count: result.moves.length }));
+      const ticks = new Set(result.moves.map((move) => move.milestoneId).filter((id) => kept === null || kept.has(id)));
+      core.opened(result, ticks, kept !== null, t("teams.proposal.ready", { count: result.moves.length }));
     },
-    onError: () => {
-      keptTicks.current = null;
-    },
+    onError: core.dropKept,
   });
 
   const apply = useMutation({
@@ -122,56 +98,21 @@ export function useScheduleProposal(
       // that entry adopts the answered revision, so the page is right before the background refetch brings the server's derived figures.
       // A sibling entry is never written (its old dates must not take the new revision): the refresh below removes the inactive ones instead.
       queryClient.setQueryData<TeamView>(key, (current) => current && applyAcceptedBatch(current, result, items));
-      // Not awaited: the write is over, so the next change may go at once; the refetch brings the server's dates and figures.
-      void refreshQueriesAfterMutation(queryClient, ["plan"]);
-      const done = outcomeOf(result);
-      announce(outcomeSentence(done, t));
-      setOutcome(done);
-      close();
+      core.accepted(result, ["plan"]);
     },
-    onError: async (err) => {
-      if (isStaleScope(err)) {
-        // The team's plan moved on under the proposal and nothing was written: ask again at once (a fresh asOf) and keep the ticks.
-        keptTicks.current = selected;
-        close();
-        announce(t("teams.proposal.rescoped"));
-        request.mutate();
-        // NOT awaited: onError settles the accept (`applying`) only when it returns, and the fresh preview must never be shown (or
-        // handed the focus) while the accept still reads as running - the refetch finishes whenever it does.
-        void refreshQueriesAfterMutation(queryClient, ["plan"]);
-        return;
-      }
-      if (!isStaleRevision(err)) return;
-      close();
-      setStale(true);
-      announce(t("teams.proposal.stale"));
-      await refreshQueriesAfterMutation(queryClient, ["plan"]);
-    },
+    // A stale scope: the team's plan moved on under the proposal and nothing was written, so the core asks again at once (a fresh asOf) and keeps the ticks.
+    onError: (err) => core.refused(err, { rescoped: t("teams.proposal.rescoped"), stale: t("teams.proposal.stale"), again: () => request.mutate(), refresh: [["plan"]] }),
   });
   const busy = useIsMutating({ mutationKey: teamWriteKey(teamId) }) > 0;
   // An accept refused because a write of this page was still running: shown and announced until that write is over.
   const [refused, setRefused] = useRefusal(busy || loading);
 
   /** A fresh start: the previous note, outcome and failures are about the last proposal. */
-  const clearMessages = () => {
-    setNote(null);
-    setNoteText(null);
-    setOutcome(null);
-    setStale(false);
-    setRescoped(false);
-    request.reset();
-    apply.reset();
-  };
+  const clearMessages = () => core.clear(request, apply);
 
   const idsOfMoves = proposal?.moves.map((move) => move.milestoneId) ?? [];
   const total = idsOfMoves.length;
   const say = (count: number) => announce(t("teams.proposal.selectedOf", { selected: count, total }));
-
-  const failure = request.isError
-    ? request.error
-    : apply.isError && !isStaleRevision(apply.error) && !isStaleScope(apply.error)
-      ? apply.error
-      : null;
 
   return {
     /** The open proposal (a preview), or `null`. */
@@ -179,18 +120,18 @@ export function useScheduleProposal(
     /** The milestone ids whose move is ticked. */
     selected,
     /** A proposal that opened nothing: the page says why in a note (`noteDate` is the request's `asOf`: "no capacity after {{date}}"). */
-    note,
-    noteDate,
+    note: core.note,
+    noteDate: core.noteDate,
     /** The sentence of a `noShare` note, already translated; `null` for the other notes. */
-    noteText,
+    noteText: core.noteText,
     /** What the last accept came to, until the next action. */
-    outcome,
+    outcome: core.outcome,
     /** The last accept was refused as a whole (the plan is from before the proposal): the preview closed and the view reloaded. */
-    stale,
+    stale: core.stale,
     /** The last accept was refused because the team's plan changed since the proposal: the open preview is the fresh one, ticks kept. */
-    rescoped,
+    rescoped: core.rescoped,
     /** The inline failure of the last propose or accept (already words), or `null`. */
-    error: failure === null ? null : saveErrorMessage(failure, t, PROPOSE_ERROR_KEYS),
+    error: core.errorOf(request, apply, PROPOSE_ERROR_KEYS),
     requesting: request.isPending,
     applying: apply.isPending,
     /** Ask the server for a proposal. Answers whether the request was sent (not while a proposal is open or a write is running). */
@@ -200,27 +141,17 @@ export function useScheduleProposal(
       request.mutate();
       return true;
     },
-    toggle: (milestoneId: number) =>
-      setSelected((current) => {
-        const next = new Set(current);
-        if (!next.delete(milestoneId)) next.add(milestoneId);
-        return next;
-      }),
+    toggle: (milestoneId: number) => core.toggle(milestoneId),
     selectAll: () => {
-      setSelected(new Set(idsOfMoves));
+      core.setSelected(new Set(idsOfMoves));
       say(total);
     },
     selectNone: () => {
-      setSelected(new Set());
+      core.setSelected(new Set());
       say(0);
     },
     /** Close the preview without writing anything. Not while the accept runs. */
-    discard: (): boolean => {
-      if (apply.isPending) return false;
-      close();
-      clearMessages();
-      return true;
-    },
+    discard: (): boolean => core.discard(request, apply),
     /** Dismiss the note, the outcome and the stale notice. */
     dismiss: clearMessages,
     /** An accept was refused while a write of the page was running (the page shows the "try again" note until that write is over). */
@@ -235,9 +166,7 @@ export function useScheduleProposal(
       }
       // Every `["plan"]` fetch, not just this view: the cache write on success must not be overwritten by a read that began before it.
       void queryClient.cancelQueries({ queryKey: ["plan"] });
-      setOutcome(null);
-      setStale(false);
-      setRescoped(false);
+      core.sending();
       apply.mutate({ expectedRevision: proposal.revision, scopeHash: proposal.scopeHash, items: acceptItems(proposal, selected), key: teamViewKey(teamId, baseline, chain) });
       return true;
     },
