@@ -1106,34 +1106,6 @@ table.table {
   outline-offset: 1px;
 }
 
-/* Forced colours (Windows High Contrast, 1.30): the browser paints every background Canvas, so a filled bar was not drawn at all. The tokens a filled
-   body reads go to system colours (text, the critical outline, the focus ring and its gap); a filled body opts out of the forcing so its fill, its
-   ring's gap and a team tint (the frame's inline `--timeline-bar`, kept on purpose like the team swatch) hold, and gets a CanvasText border so a tint
-   close to Canvas still has an edge. The held bar is Highlight; the baseline's shadow bar CanvasText. Handles, the today line, the load strip and the
-   hatch are not part of this pass (BACKLOG). Structure only is pinned (theme.test.ts, teams.spec.ts), never a colour: the system palette is the user's. */
-@media (forced-colors: active) {
-  .timelineGrid {
-    --timeline-bar: CanvasText;
-    --timeline-critical: CanvasText;
-    --timeline-ring: Highlight;
-    --timeline-ring-gap: Canvas;
-  }
-
-  .timelineBarBody:not([data-tone]) {
-    forced-color-adjust: none;
-    border: 1px solid CanvasText;
-  }
-
-  .timelineBarBody.timelineBarDragging:not([data-tone]) {
-    background: Highlight;
-  }
-
-  .timelineBarBaseline {
-    forced-color-adjust: none;
-    background: CanvasText;
-  }
-}
-
 /* Dependency arrows (TimelineArrows): gray; a violated constraint is red (web/CLAUDE.md colour vocabulary). */
 .timelineArrow,
 .timelineArrowViolated,
@@ -1246,6 +1218,131 @@ table.table {
   box-shadow: var(--mantine-shadow-md);
   opacity: 0.95;
   cursor: grabbing;
+}
+
+/* Forced colours (Windows High Contrast; 1.30 the filled bar, 2.8.0 every drawn part), `.claude/docs/timeline.md` "Forced colours". The browser paints every
+   background Canvas and drops background images, so the parts that ARE the information (the fills, hatches, lines, handles, arrows, the today line) were lost
+   or wrong. The tokens go to system colours (a system colour survives the forcing in a background, a border and a stroke, `color-mix()` only on an element that
+   opts out). The track opts out as a whole and its children opt back in, BEFORE the per-part opt-outs (same specificity, later wins), so the row's hatch image
+   (inline, `timelineScale.ts`) holds while the bars, bands and the rest are decided one by one. A filled body keeps its fill, its ring's gap and a team tint
+   (the frame's inline `--timeline-bar`, kept on purpose like the team swatch) and gets a CanvasText border; the held bar is Highlight; the baseline's shadow bar
+   CanvasText. A warning is CanvasText plus a SHAPE (the overloaded column hatched, a violated arrow dashed, a drift edge dotted); Mark is not used (fixed yellow,
+   1.07:1 on white). The summary, proposal and Jira outlines stay as forced, deliberately. This block sits AFTER every rule it overrides (the handle, the arrows,
+   the drop line, the today line, the strip, the bands; theme.test.ts). Structure only is pinned (theme.test.ts, the e2e forced-colours spec), never a colour:
+   the system palette is the user's. */
+@media (forced-colors: active) {
+  .timelineGrid {
+    --timeline-bar: CanvasText;
+    --timeline-critical: CanvasText;
+    --timeline-ring: Highlight;
+    --timeline-ring-gap: Canvas;
+    --timeline-line: CanvasText;
+    --timeline-window-edge: CanvasText;
+    --timeline-drift-edge: CanvasText;
+    --timeline-overload: CanvasText;
+    --timeline-arrow: CanvasText;
+    --timeline-violation: CanvasText;
+    --timeline-band: transparent;
+    --timeline-hatch: color-mix(in srgb, GrayText 30%, Canvas);
+    --timeline-idle-ink: GrayText;
+  }
+
+  /* The row's track holds its hatch image; its children opt back in, then the parts that draw with an image, a mix or a transparent border opt out again. */
+  .timelineTrack {
+    forced-color-adjust: none;
+  }
+
+  .timelineTrack > * {
+    forced-color-adjust: auto;
+  }
+
+  .timelineBandIdle,
+  .timelineBarGhost,
+  .timelineStripFill,
+  .timelineStripWipDot,
+  .timelineStripPoolOver,
+  .timelineStripFlowWarning {
+    forced-color-adjust: none;
+  }
+
+  .timelineHeadWeekend {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .timelineBarBody:not([data-tone]) {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+
+  .timelineBarBody.timelineBarDragging:not([data-tone]) {
+    background: Highlight;
+  }
+
+  .timelineBarBaseline {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .timelineBarGhost {
+    border-color: CanvasText;
+  }
+
+  .timelineBandDrift {
+    border-inline-style: dotted;
+  }
+
+  .timelineBarWindow.timelineBarDragging {
+    border-inline-color: Highlight;
+  }
+
+  .timelineToday {
+    forced-color-adjust: none;
+    background: Highlight;
+    opacity: 1;
+  }
+
+  .timelineTodayTag {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+
+  .timelineHandle {
+    forced-color-adjust: none;
+    box-sizing: border-box;
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+
+  .timelineHandle:hover {
+    background: Highlight;
+  }
+
+  .timelineCell:focus-visible,
+  .timelineHandle:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .timelineStripFillOverloaded {
+    background: repeating-linear-gradient(-45deg, CanvasText 0, CanvasText 2px, transparent 2px, transparent 6px);
+  }
+
+  .timelineStripPoolOver {
+    outline-color: Canvas;
+  }
+
+  .timelineArrow {
+    opacity: 1;
+  }
+
+  .timelineArrowViolated {
+    stroke-dasharray: 5 3;
+  }
+
+  .timelineRowDropLine {
+    background: Highlight;
+  }
 }
 
 /* The option list of every Select / MultiSelect / Autocomplete / TagsInput (theme.ts sets withScrollArea: false): the LISTBOX is the scroller.

@@ -230,19 +230,79 @@ describe("theme colour tokens (WCAG AA)", () => {
     expect(themeCss).toMatch(/\.timelineCell:focus-visible,\s*\.timelineHandle:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--astrolabe-accent-ink\)/);
   });
 
-  it("under forced colours a filled bar body opts out of the forcing with a CanvasText border, the tokens go to system colours, the held and baseline bars are drawn (1.30)", () => {
+  it("under forced colours every drawn part of the Gantt is drawn in system colours: tokens, opt-outs, handles, today, strip, bands, arrows, drop line (1.30, 2.8.0)", () => {
     // Other forced-colors blocks exist (plan drop line, swatch, mode switch): the timeline's is the one holding the bar body.
     const found = [...themeCss.matchAll(/@media \(forced-colors: active\)\s*\{([\s\S]*?)\n\}\n/g)].find((match) => match[1].includes(".timelineBarBody"));
     expect(found, "the timeline's forced-colors block").toBeDefined();
     const block = found?.[1] ?? "";
-    // The tokens a filled body reads; the tinted frame's inline `--timeline-bar` still beats the grid's, so a team tint keeps its colour.
-    expect(block).toMatch(/\.timelineGrid\s*\{[^}]*--timeline-bar:\s*CanvasText;[^}]*--timeline-critical:\s*CanvasText;[^}]*--timeline-ring:\s*Highlight;[^}]*--timeline-ring-gap:\s*Canvas;/);
+    // The tokens, one by one (the tinted frame's inline `--timeline-bar` still beats the grid's, so a team tint keeps its colour).
+    const tokens = {
+      "--timeline-bar": "CanvasText",
+      "--timeline-critical": "CanvasText",
+      "--timeline-ring": "Highlight",
+      "--timeline-ring-gap": "Canvas",
+      "--timeline-line": "CanvasText",
+      "--timeline-window-edge": "CanvasText",
+      "--timeline-drift-edge": "CanvasText",
+      "--timeline-overload": "CanvasText",
+      "--timeline-arrow": "CanvasText",
+      "--timeline-violation": "CanvasText",
+      "--timeline-band": "transparent",
+      "--timeline-hatch": "color-mix\\(in srgb, GrayText 30%, Canvas\\)",
+      "--timeline-idle-ink": "GrayText",
+    };
+    const grid = /\.timelineGrid\s*\{([^}]*)\}/.exec(block)?.[1] ?? "";
+    for (const [token, value] of Object.entries(tokens)) {
+      expect(grid, token).toMatch(new RegExp(`${token}:\\s*${value};`));
+    }
+    // The track opts out, its children opt back in, THEN the per-part opt-outs (same specificity: later wins).
+    expect(block).toMatch(/\.timelineTrack\s*\{\s*forced-color-adjust:\s*none;/);
+    expect(block).toMatch(/\.timelineTrack > \*\s*\{\s*forced-color-adjust:\s*auto;/);
+    expect(block).toMatch(
+      /\.timelineBandIdle,\s*\.timelineBarGhost,\s*\.timelineStripFill,\s*\.timelineStripWipDot,\s*\.timelineStripPoolOver,\s*\.timelineStripFlowWarning\s*\{\s*forced-color-adjust:\s*none;/,
+    );
+    expect(block.indexOf(".timelineTrack > *"), "the reset precedes the opt-outs").toBeLessThan(block.indexOf(".timelineBandIdle,"));
+    expect(block).toMatch(/\.timelineHeadWeekend\s*\{[^}]*forced-color-adjust:\s*none;[^}]*color:\s*CanvasText;/);
+    // The filled bar body, the held and the baseline bar (1.30).
     expect(block).toMatch(/\.timelineBarBody:not\(\[data-tone\]\)\s*\{[^}]*forced-color-adjust:\s*none;[^}]*border:\s*1px solid CanvasText;/);
     expect(block).toMatch(/\.timelineBarBody\.timelineBarDragging:not\(\[data-tone\]\)\s*\{[^}]*background:\s*Highlight;/);
     expect(block).toMatch(/\.timelineBarBaseline\s*\{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*CanvasText;/);
-    // The block sits AFTER every rule it overrides (same specificity, later wins): the grid's tokens, the dragging fill and the baseline fill.
+    // The edges: the ghost's dashed CanvasText, the drift band dotted, the held window bar Highlight.
+    expect(block).toMatch(/\.timelineBarGhost\s*\{\s*border-color:\s*CanvasText;/);
+    expect(block).toMatch(/\.timelineBandDrift\s*\{\s*border-inline-style:\s*dotted;/);
+    expect(block).toMatch(/\.timelineBarWindow\.timelineBarDragging\s*\{\s*border-inline-color:\s*Highlight;/);
+    // Today: the line and the pill in Highlight, the pill's text HighlightText.
+    expect(block).toMatch(/\.timelineToday\s*\{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*Highlight;[^}]*opacity:\s*1;/);
+    expect(block).toMatch(/\.timelineTodayTag\s*\{[^}]*forced-color-adjust:\s*none;[^}]*color:\s*HighlightText;[^}]*background:\s*Highlight;/);
+    // The handles: a Canvas face with a CanvasText border, Highlight on hover and focus.
+    expect(block).toMatch(/\.timelineHandle\s*\{[^}]*forced-color-adjust:\s*none;[^}]*box-sizing:\s*border-box;[^}]*background:\s*Canvas;[^}]*border:\s*1px solid CanvasText;/);
+    expect(block).toMatch(/\.timelineHandle:hover\s*\{\s*background:\s*Highlight;/);
+    expect(block).toMatch(/\.timelineCell:focus-visible,\s*\.timelineHandle:focus-visible\s*\{\s*outline-color:\s*Highlight;/);
+    // The strip: the overloaded column is a CanvasText hatch (a shape, not a hue), the pool diamond keeps a Canvas outline.
+    expect(block).toMatch(/\.timelineStripFillOverloaded\s*\{\s*background:\s*repeating-linear-gradient\(-45deg, CanvasText 0, CanvasText 2px, transparent 2px, transparent 6px\);/);
+    expect(block).toMatch(/\.timelineStripPoolOver\s*\{\s*outline-color:\s*Canvas;/);
+    // The arrows at full opacity (the forced opacity group would otherwise grey them), a violated one dashed; the row drop line Highlight.
+    expect(block).toMatch(/\.timelineArrow\s*\{\s*opacity:\s*1;/);
+    expect(block).toMatch(/\.timelineArrowViolated\s*\{\s*stroke-dasharray:\s*5 3;/);
+    expect(block).toMatch(/\.timelineRowDropLine\s*\{\s*background:\s*Highlight;/);
+    // The block sits AFTER every rule it overrides (same specificity, later wins): the grid's tokens, the bar rules, the handle, the arrows, the drop line, the
+    // today line, the strip, the bands, the ghost and the track.
     const at = found?.index ?? -1;
-    for (const earlier of [".timelineGrid {", ".timelineBarDragging {", ".timelineBarBaseline {", ".timelineBarBody:focus-visible {"]) {
+    const earlierRules = [
+      ".timelineGrid {",
+      ".timelineBarDragging {",
+      ".timelineBarBaseline {",
+      ".timelineBarBody:focus-visible {",
+      ".timelineHandle {",
+      ".timelineArrow {",
+      ".timelineRowDropLine {",
+      ".timelineToday {",
+      ".timelineStripFill {",
+      ".timelineBandIdle {",
+      ".timelineBarGhost {",
+      ".timelineTrack {",
+    ];
+    for (const earlier of earlierRules) {
       expect(themeCss.indexOf(earlier), `${earlier} precedes the forced-colors block`).toBeLessThan(at);
     }
   });

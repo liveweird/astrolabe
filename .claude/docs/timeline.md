@@ -150,7 +150,7 @@ Tones (`TimelineBarData.tone`, read-only bars only; rendered as a class and a `d
 
 **The tint (1.29):** `tint?: string`, a page's CSS colour (`var(--astrolabe-team-<key>)`; no teams in the component). The bar's FRAME sets `--timeline-bar` to it and carries `data-tint` (tests read it, never the colour): a filled or ghost bar follows with no class; the held bar and the critical outline are unchanged. Milestone bars only (`team-colours.md`).
 
-**Focus ring, forced colours (1.30):** a focused filled or ghost body gets a two-tone ring (a gap inside the ring); a forced-colors block keeps filled bars drawn (`team-colours.md`).
+**Focus ring, forced colours (1.30):** a focused filled or ghost body gets a two-tone ring (a gap inside the ring); a forced-colors block keeps filled bars drawn (`team-colours.md`; every other part: "Forced colours").
 
 **The window tone:** `tone: "window"` is the target window drawn as a BAR, so it can be moved and resized with the bar machinery (the Roadmap's two modes put it in the project's row beside the span bar, `window:<projectId>`).
 It is the one tone an EDITABLE bar honours: the band look (the `--timeline-band` tint shared with `TimelineBand`, 2 px dashed `--timeline-window-edge` edges, square corners) over the WHOLE row height (the wrapper's `timelineBarFrameWindow` class, `top: 0; bottom: 0`; an ordinary bar sits 6 px inset), with the edge handles and the keyboard path of any editable bar (`data-tone="window"` either way). Held, it turns a translucent accent instead of the solid fill so the bar behind it stays readable.
@@ -501,6 +501,28 @@ Read from the view, no second request, no mapping layer.
   - The Roadmap's overview mode has no flag list, so its project, program and work stream rows show only the server's counts.
   - No Flow staleness note is shown beside the flag (the documents carry no Flow connection state).
 - Tests read `data-*`, never colour.
+
+## Forced colours
+
+Under `@media (forced-colors: active)` (Windows High Contrast) the browser paints every background Canvas and drops background images and `color-mix()`, so the parts that carry information were lost (1.30 saved only the filled bars). One block in `theme.module.css`, AFTER every rule it overrides (a test pins the order), draws each part in system colours; a warning is CanvasText plus a SHAPE, never a hue. `Mark` is not used (a fixed yellow, 1.07:1 on white).
+The mechanism: the grid's tokens go to system colours; `.timelineTrack` opts out of the forcing (its inline hatch image holds) and its children opt back in, BEFORE the per-part opt-outs (same specificity, later wins); a part that draws with a mix, an image or a transparent border opts out and is given its colours.
+
+| Part | Under forced colours |
+|---|---|
+| Filled bar, critical outline, baseline shadow bar | body keeps its fill (a team tint too) with a CanvasText border; outline and shadow CanvasText; held bar Highlight |
+| Edge handles | Canvas face, CanvasText border; Highlight on hover and focus |
+| Today line and pill | Highlight at full opacity; the pill's text HighlightText |
+| Load strip | column 30 % CanvasText with a CanvasText top edge; overloaded = a CanvasText diagonal hatch; capacity hairline, WIP chip and dot, Flow marks CanvasText; pool diamond CanvasText with a Canvas outline |
+| Weekend and holiday shading | GrayText 30 % into Canvas; the header text CanvasText |
+| Idle hatch | GrayText lines |
+| Window band and window bar | CanvasText dashed edges, no tint; held = Highlight edges |
+| Drift band | CanvasText dotted edges |
+| Ghost bar | keeps its 35 % fill, CanvasText dashed edge |
+| Arrows | CanvasText at full opacity; violated dashed; critical stays heavier |
+| Row drop line | Highlight |
+| Summary, proposal, Jira outlines | as forced (deliberate) |
+
+Pinned by: `theme.test.ts` (each rule, the reset-before-opt-outs order, the block after the rules it overrides). Proved by Chromium emulation (`emulateMedia({ forcedColors: "active", colorScheme })`, light and dark, screenshots read by eye); real Windows themes and Firefox are not walked.
 
 ## Print and export
 
