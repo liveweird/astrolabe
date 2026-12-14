@@ -13,6 +13,32 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.8.0 — Teams sort, a project's own start as a driver, forced colours
+
+Built overnight 2026-12-14 on the user's "Feel free to work until 07:30am" (unattended: every open question took the recommended default, recorded below; the user shipped it as built on 2026-12-14, defaults and Polish drafts accepted). Planned by the architect (brief in the session tools). No migration (schema 39); one additive API change (`drivenByStart`).
+
+- **Teams sort** (BACKLOG 1.32): every data column sorts client-side; remembered per browser (`teams.sortField` beside `teams.sortDir`).
+- **A project's own start** (BACKLOG 2.6.0 gap): `startDrivenEnds` (`planning-model.md` "A project's own start"); `drivenByStart` on `TeamDrivenProject` and `RoadmapDrivenProject`; the project page's summary bar, Slack cell and Critical chain, the Roadmap/programs panel. Team page unchanged.
+- **Forced colours** (BACKLOG 1.30 leftovers): handles, today line, load strip, weekend/idle shading, bands, ghosts, arrows, drop line (`timeline.md` "Forced colours"); every selector starts with `:root` because postcss-preset-mantine lowers `light-dark()` into a more specific dark rule. Proof: Chromium emulation (unit, e2e `forced-colours.spec.ts`, built-CSS screenshots); real Windows themes and Firefox not walked.
+- **Engineering:** `configureErrorHandling` split into one installer per family; the CI job timeouts moved into 2.7.0; two obsolete BACKLOG items dropped (the scan job's retry, `team-load.spec.ts`'s UTC today).
+- **Defaults (overnight, accepted as built):**
+  - Q1 every Teams data column sorts (b: name + figures only; c: one "warnings" order).
+  - Q2 figures largest first, names A→Z, same column flips (b: all ascending first; c: third click back to Name).
+  - Q3 default Name A→Z, ties keep the document's order, no manager last (b: most overloaded first; c: ties reverse).
+  - Q4 remembered per browser, not in the URL (b: `?sort=`; c: not remembered).
+  - Q5 the driving project's summary bar, Slack cell and "Drives other projects" (b: the one milestone that starts the project; c: every first-day milestone).
+  - Q6 team page unchanged (b: a sentence in its Critical chain).
+  - Q7 Roadmap row with "the project's start" (b: a third block; c: count the start as a milestone).
+  - Q8 additive `drivenByStart`, the start one pair under the caps (b: a sibling list; c: a pseudo id).
+  - Q9 only zero-slack SS/SF links out of the whole project, any distance, containment not followed (b: follow containment; c: one hop).
+  - Q10 forced-colour warnings as CanvasText plus a shape (hatch, dash, dots) (b: Mark).
+  - Q11 weekend shading GrayText 30 % over transparent (b: hairlines; c: not drawn).
+  - Q12 today in Highlight (b: CanvasText; c: LinkText).
+  - Q13 ghosts keep their fill with a dashed edge (b: hollow GrayText).
+  - Q14 e2e assertions plus attached screenshots, real Windows a manual walk (b: screenshots only; d: committed baselines).
+- **Polish texts (drafts, shipped as written; a later review may still change them):** `timeline.drives.startCell_*`, `startBar_*`, `project.drives.start_*`, `roadmap.critical.drives.start`, `startIntro_*`, `startNote`, `column.milestones` ("Co wyznacza jego koniec"), and the reworded `project.drives.truncated_*` ("Ten projekt wyznacza koniec…").
+- **Not built (BACKLOG):** the alternatives above; a walk on real Windows contrast themes and Firefox.
+
 ### v2.7.0 — Polish numbers and weeks
 
 The user's "yes" of 2026-12-13 to the recommendation: the Polish decimal comma and week labels (BACKLOG, from the 2.2.0 checkup), CI riding out a Plugin Portal outage, and Dependabot #76; the capacity pool merge stays in BACKLOG until a pool needs retiring. No migration (schema 39), no API change.

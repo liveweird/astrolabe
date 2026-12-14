@@ -1,6 +1,6 @@
 # Product backlog
 
-Updated 2026-12-13 (2.7.0 released). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
+Updated 2026-12-14 (2.8.0 released). This file tracks **outstanding work only**. Implemented behaviour and release history belong elsewhere:
 - [README.md](README.md);
 - the [application changelog](web/src/changelog/entries.ts);
 - the topic guides under `.claude/docs/`.
@@ -19,12 +19,11 @@ The `backlog` mod (`liveweird/claude-mods`) summarises the tags on the status li
 
 ## Increments (the roadmap, `.claude/docs/product.md`)
 
+- [new] **Alternatives not built for 2.8.0 (overnight defaults Q1–Q14).** Each question's other options are in `release-history.md` v2.8.0, e.g. the Teams sort in the URL (Q4 b), marking the milestone that starts a project (Q5 b), a sentence on the team page (Q6 b), hairline weekend shading (Q11 b).
 Each increment gets its own plan (architect) before implementation. The domain sketch is `.claude/docs/planning-model.md`; the timeline approach is `.claude/docs/timeline.md`.
 
-- [new] **Forced colours leftovers (1.30).** Only the filled bars are drawn there: the bars' edge handles, the today line, the load strip (the column fill and the capacity hairline), the weekend and idle hatch, and the window band and ghost fills still follow the browser's forcing or read tokens that were not re-pointed; a pass over them is a separate piece of work with a real High Contrast walk-through.
 - [new] **Chain rows toward a driven project's end on the team and project pages (2.5.0 D3 b, 2.6.0 Q5 b).** The team page names the projects its milestones drive and links to them, but draws no ghost row or critical arrow toward them; the driven projects could join the chain's roots (more rows, the cap of 100 sooner).
 - [new] **Alternatives not built for 2.6.0 (Q1 b/c, Q2 b, Q4 b).** A marker on every Roadmap row for a project that drives another's end (a whole-plan pass per read, an always-on column); one Roadmap row per driving milestone; a separate `?drives=true` for the project view.
-- [new] **A project's own start driving another project's end is not shown (2.6.0).** A project-level SS/SF link out of a project marks no milestone on its page (seeds are milestone starts), while the driven project's page shows the whole project as critical; pinned by a test (`planning-model.md`).
 - [new] **Alternatives not built for 1.27 (Q1 b, Q2 b).** The chain as every critical milestone of every project the team works on (islands of rows, the cap of 100 sooner; one line in the kernel call), and the Milestones list opening by project rank (gone with the page in 1.29). The user confirmed the built options on 2026-11-25.
 - [new] **Open the programs on a picked critical path (1.16 Q4b).** The Roadmap's overview mode outlines the folded row that holds a chain project and the panel says "(folded or not picked)"; it never opens a program for the user. An "Open the chain" action (or opening on pick) is the alternative not chosen.
 - [new] **Rolled-up arrows on the roadmap need a grouping first (1.16, dropped).** The roadmap is a flat ranked list with no program or work-stream row, so there is nothing to fold or roll up to; program-level arrows there need a grouping mode, a product decision.
@@ -104,11 +103,11 @@ Each increment gets its own plan (architect) before implementation. The domain s
 
 ## Engineering follow-ups
 
+- [new] **Walk the forced-colours Gantt on real Windows contrast themes and Firefox (2.8.0).** 2.8.0 proved it with Chromium's emulation only (`timeline.md` "Forced colours"); the real themes' Highlight and GrayText pairs and Firefox's forcing are unseen.
 - [new] **A week-by-team overload view, a heat map (1.36).** The removed "Weeks with a warning" list was team by team, so it could not answer when overloads cluster across teams; a grid of weeks against teams, each cell coloured by its verdict and linking to the team's weekly load, would. It needs a new document shaped by week (2.0.0 removed the team-load view's listed weeks) and an accessible text path (the heat map's cells are decoration, as the team strip's are).
 - [new] **Skip a view's work when nothing it reads has changed (1.22 Q1b, Q1c).** 1.22's validator is a hash of the rendered document, so a `304` saves the transfer and not the view's statements and kernels (`timeline.md` "Measured figures": the `304` of the largest team view is only 2-9 ms under the `200`). A pre-check (a data stamp read before the view, or version counters bumped by the writes) would skip the work too; the input table is `planning-model.md` "View validators", and every missed input would be a stale page. Build it only if a measurement shows the work is the cost.
 - [new] **Count "from this week on" in the teams table and on Home, and a configured time zone for "this week" (1.22 Q4).** 1.22 hid past weeks only in the Teams page's weeks table (removed 1.36; the team page's weekly table lists every week); the three counts of a team row, `totals` and Home's two team figures still count every week. "This week" would be the Monday of the server's UTC week, so around midnight on a Monday in another zone last week is still "this week" for an hour or two; there is no plan time zone.
 - [new] **List the weeks without capacity as ranges on the Teams page (1.22 Q4b).** The weeks without any capacity stay a count per team; "2027-03-01 to 2027-04-11, 6 weeks" per team would need a new member of the document and a place on the Teams page.
-- [new] **Sort the Teams table by a load figure (1.32).** Only the name sorts (the document's order, or reversed); sorting by milestones, not scheduled or a warning count would be a client-side sort over the rows read.
 - [new] **Home's "N not scheduled yet" opens the whole Teams table (1.32).** A filter for the teams with milestones not scheduled yet would need a new parameter; today each team's "Not scheduled" link is one click away.
 - [new] **A registry past 200 teams needs a server-side search (1.32).** The Teams page reads the load view's 200 rows and says when it was cut; past that the Name filter only narrows what was read, and the pickers keep the paged `GET /teams`.
 - [new] **A `503` with `Retry-After` for a cancelled statement (1.23).** The database time limit answers the existing `500` with a problem type; an outside client that needs to tell "try again" from a fault would need a `503`, declared on every operation and forced once per operation for the conformance gate.

@@ -17,6 +17,20 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.8.0",
+    date: "2026-12-14",
+    en: `**Sorting, a project's own start, high contrast**
+
+- **Sort the Teams table by any column:** click Manager, Milestones, Not scheduled, Overloaded, WIP or Capacity; figures sort largest first, a second click flips the order. Your choice is remembered in this browser.
+- **When a project's own start drives another project's end:** with Critical path on, a dependency from the whole project (start to start, or start to finish) with no slack now shows on its page: the summary bar is outlined, its Slack cell says what it drives and "Drives other projects" links to them. The Roadmap's critical path panel lists those projects with "the project's start".
+- **High contrast:** with a Windows high-contrast theme on, the Gantts now draw the bar handles, the today line, the load strip, weekends, bands, ghost rows, arrows and the drop line in the theme's own colours.`,
+    pl: `**Sortowanie, początek projektu, wysoki kontrast**
+
+- **Sortowanie tabeli zespołów po każdej kolumnie:** kliknij nagłówek Kierownik/czka, Kamienie milowe, Niezaplanowane, Przeciążenie, WIP lub Przepustowość; liczby od największej, ponowne kliknięcie odwraca kolejność. Wybór jest zapamiętywany w tej przeglądarce.
+- **Gdy sam początek projektu wyznacza koniec innego projektu:** przy włączonej ścieżce krytycznej zależność wychodząca z całego projektu (początek–początek lub początek–koniec) bez luzu jest teraz widoczna na jego stronie: pasek podsumowania ma obrys, komórka luzu mówi, co wyznacza, a „Wyznaczają koniec innych projektów” linkuje do nich. Panel ścieżki krytycznej na mapie drogowej wymienia te projekty z dopiskiem „początek projektu”.
+- **Wysoki kontrast:** przy włączonym motywie wysokiego kontrastu w Windows wykresy Gantta rysują uchwyty pasków, linię dzisiejszego dnia, pasek obciążenia, weekendy, pasma, wiersze-duchy, strzałki i linię upuszczania w kolorach motywu.`,
+  },
+  {
     version: "2.7.0",
     date: "2026-12-13",
     en: `**Polish numbers and weeks**
