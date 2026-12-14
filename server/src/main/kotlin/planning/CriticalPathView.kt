@@ -63,6 +63,8 @@ internal class ProjectCriticalPath(
     private val links: List<PlanLinkFact>,
     /** Project id to the ascending ids of the viewed project's milestones driving that project's end ([CriticalPathKernels.drivenEnds]). */
     private val driven: Map<UInt, List<UInt>> = emptyMap(),
+    /** Ids of the projects the viewed project's own START drives ([CriticalPathKernels.startDrivenEnds], 2.8.0). */
+    private val drivenByStart: Set<UInt> = emptySet(),
 ) {
     /**
      * The project view's `criticalChain` (2.4.0): every critical upstream entity of [projectId] (whatever its distance, `hops` the
@@ -70,7 +72,7 @@ internal class ProjectCriticalPath(
      * read ([result]'s `upstream` and `criticalDependencies`; no extra statement). A link with an end in the project itself is a
      * `dependencies[]` row with `critical: true` and is not repeated; the project's own milestones are never members. Since 2.6.0 it
      * also names the OTHER projects whose end the project's milestones drive ([driven], capped by [maxDrivenProjects] and
-     * [maxDrivenPairs]; the same read, one more kernel pass).
+     * [maxDrivenPairs]; the same read, one more kernel pass), and since 2.8.0 those its own start drives ([drivenByStart]).
      */
     fun chain(
         projectId: UInt,
@@ -86,7 +88,7 @@ internal class ProjectCriticalPath(
             linkIds = result.criticalDependencies,
             milestones = milestones, projectNames = projectNames, links = links,
             maxMembers = maxMembers, maxLinks = maxLinks,
-        ).withDriven(driven, projectNames, maxDrivenProjects, maxDrivenPairs)
+        ).withDriven(driven, projectNames, maxDrivenProjects, maxDrivenPairs, drivenByStart)
     }
 }
 
@@ -103,6 +105,7 @@ internal suspend fun loadCriticalPath(projectId: UInt, calendar: WorkingCalendar
     val result = CriticalPathKernels.analyse(projectId, facts, links, calendar)
     val own = facts.filter { it.projectId == projectId }.mapTo(HashSet()) { it.id }
     val driven = CriticalPathKernels.drivenEnds(own, facts, links, calendar)
+    val byStart = CriticalPathKernels.startDrivenEnds(projectId, facts, links, calendar).toSet()
     val milestones = rows.associateBy { it.fact.id }
     val projectSpans = RoadmapKernels.projectSpans(facts)
     // Every upstream entity has scheduled work (it has values), so its row, name and span exist: a miss is a broken invariant, fail closed.
@@ -124,7 +127,7 @@ internal suspend fun loadCriticalPath(projectId: UInt, calendar: WorkingCalendar
             hops = up.hops,
         )
     }
-    return ProjectCriticalPath(result, orderUpstream(entries), rows, projectNames, links, driven)
+    return ProjectCriticalPath(result, orderUpstream(entries), rows, projectNames, links, driven, byStart)
 }
 
 /**

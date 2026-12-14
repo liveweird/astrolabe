@@ -452,11 +452,16 @@ Per PROJECT, on the PLANNED dates; nothing moves. The path follows the driving c
   `links` = the ids of `result.criticalDependencies` with BOTH ends among the kept members, nearest first, at most 500 (`MAX_TEAM_CHAIN_LINKS`); `truncated` when either list was cut.
   A critical link with an end in the project itself is a `dependencies[]` row with `critical: true` and is not repeated; the project's own milestones are never members. A project a chain link names is a member, and so is each critical milestone of it (it ends the project's span), so a member need not end any listed link.
   Assembled by `assembleCriticalChain` (`TeamCriticalChain.kt`, pure; the team view's `teamCriticalChain` feeds it from `chain.members`/`chain.linkIds`) through `ProjectCriticalPath.chain`, from the rows `loadCriticalPath` already read: no extra statement, the kernel untouched (small caps: `ProjectViewService(maxChainMembers, …)`).
-  **`drivenProjects`/`drivenTruncated`** (2.6.0, absent when empty): `drivenEnds` over its own milestones, `withDriven` as the team view's, same caps. Gap: a project-level SS/SF link out of the project marks no milestone (`ProjectViewChainTest`). The ETag covers it.
+  **`drivenProjects`/`drivenTruncated`** (2.6.0, absent when empty): `drivenEnds` over its own milestones, `withDriven` as the team view's, same caps. Also its own START ("A project's own start"). The ETag covers it.
 - **`hops` is not a ghost-row filter:** it counts links only, so every milestone of a project that a link names is at hops 1. The page's "Critical chain" list is `criticalPath.upstream` minus the ends already shown in `dependencies[]` (matched by kind + id).
 - **Cost.** `analyse`: three linear passes over about 2,000 points and 3,000 edges, under 1 ms; the extra reads are the roadmap's milestone and link statements plus one 100-row name read. `drivenEnds` (every project view read, `?criticalChain=true`, `?criticalPath=N`) is not linear: a `reaching()` per project END reached, O(driven ends x graph); unmeasured.
 
 Pinned by: `CriticalPathKernelsTest`, `ProjectViewTest`, `ProjectViewDependenciesTest`, `ProjectViewChainTest`, `ProjectCriticalChainTest`, `TeamViewTest`, `RoadmapViewTest`.
+
+### A project's own start
+
+`startDrivenEnds(P)`: the projects whose END a zero-slack path reaches from the far end of a zero-slack LINK leaving START(P) (SS/SF out of the whole project) for something outside it, then any distance over zero-slack edges; a link to P's own milestone and containment are not followed.
+Wire: the `drivenProjects` row of the project view and of the Roadmap/programs block gains `drivenByStart: true` (`milestoneIds` empty, `milestones: 0`, when the start alone drives); the start is one pair of the caps, kept first. The team view passes none.
 
 ## Baselines
 
@@ -669,7 +674,7 @@ Files: `ExternalFlags.kt`, `Deviations.kt`; the Jira side is `jira/JiraFlagSourc
   The roadmap's root and rows also require the program and the work stream active, which cannot differ from the project page's on a live database: a program delete is refused with 409 while it has active projects and a work stream delete while it has active programs.
 - **The roll-up.** The pure `RoadmapCriticalPathKernels.rollUp` folds the result to the roadmap's grain. `projects[]` = the OTHER projects with an upstream milestone or a linked project entity (N is implied: critical, slack 0), each with the least `slackDays`, `critical` when any entity is, the fewest `hops`, ordered by hops, slack, id.
   `pairs[]` = the ordered (predecessor, successor) project pairs holding at least one link of `criticalDependencies` (a link inside one project yields none; a pair with a direct link and several milestone links is critical when ANY is; the per-link truth stays on the project page). A target with nothing scheduled answers both lists empty.
-  `drivenProjects` (2.6.0, `RoadmapCriticalPathKernels.drivenProjects`, the downstream mirror) = the OTHER projects whose end a milestone of N drives (`drivenEnds`, N's milestones as seeds, any distance), each with how many, by name case-insensitively then id; absent when none; uncapped (one entry per plan project). Same project-START gap as the project view's: a project-level SS/SF link out of N is not seen (seeds are milestone STARTs).
+  `drivenProjects` (2.6.0, `RoadmapCriticalPathKernels.drivenProjects`, the downstream mirror) = the OTHER projects whose end a milestone of N drives (`drivenEnds`, N's milestones as seeds, any distance), each with how many, by name case-insensitively then id; absent when none; uncapped (one entry per plan project). Also the projects N's own START drives ("A project's own start").
 - **The programs view takes the same parameter** and the same block ("The programs view").
 
 Pinned by: `RoadmapKernelsTest`, `RoadmapViewTest`, `RoadmapCriticalPathTest`, `ProgramsViewCriticalPathTest`, `JiraFlagSourceTest`, `FlowFlagSourceTest`, `RoadmapFlowFlagTest`.

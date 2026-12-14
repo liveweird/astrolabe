@@ -41,9 +41,19 @@ data class TeamCriticalChain(
     val drivenTruncated: Boolean? = null,
 )
 
-/** One project whose end the viewed team's (project's) milestones [milestoneIds] (ascending, none of this project) drive. */
+/**
+ * One project whose end the viewed team's (project's) milestones [milestoneIds] (ascending, none of this project) drive. 2.8.0:
+ * [drivenByStart] is `true` (else absent, project view only) when a zero-slack link out of the viewed project's own START drives it
+ * too (`CriticalPathKernels.startDrivenEnds`); then [milestoneIds] may be empty.
+ */
 @Serializable
-data class TeamDrivenProject(val projectId: UInt, val projectName: String, val milestoneIds: List<UInt>)
+data class TeamDrivenProject(
+    val projectId: UInt,
+    val projectName: String,
+    val milestoneIds: List<UInt>,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val drivenByStart: Boolean? = null,
+)
 
 /**
  * One member: a milestone ([teamId]/[teamName] its team, [projectId] its project) or a whole project ([projectId] its own id, no
@@ -98,38 +108,47 @@ internal fun teamCriticalChain(
     return chain.withDriven(load.driven, load.projectNames, maxDrivenProjects, maxDrivenPairs)
 }
 
-/** This block with its [drivenProjects] keys filled from [driven] (both views' tail): each key stays absent when it has nothing to say. */
+/**
+ * This block with its [drivenProjects] keys filled from [driven] and the projects [byStart] the viewed project's own start drives
+ * (both views' tail; the team view passes none): each key stays absent when it has nothing to say.
+ */
 internal fun TeamCriticalChain.withDriven(
     driven: Map<UInt, List<UInt>>,
     projectNames: Map<UInt, String>,
     maxProjects: Int,
     maxPairs: Int,
+    byStart: Set<UInt> = emptySet(),
 ): TeamCriticalChain {
-    val (kept, cut) = drivenProjects(driven, projectNames, maxProjects, maxPairs)
+    val (kept, cut) = drivenProjects(driven, projectNames, maxProjects, maxPairs, byStart)
     return copy(drivenProjects = kept.ifEmpty { null }, drivenTruncated = true.takeIf { cut })
 }
 
 /**
- * The driven projects (pure): one row per key of [driven] (project to its ascending seed ids), ordered by name (case-insensitive)
- * then id and cut in that order at [maxProjects] rows and [maxPairs] ids over all rows (a row that loses ids keeps its smallest; a
- * row with none left is dropped). The flag is true when anything was dropped, so exactly the cap is not a cut.
+ * The driven projects (pure): one row per key of [driven] (project to its ascending seed ids) or of [byStart] (the start counts as
+ * ONE pair and is kept first), ordered by name (case-insensitive) then id and cut in that order at [maxProjects] rows and
+ * [maxPairs] pairs over all rows (a row that loses ids keeps its smallest; a row with none left is dropped). The flag is true when
+ * anything was dropped, so exactly the cap is not a cut.
  */
 internal fun drivenProjects(
     driven: Map<UInt, List<UInt>>,
     projectNames: Map<UInt, String>,
     maxProjects: Int,
     maxPairs: Int,
+    byStart: Set<UInt> = emptySet(),
 ): Pair<List<TeamDrivenProject>, Boolean> {
-    val ordered = driven.keys.sortedWith(compareBy({ projectNames.getValue(it).lowercase() }, { it }))
+    val ordered = (driven.keys + byStart).sortedWith(compareBy({ projectNames.getValue(it).lowercase() }, { it }))
     val kept = ArrayList<TeamDrivenProject>()
     var pairs = 0
     var cut = false
     for (projectId in ordered) {
-        val ids = driven.getValue(projectId).sorted()
-        val room = minOf(ids.size, maxPairs - pairs)
-        if (kept.size >= maxProjects || room <= 0 || room < ids.size) cut = true
+        val ids = driven[projectId].orEmpty().sorted()
+        val start = projectId in byStart
+        val need = ids.size + (if (start) 1 else 0)
+        val room = minOf(need, maxPairs - pairs)
+        if (kept.size >= maxProjects || room <= 0 || room < need) cut = true
         if (kept.size >= maxProjects || room <= 0) continue
-        kept.add(TeamDrivenProject(projectId, projectNames.getValue(projectId), ids.take(room)))
+        val own = ids.take(room - (if (start) 1 else 0))
+        kept.add(TeamDrivenProject(projectId, projectNames.getValue(projectId), own, true.takeIf { start }))
         pairs += room
     }
     return kept to cut

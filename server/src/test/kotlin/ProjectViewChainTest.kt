@@ -13,6 +13,7 @@ import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -284,22 +285,91 @@ class ProjectViewChainTest {
         assertEquals(true, pairs.drivenTruncated)
     }
 
-    @Test
-    fun `a project-level start-to-start link out of the project marks no milestone, the known gap`() = testApplication {
-        usePostgresTestcontainer()
-        val w = planWorld("pvdr4", teams = true)
+    /** V (the world's project) with v1 in week 1 and, in a second project Q, q1 in [week]; returns Q and q1. */
+    private suspend fun ApplicationTestBuilder.startWorld(prefix: String, qWeek: Pair<String, String>): Triple<PlanWorld, UInt, UInt> {
+        val w = planWorld(prefix, teams = true)
         val t = w.requireTeams()
-        val q = secondProject(w, "pvdr4-q")
+        val q = secondProject(w, "$prefix-q")
         scheduled(w.projectId, t.teamId, "v1", week1)
-        val q1 = scheduled(q.projectId, t.otherTeamId, "q1", week1)
-        // V's START (its first milestone's) drives q1's start and so Q's end, but the project's start is no milestone's start.
-        TestPlan.dependency(projectRef(w.projectId), milestoneRef(q1), DependencyType.SS)
-        val theirs = w.admin.client.projectView(q.projectId)
+        return Triple(w, q.projectId, scheduled(q.projectId, t.otherTeamId, "q1", qWeek))
+    }
+
+    private suspend fun assertStartDrives(w: PlanWorld, q: UInt) {
+        val mine = w.admin.client.projectView(w.projectId).criticalChain.drivenProjects
+        assertEquals(1, mine?.size, "Q, driven by V's start alone: $mine")
+        val row = assertNotNull(mine).single()
+        assertEquals(q, row.projectId)
+        assertEquals(emptyList(), row.milestoneIds, "no milestone of V is a seed")
+        assertEquals(true, row.drivenByStart)
+        val theirs = w.admin.client.projectView(q)
         assertTrue(
             theirs.criticalChain.members.any { it.kind == EndpointKind.PROJECT && it.id == w.projectId },
-            "Q's own page lists project V as critical upstream",
+            "Q's own page lists project V as critical upstream, the mirror of the row",
         )
-        val mine = w.admin.client.projectView(w.projectId)
-        assertNull(mine.criticalChain.drivenProjects, "no milestone of V is a seed: the gap is pinned, not hidden")
+        assertNull(theirs.criticalChain.drivenProjects, "Q drives nothing")
+        val raw = w.admin.client.rawJson(path(w.projectId)).jsonObject.getValue("criticalChain").jsonObject
+        assertEquals(
+            setOf("projectId", "projectName", "milestoneIds", "drivenByStart"),
+            raw.getValue("drivenProjects").jsonArray.single().jsonObject.keys,
+        )
+    }
+
+    @Test
+    fun `a project-level start-to-start link out of the project names the driven project, by its start`() = testApplication {
+        usePostgresTestcontainer()
+        val (w, q, q1) = startWorld("pvdr4", week1)
+        // V's start drives q1's start and so Q's end, but the project's start is no milestone's start.
+        TestPlan.dependency(projectRef(w.projectId), milestoneRef(q1), DependencyType.SS)
+        assertStartDrives(w, q)
+    }
+
+    @Test
+    fun `a project-level start-to-finish link with a lag names the driven project, by its start`() = testApplication {
+        usePostgresTestcontainer()
+        val (w, q, q1) = startWorld("pvdr5", week2)
+        // S(V) = k, E(q1) = k + 10: lag 10 is met exactly.
+        TestPlan.dependency(projectRef(w.projectId), milestoneRef(q1), DependencyType.SF, lag = 10)
+        assertStartDrives(w, q)
+    }
+
+    @Test
+    fun `a start with a day of slack drives nothing, and the same project driven both ways is one row with both`() = testApplication {
+        usePostgresTestcontainer()
+        val (w, q, q1) = startWorld("pvdr6", "2027-02-02" to "2027-02-05")
+        TestPlan.dependency(projectRef(w.projectId), milestoneRef(q1), DependencyType.SS)
+        assertNull(w.admin.client.projectView(w.projectId).criticalChain.drivenProjects, "q1 starts a working day after V")
+        TestPlan.schedule(q1, week1.first, week1.second)
+        assertEquals(listOf(q), w.admin.client.projectView(w.projectId).criticalChain.drivenProjects?.map { it.projectId })
+        // q2 follows q1 back to back and ends Q (the start now reaches Q's end through it); v1 (V's milestone) drives q2 as well.
+        val v1 = w.admin.client.projectView(w.projectId).scheduled.single().id
+        val q2 = scheduled(q, w.requireTeams().otherTeamId, "q2", week2)
+        TestPlan.dependency(milestoneRef(q1), milestoneRef(q2))
+        TestPlan.dependency(milestoneRef(v1), milestoneRef(q2))
+        val both = assertNotNull(w.admin.client.projectView(w.projectId).criticalChain.drivenProjects).single()
+        assertEquals(listOf(v1), both.milestoneIds)
+        assertEquals(true, both.drivenByStart)
+    }
+
+    @Test
+    fun `small caps count the start as one pair and keep it first`() = testApplication {
+        usePostgresTestcontainer()
+        val (w, q, q1) = startWorld("pvdr7", week1)
+        TestPlan.dependency(projectRef(w.projectId), milestoneRef(q1), DependencyType.SS)
+        val v1 = w.admin.client.projectView(w.projectId).scheduled.single().id
+        val q2 = scheduled(q, w.requireTeams().otherTeamId, "q2", week2)
+        TestPlan.dependency(milestoneRef(q1), milestoneRef(q2))
+        TestPlan.dependency(milestoneRef(v1), milestoneRef(q2))
+        val db = sharedDatabaseForTests()
+        val all = assertNotNull(ProjectViewService(db).view(w.projectId, admin)).criticalChain
+        assertEquals(listOf(listOf(v1)), all.drivenProjects?.map { it.milestoneIds })
+        assertEquals(listOf(true), all.drivenProjects?.map { it.drivenByStart })
+        assertNull(all.drivenTruncated)
+        val exact = assertNotNull(ProjectViewService(db, maxDrivenPairs = 2).view(w.projectId, admin)).criticalChain
+        assertEquals(all.drivenProjects, exact.drivenProjects, "two pairs, exactly the cap")
+        assertNull(exact.drivenTruncated)
+        val one = assertNotNull(ProjectViewService(db, maxDrivenPairs = 1).view(w.projectId, admin)).criticalChain
+        assertEquals(listOf(emptyList()), one.drivenProjects?.map { it.milestoneIds }, "the start took the one pair")
+        assertEquals(listOf(true), one.drivenProjects?.map { it.drivenByStart })
+        assertEquals(true, one.drivenTruncated)
     }
 }

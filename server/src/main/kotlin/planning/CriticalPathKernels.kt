@@ -207,13 +207,7 @@ object CriticalPathKernels {
             if (m.id in seedMilestones && values.of(start) != null) projectOf[start] = m.projectId
         }
         if (projectOf.isEmpty()) return emptyMap()
-        val into = HashMap<TimePoint, List<Edge>>()
-        val out = HashMap<TimePoint, MutableList<Edge>>()
-        for ((head, edges) in incomingEdges(values, milestones, links)) {
-            val tight = edges.filter { it.slack == 0L }
-            into[head] = tight
-            for (e in tight) out.getOrPut(e.from) { ArrayList() }.add(e)
-        }
+        val (into, out) = tightEdges(values, milestones, links)
         val driven = TreeMap<UInt, List<UInt>>()
         for (point in hopsFrom(projectOf.keys, out) { it.to }.keys) {
             if (point.side != TimeSide.END || point.entity.kind != EndpointKind.PROJECT) continue
@@ -223,6 +217,44 @@ object CriticalPathKernels {
             if (seeds.isNotEmpty()) driven[point.entity.id] = seeds
         }
         return driven
+    }
+
+    /**
+     * The projects whose END a zero-slack path reaches from the far end of a zero-slack LINK leaving START([projectId]) for something
+     * outside the project (2.8.0: an SS or SF link out of the whole project, which no milestone seed of [drivenEnds] sees, because
+     * containment runs START(project) to START(milestone), never back). Ascending ids; [projectId] itself is never one. A link to the
+     * project's own milestone is not followed and neither is containment; past the link any distance over zero-slack edges counts.
+     */
+    fun startDrivenEnds(
+        projectId: UInt,
+        milestones: Collection<PlanMilestoneFact>,
+        links: Collection<PlanLinkFact>,
+        calendar: WorkingCalendar,
+    ): List<UInt> {
+        val start = TimePoint(EndpointRef(EndpointKind.PROJECT, projectId), TimeSide.START)
+        val (_, out) = tightEdges(Values(milestones, calendar), milestones, links)
+        val own = milestones.filter { it.projectId == projectId }.mapTo(HashSet()) { it.id }
+        val heads = out[start].orEmpty()
+            .filter { it.linkId != null && !(it.to.entity.kind == EndpointKind.MILESTONE && it.to.entity.id in own) }.map { it.to }
+        return hopsFrom(heads, out) { it.to }.keys
+            .filter { it.side == TimeSide.END && it.entity.kind == EndpointKind.PROJECT && it.entity.id != projectId }
+            .map { it.entity.id }.sorted()
+    }
+
+    /** The zero-slack edges of [incomingEdges], by their `to` point and by their `from` point. */
+    private fun tightEdges(
+        values: Values,
+        milestones: Collection<PlanMilestoneFact>,
+        links: Collection<PlanLinkFact>,
+    ): Pair<Map<TimePoint, List<Edge>>, Map<TimePoint, List<Edge>>> {
+        val into = HashMap<TimePoint, List<Edge>>()
+        val out = HashMap<TimePoint, MutableList<Edge>>()
+        for ((head, edges) in incomingEdges(values, milestones, links)) {
+            val tight = edges.filter { it.slack == 0L }
+            into[head] = tight
+            for (e in tight) out.getOrPut(e.from) { ArrayList() }.add(e)
+        }
+        return into to out
     }
 
     /**

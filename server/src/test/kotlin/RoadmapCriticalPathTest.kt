@@ -170,4 +170,32 @@ class RoadmapCriticalPathTest {
         }
         assertTrue("$x" in failure.message.orEmpty(), failure.message)
     }
+
+    @Test
+    fun `a project's own start drives a project too - flagged, no milestone counted, merged with the milestones that also drive it`() {
+        // P's start (p1 and p2 both Feb 1-5) -SS-> x1 (Feb 1-5), so X's end is driven by the start alone; p2 -> y1 (Feb 8-12) drives Y by a
+        // milestone; p1 -SS-> z1 as well as the project's start does, so Z is driven by both.
+        val facts = listOf(
+            m(1u, p, "2027-02-01", "2027-02-05"), m(2u, p, "2027-02-01", "2027-02-05"), m(3u, x, "2027-02-01", "2027-02-05"),
+            m(4u, y, "2027-02-08", "2027-02-12"), m(5u, z, "2027-02-01", "2027-02-05"),
+        )
+        val links = listOf(
+            PlanLinkFact(101u, pj(p), ms(3u), DependencyType.SS, 0), fs(102u, ms(2u), ms(4u)),
+            PlanLinkFact(103u, pj(p), ms(5u), DependencyType.SS, 0), PlanLinkFact(104u, ms(1u), ms(5u), DependencyType.SS, 0),
+        )
+        assertEquals(
+            listOf(RoadmapDrivenProject(y, 1), RoadmapDrivenProject(x, 0, true), RoadmapDrivenProject(z, 1, true)),
+            driven(facts, links),
+            "by name: alpha (Y), Xenon, Zulu; X by the start alone (0 milestones), Z by both",
+        )
+        assertNull(driven(facts, links, root = x), "X drives nothing")
+    }
+
+    @Test
+    fun `a project-level link that leaves the project from its end, or has slack, is no start drive`() {
+        val facts = listOf(m(1u, p, "2027-02-01", "2027-02-05"), m(2u, x, "2027-02-02", "2027-02-05"))
+        assertNull(driven(facts, listOf(PlanLinkFact(101u, pj(p), ms(2u), DependencyType.SS, 0))), "a day of slack")
+        val fromEnd = listOf(PlanLinkFact(101u, pj(p), ms(2u), DependencyType.FS, 0))
+        assertNull(driven(facts, fromEnd), "an FS link leaves the end: x1 starts before it")
+    }
 }

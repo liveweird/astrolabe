@@ -6741,7 +6741,7 @@ components:
           description: >-
             The zero-slack chain toward this project's end, at any distance: `members` are the critical entries of
             `criticalPath.upstream` (at most 100, nearest first), `links` the critical links between two members (at most 500).
-            Always present, live (a `?baseline=N` does not change it). `drivenProjects`: the other projects whose end this one drives.
+            Always present, live (a `?baseline=N` does not change it). `drivenProjects`: the other projects whose end this one's milestones or its own start drive.
           allOf:
             - $ref: '#/components/schemas/TeamCriticalChain'
         jiraSites:
@@ -7041,8 +7041,8 @@ components:
           maxItems: 100
           description: >-
             The OTHER projects whose end a milestone of the viewed team (team view, with `criticalChain=true`) or project (project view)
-            drives: zero slack toward it, at any distance, whether or not the team works there. By name case-insensitively, then id.
-            Absent when none. At most 100 projects and 1,000 (project, milestone) pairs; a cut keeps the first in that order.
+            drives: zero slack toward it, at any distance; the project view adds those its own start drives. By name case-insensitively,
+            then id. Absent when none. At most 100 projects and 1,000 pairs (a milestone, or the start); a cut keeps the first.
           items:
             $ref: '#/components/schemas/TeamDrivenProject'
         drivenTruncated:
@@ -7058,8 +7058,15 @@ components:
         milestoneIds:
           type: array
           maxItems: 1000
-          description: The ids, ascending, of the viewed team's or project's milestones whose start reaches this project's end over zero-slack links (at least one).
+          description: >-
+            The ids, ascending, of the viewed team's or project's milestones whose start reaches this project's end over zero-slack
+            links (at least one, unless `drivenByStart`). The start counts as one pair against the cap, the first.
           items: { type: integer, format: int32, minimum: 0 }
+        drivenByStart:
+          type: boolean
+          description: >-
+            Project view only. Present, and then `true`, only when a zero-slack link leaving the viewed project's own start (SS or SF)
+            for something outside it reaches this project's end over zero-slack links; `milestoneIds` may then be empty. Absent otherwise.
     TeamChainMember:
       type: object
       required: [kind, id, name, projectId, projectName, teamId, teamName, startDate, endDate, hops, chainOf]
@@ -7652,17 +7659,20 @@ components:
           type: array
           description: >-
             The OTHER projects whose end a milestone of the target drives (zero slack toward it, at any distance), by name
-            case-insensitively, then id. Absent when none. At most one entry per project. A project-level SS/SF link out of the target
-            is not seen (seeds are milestone STARTs).
+            case-insensitively, then id. Absent when none. At most one entry per project. Also those the target's own start drives
+            (`drivenByStart`: a zero-slack SS or SF link out of the whole project).
           items:
             $ref: '#/components/schemas/RoadmapDrivenProject'
     RoadmapDrivenProject:
       type: object
       required: [projectId, milestones]
-      description: A project whose end milestones of the target project drive; never the target itself.
+      description: A project whose end milestones of the target project, or its own start, drive; never the target itself.
       properties:
         projectId: { type: integer, format: int32, minimum: 0 }
-        milestones: { type: integer, format: int32, minimum: 1, description: How many of the target's milestones drive that end. }
+        milestones: { type: integer, format: int32, minimum: 0, description: How many of the target's milestones drive that end (0 only with `drivenByStart`). }
+        drivenByStart:
+          type: boolean
+          description: Present, and then `true`, only when a zero-slack link leaving the target's own start (SS or SF) for something outside it reaches that end; absent otherwise.
     RoadmapCriticalProject:
       type: object
       required: [projectId, slackDays, critical, hops]

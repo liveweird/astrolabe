@@ -12,7 +12,9 @@ import ch.nokillswit.planning.MilestoneFactRow
 import ch.nokillswit.planning.PlanLinkFact
 import ch.nokillswit.planning.PlanMilestoneFact
 import ch.nokillswit.planning.TeamCriticalChain
+import ch.nokillswit.planning.TeamDrivenProject
 import ch.nokillswit.planning.teamCriticalChain
+import ch.nokillswit.planning.withDriven
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import kotlin.test.Test
@@ -192,5 +194,80 @@ class TeamCriticalChainTest {
         val block = driven(mapOf(1u to listOf(1u), 2u to listOf(1u)), names, maxProjects = 1)
         assertFalse(block.truncated)
         assertTrue(block.drivenTruncated == true)
+    }
+
+    private fun withStart(
+        driven: Map<UInt, List<UInt>>,
+        byStart: Set<UInt>,
+        names: Map<UInt, String>,
+        maxProjects: Int = 100,
+        maxPairs: Int = 1_000,
+    ) = TeamCriticalChain(emptyList(), emptyList(), false).withDriven(driven, names, maxProjects, maxPairs, byStart)
+
+    @Test
+    fun `a project the start drives is a row with the flag, a start-only row has no milestone ids, others carry no flag`() {
+        val names = mapOf(1u to "A", 2u to "B", 3u to "C")
+        val block = withStart(mapOf(1u to listOf(5u, 4u), 3u to listOf(6u)), setOf(1u, 2u), names)
+        assertEquals(
+            listOf(
+                TeamDrivenProject(1u, "A", listOf(4u, 5u), true),
+                TeamDrivenProject(2u, "B", emptyList(), true),
+                TeamDrivenProject(3u, "C", listOf(6u), null),
+            ),
+            block.drivenProjects,
+            "keys are the union, by name, ids ascending, the flag only where the start drives",
+        )
+        assertEquals(null, block.drivenTruncated)
+        val json = Json { encodeDefaults = true }
+        assertEquals(
+            """{"projectId":2,"projectName":"B","milestoneIds":[],"drivenByStart":true}""",
+            json.encodeToString(TeamDrivenProject.serializer(), TeamDrivenProject(2u, "B", emptyList(), true)),
+        )
+        assertEquals(
+            """{"projectId":3,"projectName":"C","milestoneIds":[6]}""",
+            json.encodeToString(TeamDrivenProject.serializer(), TeamDrivenProject(3u, "C", listOf(6u))),
+            "the flag is absent, never false or null",
+        )
+    }
+
+    @Test
+    fun `the start costs one pair and is kept first, and exactly the cap is no cut`() {
+        val names = mapOf(1u to "A", 2u to "B")
+        val driven = mapOf(1u to listOf(1u, 2u, 3u))
+        val byStart = setOf(1u, 2u)
+        val exact = withStart(driven, byStart, names, maxPairs = 5)
+        assertEquals(listOf(listOf(1u, 2u, 3u), emptyList()), exact.drivenProjects?.map { it.milestoneIds }, "4 + 1 pairs")
+        assertEquals(null, exact.drivenTruncated)
+        val inside = withStart(driven, byStart, names, maxPairs = 3)
+        assertEquals(listOf(listOf(1u, 2u)), inside.drivenProjects?.map { it.milestoneIds }, "the start took the first of three")
+        assertEquals(listOf(true), inside.drivenProjects?.map { it.drivenByStart }, "A keeps its start; B has no room and is dropped")
+        assertEquals(true, inside.drivenTruncated)
+        val only = withStart(driven, byStart, names, maxPairs = 1)
+        assertEquals(listOf(TeamDrivenProject(1u, "A", emptyList(), true)), only.drivenProjects, "the start alone, no milestone")
+        assertEquals(true, only.drivenTruncated)
+        val none = withStart(driven, byStart, names, maxPairs = 0)
+        assertEquals(null, none.drivenProjects)
+        assertEquals(true, none.drivenTruncated)
+    }
+
+    @Test
+    fun `a start-only row costs one pair, and the project cap counts it like any row`() {
+        val names = mapOf(1u to "A", 2u to "B", 3u to "C")
+        val all = withStart(emptyMap(), setOf(1u, 2u, 3u), names, maxPairs = 3)
+        assertEquals(3, all.drivenProjects?.size)
+        assertEquals(null, all.drivenTruncated, "three rows, three pairs: exactly the cap")
+        val fewerPairs = withStart(emptyMap(), setOf(1u, 2u, 3u), names, maxPairs = 2)
+        assertEquals(listOf(1u, 2u), fewerPairs.drivenProjects?.map { it.projectId })
+        assertEquals(true, fewerPairs.drivenTruncated)
+        val fewerProjects = withStart(emptyMap(), setOf(1u, 2u, 3u), names, maxProjects = 2)
+        assertEquals(listOf(1u, 2u), fewerProjects.drivenProjects?.map { it.projectId })
+        assertEquals(true, fewerProjects.drivenTruncated)
+    }
+
+    @Test
+    fun `without a start the rows and the cuts are what they were`() {
+        val names = mapOf(1u to "A", 2u to "B")
+        val all = mapOf(1u to listOf(1u, 2u, 3u), 2u to listOf(4u, 5u))
+        assertEquals(driven(all, names, maxPairs = 4), withStart(all, emptySet(), names, maxPairs = 4))
     }
 }

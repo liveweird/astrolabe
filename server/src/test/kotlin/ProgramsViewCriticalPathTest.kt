@@ -1,5 +1,6 @@
 package ch.nokillswit
 
+import ch.nokillswit.planning.DependencyType
 import ch.nokillswit.planning.ProgramsView
 import ch.nokillswit.planning.RoadmapCriticalPair
 import ch.nokillswit.planning.RoadmapCriticalProject
@@ -15,6 +16,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -107,6 +110,36 @@ class ProgramsViewCriticalPathTest {
         assertEquals(listOf(RoadmapDrivenProject(c.y, 1), RoadmapDrivenProject(c.p, 1)), toX.drivenProjects)
         assertEquals(client.roadmapBlock(c.x), toX, "the same block on the roadmap")
         assertNull(client.programsBlock(c.z)?.drivenProjects, "a link with slack drives nothing")
+    }
+
+    @Test
+    fun `a project whose own start drives another end names it, flagged, on both views and for every caller`() = testApplication {
+        usePostgresTestcontainer()
+        val w = planWorld("pvcp-start", teams = true)
+        val t = w.requireTeams()
+        val owner = w.projectOwner.personId!!
+        val (a, b, c) = listOf("a", "b", "c").map { TestPlan.project(w.programId, owner, planName("st-$it")) }
+        suspend fun at(project: UInt, start: String, end: String): UInt =
+            TestPlan.milestone(project, t.teamId).also { TestPlan.schedule(it, start, end) }
+        at(a, "2027-02-01", "2027-02-05")
+        val b1 = at(b, "2027-02-01", "2027-02-05")
+        val c1 = at(c, "2027-02-08", "2027-02-12")
+        TestPlan.dependency(projectRef(a), milestoneRef(b1), DependencyType.SS)
+        TestPlan.dependency(milestoneRef(b1), milestoneRef(c1))
+        for (caller in listOf(w.stranger, w.personless, w.admin)) {
+            val client = caller.client
+            val block = assertNotNull(client.programsBlock(a))
+            assertEquals(
+                listOf(RoadmapDrivenProject(b, 0, true), RoadmapDrivenProject(c, 0, true)),
+                block.drivenProjects,
+                "by name; B by the start, C one zero-slack link on: neither by a milestone of A",
+            )
+            assertEquals(client.roadmapBlock(a), block, "the same block on the roadmap")
+        }
+        suspend fun rowKeys(target: UInt) = w.stranger.client.rawJson("$programsPath?criticalPath=$target").jsonObject
+            .getValue("criticalPath").jsonObject.getValue("drivenProjects").jsonArray.map { it.jsonObject.keys }.distinct()
+        assertEquals(listOf(setOf("projectId", "milestones", "drivenByStart")), rowKeys(a))
+        assertEquals(listOf(setOf("projectId", "milestones")), rowKeys(b), "a milestone-driven row carries no flag key")
     }
 
     @Test

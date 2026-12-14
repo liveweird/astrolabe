@@ -25,9 +25,18 @@ data class RoadmapCriticalPath(
     val drivenProjects: List<RoadmapDrivenProject>? = null,
 )
 
-/** One other project whose end [milestones] of the target (how many, at least one) drive over zero-slack links, at any distance. */
+/**
+ * One other project whose end [milestones] of the target (how many) drive over zero-slack links, at any distance. 2.8.0:
+ * [drivenByStart] is `true` (else absent) when a zero-slack link out of the target's own START drives it too, and [milestones] is
+ * then 0 or more; otherwise at least one.
+ */
 @Serializable
-data class RoadmapDrivenProject(val projectId: UInt, val milestones: Int)
+data class RoadmapDrivenProject(
+    val projectId: UInt,
+    val milestones: Int,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val drivenByStart: Boolean? = null,
+)
 
 /**
  * One project upstream of the target: [slackDays] is the least slack among its upstream milestones (and itself, when a link names it),
@@ -81,7 +90,8 @@ object RoadmapCriticalPathKernels {
 
     /**
      * The OTHER projects whose end a milestone of [root] drives (2.6.0; [CriticalPathKernels.drivenEnds] with the root's own milestones as
-     * seeds, the project view's question), each with the number of those milestones, by name case-insensitively (from [projectNames]),
+     * seeds, the project view's question) and, since 2.8.0, those its own START drives ([CriticalPathKernels.startDrivenEnds]:
+     * `drivenByStart`), each with the number of those milestones, by name case-insensitively (from [projectNames]),
      * then id; null when there is none. Uncapped: one entry per project of the plan, which the roadmap already lists whole. Every driven
      * project is one of the roadmap's, so [projectNames] names it: a missing name is a failed invariant, never a silent skip.
      */
@@ -94,8 +104,13 @@ object RoadmapCriticalPathKernels {
     ): List<RoadmapDrivenProject>? {
         val seeds = facts.filter { it.projectId == root }.mapTo(HashSet()) { it.id }
         fun nameOf(project: UInt) = checkNotNull(projectNames[project]) { "driven project $project is not a project of the roadmap" }
-        return CriticalPathKernels.drivenEnds(seeds, facts, links, calendar)
-            .map { (project, ids) -> nameOf(project).lowercase() to RoadmapDrivenProject(project, ids.size) }
+        val driven = CriticalPathKernels.drivenEnds(seeds, facts, links, calendar)
+        val byStart = CriticalPathKernels.startDrivenEnds(root, facts, links, calendar).toSet()
+        return (driven.keys + byStart)
+            .map { project ->
+                nameOf(project).lowercase() to
+                    RoadmapDrivenProject(project, driven[project].orEmpty().size, true.takeIf { project in byStart })
+            }
             .sortedWith(compareBy({ it.first }, { it.second.projectId }))
             .map { it.second }
             .ifEmpty { null }

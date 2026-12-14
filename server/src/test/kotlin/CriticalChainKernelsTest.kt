@@ -270,6 +270,73 @@ class CriticalChainKernelsTest {
         assertEquals(mapOf(q to listOf(1u)), driven(setOf(1u), milestones, links))
     }
 
+    // --- the projects whose end a project's own START drives (`startDrivenEnds`, 2.8.0) --------------------------------------------
+
+    private fun startDriven(project: UInt, milestones: List<PlanMilestoneFact>, links: List<PlanLinkFact>) =
+        CriticalPathKernels.startDrivenEnds(project, milestones, links, WorkingCalendar.MON_FRI)
+
+    @Test
+    fun `a start-to-start link out of the project to a milestone drives that milestone's project end`() {
+        val milestones = listOf(m(1u, p, week1), m(2u, q, week1))
+        val links = listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS))
+        assertEquals(listOf(q), startDriven(p, milestones, links))
+        assertEquals(emptyMap(), driven(setOf(1u), milestones, links), "no milestone seed of drivenEnds sees it: the gap this closes")
+        assertEquals(emptyList(), startDriven(q, milestones, links), "the link leaves P's start, not Q's")
+    }
+
+    @Test
+    fun `a start-to-finish link with a lag drives when it is met exactly, and not with a day or more of slack`() {
+        // S(P) = k, E(q1) = k+10: SF slack = 10 - lag.
+        val milestones = listOf(m(1u, p, week1), m(2u, q, week2))
+        assertEquals(listOf(q), startDriven(p, milestones, listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SF, 10))))
+        assertEquals(emptyList(), startDriven(p, milestones, listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SF, 9))))
+    }
+
+    @Test
+    fun `a link to a whole project - its start or its end - drives that project's end`() {
+        val ss = listOf(m(1u, p, week1), m(2u, q, week1))
+        val toStart = listOf(fs(101u, projectRef(p), projectRef(q), DependencyType.SS))
+        assertEquals(listOf(q), startDriven(p, ss, toStart), "S(P) -> S(Q), then through q1")
+        val sf = listOf(m(1u, p, week1), m(2u, q, week2))
+        val toEnd = listOf(fs(101u, projectRef(p), projectRef(q), DependencyType.SF, 10))
+        assertEquals(listOf(q), startDriven(p, sf, toEnd), "S(P) -> E(Q) itself")
+    }
+
+    @Test
+    fun `two projects on, at any distance over zero-slack edges, ascending`() {
+        // S(P) -SS-> S(q1), q1 ends Q, then q1 -FS-> y1 (Feb 8-12) ends Y.
+        val milestones = listOf(m(1u, p, week1), m(2u, q, week1), m(3u, y, week2))
+        val links = listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS), fs(102u, ms(2u), ms(3u)))
+        assertEquals(listOf(y, q), startDriven(p, milestones, links))
+    }
+
+    @Test
+    fun `one working day of slack is not driving, a violated link and an unscheduled end are left out`() {
+        val slack = listOf(m(1u, p, week1), m(2u, q, "2027-02-02" to "2027-02-05"))
+        assertEquals(emptyList(), startDriven(p, slack, listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS))))
+        val violated = listOf(m(1u, p, week2), m(2u, q, week1))
+        val link = listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS))
+        assertEquals(emptyList(), startDriven(p, violated, link), "q1 starts before P")
+        val unscheduled = listOf(m(1u, p, week1), PlanMilestoneFact(2u, q, 1u, null))
+        assertEquals(emptyList(), startDriven(p, unscheduled, listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS))))
+        val idle = listOf(PlanMilestoneFact(1u, p, 1u, null), m(2u, q, week1))
+        assertEquals(emptyList(), startDriven(p, idle, listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS))), "P has no start value")
+    }
+
+    @Test
+    fun `a link to the project's own milestone is not followed, and neither is containment or a link from its end`() {
+        // S(P) -SS-> S(p2) is tight and p2 drives q1 (Feb 8-12), so the MILESTONE seed sees Q; the project's start does not.
+        val own = listOf(m(1u, p, week1), m(2u, p, week1), m(3u, q, week2))
+        val ownLinks = listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS), fs(102u, ms(2u), ms(3u)))
+        assertEquals(emptyList(), startDriven(p, own, ownLinks))
+        assertEquals(mapOf(q to listOf(2u)), driven(setOf(2u), own, ownLinks))
+        // Containment S(P) -> S(p1) -> E(p1) -> q1 is p1's drive, not the start's; an FS link out of P is an END link.
+        val contained = listOf(m(1u, p, week1), m(2u, q, week2))
+        assertEquals(emptyList(), startDriven(p, contained, listOf(fs(101u, ms(1u), ms(2u)))))
+        assertEquals(emptyList(), startDriven(p, contained, listOf(fs(101u, projectRef(p), ms(2u)))))
+        assertEquals(mapOf(q to listOf(1u)), driven(setOf(1u), contained, listOf(fs(101u, ms(1u), ms(2u)))))
+    }
+
     private fun worlds(): List<Pair<List<PlanMilestoneFact>, List<PlanLinkFact>>> = listOf(
         line to lineLinks,
         (line + m(4u, p, week3)) to (lineLinks + fs(103u, ms(2u), ms(4u))),
@@ -282,6 +349,15 @@ class CriticalChainKernelsTest {
         listOf(m(1u, v, week2), m(2u, x, week1), m(3u, p, week3)) to
             listOf(fs(101u, ms(2u), projectRef(v), DependencyType.FF, lag = 5), fs(102u, projectRef(v), ms(3u))),
         listOf(m(1u, p, week1), m(2u, q, week2), m(3u, p, week4)) to listOf(fs(101u, ms(1u), ms(2u))),
+        // project-level SS and SF links (2.8.0)
+        listOf(m(1u, p, week1), m(2u, q, week1)) to listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS)),
+        listOf(m(1u, p, week1), m(2u, q, week2)) to listOf(fs(101u, projectRef(p), projectRef(q), DependencyType.SF, lag = 10)),
+        listOf(m(1u, p, week1), m(2u, q, week1), m(3u, y, week2)) to
+            listOf(fs(101u, projectRef(p), projectRef(q), DependencyType.SS), fs(102u, ms(2u), ms(3u))),
+        listOf(m(1u, p, week1), m(2u, p, week1), m(3u, q, week2)) to
+            listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS), fs(102u, ms(2u), ms(3u))),
+        listOf(m(1u, p, week1), m(2u, q, week1), m(3u, v, week3)) to
+            listOf(fs(101u, projectRef(p), ms(2u), DependencyType.SS), fs(102u, projectRef(q), projectRef(v), DependencyType.FF, lag = 10)),
     )
 
     @Test
@@ -296,6 +372,27 @@ class CriticalChainKernelsTest {
                         .filter { it.critical && it.ref.kind == EndpointKind.MILESTONE && it.ref.id in seeds }.map { it.ref.id }.sorted()
                     assertEquals(critical, answer[project].orEmpty(), "project $project, seeds $seeds, world $milestones")
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `a project's start drives D only if D's page lists it critical, and a critical project is explained by its milestones or start`() {
+        for ((milestones, links) in worlds()) {
+            val projects = milestones.map { it.projectId }.toSet() + 6u
+            for (project in projects) {
+                val own = milestones.filter { it.projectId == project }.map { it.id }.toSet()
+                val byStart = startDriven(project, milestones, links)
+                val byMilestones = driven(own, milestones, links).keys
+                for (d in projects) {
+                    val critical = analyse(d, emptySet(), milestones, links).upstream
+                        .any { it.critical && it.ref.kind == EndpointKind.PROJECT && it.ref.id == project }
+                    if (d in byStart) assertTrue(critical, "project $project's start drives $d, so $d's page lists it: $milestones $links")
+                    if (critical && d != project) {
+                        assertTrue(d in byStart || d in byMilestones, "$d lists project $project critical: milestones or start drive it")
+                    }
+                }
+                assertTrue(project !in byStart, "a project's start never drives its own end")
             }
         }
     }

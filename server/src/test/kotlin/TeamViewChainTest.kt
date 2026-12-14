@@ -16,6 +16,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -346,5 +347,24 @@ class TeamViewChainTest {
     private companion object {
         /** An id no row of the shared database reaches (the sequences are far below it). */
         const val MISSING_TEAM = 999_999_999u
+    }
+
+    @Test
+    fun `a project's start driving another end leaves the team view's block alone - the project page says so`() = testApplication {
+        usePostgresTestcontainer()
+        val c = chain("tvdr3")
+        val client = c.w.admin.client
+        val r = secondProject(c.w, "tvdr3-r")
+        val r1 = scheduled(r.projectId, c.teamX, "r1", week3)
+        // P's start (week 3, p1's and s1's) drives r1's start and so R's end; no milestone of P is a seed of that.
+        TestPlan.dependency(projectRef(c.w.projectId), milestoneRef(r1), DependencyType.SS)
+        val project = client.rawJson("/api/v1/views/project/${c.w.projectId}").jsonObject.getValue("criticalChain").jsonObject
+        val row = project.getValue("drivenProjects").jsonArray.single().jsonObject
+        assertEquals(r.projectId.toString(), row.getValue("projectId").toString())
+        assertEquals("true", row.getValue("drivenByStart").toString())
+        for (team in listOf(c.teamP, c.teamX)) {
+            val raw = client.get(chainPath(team)).bodyAsText()
+            assertFalse(raw.contains("drivenByStart"), "the team page (team $team) is unchanged")
+        }
     }
 }
