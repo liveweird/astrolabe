@@ -951,8 +951,11 @@ test("the project's start drives another project's end, 2.8: the page of P outli
   // The Critical chain section: the title, the sentence and a link to S - no milestone sentence, no disclosure, no table.
   const section = drivesTitle.locator("xpath=..");
   await expect(drivesTitle).toBeVisible();
-  await expect(section.getByText("The start of this project drives the end of 1 other project (a dependency from the whole project has no slack toward that end):", { exact: true })).toBeVisible();
-  await expect(section.getByRole("link", { name: `Open project ${s.name}`, exact: true })).toHaveAttribute("href", `/projects/${s.id}`);
+  const startSentence = section.getByText("The start of this project drives the end of 1 other project (a dependency from the whole project has no slack toward that end):", { exact: true });
+  await expect(startSentence).toBeVisible();
+  // The links right after the sentence (the section's Stack also holds the Critical arrows table, whose rows link to S too).
+  const toS = startSentence.locator("xpath=following-sibling::*[1]").getByRole("link", { name: `Open project ${s.name}`, exact: true });
+  await expect(toS).toHaveAttribute("href", `/projects/${s.id}`);
   await expect(page.getByRole("button", { name: "Show the milestones that drive other projects" })).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Milestones that drive other projects" })).toHaveCount(0);
   // The Critical arrows table lists the way's two links with the chain's two (the header and four rows).
@@ -964,7 +967,7 @@ test("the project's start drives another project's end, 2.8: the page of P outli
   await expect(wayRows.filter({ hasText: s1.name }).filter({ hasText: s2.name })).toHaveCount(1);
 
   // S's page, from that link: P is a critical ghost row (its whole project is the link's predecessor, with no slack toward S's end).
-  await section.getByRole("link", { name: `Open project ${s.name}`, exact: true }).click();
+  await toS.click();
   await expect(page.getByRole("heading", { level: 2, name: s.name })).toBeVisible();
   await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
   await expect(grid(page).getByRole("img", { name: new RegExp(`^${p.name}, .*from project ${p.name}, on the critical path, read-only$`) })).toHaveAttribute("data-critical", "true");
