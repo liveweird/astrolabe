@@ -17,6 +17,18 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.9.0",
+    date: "2026-12-14",
+    en: `**The way to a driven end**
+
+- **See the whole way to the project you drive:** with Critical path on, when a milestone (or a project's own start) drives the end of another project, the team page and the project page now draw every milestone on the way there as a dimmed row, with its arrows marked critical and listed in the Critical arrows table.
+- **Long ways are cut, not hidden:** a way of more than 100 rows shows the ones nearest to your work and says so.`,
+    pl: `**Droga do wyznaczanego końca**
+
+- **Cała droga do projektu, którego koniec wyznaczasz:** przy włączonej ścieżce krytycznej, gdy kamień milowy (lub sam początek projektu) wyznacza koniec innego projektu, strona zespołu i strona projektu rysują teraz każdy kamień milowy na tej drodze jako przyciemniony wiersz, a jego strzałki są oznaczone jako krytyczne i wymienione w tabeli „Strzałki krytyczne”.
+- **Długie drogi są przycinane, nie ukrywane:** droga dłuższa niż 100 wierszy pokazuje te najbliższe Twojej pracy i mówi o tym.`,
+  },
+  {
     version: "2.8.0",
     date: "2026-12-14",
     en: `**Sorting, a project's own start, high contrast**

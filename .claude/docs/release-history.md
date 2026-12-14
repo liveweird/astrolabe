@@ -13,6 +13,17 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.9.0 — the way to a driven project's end, on the team and project pages
+
+Asked 2026-12-14 ("plan the chain rows", then "then 2.9.0"); planned by the architect (brief in the session tools); BACKLOG "Chain rows toward a driven project's end" (2.5.0 D3 b, 2.6.0 Q5 b). Also ships the proposal-hook core (`useProposalCore`, built for 2.8.0, merged unreleased). No migration (schema 39).
+
+- **Server:** `DrivenChainKernels` (pure): per kept driven project Z, every entity a tight link names on a path from the page's drivers (the project page: also its own start, as `startDrivenEnds`) forward to END(Z), minus the page's rows; `criticalChain.drivenChain {members, links, dependencyIds, truncated}` on the team view (`?criticalChain=true` only) and the project view, absent when empty, so other documents keep their 2.8.0 bytes; a Z the team works on is skipped (already a root). Proven against an independent oracle (600 random pages). `timeline-links.md` "The driven chain".
+- **Web:** the way's members are dimmed ghost rows merged with the chain's by kind and id (`shownChain`), its links heavy arrows and Critical arrows table rows; the project page's first step is outlined with "drives Z"; a cut line; toggle off unchanged.
+- **The user's answers:** Q1 (a) the whole way, every entity a link names (b: the first step only; c: one row per driven project). Q2 (a) forward only, driver to END(Z) (b: the whole chain through the page's milestones). Q3 (a) its own cap, 100 members and 500 links, nearest first (b: share the chain's 100; c: its own 50/250).
+- **Decided in the build:** a path link touching a page row is a `dependencies[]` row named in `dependencyIds`, never in `links`; `hops` is the minimum over an entity's start and end; a dimmed row on the way reads "0 critical path" toward Z's end (the team note says so); `dependencies[].critical` and the Dependencies badge never follow from a driven end; the Roadmap is unchanged.
+- **Polish texts (drafts):** `teams.view.chain.drivenIntro_*`, `drivenIntroOnly_*`, `drivenTruncated`, the reworded `teams.view.criticalNote`, `project.critical.drivenCut`, `drivenArrows`, the changelog entry.
+- **Not built (BACKLOG):** the alternatives above.
+
 ### v2.8.0 — Teams sort, a project's own start as a driver, forced colours
 
 Built overnight 2026-12-14 on the user's "Feel free to work until 07:30am" (unattended: every open question took the recommended default, recorded below; the user shipped it as built on 2026-12-14, defaults and Polish drafts accepted). Planned by the architect (brief in the session tools). No migration (schema 39); one additive API change (`drivenByStart`).
