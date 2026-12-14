@@ -7,7 +7,7 @@
 // there (the other team's x1 and y1 as dimmed rows with their critical arrows, the Critical chain section and its table of arrows); 1.7 also adds the
 // roadmap's critical path TO P (the row menu, the emphasised span bars and bundle arrows, the chain panel with its hops); 1.16 adds the same question on the
 // programs page (the folded program that stands for the chain is outlined, opening it outlines X, Y and P and their arrows); 2.5.0 adds, on the team page, the milestone that drives
-// ANOTHER project's end (a fourth project Z fed by p2: outlined, named under its slack and in its bar's name, listed in the Critical chain section, drawn as a ghost row on Z's page); 2.6.0 adds the same on the driving project's page and the Roadmap's critical path panel. Owns: its throwaway
+// ANOTHER project's end (a fourth project Z fed by p2: outlined, named under its slack and in its bar's name, listed in the Critical chain section, drawn as a ghost row on Z's page); 2.6.0 adds the same on the driving project's page and the Roadmap's critical path panel; 2.8.0 the project's own START as the driver (a link out of the whole project). Owns: its throwaway
 // user, people, two teams, plan nodes (unique `e2e-cp-*` names), all seeded through the API and deleted by
 // the afterEach below (the projects first - their milestones and links go with them - then program, work stream, teams, people, user).
 // Every date is in 2041 and nothing else in the suite touches that year: the holiday dictionary is global, and `public-holidays.spec.ts`
@@ -410,6 +410,28 @@ async function seedDrivenProject({ program, ownerPersonId, p2, teamX }: World): 
   }
 }
 
+/**
+ * A fifth project S that only P's whole project feeds (2.8.0): s1 (S, team X, week 1) and the start-to-start link "all of P" -> s1, posted under S (the successor's project). P's span starts on the Monday of week 1
+ * (p2), s1 starts the same day, so the link has no slack: P's START drives the end of S (s1 is its one milestone). No milestone of P is linked to anything in S. Registered for teardown AFTER the world, like Z.
+ */
+async function seedStartDrivenProject({ program, ownerPersonId, p, teamX }: World): Promise<{ s: Named; s1: Named }> {
+  const { api } = await apiAsAdmin();
+  try {
+    const s = { id: 0, name: uniqueText("e2e-cp-proj-s") };
+    s.id = await seed(api, `/api/v1/programs/${program.id}/projects`, { name: s.name, ownerPersonId }, "/api/v1/projects");
+    const name = uniqueText("e2e-cp-s1");
+    const created = await api.post(`/api/v1/projects/${s.id}/milestones`, { data: { name, teamId: teamX.id, estimateMd: 3 } });
+    expect(created.status(), await created.text()).toBe(201);
+    const s1 = { id: ((await created.json()) as { id: number }).id, name };
+    await schedule(api, s.id, s1.id, WEEK_1);
+    const linked = await api.post(`/api/v1/projects/${s.id}/dependencies`, { data: { predecessor: { kind: "PROJECT", id: p.id }, successor: { kind: "MILESTONE", id: s1.id }, type: "SS", lagDays: 0 } });
+    expect(linked.status(), await linked.text()).toBe(201);
+    return { s, s1 };
+  } finally {
+    await api.dispose();
+  }
+}
+
 test("linked work: the team page's Linked work toggle adds a dimmed row and a plain arrow for another team's milestone linked to the team's work, beside the critical chain's own; it survives a reload and off takes it away", async ({ page }) => {
   const world = await seedWorld();
   const { x, x1, y1, teamP, teamX } = world;
@@ -793,4 +815,78 @@ test("drives another project's end, 2.6: the driving project's page outlines and
   await expect(picker).toHaveValue("None");
   await expect(page.getByText("Drives other projects", { exact: true })).toHaveCount(0);
   await expect(overviewDrives).toHaveCount(0);
+});
+
+test("the project's start drives another project's end, 2.8: the page of P outlines and names its summary bar, says so in its Slack cell and the Critical chain section; the driven project's page draws P as a critical ghost row; the Roadmap panel says so; off takes the marks away", async ({ page }) => {
+  const world = await seedWorld();
+  const { p, program } = world;
+  const { s } = await seedStartDrivenProject(world);
+
+  await login(page, world.owner.email, world.owner.password);
+  await openProject(page, p);
+  const summaryBar = grid(page).getByRole("img", { name: new RegExp(`^${p.name}, the project's span `) });
+  const summarySlack = slackOf(page, new RegExp(`^${p.name} \\(whole project\\)`));
+  const startMarks = page.locator("[data-drives-start]");
+  const drivesTitle = page.getByText("Drives other projects", { exact: true });
+
+  // Off by default (the toggle is the remembered choice): nothing says P's start drives anything.
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(summaryBar).toBeVisible();
+  await expect(summaryBar).not.toHaveAttribute("data-critical", "true");
+  await expect(summaryBar).not.toHaveAccessibleName(/drives/);
+  await expect(startMarks).toHaveCount(0);
+  await expect(drivesTitle).toHaveCount(0);
+
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+
+  // On: the summary bar (the project as a whole, a link end) is outlined and named for its start - without "on the critical path", no link ends on P critically.
+  await expect(summaryBar).toHaveAttribute("data-critical", "true");
+  await expect(summaryBar).toHaveAccessibleName(new RegExp(`its start drives the end of ${s.name}, read-only$`));
+  await expect(summaryBar).not.toHaveAccessibleName(/on the critical path/);
+  // Its Slack cell is one dimmed line with the sentence in the title; no milestone cell carries the milestones' own marker.
+  await expect(startMarks).toHaveCount(1);
+  await expect(summarySlack.locator("[data-drives-start]")).toHaveAttribute("data-drives-start", "1");
+  await expect(summarySlack).toHaveText(`start drives ${s.name}`);
+  await expect(summarySlack.locator("[data-drives-start]")).toHaveAttribute("title", `its start drives the end of ${s.name}`);
+  await expect(page.locator("[data-drives]")).toHaveCount(0);
+
+  // The Critical chain section: the title, the sentence and a link to S - no milestone sentence, no disclosure, no table.
+  const section = drivesTitle.locator("xpath=..");
+  await expect(drivesTitle).toBeVisible();
+  await expect(section.getByText("The start of this project drives the end of 1 other project (a dependency from the whole project has no slack toward that end):", { exact: true })).toBeVisible();
+  await expect(section.getByRole("link", { name: `Open project ${s.name}`, exact: true })).toHaveAttribute("href", `/projects/${s.id}`);
+  await expect(page.getByRole("button", { name: "Show the milestones that drive other projects" })).toHaveCount(0);
+  await expect(page.getByRole("table", { name: "Milestones that drive other projects" })).toHaveCount(0);
+
+  // S's page, from that link: P is a critical ghost row (its whole project is the link's predecessor, with no slack toward S's end).
+  await section.getByRole("link", { name: `Open project ${s.name}`, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 2, name: s.name })).toBeVisible();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(grid(page).getByRole("img", { name: new RegExp(`^${p.name}, .*from project ${p.name}, on the critical path, read-only$`) })).toHaveAttribute("data-critical", "true");
+
+  // Back on P's page, off takes the outline, the line, the words and the section away.
+  await openProject(page, p);
+  await expect(startMarks).toHaveCount(1);
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
+  await expect(summaryBar).not.toHaveAttribute("data-critical", "true");
+  await expect(summaryBar).not.toHaveAccessibleName(/drives/);
+  await expect(startMarks).toHaveCount(0);
+  await expect(drivesTitle).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 3, name: "Critical chain" })).toHaveCount(0);
+
+  // The Roadmap (narrowed to the world's program): the start-only intro, one row for S reading "the project's start", no milestone count.
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [PICK_KEY, JSON.stringify([program.id])]);
+  await page.goto("/roadmap");
+  await expect(page.getByRole("grid", { name: "Roadmap timeline" })).toBeVisible();
+  await rowOperation(page, p.name, `Show critical path to this project: ${p.name}`);
+  await expect(page.getByRole("heading", { level: 3, name: `Critical path to ${p.name}` })).toBeVisible();
+  await expect(drivesTitle).toBeVisible();
+  await expect(page.getByText(`The start of ${p.name} also drives the end of 1 other project`, { exact: false })).toBeVisible();
+  await expect(page.getByText(`Milestones of ${p.name} also drive`, { exact: false })).toHaveCount(0);
+  const roadmapDrives = page.getByRole("table", { name: `Projects whose end ${p.name} drives` });
+  await expect(roadmapDrives.getByRole("row")).toHaveCount(2); // the header and S
+  await expect(roadmapDrives.getByRole("row").nth(1).getByRole("cell")).toHaveText([s.name, program.name, "the project's start"]);
+  await expect(roadmapDrives.getByRole("link", { name: `Open project ${s.name}` })).toHaveAttribute("href", `/projects/${s.id}`);
 });

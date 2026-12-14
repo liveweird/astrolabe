@@ -174,3 +174,22 @@ The owner of the program signs in and reads P's page, the Roadmap and its overvi
    - *Expected*: the same table; its Z row reads "<Z> (folded or not picked)", the program and "1 milestone" while the program is folded. Opening the program takes the "(folded or not picked)" mark away.
 8. They choose **None** in the picker.
    - *Expected*: the picker reads None; "Drives other projects" and its table are gone.
+
+## Scenario: the project's start drives another project's end, 2.8: the page of P outlines and names its summary bar, says so in its Slack cell and the Critical chain section; the driven project's page draws P as a critical ghost row; the Roadmap panel says so; off takes the marks away
+
+2.8.0. The world of the scenarios above plus project S (one milestone s1 on week 1, in the same program) and the start-to-start link "all of P" -> s1 with no lag, posted under S and deleted first by the afterEach. P's span starts on the Monday of week 1, the day s1 starts, so the link has no slack: P's START drives the end of S, with no milestone of P behind it.
+The owner of the program signs in and reads P's page, S's page and the Roadmap.
+
+1. The owner opens P's page.
+   - *Expected*: **Critical path** is not pressed; P's summary bar ("<P>, the project's span ...") has no `data-critical` and no "drives" in its accessible name, no element has `data-drives-start`, and there is no "Drives other projects" text.
+2. They press **Critical path**.
+   - *Expected*: the summary bar carries `data-critical="true"` and its name ends "its start drives the end of <S>, read-only", without "on the critical path".
+   - *Expected*: the summary row's Slack cell reads "start drives <S>" (the one element with `data-drives-start="1"`, its `title` "its start drives the end of <S>"); no element has `data-drives`.
+3. They read the **Critical chain** section.
+   - *Expected*: "Drives other projects", the sentence "The start of this project drives the end of 1 other project (a dependency from the whole project has no slack toward that end):" and a link "Open project <S>" to `/projects/<S>`; no "Show the milestones that drive other projects" button and no table.
+4. They follow the link to S.
+   - *Expected*: S's page opens with **Critical path** still pressed; P is a dimmed ghost row whose bar is named "<P>, ..., from project <P>, on the critical path, read-only" and carries `data-critical="true"`.
+5. They open P's page again and press **Critical path** off.
+   - *Expected*: the summary bar is not outlined and its name has no "drives"; no `data-drives-start`, no "Drives other projects" text and no "Critical chain" heading.
+6. They narrow the **Roadmap** to the world's program, then choose **Show critical path to this project** from P's row menu.
+   - *Expected*: the h3 "Critical path to <P>" is followed by "Drives other projects", the sentence "The start of <P> also drives the end of 1 other project ..." (not "Milestones of <P> also drive ...") and the table "Projects whose end <P> drives" with the header and one row: S, the program and "the project's start"; S links to `/projects/<S>`.
