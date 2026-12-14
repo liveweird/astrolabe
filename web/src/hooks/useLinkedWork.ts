@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { TeamCriticalChain, TeamView } from "../api/teams";
+import { shownChain } from "../utils/drivenChain";
 import { linkedEnds, type LinkedEnd } from "../utils/teamLinkedRows";
 import { isBoolean, useStoredState } from "./useStoredState";
 import { useSwitchOnAnnounce } from "./useSwitchOnAnnounce";
@@ -27,7 +28,7 @@ export function useLinkedWork(
   const scheduled = view?.scheduled;
   const dependencies = view?.dependencies;
   const found = useMemo(
-    () => (team === undefined || scheduled === undefined || dependencies === undefined ? null : linkedEnds({ team, scheduled, dependencies }, chain)),
+    () => (team === undefined || scheduled === undefined || dependencies === undefined ? null : linkedEnds({ team, scheduled, dependencies }, shownChain(chain))),
     [team, scheduled, dependencies, chain],
   );
   const available = found?.any === true;

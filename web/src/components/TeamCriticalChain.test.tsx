@@ -196,11 +196,57 @@ describe("TeamCriticalChain: the projects the team's milestones drive (2.5.0)", 
   });
 });
 
+describe("TeamCriticalChain with the way toward a driven project's end (2.9.0)", () => {
+  // tg-near (2027-01-11) is a member of the chain; the way adds "dv-one" (and lists tg-near again): a driven link and a dependencies[] row named in dependencyIds.
+  const ONE: TeamChainMember = { ...member("MILESTONE", 5, "dv-one", "Delta", "Platform", "2027-02-01"), chainOf: [31] };
+  const WAY: ChainBlock = {
+    ...CHAIN,
+    drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [11] }],
+    drivenChain: { members: [ONE, { ...NEAR, chainOf: [31] }], links: [{ id: 301, predecessor: { kind: "MILESTONE", id: 2 }, successor: { kind: "MILESTONE", id: 5 }, type: "FS", lagDays: 0 }], dependencyIds: [42], truncated: false },
+  };
+
+  test("a sentence counts the rows the way adds to the chain's own (a member of both lists is not counted twice) and its links and the named dependency are in the table", async () => {
+    renderSection(WAY, [ownLink(42, false)]);
+    expect(screen.getByText(/^3 dimmed rows on the timeline/)).toBeInTheDocument();
+    expect(screen.getByText("1 more dimmed row lies on the way from this team's milestones to the end of a project they drive; the table below lists the dependencies of that way too.")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show the critical arrows" }));
+    const rows = within(screen.getByRole("table", { name: "Critical arrows on this page" })).getAllByRole("row").slice(1);
+    // the chain's two links, the driven link and the dependency named in dependencyIds (its own critical is false)
+    expect(rows).toHaveLength(4);
+    expect(rows.map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual(expect.arrayContaining(["tv-aInvoicesPayments", "dv-oneDeltaPlatform"]));
+  });
+
+  test("a dependency not named in dependencyIds stays out while it is not critical", async () => {
+    renderSection({ ...WAY, drivenChain: { ...WAY.drivenChain!, dependencyIds: [] } }, [ownLink(42, false)]);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show the critical arrows" }));
+    expect(within(screen.getByRole("table", { name: "Critical arrows on this page" })).getAllByRole("row").slice(1)).toHaveLength(3);
+  });
+
+  test("a way with no row of its own adds no sentence; without the key the section is today's", () => {
+    renderSection({ ...WAY, drivenChain: { members: [{ ...NEAR, chainOf: [31] }], links: [], dependencyIds: [], truncated: false } });
+    expect(screen.queryByText(/more dimmed row/)).toBeNull();
+    renderSection(CHAIN);
+    expect(screen.queryByText(/on the way from this team's milestones/)).toBeNull();
+  });
+
+  test("the cut line only when the server cut the way, in the section and in the note", () => {
+    const cut: ChainBlock = { ...WAY, drivenChain: { ...WAY.drivenChain!, truncated: true } };
+    const { unmount } = renderSection(cut);
+    expect(screen.getByText(/^The way to the end of the projects this team drives is longer than the page shows/)).toBeInTheDocument();
+    unmount();
+    renderSection(WAY);
+    expect(screen.queryByText(/^The way to the end of the projects this team drives/)).toBeNull();
+    renderWithProviders(<TeamCriticalNote id="note" chain={cut} />);
+    expect(screen.getByText(/^The way to the end of the projects this team drives is longer than the page shows/)).toBeInTheDocument();
+  });
+});
+
 describe("TeamCriticalNote", () => {
   test("the note carries the id the toggle describes itself by; the cut line follows only for a cut chain", () => {
     const { rerender } = renderWithProviders(<TeamCriticalNote id="note" chain={CHAIN} />);
     expect(document.getElementById("note")).toHaveTextContent(/measured toward the end of the milestone's own project/);
     expect(document.getElementById("note")).toHaveTextContent(/The dimmed rows below the team's own are the milestones of other teams/);
+    expect(document.getElementById("note")).toHaveTextContent(/or on the way from this team's work to the end of a project it drives/);
     expect(screen.queryByText(/longer than the page shows/)).toBeNull();
     rerender(<TeamCriticalNote id="note" chain={{ ...CHAIN, truncated: true }} />);
     expect(screen.getByText(/longer than the page shows/)).toBeInTheDocument();

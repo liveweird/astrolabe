@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import DrivesSlackCell from "./DrivesSlackCell";
 import type { TeamDrivenProject } from "../api/teams";
 import { renderWithProviders } from "../test/render";
@@ -32,5 +32,14 @@ describe("DrivesSlackCell", () => {
     expect(cell).toHaveAttribute("title", "drives the end of 3 projects: Zeta; Eta; Theta");
     expect(screen.getByText("drives 3 projects")).toBeInTheDocument();
     expect(cell).toHaveTextContent("0 critical path");
+  });
+
+  test("absent (a ghost row the upstream list does not name): the '—' figure with its hidden words, and the drives line beside it; without drives it is the shared '—' alone", () => {
+    const { container } = renderWithProviders(<DrivesSlackCell slackDays={null} critical={false} absent drives={[driven(20, "Zeta")]} />);
+    expect(container.querySelector("[data-drives]")).toHaveTextContent("—not upstream of this project's end drives Zeta");
+    cleanup();
+    const plain = renderWithProviders(<DrivesSlackCell slackDays={null} critical={false} absent drives={[]} />);
+    expect(plain.container.querySelector("[data-drives]")).toBeNull();
+    expect(plain.container).toHaveTextContent("—");
   });
 });

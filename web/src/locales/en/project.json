@@ -147,6 +147,8 @@
     "allDrawn": "Every member of the chain is drawn on the timeline.",
     "chainCut": "The chain is longer than the timeline shows: the members nearest to this project are drawn; the others are listed above.",
     "chainLinksCut": "The chain has more links than the timeline shows: some critical arrows are not drawn.",
+    "drivenCut": "The way to the end of the projects this project drives is longer than the timeline shows: the rows and arrows nearest to this project are drawn.",
+    "drivenArrows": "The arrows below also include the way from this project to the end of the projects it drives; its dimmed rows are on the timeline too.",
     "announce_one": "Critical chain shown: {{count}} row was added to the timeline.",
     "announce_other": "Critical chain shown: {{count}} rows were added to the timeline.",
     "announceNone": "Critical chain shown: no rows were added to the timeline.",

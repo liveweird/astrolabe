@@ -50,6 +50,20 @@ describe("rows and range", () => {
     expect(chainDays(undefined)).toEqual([]);
   });
 
+  test("the way toward a driven project's end adds its days to the range, a member of both lists once", () => {
+    const a = member("MILESTONE", 1, { startDate: "2027-01-04", endDate: "2027-01-08" });
+    const driven = member("MILESTONE", 2, { startDate: "2027-06-07", endDate: "2027-06-11" });
+    expect(chainDays({ ...chainOf([a]), drivenChain: { members: [a, driven], links: [], dependencyIds: [], truncated: false } })).toEqual(["2027-01-04", "2027-01-08", "2027-06-07", "2027-06-11"]);
+  });
+
+  test("a driven project is named by id too, beside the team's own", () => {
+    const names = chainProjectNames({ scheduled: [{ projectId: 7, projectName: "Invoices" }], unscheduled: [] } as never, { drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [1] }] });
+    expect([...names]).toEqual([
+      [31, "Eta"],
+      [7, "Invoices"],
+    ]);
+  });
+
   test("the team's projects are named by id from its scheduled AND tray milestones", () => {
     const names = chainProjectNames({
       scheduled: [{ projectId: 7, projectName: "Invoices" }],
@@ -103,6 +117,17 @@ describe("criticalArrowRows", () => {
     ]);
     expect(rows[0].predecessor).toEqual({ kind: "MILESTONE", id: 2, name: "far", projectId: 70, projectName: "Alpha", teamId: 9, teamName: "Platform" });
     expect(rows[1].successor).toEqual({ kind: "MILESTONE", id: 5, name: "mine", projectId: 7, projectName: "Invoices", teamId: 1, teamName: "Payments" });
+  });
+
+  test("the way toward a driven project's end: its links are rows, and so is a dependencies[] row named in dependencyIds although its own critical is false", () => {
+    const mine = end(5, "mine", "2027-02-15");
+    const driven = member("MILESTONE", 3, { name: "driven", startDate: "2027-02-22", endDate: "2027-02-26", chainOf: [31] });
+    const block: TeamCriticalChain = { ...chainOf([near], []), drivenChain: { members: [driven, near], links: [chainLink(22, near, driven)], dependencyIds: [32], truncated: false } };
+    const rows = criticalArrowRows({ dependencies: [own(32, false, mine, end(1, "near", "2027-02-08")), own(33, false, mine, end(1, "near", "2027-02-08"))] }, block);
+    expect(rows.map((row) => [row.id, row.predecessor.name, row.successor.name])).toEqual([
+      [22, "near", "driven"],
+      [32, "mine", "near"],
+    ]);
   });
 
   test("without the block the own critical links are still listed; a block link naming a non-member is skipped", () => {

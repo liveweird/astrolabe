@@ -1,14 +1,17 @@
 import type { ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProjectView } from "../api/milestones";
+import type { TeamDrivenProject } from "../api/teams";
 import { useHolidays } from "../hooks/useHolidays";
 import { useTeamColours } from "../hooks/useTeamColours";
 import { useTimelineColumns } from "../hooks/useTimelineColumns";
 import { drivesByMilestone, NO_DRIVES, startDriven } from "../utils/drives";
+import { drivesByRow } from "../utils/drivenChain";
 import { jiraTrayNote } from "../utils/flagSentences";
 import { jiraTrayBars, siteUrls, type JiraWindow } from "../utils/jiraBars";
 import { namesTwoPools } from "../utils/poolColumn";
 import type { ProjectPreview } from "../utils/planProposal";
+import { ghostRowId } from "../utils/dependencyArrows";
 import { arrowSpecs, conflictsByBar, ghostRows, summaryRowNeeded, upstreamIndex } from "../utils/projectDependencies";
 import type { TimelineColumn } from "../utils/timelineModel";
 import type { TimelineScale, Zoom } from "../utils/timelineScale";
@@ -104,13 +107,15 @@ export default function ProjectTimeline({
   const start = criticalPath ? startDriven(view.criticalChain) : NO_DRIVES;
   // The direct neighbours and, with the critical path on, the whole chain: one group of dimmed rows.
   const ghosts = ghostRows(view, criticalPath);
+  // The projects whose end each ghost row lies on the way to (2.9.0, `drivenChain`): only while the toggle is on.
+  const drivenRowsBy = criticalPath ? drivesByRow(view.criticalChain, ghosts.rowOf) : new Map<string, readonly TeamDrivenProject[]>();
   const appended = { criticalPath, flagsColumn, poolColumn, trayBars: jiraTrayBars(view.unscheduled, jira, t), scheduleOnJira: actions.scheduleOnJira };
   const built = [
     ...(summaryRowNeeded(view) || proposal !== undefined ? [summaryRow(view, t, conflicts, criticalPath, flagsColumn, poolColumn, start)] : []),
     ...milestoneRows(view, t, { actions, jira, conflicts, criticalPath, flagsColumn, poolColumn, colours, current, drives }),
     ...baselineRows(view, t, appended),
     ...jiraRows(view, t, appended),
-    ...ghosts.endpoints.map((endpoint) => ghostRow(endpoint, t, upstream, flagsColumn, colours, poolColumn)),
+    ...ghosts.endpoints.map((endpoint) => ghostRow(endpoint, t, upstream, flagsColumn, colours, poolColumn, drivenRowsBy.get(ghostRowId(endpoint)))),
   ];
   const rows = proposal === undefined ? built : previewRows(built, view, proposal, t, { colours, flagsColumn, criticalPath, poolColumn });
   const arrows = arrowSpecs(view, criticalPath, ghosts);

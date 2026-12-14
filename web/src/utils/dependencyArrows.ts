@@ -62,9 +62,10 @@ export function arrowSpecsFor(dependencies: readonly ProjectDependency[], rowOf:
 
 /**
  * The critical-path flag (v0.7, the team page since 1.7): `specs` with `critical: true` on every arrow whose link the server marked `critical`; any other arrow
- * is returned as it came. A page calls it only while its critical-path toggle is on, so off no arrow carries the flag.
+ * is returned as it came. `also` (2.9.0) is the ids of further links drawn heavy: the `dependencies[]` rows on the way to a driven project's end (`heavyIds`), whose own `critical` is false.
+ * A page calls it only while its critical-path toggle is on, so off no arrow carries the flag.
  */
-export function markCriticalArrows(specs: readonly TimelineArrowData[], dependencies: readonly ProjectDependency[]): TimelineArrowData[] {
+export function markCriticalArrows(specs: readonly TimelineArrowData[], dependencies: readonly ProjectDependency[], also: ReadonlySet<number> = new Set()): TimelineArrowData[] {
   const criticalIds = new Set(dependencies.filter((dependency) => dependency.critical).map((dependency) => dependency.id));
-  return specs.map((spec) => (criticalIds.has(spec.id as number) ? { ...spec, critical: true } : spec));
+  return specs.map((spec) => (criticalIds.has(spec.id as number) || also.has(spec.id as number) ? { ...spec, critical: true } : spec));
 }

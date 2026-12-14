@@ -1,6 +1,7 @@
 import type { DependencyType, ProjectDependency } from "../api/dependencies";
 import type { TeamChainMember, TeamCriticalChain, TeamView } from "../api/teams";
 import { EDGES, ghostRowId } from "./dependencyArrows";
+import { heavyIds, shownChain } from "./drivenChain";
 import type { DependencyListEnd } from "./dependencyListRows";
 import type { BarId, TimelineArrowData } from "./timelineModel";
 
@@ -24,12 +25,16 @@ const endOf = (member: TeamChainMember): DependencyListEnd => ({
   teamName: member.teamName,
 });
 
-/** Every day the chain's rows show, for the page's grow-only range. */
-export const chainDays = (chain: TeamCriticalChain | undefined): string[] => (chain === undefined ? [] : chain.members.flatMap((member) => [member.startDate, member.endDate]));
+/** Every day the chain's rows show (the way to a driven project's end included, 2.9.0), for the page's grow-only range. */
+export const chainDays = (chain: TeamCriticalChain | undefined): string[] => (shownChain(chain)?.members ?? []).flatMap((member) => [member.startDate, member.endDate]);
 
-/** The team's own projects by id, for the ghost bars' "on the critical chain of": every project the view holds a milestone of (scheduled or in the tray). */
-export function chainProjectNames(view: Pick<TeamView, "scheduled" | "unscheduled">): ReadonlyMap<number, string> {
-  return new Map([...view.scheduled, ...view.unscheduled].map((milestone) => [milestone.projectId, milestone.projectName]));
+/**
+ * The projects a ghost bar names after "on the critical chain of", by id: the team's own (every project the view holds a milestone of, scheduled or in the tray) and, from 2.9.0, the driven
+ * projects of the block (`chain`): a member of the way toward a driven project's end names that project.
+ */
+export function chainProjectNames(view: Pick<TeamView, "scheduled" | "unscheduled">, chain?: Pick<TeamCriticalChain, "drivenProjects">): ReadonlyMap<number, string> {
+  const driven = (chain?.drivenProjects ?? []).map((project): [number, string] => [project.projectId, project.projectName]);
+  return new Map([...driven, ...[...view.scheduled, ...view.unscheduled].map((milestone): [number, string] => [milestone.projectId, milestone.projectName])]);
 }
 
 /**
@@ -64,13 +69,16 @@ const ownEnd = (end: ProjectDependency["predecessor"]): DependencyListEnd => ({
 });
 
 /**
- * Every critical arrow the page can draw: the team's own critical links (`dependencies[]`, with `critical: true`) and the block's links, in chain order
+ * Every critical arrow the page can draw: the team's own critical links (`dependencies[]`, with `critical: true`, or lying on the way to a driven project's end, 2.9.0) and the block's links
+ * (the way to a driven end's included, `shownChain`), in chain order
  * (the predecessor's start, then the successor's, then id) - the text equivalent of the arrows, which have none on their own (the svg is `aria-hidden`).
  * Without the block (the toggle is on but the chain has not arrived) the own links are still listed.
  */
-export function criticalArrowRows(view: Pick<TeamView, "dependencies">, chain: TeamCriticalChain | undefined): CriticalArrowRow[] {
+export function criticalArrowRows(view: Pick<TeamView, "dependencies">, block: TeamCriticalChain | undefined): CriticalArrowRow[] {
+  const chain = shownChain(block);
+  const heavy = heavyIds(block);
   const own: CriticalArrowRow[] = view.dependencies
-    .filter((dependency) => dependency.critical)
+    .filter((dependency) => dependency.critical || heavy.has(dependency.id))
     .map((dependency) => ({
       id: dependency.id,
       predecessor: ownEnd(dependency.predecessor),

@@ -163,4 +163,54 @@ describe("CriticalChain", () => {
     renderWithProviders(<CriticalChain view={{ ...viewOf([]), scheduled: [], criticalChain: chain } as unknown as ProjectView} />);
     expect(screen.getByText("The start of this project drives the end of 1 other project (a dependency from the whole project has no slack toward that end):")).toBeInTheDocument();
   });
+
+  describe("the way toward a driven project's end (2.9.0)", () => {
+    const wayMember = (id: number, over: Partial<TeamCriticalChain["members"][number]> = {}): TeamCriticalChain["members"][number] => ({
+      kind: "MILESTONE",
+      id,
+      name: `w${id}`,
+      projectId: 90 + id,
+      projectName: `P${id}`,
+      teamId: 3,
+      teamName: "Backend",
+      startDate: "2027-03-01",
+      endDate: "2027-03-05",
+      hops: 1,
+      chainOf: [31],
+      ...over,
+    });
+    const WAY = (truncated = false): TeamCriticalChain => ({
+      members: [],
+      links: [],
+      truncated: false,
+      drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [], drivenByStart: true }],
+      drivenChain: {
+        members: [wayMember(5), wayMember(6)],
+        links: [{ id: 601, predecessor: { kind: "MILESTONE", id: 5 }, successor: { kind: "MILESTONE", id: 6 }, type: "FS", lagDays: 0 }],
+        dependencyIds: [],
+        truncated,
+      },
+    });
+
+    test("the Critical arrows table lists the way's links, with a sentence that says what they are; with none, no sentence", async () => {
+      renderWithProviders(<CriticalChain view={viewOf([], false, [], WAY())} />);
+      expect(screen.getByText("The arrows below also include the way from this project to the end of the projects it drives; its dimmed rows are on the timeline too.")).toBeInTheDocument();
+      await userEvent.setup().click(screen.getByRole("button", { name: "Show the critical arrows" }));
+      expect(within(screen.getByRole("table", { name: "Critical arrows on this page" })).getAllByRole("row")).toHaveLength(2);
+    });
+
+    test("the cut line only when the server cut the way", () => {
+      const { unmount } = renderWithProviders(<CriticalChain view={viewOf([], false, [], WAY(true))} />);
+      expect(screen.getByText("The way to the end of the projects this project drives is longer than the timeline shows: the rows and arrows nearest to this project are drawn.")).toBeInTheDocument();
+      unmount();
+      renderWithProviders(<CriticalChain view={viewOf([], false, [], WAY())} />);
+      expect(screen.queryByText(/The way to the end of the projects this project drives/)).toBeNull();
+    });
+
+    test("without the key there is neither the sentence nor the cut line", () => {
+      renderWithProviders(<CriticalChain view={viewOf([], false, [], { members: [], links: [], truncated: false, drivenProjects: WAY().drivenProjects })} />);
+      expect(screen.queryByText(/The arrows below also include the way/)).toBeNull();
+      expect(screen.queryByText(/The way to the end/)).toBeNull();
+    });
+  });
 });

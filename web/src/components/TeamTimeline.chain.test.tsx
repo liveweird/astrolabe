@@ -301,6 +301,70 @@ describe("TeamTimeline with the projects the team's milestones drive (2.5.0)", (
   });
 });
 
+describe("TeamTimeline with the way toward a driven project's end (2.9.0)", () => {
+  // tp-a drives the end of Eta through dv-one -> dv-two. The link tp-a -> dv-one is a dependencies[] row (critical: false: nothing ends on the team's own project's end) named in
+  // dependencyIds; dv-one -> dv-two is the block's link; tg-up is also a member of the chain block and is listed in both.
+  const ETA = { projectId: 31, projectName: "Eta", milestoneIds: [1] };
+  const ONE = member("MILESTONE", 93, "dv-one", "2042-02-12", "2042-02-13", { projectId: 73, projectName: "Delta", hops: 1, chainOf: [31] });
+  const TWO = member("PROJECT", 31, "Eta", "2042-02-16", "2042-02-18", { hops: 2, chainOf: [31] });
+  const UP_IN_BOTH = { ...UP, hops: 1, chainOf: [31] };
+  const TO_ONE: ProjectDependency = { ...OWN_LINK, id: 42, predecessor: endpoint(A), successor: endpoint(ONE), critical: false, check: { ...OWN_LINK.check, requiredDate: "2042-02-12", actualDate: "2042-02-12" } };
+  const driven = (over: Partial<NonNullable<TeamCriticalChain["drivenChain"]>> = {}): TeamCriticalChain => ({
+    ...CHAIN,
+    drivenProjects: [ETA],
+    drivenChain: { members: [ONE, TWO, UP_IN_BOTH], links: [chainLink(301, ONE, TWO)], dependencyIds: [42], truncated: false, ...over },
+  });
+  const drivenView = (chain: TeamCriticalChain = driven()) => viewOf({ dependencies: [OWN_LINK, TO_ONE], criticalChain: chain });
+  const names = () => bodyRows().map((row) => row.querySelector('[role="rowheader"]')?.textContent);
+
+  test("on: the driven members join the chain's rows in ONE group by start, one row per member (tg-up, in both lists, is one row), read-only like the chain's, with the slack cell and the project's link", () => {
+    renderTimeline(drivenView(), true);
+    expect(names()).toEqual(["tp-a", "tp-b", "Project Gamma", "tg-upPlatform", "tg-nearPlatform", "dv-onePlatform", "Project Eta"]);
+    expect(within(rowOf("dv-one")).getAllByRole("gridcell").slice(0, 4).map((cell) => cell.textContent)).toEqual(["Delta", "", "0 critical path", ""]);
+    expect(within(rowOf("Project Eta")).getByRole("link", { name: "Open project Eta" })).toHaveAttribute("href", "/projects/31");
+    expect(document.querySelectorAll("[data-row-handle]")).toHaveLength(2);
+  });
+
+  test("a driven member's bar says it is on the way to that project's end; a member of both lists names both", () => {
+    renderTimeline(drivenView(), true);
+    const one = within(rowOf("dv-one")).getByRole("img", { name: "dv-one, Platform, Delta, 2042-02-12 to 2042-02-13, on the critical chain of Eta, read-only" });
+    expect(one).toHaveAttribute("data-critical", "true");
+    expect(one).toHaveAttribute("data-tone", "ghost");
+    expect(within(rowOf("tg-up")).getByRole("img", { name: /on the critical chain of Invoices, Eta, read-only$/ })).toBeInTheDocument();
+  });
+
+  test("every link of the way is a heavy arrow, the dependencies[] row on it too (its own critical is false), and a link in no list is not", () => {
+    const heavy = renderTimeline(drivenView(), true);
+    expect(arrows()).toEqual([
+      ["41", "true", "false"],
+      ["42", "true", "false"],
+      ["201", "true", "false"],
+      ["202", "true", "false"],
+      ["301", "true", "false"],
+    ]);
+    heavy.unmount();
+    renderTimeline(drivenView(driven({ dependencyIds: [] })), true);
+    expect(arrows().find(([id]) => id === "42")).toEqual(["42", null, "false"]);
+  });
+
+  test("a link both blocks list is ONE arrow", () => {
+    renderTimeline(drivenView(driven({ links: [chainLink(201, UP, NEAR), chainLink(301, ONE, TWO)] })), true);
+    expect(arrows().filter(([id]) => id === "201")).toHaveLength(1);
+  });
+
+  test("a block without the key is today's DOM, and off the key changes nothing", () => {
+    const plain = renderTimeline(drivenView({ ...driven(), drivenChain: undefined }), true);
+    expect(names()).toEqual(["tp-a", "tp-b", "Project Gamma", "tg-upPlatform", "tg-nearPlatform"]);
+    plain.unmount();
+    const without = renderTimeline(viewOf({ dependencies: [OWN_LINK, TO_ONE], criticalChain: { ...driven(), drivenChain: undefined } }), false);
+    const before = withoutGeneratedIds(without.container.innerHTML);
+    without.unmount();
+    const { container } = renderTimeline(drivenView(), false);
+    expect(withoutGeneratedIds(container.innerHTML)).toBe(before);
+    expect(document.querySelector("[data-critical]")).toBeNull();
+  });
+});
+
 describe("TeamTimeline team colours (1.29)", () => {
   const TEAMS = {
     items: [{ id: 9, name: "Platform", description: null, managerPersonId: null, managerName: null, colour: "GRAPE", createdAt: 1, updatedAt: 2 }],

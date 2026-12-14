@@ -1,6 +1,7 @@
 import type { DependencyEndpoint, EndpointKind, ProjectDependency } from "../api/dependencies";
 import type { ProjectView, UpstreamEntity } from "../api/milestones";
 import { arrowSpecsFor, conflictCountOf, conflictsByBarFor, ghostRowId, markCriticalArrows } from "./dependencyArrows";
+import { heavyIds, shownChain } from "./drivenChain";
 import { chainArrowSpecs } from "./teamChain";
 import type { BarId, TimelineArrowData } from "./timelineModel";
 
@@ -48,13 +49,14 @@ const spanKey = (end: DependencyEndpoint) => `${end.projectId}|${end.startDate}|
  * critical chain, one row per kind + id, in ONE group by start, end, name. A project a chain link names and its milestones that span the very same days (the one that
  * ends its span, alone on it, or all of them) are ONE row: the row that stands is a neighbour's (a row that exists with the toggle off never goes away: the project's,
  * else the milestone's), else the PROJECT's (the entity a link names, its name leads to the project page); the others resolve to it in `rowOf`, so a link on either
- * lands on that row (same days, same edges). Two milestones on the same days with no project beside them are two rows.
+ * lands on that row (same days, same edges). Two milestones on the same days with no project beside them are two rows. The chain's members are the block's AND the way toward a driven project's
+ * end (2.9.0, `shownChain`: one row per kind + id, so a member on both is one row).
  */
 export function ghostRows(view: ProjectView, chain: boolean): GhostRows {
   const neighbours = ghostEndpoints(view);
   const neighbourIds = new Set(neighbours.map(ghostRowId));
   // A member of this very project is never a ghost row (the server lists none: its own milestones are rows and it has no row for itself here); dropped defensively.
-  const members = chain ? view.criticalChain.members.filter((member) => member.projectId !== view.project.id && !neighbourIds.has(ghostRowId(member))) : [];
+  const members = chain ? (shownChain(view.criticalChain)?.members ?? []).filter((member) => member.projectId !== view.project.id && !neighbourIds.has(ghostRowId(member))) : [];
   const groups = new Map<string, DependencyEndpoint[]>();
   for (const end of [...neighbours, ...members]) {
     const group = groups.get(spanKey(end));
@@ -100,14 +102,16 @@ function barOf(endpoint: DependencyEndpoint, view: ProjectView): BarId {
 /**
  * One arrow per link that has dates on both ends (an UNSCHEDULED link has no bar to point at). The Timeline skips an arrow whose row
  * or bar it does not have (a tray milestone's, a project with no span), so a link to one is simply not drawn. `critical` (the page's
- * critical-path toggle) flags the arrows of the links the server marked `critical` and adds the whole chain's own links (`criticalChain.links`,
- * all critical, between two ghost rows, none on a row of its own); off, no arrow carries the flag and the chain adds none.
+ * critical-path toggle) flags the arrows of the links the server marked `critical`, the `dependencies[]` rows on the way to a driven project's end (`heavyIds`, 2.9.0)
+ * and adds the whole chain's own links
+ * (`criticalChain.links` and the way's, all critical, between two ghost rows, none on a row of its own); off, no arrow carries the flag and the chain adds none.
  */
 export function arrowSpecs(view: ProjectView, critical = false, rows: GhostRows = ghostRows(view, critical)): TimelineArrowData[] {
   const specs = arrowSpecsFor(view.dependencies, (endpoint) => barOf(endpoint, view));
   if (!critical) return specs;
-  const chain = chainArrowSpecs(view.criticalChain, (end) => rows.rowOf(end)).filter((spec) => spec.from.row !== spec.to.row);
-  return [...markCriticalArrows(specs, view.dependencies), ...chain];
+  const shown = shownChain(view.criticalChain);
+  const chain = shown === undefined ? [] : chainArrowSpecs(shown, (end) => rows.rowOf(end)).filter((spec) => spec.from.row !== spec.to.row);
+  return [...markCriticalArrows(specs, view.dependencies, heavyIds(view.criticalChain)), ...chain];
 }
 
 // ---- the critical path (v0.7): what `view.criticalPath.upstream` means for the rows and the Critical chain list ----

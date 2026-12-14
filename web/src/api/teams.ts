@@ -76,6 +76,7 @@ export type CapacityPoolShare = Schemas["CapacityPoolShare"];
 export type CapacityPoolSplitBody = Schemas["CapacityPoolSplitRequest"];
 export type TeamCriticalChain = Schemas["TeamCriticalChain"];
 export type TeamChainMember = Schemas["TeamChainMember"];
+export type TeamChainLink = Schemas["TeamChainLink"];
 export type TeamDrivenProject = Schemas["TeamDrivenProject"];
 
 /**

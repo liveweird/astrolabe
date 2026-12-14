@@ -328,6 +328,62 @@ describe("the projects the team's milestones drive (2.5.0)", () => {
   });
 });
 
+describe("the way toward a driven project's end (2.9.0)", () => {
+  // tv-b drives the end of Eta through dv-one -> Eta: the block's link 301, and the dependencies[] row 42 (tv-b -> dv-one, not critical) named in dependencyIds.
+  const ONE = member("MILESTONE", 93, "dv-one", "2027-02-22", "2027-02-23", { projectId: 73, projectName: "Delta", chainOf: [31] });
+  const ETA_END = member("PROJECT", 31, "Eta", "2027-03-01", "2027-03-05", { hops: 2, chainOf: [31] });
+  const TO_ONE: ProjectDependency = { ...OWN_LINK, id: 42, predecessor: endpoint(TV_B), successor: endpoint(ONE), critical: false };
+  const WAY: TeamCriticalChain = {
+    ...CHAIN,
+    drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [2] }],
+    drivenChain: { members: [ONE, ETA_END], links: [link(301, ONE, ETA_END)], dependencyIds: [42], truncated: false },
+  };
+  const heavy = () => [...document.querySelectorAll("[data-arrow]")].filter((arrow) => arrow.getAttribute("data-critical") === "true").map((arrow) => arrow.getAttribute("data-arrow")).sort();
+
+  test("on: the way's members are rows, its links and the named dependency are heavy arrows listed in the section, the announcement counts the rows, and the range holds them", async () => {
+    chain = WAY;
+    server = { ...plainView(), dependencies: [OWN_LINK, TO_ONE] };
+    await openPage(true);
+    expect(rowHeaders()).toEqual(["tv-a", "tv-b", "tg-upPlatform", "tg-nearPlatform", "dv-onePlatform", "Project Eta"]);
+    expect(heavy()).toEqual(["201", "301", "41", "42"]);
+    const bar = within(grid()).getByRole("img", { name: /^dv-one, Platform, Delta, 2027-02-22 to 2027-02-23, on the critical chain of Eta, read-only/ });
+    expect(parseFloat((bar.parentElement as HTMLElement).style.left)).toBeGreaterThanOrEqual(0);
+    expect(screen.getByText(/^2 more dimmed rows lie on the way from this team's milestones to the end of a project they drive/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show the critical arrows" }));
+    expect(within(screen.getByRole("table", { name: "Critical arrows on this page" })).getAllByRole("row")).toHaveLength(5);
+    // a page that opened with it on says nothing; switched off and on, the sentence counts the chain's two rows and the way's two
+    const user = userEvent.setup();
+    await user.click(toggle());
+    await user.click(toggle());
+    await waitFor(() => expect(live()).toMatch(/Critical chain shown: 4 rows were added to the timeline\./));
+  });
+
+  test("a member the Linked work toggle would draw is one row, the way's", async () => {
+    chain = WAY;
+    server = { ...plainView(), dependencies: [OWN_LINK, TO_ONE] };
+    localStorage.setItem("astrolabe.viewSettings.timeline.linkedWork", "true");
+    await openPage(true);
+    expect(rowHeaders().filter((name) => name?.startsWith("dv-one"))).toHaveLength(1);
+  });
+
+  test("off, the key is not in the DOM: no row, no heavy arrow, no sentence", async () => {
+    chain = WAY;
+    server = { ...plainView(), dependencies: [OWN_LINK, TO_ONE] };
+    await openPage(false);
+    expect(rowHeaders()).toEqual(["tv-a", "tv-b"]);
+    expect(heavy()).toEqual([]);
+    expect(document.querySelector("[data-critical]")).toBeNull();
+    expect(screen.queryByText(/on the way from/)).toBeNull();
+  });
+
+  test("a cut way says so under the title and in the section", async () => {
+    chain = { ...WAY, drivenChain: { ...WAY.drivenChain!, truncated: true } };
+    server = { ...plainView(), dependencies: [OWN_LINK, TO_ONE] };
+    await openPage(true);
+    expect(screen.getAllByText(/^The way to the end of the projects this team drives is longer than the page shows/)).toHaveLength(2);
+  });
+});
+
 describe("the page's announcement", () => {
   test("once per switch-on, when the document has arrived: how many rows were added - not for the plain copy on its way, not again on a refetch", async () => {
     const user = userEvent.setup();

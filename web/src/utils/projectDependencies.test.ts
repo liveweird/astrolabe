@@ -323,3 +323,62 @@ describe("ghostRows", () => {
     expect(withSlack.map((e) => e.id)).toEqual([10]);
   });
 });
+
+// ---- the way toward a driven project's end (2.9.0) ----
+
+describe("ghostRows and arrowSpecs with the driven chain", () => {
+  // The project's milestone 1 drives the end of Eta (project 31). The first step, foreign milestone 2, is a direct neighbour through the dependencies[] row 1, which lies on the way
+  // (dependencyIds) although its own `critical` is false; the next steps, milestone 8 and the project Eta itself, are named by no dependencies[] row.
+  const first = foreign(2, { startDate: "2027-02-01", endDate: "2027-02-05" });
+  const toFirst = link(1, endpoint({ id: 1 }), first);
+  const step = member("MILESTONE", 8, { startDate: "2027-02-08", endDate: "2027-02-12", chainOf: [31] });
+  const eta = member("PROJECT", 31, { startDate: "2027-02-15", endDate: "2027-02-19", chainOf: [31] });
+  const firstMember = member("MILESTONE", 2, { startDate: "2027-02-01", endDate: "2027-02-05", chainOf: [31] });
+  const ways = (over: Partial<NonNullable<TeamCriticalChain["drivenChain"]>> = {}): TeamCriticalChain => ({
+    ...chainOf([]),
+    drivenProjects: [{ projectId: 31, projectName: "Eta", milestoneIds: [1] }],
+    drivenChain: {
+      members: [firstMember, step, eta],
+      links: [
+        { id: 401, predecessor: { kind: "MILESTONE", id: 2 }, successor: { kind: "MILESTONE", id: 8 }, type: "FS", lagDays: 0 },
+        { id: 402, predecessor: { kind: "MILESTONE", id: 8 }, successor: { kind: "PROJECT", id: 31 }, type: "FS", lagDays: 0 },
+      ],
+      dependencyIds: [1],
+      truncated: false,
+      ...over,
+    },
+  });
+
+  test("on: the later steps become rows after the neighbour, one per kind + id (the neighbour is not doubled); off, the rows are the neighbours' alone", () => {
+    const view = viewWith([toFirst], [], ways());
+    expect(ids(view, true)).toEqual(["ghost:m:2", "ghost:m:8", "ghost:p:31"]);
+    expect(ids(view, false)).toEqual(["ghost:m:2"]);
+  });
+
+  test("every link of the way is a critical arrow, the dependencies[] row named in dependencyIds too; a row not named stays gray, and off flags none", () => {
+    const view = viewWith([toFirst], [], ways());
+    expect(arrowSpecs(view, true).map((spec) => [spec.id, spec.critical])).toEqual([
+      [1, true],
+      [401, true],
+      [402, true],
+    ]);
+    expect(arrowSpecs(viewWith([toFirst], [], ways({ dependencyIds: [] })), true).map((spec) => [spec.id, spec.critical])).toEqual([
+      [1, undefined],
+      [401, true],
+      [402, true],
+    ]);
+    expect(arrowSpecs(view, false).map((spec) => spec.critical)).toEqual([undefined]);
+  });
+
+  test("a member that is also on the chain block is one row and one arrow", () => {
+    const both: TeamCriticalChain = { ...ways(), members: [step], links: [{ id: 402, predecessor: { kind: "MILESTONE", id: 8 }, successor: { kind: "PROJECT", id: 31 }, type: "FS", lagDays: 0 }] };
+    const view = viewWith([toFirst], [], both);
+    expect(ids(view, true)).toEqual(["ghost:m:2", "ghost:m:8", "ghost:p:31"]);
+    expect(arrowSpecs(view, true).filter((spec) => spec.id === 402)).toHaveLength(1);
+  });
+
+  test("chainEntries counts the way's rows as drawn: the upstream entries they stand for are not listed twice", () => {
+    const view = viewWith([toFirst], [entry("MILESTONE", 8, { slackDays: 2, critical: false }), entry("MILESTONE", 10, { slackDays: 3, critical: false })], ways());
+    expect(chainEntries(view).withSlack.map((e) => e.id)).toEqual([10]);
+  });
+});

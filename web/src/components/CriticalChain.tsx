@@ -34,7 +34,8 @@ function rowsOf(entries: readonly UpstreamEntity[], ownProjectId: number, t: TFu
  * The Critical chain section of the project page (v0.7, mounted only while the critical-path toggle is on): the ACCESSIBLE surface of the chain. Since 2.4.0 the
  * timeline draws the whole chain (every member of `criticalChain` as a dimmed ghost row, its links as critical arrows), so "On the chain" lists only the members the
  * timeline does NOT draw (the server's `criticalPath.upstream` minus the drawn rows, by kind + id; normally none, e.g. the members past the chain's cap, said in a note),
- * "Critical arrows" is the arrows' text equivalent (the team page's table, shared) and "Upstream with slack" (behind a disclosure) = the rest by slack, with a note
+ * "Critical arrows" is the arrows' text equivalent (the team page's table, shared; the way toward a driven project's end, 2.9.0, included, with its own sentence and cut
+ * line) and "Upstream with slack" (behind a disclosure) = the rest by slack, with a note
  * (counting the rows listed) when the server cut it at its cap. With a milestone of this project that drives another project's end (2.6.0, `criticalChain.drivenProjects`) a last part,
  * "Drives other projects", follows: a sentence (which also says why an outlined bar can show slack), the cut line when the server cut the list and the table (`DrivesTable`, a link to
  * each driven project's page) - only when a row exists. With the projects this project's own START drives (2.8.0, `drivenByStart`: no milestone behind them) the part also mounts
@@ -68,11 +69,21 @@ export default function CriticalChain({ view }: { view: ProjectView }) {
           {t(onChain.length > 0 ? "project.critical.chainCut" : "project.critical.chainLinksCut")}
         </Text>
       )}
+      {view.criticalChain.drivenChain?.truncated === true && (
+        <Text size="sm" c="dimmed">
+          {t("project.critical.drivenCut")}
+        </Text>
+      )}
       {arrows.length > 0 && (
         <>
           <Text size="sm" fw={600}>
             {t("project.critical.arrows")}
           </Text>
+          {view.criticalChain.drivenChain !== undefined && (
+            <Text size="sm" c="dimmed">
+              {t("project.critical.drivenArrows")}
+            </Text>
+          )}
           <CriticalArrowsTable rows={arrows} />
         </>
       )}

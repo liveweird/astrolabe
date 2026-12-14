@@ -22,7 +22,6 @@ import MilestoneMenu, { type MilestoneActions } from "./MilestoneMenu";
 import NameCell from "./MilestoneNameCell";
 import PoolCell from "./PoolCell";
 import { SecondLine } from "./PlanProjectCells";
-import SlackCell from "./SlackCell";
 import TeamNameCell from "./TeamNameCell";
 import EntityLink from "./EntityLink";
 import { manDaysText } from "../utils/formatNumber";
@@ -153,7 +152,8 @@ export function summaryRow(
 /**
  * A ghost row: another project's milestone (or another project's span) that a link of this project ends on. Read-only and dimmed;
  * its name is the way to that project's page (a function cell, so the link is the row's one stop). With the critical-path toggle on
- * (`upstream` is then the server's lookup by kind + id) it shows the neighbour's slack and is emphasised when that entity is critical.
+ * (`upstream` is then the server's lookup by kind + id) it shows the neighbour's slack and is emphasised when that entity is critical. `drives` (2.9.0, `drivesByRow`) = the driven projects
+ * whose path the row lies on: the outline, the bar's ", drives the end of Z" and a second dimmed line in the Slack cell, "drives Z", as a milestone's.
  */
 export function ghostRow(
   endpoint: DependencyEndpoint,
@@ -162,6 +162,7 @@ export function ghostRow(
   flagsColumn: boolean,
   colours: ReadonlyMap<number, TeamColour>,
   poolColumn: boolean,
+  drives: readonly TeamDrivenProject[] = NO_DRIVES,
 ): TimelineRowData {
   const id = ghostRowId(endpoint);
   const start = endpoint.startDate ?? "";
@@ -192,7 +193,7 @@ export function ghostRow(
         null,
       ],
       flagsColumn ? "" : null,
-      upstream === null ? null : <SlackCell key="slack" slackDays={entry?.slackDays ?? null} critical={entry?.critical === true} absent={entry === undefined} />,
+      upstream === null ? null : <DrivesSlackCell key="slack" slackDays={entry?.slackDays ?? null} critical={entry?.critical === true} absent={entry === undefined} drives={drives} />,
       poolColumn ? "" : null,
     ),
     bars: [
@@ -205,6 +206,7 @@ export function ghostRow(
           t,
           entry?.critical === true,
           t("timeline.bar.ghost", { label: t("project.ghostSpan", { name: endpoint.name, start, end }), project: endpoint.projectName }),
+          drives,
         ),
         editable: false,
         tone: "ghost",

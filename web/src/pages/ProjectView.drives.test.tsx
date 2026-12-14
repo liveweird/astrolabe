@@ -438,3 +438,125 @@ describe("Project view page: the project's own start drives another project's en
     expect(screen.getByText("Początek tego projektu wyznacza koniec 2 innych projektów (zależności wychodzące z całego projektu nie mają luzu względem tych końców):")).toBeInTheDocument();
   });
 });
+
+// 2.9.0: the way from a driver to the END of a driven project is drawn too (`criticalChain.drivenChain`): the entities it names are ghost rows with their own "drives Z" line and
+// outline, every link on it a heavy arrow (a dependencies[] row named in dependencyIds too) listed in the Critical arrows table.
+const way = (kind: "MILESTONE" | "PROJECT", id: number, name: string, projectId: number, start: string, end: string, hops: number) => ({
+  kind,
+  id,
+  name,
+  projectId,
+  projectName: kind === "PROJECT" ? name : "Elsewhere",
+  teamId: kind === "PROJECT" ? null : 4,
+  teamName: kind === "PROJECT" ? null : "Other",
+  startDate: start,
+  endDate: end,
+  hops,
+  chainOf: [20],
+});
+const STEP = way("MILESTONE", 60, "Later", 9, "2027-02-01", "2027-02-05", 2);
+const ZETA_END = way("PROJECT", 20, "Zeta", 20, "2027-02-08", "2027-02-12", 3);
+const wayLink = (id: number, from: { kind: "MILESTONE" | "PROJECT"; id: number }, to: { kind: "MILESTONE" | "PROJECT"; id: number }) => ({ id, predecessor: from, successor: to, type: "FS" as const, lagDays: 0 });
+// Discovery drives the end of Zeta through Outside (a direct neighbour: the dependencies[] row 51 below), Later and the project Zeta.
+const OUTSIDE_MEMBER = way("MILESTONE", 2, "Outside", 8, "2027-01-04", "2027-01-08", 1);
+const DISCOVERY_TO_OUTSIDE: ProjectDependency = {
+  ...GHOST_LINK,
+  id: 51,
+  predecessor: GHOST_LINK.successor,
+  successor: OUTSIDE,
+};
+const WAY_CHAIN: Partial<TeamCriticalChain> = {
+  drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [1] }],
+  drivenChain: {
+    members: [{ ...OUTSIDE_MEMBER, teamId: 4, teamName: "Other" }, STEP, ZETA_END],
+    links: [wayLink(501, { kind: "MILESTONE", id: 2 }, { kind: "MILESTONE", id: 60 }), wayLink(502, { kind: "MILESTONE", id: 60 }, { kind: "PROJECT", id: 20 })],
+    dependencyIds: [51],
+    truncated: false,
+  },
+};
+const wayView = (chain: Partial<TeamCriticalChain> = WAY_CHAIN): ProjectViewDocument => ({ ...viewOf(chain), dependencies: [DISCOVERY_TO_OUTSIDE] });
+const heavyArrows = () => [...document.querySelectorAll('[data-arrow][data-critical="true"]')].map((arrow) => arrow.getAttribute("data-arrow")).sort();
+const ghostRowNamed = (name: RegExp) => within(screen.getByRole("grid", { name: "Milestone timeline" })).getByRole("link", { name }).closest<HTMLElement>('[role="row"]') as HTMLElement;
+
+describe("Project view page: the way toward a driven project's end", () => {
+  test("toggle on: the first step (a neighbour) and the later steps are rows that say what they drive, outlined, with the figure '—' and a dimmed 'drives Zeta' line", async () => {
+    toggleOn();
+    view = wayView();
+    renderPage();
+    const grid = await timeline();
+    for (const name of [/Elsewhere › Later/, /Taxes › Outside/]) {
+      const row = ghostRowNamed(name);
+      expect(row.querySelector("[data-critical]")).not.toBeNull();
+      expect(row.querySelector("[data-drives]")).toHaveAttribute("title", "drives the end of Zeta");
+      expect(within(row).getAllByRole("gridcell")[2]).toHaveTextContent(/^—.*drives Zeta$/);
+    }
+    expect(within(grid).getByRole("img", { name: /^Later, 2027-02-01 to 2027-02-05, from project Elsewhere, drives the end of Zeta, read-only$/ })).toHaveAttribute("data-tone", "ghost");
+    // the project itself is a row of its own, named for what it is
+    expect(ghostRowNamed(/^Zeta - open project Zeta$/).querySelector("[data-drives]")).toHaveAttribute("title", "drives the end of Zeta");
+    // the page's own milestones keep their one line each
+    expect(slackCellOf(/^Discovery/)).toHaveTextContent("4 working days drives Zeta");
+  });
+
+  test("every link of the way is a heavy arrow, the dependencies[] row named in dependencyIds too, all listed in the Critical arrows table with their sentence", async () => {
+    toggleOn();
+    view = wayView();
+    renderPage();
+    await timeline();
+    expect(heavyArrows()).toEqual(["501", "502", "51"]);
+    expect(screen.getByText(/^The arrows below also include the way from this project to the end of the projects it drives/)).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show the critical arrows" }));
+    expect(within(screen.getByRole("table", { name: "Critical arrows on this page" })).getAllByRole("row")).toHaveLength(4);
+  });
+
+  test("a member that is also on the chain block is one row, and a dependency row the server did not name stays gray", async () => {
+    toggleOn();
+    view = wayView({ ...WAY_CHAIN, members: [STEP], links: [], drivenChain: { ...WAY_CHAIN.drivenChain!, dependencyIds: [] } });
+    renderPage();
+    await timeline();
+    expect(screen.getAllByRole("link", { name: /Elsewhere › Later/ })).toHaveLength(1);
+    expect(heavyArrows()).toEqual(["501", "502"]);
+  });
+
+  test("a cut way says so in the section", async () => {
+    toggleOn();
+    view = wayView({ ...WAY_CHAIN, drivenChain: { ...WAY_CHAIN.drivenChain!, truncated: true } });
+    renderPage();
+    await timeline();
+    expect(screen.getByText(/^The way to the end of the projects this project drives is longer than the timeline shows/)).toBeInTheDocument();
+  });
+
+  test("the project's own start draws its path: the heavy link from the summary row and the rows after it", async () => {
+    toggleOn();
+    const kickoff = way("MILESTONE", 90, "Kickoff", 20, "2027-01-11", "2027-01-14", 1);
+    view = startView([{ projectId: 20, projectName: "Zeta", milestoneIds: [], drivenByStart: true }], {
+      criticalChain: {
+        members: [],
+        links: [],
+        truncated: false,
+        drivenProjects: [{ projectId: 20, projectName: "Zeta", milestoneIds: [], drivenByStart: true }],
+        drivenChain: { members: [kickoff, STEP], links: [wayLink(601, { kind: "MILESTONE", id: 90 }, { kind: "MILESTONE", id: 60 })], dependencyIds: [41], truncated: false },
+      },
+    });
+    renderPage();
+    await timeline();
+    expect(heavyArrows()).toEqual(["41", "601"]);
+    expect(ghostRowNamed(/Elsewhere › Later/).querySelector("[data-drives]")).toHaveAttribute("title", "drives the end of Zeta");
+    expect(summaryBar()).toHaveAttribute("data-critical", "true");
+  });
+
+  test("toggle off: the key is not in the page - the DOM is the one of a view without it", async () => {
+    const pageOf = (container: HTMLElement) => container.querySelector("main")?.innerHTML ?? "";
+    const normalized = (html: string) => html.replace(/mantine-[a-z0-9]+/g, "mantine-id").replace(/DndDescribedBy-\d+|DndLiveRegion-\d+/g, "dnd-id").replace(/[:«»_]r_?[a-z0-9]+[:«»_]/g, "id");
+    view = wayView();
+    const first = renderPage();
+    await timeline();
+    expect(heavyArrows()).toEqual([]);
+    expect(screen.queryByRole("link", { name: /Elsewhere › Later/ })).toBeNull();
+    const withKey = normalized(pageOf(first.container));
+    first.unmount();
+    view = wayView({ drivenProjects: WAY_CHAIN.drivenProjects });
+    const second = renderPage();
+    await timeline();
+    expect(normalized(pageOf(second.container))).toBe(withKey);
+  });
+});

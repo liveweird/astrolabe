@@ -165,6 +165,8 @@
     "allDrawn": "Każde ogniwo łańcucha jest narysowane na osi czasu.",
     "chainCut": "Łańcuch jest dłuższy, niż pokazuje oś czasu: narysowane są ogniwa najbliższe tego projektu; pozostałe są wypisane wyżej.",
     "chainLinksCut": "Łańcuch ma więcej połączeń, niż pokazuje oś czasu: niektóre strzałki krytyczne nie są narysowane.",
+    "drivenCut": "Droga do końca projektów, które wyznacza ten projekt, jest dłuższa, niż pokazuje oś czasu: narysowane są wiersze i strzałki najbliższe temu projektowi.",
+    "drivenArrows": "Strzałki poniżej obejmują też drogę od tego projektu do końca projektów, które wyznacza; jej przyciemnione wiersze są także na osi czasu.",
     "announce_one": "Pokazano łańcuch krytyczny: na osi czasu dodano {{count}} wiersz.",
     "announce_few": "Pokazano łańcuch krytyczny: na osi czasu dodano {{count}} wiersze.",
     "announce_many": "Pokazano łańcuch krytyczny: na osi czasu dodano {{count}} wierszy.",

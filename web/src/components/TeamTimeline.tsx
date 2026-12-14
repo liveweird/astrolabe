@@ -14,6 +14,7 @@ import { teamColourVar } from "../utils/teamColours";
 import { teamColumnPlan, teamTimelineColumns } from "../utils/teamTimelineColumns";
 import { proposalBars, proposalRows, type TeamProposalView } from "../utils/scheduleProposal";
 import { chainArrowSpecs, chainProjectNames } from "../utils/teamChain";
+import { heavyIds, shownChain } from "../utils/drivenChain";
 import { drivesByMilestone, drivesSentence, isMarked, NO_DRIVES } from "../utils/drives";
 import { ghostGroup, type LinkedEnd } from "../utils/teamLinkedRows";
 import type { TeamRunPreview } from "../utils/teamRunPreview";
@@ -199,8 +200,9 @@ export default function TeamTimeline({
    * The optional cells go just before the operations cell, Pool, Flags then Slack, each only while its column exists; `milestone` null = a row with nothing of
    * its own (empty cells). A tray milestone a preview appends has no slack (the cell renders nothing).
    */
-  // The critical chain (1.27, only while the toggle is on) and the projects whose end each milestone drives (2.5.0, from its block; empty without the keys).
-  const chain = criticalPath ? view.criticalChain : undefined;
+  // The critical chain (1.27, only while the toggle is on; with the way to a driven project's end, 2.9.0) and the projects whose end each milestone drives (2.5.0, from
+  // its block; empty without the keys).
+  const chain = criticalPath ? shownChain(view.criticalChain) : undefined;
   const driven = drivesByMilestone(chain);
   const drivesOf = (id: number) => driven.get(id) ?? NO_DRIVES;
   const withOptional = (cells: TimelineRowData["cells"], milestone: TeamMilestone | null, own?: ReactNode): TimelineRowData["cells"] => {
@@ -295,7 +297,7 @@ export default function TeamTimeline({
     scheduleOnJira: view.team.can.schedule && !previewing ? actions.scheduleOnJira : null,
   };
   // The ghost group (the chain's members and the linked ends, one order, 2.4.0) comes right after the team's own, then a run's other rows (1.38), before the baseline's and the tray's appended rows.
-  rows.push(...ghostGroupRows(ghostGroup(chain, linked), { t, withOptional, projectNames: chainProjectNames(view), colours, dashed: runBars }));
+  rows.push(...ghostGroupRows(ghostGroup(chain, linked), { t, withOptional, projectNames: chainProjectNames(view, chain), colours, dashed: runBars }));
   rows.push(...linkedRows(runRows, { t, withOptional, colours, dashed: runBars }));
   rows.push(...baselineAppendedRows(appended, appendedCtx), ...jiraTrayAppendedRows(appended, appendedCtx));
   // A preview appends the tray milestones the proposal schedules: only the proposal bar (they have no current one).
@@ -314,7 +316,7 @@ export default function TeamTimeline({
     });
   }
   const drawn = arrowSpecsFor(view.dependencies, barOf);
-  const arrows = criticalPath ? [...markCriticalArrows(drawn, view.dependencies), ...(chain === undefined ? [] : chainArrowSpecs(chain, barOf))] : drawn;
+  const arrows = criticalPath ? [...markCriticalArrows(drawn, view.dependencies, heavyIds(chain)), ...(chain === undefined ? [] : chainArrowSpecs(chain, barOf))] : drawn;
   return (
     <Timeline
       ref={timelineRef}
