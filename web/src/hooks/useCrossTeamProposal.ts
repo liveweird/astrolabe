@@ -1,15 +1,13 @@
-import { useMemo, useRef, useState } from "react";
-import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef } from "react";
+import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { SAVED_PROPOSALS_KEY } from "../api/savedProposals";
 import { acceptCrossTeamSchedule, proposeCrossTeamSchedule, type CrossTeamProposal } from "../api/scheduleProposals";
-import { isStaleRevision } from "../api/roadmap";
-import { isStaleScope, type ScheduleProposalMove, type TeamScheduleBatchResponse } from "../api/teams";
+import type { ScheduleProposalMove, TeamScheduleBatchResponse } from "../api/teams";
 import { localIsoDate } from "../utils/isoDate";
 import { acceptTeamIdsOf, tickableMoveIds } from "../utils/planProposal";
-import { refreshQueriesAfterMutation } from "../utils/queryRefresh";
-import { saveErrorMessage } from "../utils/saveError";
-import { acceptItems, noteOf, outcomeOf, outcomeSentence, type ProposalNote, type ProposalOutcome, type ProposalWords } from "../utils/scheduleProposal";
+import { acceptItems, noteOf, type ProposalWords } from "../utils/scheduleProposal";
+import { useProposalCore } from "./useProposalCore";
 import { useRefusal } from "./useRefusal";
 
 const ERROR_KEYS = {
@@ -44,7 +42,8 @@ export type CrossTeamProposalOptions = {
 export const movesOf = (run: Pick<CrossTeamProposal, "teams"> | null) => run?.teams.flatMap((team) => team.moves) ?? [];
 
 /**
- * The cross-team schedule proposal (1.8): the team page's `useScheduleProposal` state machine over a RUN of several teams.
+ * The cross-team schedule proposal (1.8): the team page's `useScheduleProposal` flow over a RUN of several teams. The two wrap ONE core (`useProposalCore`: the state
+ * and the steps they share); this hook keeps the run's two routes, its write key and in-flight guard, its words, what is tickable, and the saved runs.
  *
  * `propose(teamIds)` asks the server for ONE proposal over the listed teams for the viewer's local calendar day (a computation: nothing is
  * written or stored). A run with something to show OPENS (`proposal`, every move of every team ticked); one with no move anywhere opens
@@ -76,16 +75,8 @@ export function useCrossTeamProposal(announce: (text: string) => void, options: 
   // With rights or a slice given, the run's moves are not all the viewer's: the counts and the accept speak of the tickable ones.
   const restricted = acceptable !== undefined || projectId !== undefined;
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [proposal, setProposal] = useState<CrossTeamProposal | null>(null);
-  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
-  const [note, setNote] = useState<ProposalNote | null>(null);
-  const [noteDate, setNoteDate] = useState("");
-  const [outcome, setOutcome] = useState<ProposalOutcome | null>(null);
-  const [stale, setStale] = useState(false);
-  const [rescoped, setRescoped] = useState(false);
-  // The ticks of the run a stale-scope refusal voided, until the fresh run that replaces it has taken them over.
-  const keptTicks = useRef<ReadonlySet<number> | null>(null);
+  const core = useProposalCore<CrossTeamProposal>(announce);
+  const { proposal, selected } = core;
   // Whether the fresh run that takes those ticks over says "the plan changed" (an accept's stale scope, a refused save) or nothing (a saved run asked for again).
   const sayRescoped = useRef(true);
   // Set the moment an accept is sent and cleared when it settles: a second accept in the SAME tick (a double click) sees it before React has re-rendered `writing`.
@@ -97,38 +88,24 @@ export function useCrossTeamProposal(announce: (text: string) => void, options: 
     rescoped: t("scheduleProposals.rescoped"),
   };
 
-  const close = () => {
-    setProposal(null);
-    setSelected(new Set());
-    // The ticked-subset checks belong to the run that closes: drop them before a `["plan"]` refresh can re-ask an active one.
-    queryClient.removeQueries({ queryKey: ["plan", "schedule-check"] });
-  };
-
   const request = useMutation({
     mutationFn: (teamIds: number[]) => proposeCrossTeamSchedule({ asOf: localIsoDate(), teamIds }),
     onSuccess: (result) => {
-      const kept = keptTicks.current;
-      keptTicks.current = null;
+      const kept = core.takeKept();
       const found = noteOf({ moves: movesOf(result), unchanged: result.teams.flatMap((team) => team.unchanged), unplaced: result.teams.flatMap((team) => team.unplaced) });
       if (found !== null) {
-        setNote(found);
-        setNoteDate(result.asOf);
-        announce(found === "nothing" ? t("teams.proposal.nothing") : words.noCapacity(result.asOf));
+        core.leaveNote(found, result.asOf, found === "nothing" ? t("teams.proposal.nothing") : words.noCapacity(result.asOf));
         return;
       }
       const moves = movesOf(result);
       const tickableNow = tickableMoveIds(result, acceptable, projectId);
-      setProposal(result);
-      setSelected(new Set(moves.filter((move) => tickableNow.has(move.milestoneId) && (kept === null ? (initialTicks?.(move) ?? true) : kept.has(move.milestoneId))).map((move) => move.milestoneId)));
-      setRescoped(kept !== null && sayRescoped.current);
+      const ticks = new Set(moves.filter((move) => tickableNow.has(move.milestoneId) && (kept === null ? (initialTicks?.(move) ?? true) : kept.has(move.milestoneId))).map((move) => move.milestoneId));
       // ONE sentence: two announcements in one batch would keep only the last. A run that did not settle says so after the ready sentence.
       // A pure preview (nothing the viewer may tick) announces the moves it shows, not "0 moves".
       const ready = t("teams.proposal.ready", { count: restricted && tickableNow.size > 0 ? tickableNow.size : moves.length });
-      announce(result.settled ? ready : `${ready}. ${t("scheduleProposals.facts.unsettled", { count: result.passes })}`);
+      core.opened(result, ticks, kept !== null && sayRescoped.current, result.settled ? ready : `${ready}. ${t("scheduleProposals.facts.unsettled", { count: result.passes })}`);
     },
-    onError: () => {
-      keptTicks.current = null;
-    },
+    onError: core.dropKept,
   });
 
   const apply = useMutation({
@@ -139,46 +116,27 @@ export function useCrossTeamProposal(announce: (text: string) => void, options: 
     },
     onSuccess: (result, { items }) => {
       onAccepted?.(result, items);
-      // Not awaited: the write is over, so the next change may go at once; every team view and timeline carries these dates.
-      void refreshQueriesAfterMutation(queryClient, ["plan"], ["roadmap"], [...SAVED_PROPOSALS_KEY]);
-      const done = outcomeOf(result);
-      announce(outcomeSentence(done, t));
-      setOutcome(done);
-      close();
+      // Every team view and timeline carries these dates, and what a saved proposal read is now `CHANGED`.
+      core.accepted(result, ["plan"], ["roadmap"], [...SAVED_PROPOSALS_KEY]);
     },
-    onError: async (err, { teamIds }) => {
-      if (isStaleScope(err)) {
-        // The run teams' plan moved on under the proposal and nothing was written: ask again at once (a fresh asOf) and keep the ticks.
-        keptTicks.current = selected;
-        sayRescoped.current = true;
-        close();
-        announce(words.rescoped);
-        request.mutate(teamIds);
-        // NOT awaited: onError settles the accept (`applying`) only when it returns, and the fresh preview must never be shown (or
-        // handed the focus) while the accept still reads as running.
-        void refreshQueriesAfterMutation(queryClient, ["plan"], [...SAVED_PROPOSALS_KEY]);
-        return;
-      }
-      if (!isStaleRevision(err)) return;
-      close();
-      setStale(true);
-      announce(words.stale);
-      await refreshQueriesAfterMutation(queryClient, ["plan"], [...SAVED_PROPOSALS_KEY]);
-    },
+    // A stale scope: the run teams' plan moved on under the proposal and nothing was written, so the core asks the SAME teams again at once (a fresh asOf) and keeps the ticks.
+    onError: (err, { teamIds }) =>
+      core.refused(err, {
+        rescoped: words.rescoped,
+        stale: words.stale,
+        again: () => {
+          sayRescoped.current = true;
+          request.mutate(teamIds);
+        },
+        refresh: [["plan"], [...SAVED_PROPOSALS_KEY]],
+      }),
   });
   const writing = useIsMutating({ mutationKey: ACCEPT_KEY }) > 0;
   // An accept refused because one was still running: shown and announced until that write is over.
   const [refused, setRefused] = useRefusal(writing || request.isPending);
 
   /** A fresh start: the previous note, outcome and failures are about the last run. */
-  const clearMessages = () => {
-    setNote(null);
-    setOutcome(null);
-    setStale(false);
-    setRescoped(false);
-    request.reset();
-    apply.reset();
-  };
+  const clearMessages = () => core.clear(request, apply);
 
   const moves = movesOf(proposal);
   // Memoized: a host derives what it draws from it, and a new set on every render would make every such derivation new too.
@@ -186,32 +144,26 @@ export function useCrossTeamProposal(announce: (text: string) => void, options: 
   const say = (count: number) => announce(t("teams.proposal.selectedOf", { selected: count, total: tickable.size }));
   const idsOf = (teamId: number) => proposal?.teams.find((team) => team.teamId === teamId)?.moves.map((move) => move.milestoneId).filter((id) => tickable.has(id)) ?? [];
 
-  const failure = request.isError
-    ? request.error
-    : apply.isError && !isStaleRevision(apply.error) && !isStaleScope(apply.error)
-      ? apply.error
-      : null;
-
   return {
     /** The open run (a preview), or `null`. */
     proposal,
     /** The milestone ids whose move is ticked, over every team. */
     selected,
     /** A run that opened nothing: the page says why in a note (`noteDate` is the request's `asOf`). */
-    note,
-    noteDate,
+    note: core.note,
+    noteDate: core.noteDate,
     /** What the last accept came to, until the next action. */
-    outcome,
+    outcome: core.outcome,
     /** The last accept was refused as a whole (the plan is from before the run): the preview closed. */
-    stale,
+    stale: core.stale,
     /** The last accept was refused because the run teams' plan changed since the run: the open preview is the fresh one, ticks kept. */
-    rescoped,
+    rescoped: core.rescoped,
     /** The run words its notes through `words`; only the per-team proposal has a `noShare` sentence. */
     noteText: null,
     /** The sentences this page words itself for the notes (`ProposalNotes`). */
     words,
     /** The inline failure of the last propose or accept (already words), or `null`. */
-    error: failure === null ? null : saveErrorMessage(failure, t, ERROR_KEYS),
+    error: core.errorOf(request, apply, ERROR_KEYS),
     requesting: request.isPending,
     applying: apply.isPending,
     /** Ask the server for a run over `teamIds`. Answers whether the request was sent (not while a run is open or being asked for or accepted). */
@@ -225,16 +177,15 @@ export function useCrossTeamProposal(announce: (text: string) => void, options: 
     open: (run: CrossTeamProposal, ticked: ReadonlySet<number>): boolean => {
       if (proposal !== null || writing || request.isPending) return false;
       const mine = tickableMoveIds(run, acceptable, projectId);
-      setProposal(run);
-      setSelected(new Set(restricted ? [...ticked].filter((id) => mine.has(id)) : ticked));
+      core.show(run, new Set(restricted ? [...ticked].filter((id) => mine.has(id)) : ticked));
       return true;
     },
     /** Close the open run (if any) and ask for the same `teamIds` again at once, keeping `ticks` for the moves that still exist; `rescoped` false = no "the plan changed" note. */
     proposeAgain: (teamIds: number[], ticks: ReadonlySet<number>, rescoped = true): boolean => {
       if (writing || request.isPending || teamIds.length === 0) return false;
       clearMessages();
-      close();
-      keptTicks.current = ticks;
+      core.close();
+      core.keep(ticks);
       sayRescoped.current = rescoped;
       request.mutate(teamIds);
       return true;
@@ -243,35 +194,22 @@ export function useCrossTeamProposal(announce: (text: string) => void, options: 
     tickable,
     /** Whether the run holds anything the viewer may accept; false = a preview only (no Accept, no check to ask). */
     canAccept: tickable.size > 0,
-    toggle: (milestoneId: number) =>
-      setSelected((current) => {
-        const next = new Set(current);
-        if (!next.delete(milestoneId)) {
-          if (!tickable.has(milestoneId)) return current;
-          next.add(milestoneId);
-        }
-        return next;
-      }),
+    toggle: (milestoneId: number) => core.toggle(milestoneId, tickable),
     /** Tick every move of ONE team (the others keep their ticks). */
     selectAll: (teamId: number) => {
       const next = new Set([...selected, ...idsOf(teamId)]);
-      setSelected(next);
+      core.setSelected(next);
       say(next.size);
     },
     /** Untick every move of ONE team. */
     selectNone: (teamId: number) => {
       const drop = new Set(idsOf(teamId));
       const next = new Set([...selected].filter((id) => !drop.has(id)));
-      setSelected(next);
+      core.setSelected(next);
       say(next.size);
     },
     /** Close the preview without writing anything. Not while the accept runs. */
-    discard: (): boolean => {
-      if (apply.isPending) return false;
-      close();
-      clearMessages();
-      return true;
-    },
+    discard: (): boolean => core.discard(request, apply),
     /** Dismiss the note, the outcome and the stale notice. */
     dismiss: clearMessages,
     /** An accept was refused while one was running (the page shows the "try again" note until that write is over). */
@@ -287,9 +225,7 @@ export function useCrossTeamProposal(announce: (text: string) => void, options: 
         announce(t("project.busy"));
         return false;
       }
-      setOutcome(null);
-      setStale(false);
-      setRescoped(false);
+      core.sending();
       inFlight.current = true;
       apply.mutate({
         expectedRevision: proposal.revision,

@@ -87,8 +87,10 @@ overview with `proposal=<id>` (`LegacySavedProposalRedirect`, `legacySavedPropos
 
 ### The run
 
-`useCrossTeamProposal` is the team page's `useScheduleProposal` state machine over a run.
+`useCrossTeamProposal` is the team page's `useScheduleProposal` flow over a run: both wrap ONE core, `hooks/useProposalCore.ts`, so a rule of the sequence changes once.
 
+- **The core** holds the state (the preview, the ticks, the note, the outcome, `stale`, `rescoped`) and the steps the two share: the kept ticks (`keep`, `takeKept`, `dropKept`), the answer that leaves a note or opens the preview (`leaveNote`, `opened`; `show` for a stored run), the accept's outcome (`accepted`), its refusals (`refused`: a `stale-scope` re-asks at once and does NOT await the refresh, a `stale-revision` AWAITS it, so `applying` lasts until the reload is in), `discard`, `clear` and the inline failure (`errorOf`).
+- **A wrapper** keeps what differs: its wire calls and the two mutations, the write key and what counts as busy, the words, which moves tick, the caches it patches and refreshes. Only the run has the in-flight ref and `open`/`proposeAgain`; only the team page cancels the `["plan"]` reads before it sends and words `noShare`.
 - `propose(teamIds)` (local `asOf`; a run with no move anywhere opens nothing and leaves the team page's two notes), ONE `selected` set over every team's move ids (milestone ids are
   global), `toggle`, `selectAll/selectNone(teamId)` (acts on THAT team; the status region says "n of N selected"), `discard()` (not while the accept runs), `dismiss()`.
 - `accept()` posts `{expectedRevision, scopeHash, teamIds (the run's blocks), acceptTeamIds, items}` for the ticked moves of all sections on the write key `["schedule-proposals","accept"]`. A synchronous in-flight ref makes a double click ONE request; a second accept or Propose while it runs is refused out loud (`refused`, `project.busy` announced).
