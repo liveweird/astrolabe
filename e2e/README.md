@@ -6,10 +6,10 @@ Owns: how to run the suite against a named stack, the parallel state-ownership r
 
 - The tests treat the app as a **blackbox**: a real Chromium against the whole stack (SPA + server + Flyway + Postgres) served single-origin, **a stack you started and named** (see "Run"). The package is fully isolated from `web/`: it imports none of the app source and only speaks HTTP/DOM.
 - **Playwright runs only against a stack somebody named.** The suite starts, builds, stops and tears down nothing, and never removes a service or a volume. Tests clean up only the records they own; existing data stays intact.
-- **A new or behaviorally changed test lands with its scenario file and its line in "What's covered" in the same commit.** The scenario file is the design, the line is the coverage map. `npm run check:scenarios` enforces the parity mechanically (both directions, orphan files included); the four accessibility specs (`accessibility*.spec.ts`) are its registered skip ([`scenarios/README.md`](scenarios/README.md): the parameterized-title carve-out), and every test body must call `scan(` (checked there).
-- **Every spec file owns its server-side state exclusively.** The serial unit is the spec file; different files run concurrently. Each spec's scenario file declares its **Owns** line ("nothing — read-only" when applicable); a new or edited spec satisfies the rulebook in "Parallel execution".
+- **A new or behaviorally changed test lands with its scenario file and its line in "What's covered" in the same commit.** The scenario file is the design, the line is the coverage map. `npm run check:scenarios` enforces the parity mechanically (both directions, orphans included); the four accessibility specs (`accessibility*.spec.ts`) are its registered skip ([`scenarios/README.md`](scenarios/README.md): the parameterized-title carve-out), and every test body must call `scan(` (checked there).
+- **Every spec file owns its server-side state exclusively.** Each spec's scenario file declares its **Owns** line ("nothing — read-only" when applicable); a new or edited spec satisfies the rulebook in "Parallel execution".
 - Artifacts are unique-named, and list asserts are filter- or sort-anchored, never bare page-1 assumptions. A plan-wide figure is asserted as present, never as a value: four workers share the plan.
-- Every e2e-created entity's name and every e2e-created user's email contains `e2e`, and nothing that must SURVIVE runs is ever named that way. Each spec deletes its own state, so the rule is satisfied by self-cleanup; add a `sweep-residue` global-setup pass if aborted runs start leaving residue that self-cleanup misses.
+- Every e2e-created entity's name and every e2e-created user's email contains `e2e`, and nothing that must SURVIVE runs is ever named that way. Each spec deletes its own state; add a `sweep-residue` global-setup pass if aborted runs start leaving residue self-cleanup misses.
 - **Seeded accounts are never mutated.** The seed admin (`admin@astrolabe.local`) is a shared read-mostly actor: specs sign in as it but must not change its password, roles, language or state; a spec that needs a mutated account creates a throwaway. Seeded accounts must stay English: every login applies the stored language to that session's UI, so a Polish seed admin would flip parallel specs mid-run. `mfa` never touches the seed admin's MFA flag (enabling it would make every spec's login demand a code).
 - **The Teams registry is shared, append-only state.** Several specs create teams concurrently (`teams`, `accessibility`), so a spec only ever appends and removes its OWN uniquely named `e2e-*` rows, never edits or deletes another's or a shared seed. Since 1.32 the Teams page is one unpaged table of at most 200 teams (a full run holds far fewer at once) and its Name filter narrows the rows already read.
 - **Only `public-holidays.spec.ts` writes holidays, and only in 2040.** A spec that needs the calendar, or must be sure no holiday touches its figures, uses its own far-off year and records it in its scenario's Owns line (the table in "The holiday dictionary and the far-off years").
@@ -21,7 +21,7 @@ Owns: how to run the suite against a named stack, the parallel state-ownership r
 
 ## Run
 
-**Playwright runs only against a stack somebody named.** The suite writes rows through the API of the stack it is given (users, teams,
+The suite writes rows through the API of the stack it is given (users, teams,
 plans, Jira and Flow connections) and flips the scenarios of its two stubs, so it never guesses a stack: `http://localhost:8086` is this
 repository's default compose project, a working stack with your data, and nothing here falls back to it. Start a throwaway stack yourself
 (its own compose project name and host ports, torn down by you afterwards), then name its four addresses:
@@ -35,7 +35,7 @@ export E2E_BASE_URL=http://localhost:<app> E2E_MAILPIT_URL=http://localhost:<mai
 npm test                      # checks the named stack answers, runs the specs, leaves the stack intact
 ```
 
-- All four variables are required, each an absolute `http(s)` URL (`target.ts` is their one reader). With one missing, blank or malformed, `global-setup.ts` refuses to run before it makes a single request and names
+- All four variables are required, each an absolute `http(s)` URL (`target.ts` is their one reader). With one missing, blank or malformed, `global-setup.ts` refuses to run before any request and names
   each variable at fault. When `E2E_BASE_URL` does not answer `/api/v1/ready`, it fails with "not ready: start that
   stack first". It runs no `docker` command (the Rules above).
 - The nightly `e2e.yml` builds the image and starts the stack in their own workflow steps (so the time is attributable per step,
@@ -56,7 +56,7 @@ npm test                      # checks the named stack answers, runs the specs, 
   project has its own Mailpit port). Global setup checks its messages endpoint and fails when it is unreachable. A reachable catcher
   from another stack still fails the email journeys because the expected messages never arrive.
 
-Docker-free gates ride every spec change — run them before merging, like the web
+Docker-free gates ride every spec change: run them before merging, like the web
 package's lint/knip:
 
 ```bash
@@ -100,10 +100,10 @@ The axe sweep is four files (`accessibility*.spec.ts`): one file held one worker
 | 2051 | `capacity-pools` (one team from Monday 2051-01-02, a second period from Monday 2051-02-06; it writes no holiday, and only previews a proposal) |
 | 2052 | `outline` (one milestone, 2052-01-08..19) |
 | 2027 | `dependencies`, `team-view` |
-| 2026 | `accessibility` |
+| 2026 | `accessibility`, `forced-colours` |
 | none | `jira-polling` and `dialog-focus` date nothing |
 
-Nothing writes a holiday in any year but 2040. **Precondition of the figure-pinning specs:** the stack under test must hold no public holiday on the days they pin
+**Precondition of the figure-pinning specs:** the stack under test must hold no public holiday on the days they pin
 (`dependencies`: 2027-01-25..02-12; `team-view`: February 2027) nor in 2040 to 2051 outside `public-holidays`' own rows; the Polish
 preset of the sample plan's years (about 2025-2028) has no day in those windows, so it is harmless, but a hand-added holiday there
 would shift their figures. This is a rule, not a guard: a fail-fast check on 2026/2027 would trip on that preset.
@@ -114,7 +114,7 @@ would shift their figures. This is a rule, not a guard: a fail-fast check on 202
   Any other spec may create and delete its own non-default pools (`accessibility-baselines.spec.ts`: `e2e-axe-pool-*`, in its beforeAll and afterAll). No spec asserts how many pools exist; one that needs two in play names its own and passes `poolId` / `pools` explicitly.
 - **No spec in the parallel `chromium` project moves the default pool**: a move would put the projects and periods other files create meanwhile in a pool with 0 % share and flake their proposal and load assertions.
   `capacity-pools-default.spec.ts` (Make default on a second pool and back) runs in the second project, `chromium-default-pool` (`dependencies: ["chromium"]`, which has `testIgnore` for it): alone, after every other file; a failed first project skips it (`--no-deps --project=chromium-default-pool` runs it alone). Its afterEach restores the default through the API.
-- The pool figures are dated in 2051 (a team from Monday 2051-01-02); no holiday is written there and a proposal is only previewed, so no holiday lock.
+- The pool figures are dated in 2051 (the far-off years); no holiday is written there, so no holiday lock.
 
 ### Locks and stub scenarios
 
@@ -150,7 +150,7 @@ would shift their figures. This is a rule, not a guard: a fail-fast check on 202
 
 ## What's covered
 
-One line a spec: what it proves. The design (actors, owned state, numbered steps) is the spec's scenario file under [`scenarios/`](scenarios/README.md).
+One line a spec: what it proves. The design (actors, owned state, numbered steps) is its scenario file under [`scenarios/`](scenarios/README.md).
 
 ### Accounts, shell and shared chrome
 
@@ -192,6 +192,7 @@ One line a spec: what it proves. The design (actors, owned state, numbered steps
 - [`entity-links.spec.ts`](scenarios/entity-links.md) — every entity name is a link (1.31), by clicks: the Plan tree's work stream, program, project and owner names; on the project page another project's milestone (row marked and focused), the team, program, work stream and owner names; the team page's milestone and manager names; a regular user sees links, a baseline's author is one only with a person; the Roadmap row menu's "Open program" by keyboard; a table or Gantt left-pane link is brand-coloured and underlines on hover and keyboard focus, a header's stays text-coloured (1.37).
 - [`timeline-columns.spec.ts`](scenarios/timeline-columns.md) — the Gantts' hideable columns and "Scroll to today" (1.34): on the project page "Hide columns" removes Team and Estimate (Operations and the bar move left by their width), the chevron's menu brings one back and stays open (its chevron counts what is hidden), the choice holds across a reload and a collapse; the keyboard steps over the hidden columns; the team page and the Roadmap's two modes each keep their own choice; "Scroll to today" brings the today line back; the open menu and a collapsed timeline pass axe in both schemes.
 - [`timeline-open.spec.ts`](scenarios/timeline-open.md) — where the Gantts open (1.37, 2.2.0): at the first bar when its work starts months ahead or most rows have bars only far ahead (a near bar leads by under 120 px, the Today pill never cut), else with today a quarter in (project, team); the Roadmap's two modes keep the pill whole; "Scroll to today" still centres; a zoom change keeps the centre date.
+- [`forced-colours.spec.ts`](scenarios/forced-colours.md) — the team and project Gantts under forced colours (2.8.0), in 2026: the track, today's line, a handle, the strip's hatch, the idle and drift bands, a ghost and the arrows in system colours or a shape, plain again with the emulation off; screenshots attached.
 - [`dependencies.spec.ts`](scenarios/dependencies.md) — dependencies on the project view: an owner adds a finish-to-start link through the dialog and is refused a cycle; the manager's move makes a conflict (red arrow, badge, "Violated" row); the owner edits a link in place (type and lag) and deletes it; a 14-option Predecessor list is driven by keyboard and passes axe; the project's dependency list is hidden and shown (the arrow and the header's words stay), remembered, and opened by `?dependencies=all` (1.29).
 - [`team-view.spec.ts`](scenarios/team-view.md) — the team page: the manager adds a capacity period with a WIP limit, schedules two milestones, reads the overloaded week and the WIP warning, moves a milestone to the bottom from its row menu and resets the order, drags a row by its pointer handle; the project owner reads read-only bars and none of the controls. Phone layout at 390 px.
 - [`roadmap.spec.ts`](scenarios/roadmap.md) — the Roadmap: a ROADMAP_EDITOR ranks, moves, drags below the "Unranked" divider and unranks, and meets the "changed in the meantime" notice; a plain user has no handle or ranking item; the target-window band is dragged, drawn, set from the keyboard and cleared; the URL filters (`flagged`, `unranked`, `severity`) and the remembered program pick; the page opens in the mode last used (Prioritization or Roadmap overview, the switch, `?mode=`) and a link naming a mode leaves the memory alone.
@@ -228,11 +229,11 @@ One line a spec: what it proves. The design (actors, owned state, numbered steps
 ## Logging in
 
 Specs log in with the seeded admin (`admin@astrolabe.local`, password `changeme`), and use unique
-content where they create any — so they don't depend on a clean database or absolute counts.
+content where they create any, so they need neither a clean database nor absolute counts.
 
 `createUserViaUi()` waits for the one-time password reveal to render before reading the
-password. A click on Show password alone is not evidence that the mask has been replaced.
-Every journey that creates a user through this shared helper inherits that synchronization.
+password (a click on Show password alone is no evidence the mask is gone); every journey
+that creates a user through it inherits that.
 
 `helpers.login()` signs in **without the form**: the real `POST /api/v1/login` through the page's request context, the
 session written to `localStorage` under the `astrolabe.auth.*` keys the SPA itself persists (`storeSession` in `web/src/api/session.ts`), then one
@@ -258,7 +259,7 @@ path is throttled.
   asserts only user-visible consequences.
 - **Dark-mode rendering** — the palette is theme-owned (`web/src/theme.ts`); `shell.spec.ts`
   asserts the color-scheme attribute switches and persists, and the accessibility specs scan the
-  page sets in the dark scheme (contrast), but no e2e asserts rendered colors, and there is no
+  page sets in the dark scheme (contrast), but no e2e asserts a palette colour, and there is no
   visual-regression suite.
 - **Responsive / cross-browser / visual automation** — the suite deliberately runs a single
   **Desktop Chrome (chromium) project** only, with no mobile project or screenshot comparison;
