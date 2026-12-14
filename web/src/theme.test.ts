@@ -248,7 +248,7 @@ describe("theme colour tokens (WCAG AA)", () => {
       "--timeline-arrow": "CanvasText",
       "--timeline-violation": "CanvasText",
       "--timeline-band": "transparent",
-      "--timeline-hatch": "color-mix\\(in srgb, GrayText 30%, Canvas\\)",
+      "--timeline-hatch": "color-mix\\(in srgb, GrayText 30%, transparent\\)",
       "--timeline-idle-ink": "GrayText",
     };
     const grid = /\.timelineGrid\s*\{([^}]*)\}/.exec(block)?.[1] ?? "";
@@ -261,7 +261,9 @@ describe("theme colour tokens (WCAG AA)", () => {
     expect(block).toMatch(
       /\.timelineBandIdle,\s*\.timelineBarGhost,\s*\.timelineStripFill,\s*\.timelineStripWipDot,\s*\.timelineStripPoolOver,\s*\.timelineStripFlowWarning\s*\{\s*forced-color-adjust:\s*none;/,
     );
-    expect(block.indexOf(".timelineTrack > *"), "the reset precedes the opt-outs").toBeLessThan(block.indexOf(".timelineBandIdle,"));
+    for (const optOut of [".timelineBandIdle,", ".timelineHeadWeekend {", ".timelineBarBody:not([data-tone]) {", ".timelineToday {", ".timelineTodayTag {", ".timelineHandle {"]) {
+      expect(block.indexOf(".timelineTrack > *"), `the reset precedes ${optOut}`).toBeLessThan(block.indexOf(optOut));
+    }
     expect(block).toMatch(/\.timelineHeadWeekend\s*\{[^}]*forced-color-adjust:\s*none;[^}]*color:\s*CanvasText;/);
     // The filled bar body, the held and the baseline bar (1.30).
     expect(block).toMatch(/\.timelineBarBody:not\(\[data-tone\]\)\s*\{[^}]*forced-color-adjust:\s*none;[^}]*border:\s*1px solid CanvasText;/);
@@ -269,7 +271,8 @@ describe("theme colour tokens (WCAG AA)", () => {
     expect(block).toMatch(/\.timelineBarBaseline\s*\{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*CanvasText;/);
     // The edges: the ghost's dashed CanvasText, the drift band dotted, the held window bar Highlight.
     expect(block).toMatch(/\.timelineBarGhost\s*\{\s*border-color:\s*CanvasText;/);
-    expect(block).toMatch(/\.timelineBandDrift\s*\{\s*border-inline-style:\s*dotted;/);
+    // Translucent shading and a transparent drift band, so the today line and the bands under a track stay visible on a weekend or holiday.
+    expect(block).toMatch(/\.timelineBandDrift\s*\{\s*border-inline-style:\s*dotted;\s*background:\s*transparent;/);
     expect(block).toMatch(/\.timelineBarWindow\.timelineBarDragging\s*\{\s*border-inline-color:\s*Highlight;/);
     // Today: the line and the pill in Highlight, the pill's text HighlightText.
     expect(block).toMatch(/\.timelineToday\s*\{[^}]*forced-color-adjust:\s*none;[^}]*background:\s*Highlight;[^}]*opacity:\s*1;/);
@@ -281,7 +284,7 @@ describe("theme colour tokens (WCAG AA)", () => {
     // The strip: the overloaded column is a CanvasText hatch (a shape, not a hue), the pool diamond keeps a Canvas outline.
     expect(block).toMatch(/\.timelineStripFillOverloaded\s*\{\s*background:\s*repeating-linear-gradient\(-45deg, CanvasText 0, CanvasText 2px, transparent 2px, transparent 6px\);/);
     expect(block).toMatch(/\.timelineStripPoolOver\s*\{\s*outline-color:\s*Canvas;/);
-    // The arrows at full opacity (the forced opacity group would otherwise grey them), a violated one dashed; the row drop line Highlight.
+    // The arrows at full opacity (plain arrows are drawn at 0.7 in normal mode), a violated one dashed; the row drop line Highlight.
     expect(block).toMatch(/\.timelineArrow\s*\{\s*opacity:\s*1;/);
     expect(block).toMatch(/\.timelineArrowViolated\s*\{\s*stroke-dasharray:\s*5 3;/);
     expect(block).toMatch(/\.timelineRowDropLine\s*\{\s*background:\s*Highlight;/);
@@ -301,6 +304,15 @@ describe("theme colour tokens (WCAG AA)", () => {
       ".timelineBandIdle {",
       ".timelineBarGhost {",
       ".timelineTrack {",
+      ".timelineStripFillOverloaded {",
+      ".timelineStripPoolOver {",
+      ".timelineBand {",
+      ".timelineBandDrift {",
+      ".timelineHandle:hover {",
+      ".timelineCell:focus-visible,",
+      ".timelineTodayTag {",
+      ".timelineHeadWeekend {",
+      ".timelineBarWindow.timelineBarDragging {",
     ];
     for (const earlier of earlierRules) {
       expect(themeCss.indexOf(earlier), `${earlier} precedes the forced-colors block`).toBeLessThan(at);

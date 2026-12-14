@@ -510,13 +510,13 @@ The mechanism: the grid's tokens go to system colours; `.timelineTrack` opts out
 | Part | Under forced colours |
 |---|---|
 | Filled bar, critical outline, baseline shadow bar | body keeps its fill (a team tint too) with a CanvasText border; outline and shadow CanvasText; held bar Highlight |
-| Edge handles | Canvas face, CanvasText border; Highlight on hover and focus |
+| Edge handles | Canvas face, CanvasText border; a Highlight face on hover, a Highlight focus outline |
 | Today line and pill | Highlight at full opacity; the pill's text HighlightText |
 | Load strip | column 30 % CanvasText with a CanvasText top edge; overloaded = a CanvasText diagonal hatch; capacity hairline, WIP chip and dot, Flow marks CanvasText; pool diamond CanvasText with a Canvas outline |
-| Weekend and holiday shading | GrayText 30 % into Canvas; the header text CanvasText |
+| Weekend and holiday shading | GrayText 30 % over transparent (so the today line and bands under a track stay visible); the header text CanvasText |
 | Idle hatch | GrayText lines |
 | Window band and window bar | CanvasText dashed edges, no tint; held = Highlight edges |
-| Drift band | CanvasText dotted edges |
+| Drift band | CanvasText dotted edges, no fill |
 | Ghost bar | keeps its 35 % fill, CanvasText dashed edge |
 | Arrows | CanvasText at full opacity; violated dashed; critical stays heavier |
 | Row drop line | Highlight |

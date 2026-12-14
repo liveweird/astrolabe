@@ -1243,7 +1243,7 @@ table.table {
     --timeline-arrow: CanvasText;
     --timeline-violation: CanvasText;
     --timeline-band: transparent;
-    --timeline-hatch: color-mix(in srgb, GrayText 30%, Canvas);
+    --timeline-hatch: color-mix(in srgb, GrayText 30%, transparent);
     --timeline-idle-ink: GrayText;
   }
 
@@ -1288,9 +1288,7 @@ table.table {
     border-color: CanvasText;
   }
 
-  .timelineBandDrift {
-    border-inline-style: dotted;
-  }
+  .timelineBandDrift { border-inline-style: dotted; background: transparent; }
 
   .timelineBarWindow.timelineBarDragging {
     border-inline-color: Highlight;
