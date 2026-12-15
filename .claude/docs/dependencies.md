@@ -193,6 +193,9 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
+- 2026-12-15 (after 2.9.0; Dependabot PR #51 superseded by one hand-assembled change). **Taken:** PostgreSQL 19.0 in the Compose, Kubernetes and Testcontainers pins; the multi-platform digest `5ff02674…` was read from the registry and the image reports PostgreSQL 19.0, uid/gid 70 and
+  `PGDATA=/var/lib/postgresql/19/docker`. The existing PostgreSQL 18 directory stays in the same volume or PVC; `scripts/restore-postgres-19.sh` restores a stopped-writer custom-format dump into a new sibling directory, and `scripts/postgres-19-upgrade.md` gives the Compose and Kubernetes cutovers
+  and pre-write rollback. No Gradle dependency, lock or verification-metadata change.
 - 2026-12-13 (2.7.0; Dependabot PR #76 superseded). **Taken:** `@tanstack/react-virtual` 3.14.34 (exact pin) and `@types/node` ^24.19.5 (web). No Gradle or image change.
 - 2026-12-13 (2.6.1; Dependabot PR #75 superseded). **Taken:** `@testing-library/user-event` ^14.6.15 (web dev dependency). No Gradle or image change.
 - 2026-12-13 (2.5.1; Dependabot PRs #69 and #74 superseded by one hand-assembled change). **Taken:** Node 24.24.0 in its four pins (the Dockerfile and SSO stub digest `0b019592…` read from

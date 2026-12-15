@@ -5,7 +5,7 @@ import org.testcontainers.utility.DockerImageName
 
 object PostgresTestSupport {
     /** Tag + digest — must equal `docker-compose.yaml`'s image (pinned by `PostgresImagePinTest`). */
-    const val IMAGE = "postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71"
+    const val IMAGE = "postgres:19.0-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89"
 
     private val container: PostgreSQLContainer by lazy {
         PostgreSQLContainer(

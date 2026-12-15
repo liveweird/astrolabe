@@ -93,6 +93,11 @@ On a cold start the app waits for Postgres rather than exiting: Flyway retries i
 (`POSTGRES_CONNECT_RETRIES`, default 10 — about a minute of backing-off attempts; see "Configuration"),
 so `docker compose up` and Kubernetes restarts need no manual ordering.
 
+An installation created with PostgreSQL 18 needs a one-time dump-and-restore before its first
+PostgreSQL 19 start. The old cluster remains in the same volume for rollback. Follow the
+[PostgreSQL 19 upgrade runbook](scripts/postgres-19-upgrade.md) before deploying this version over
+an existing Compose volume or Kubernetes PVC. A new installation needs no upgrade step.
+
 ## Try it at scale (development only)
 
 A deterministic sample plan at the intended scale (15 teams with Zipf-skewed sizes, 5 work streams, 20 programs, 100 projects, 1,000 milestones, 349 dependencies (milestone and project ends, with zero-slack chains for the critical path), capacity periods with
