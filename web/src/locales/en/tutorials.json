@@ -1,0 +1,108 @@
+{
+  "label": "Tutorials",
+  "launch": "Start tutorial",
+  "quickTour": "Quick app tour",
+  "progress": "Step {{current}} of {{total}}",
+  "all": "All tutorials",
+  "loading": "Loading tutorial…",
+  "back": "Back",
+  "next": "Next",
+  "done": "Done",
+  "quick": {
+    "s1": {
+      "title": "Welcome to Astrolabe",
+      "body": "Astrolabe brings the plan, delivery dates, capacity, dependencies, and observed delivery data into one workspace. This short tour shows where to find each part."
+    },
+    "s2": {
+      "title": "Move through the workspace",
+      "body": "The sidebar groups the overview, planning, teams and capacity, integrations, and administration. The pages you see depend on your role. On a small screen, open the sidebar with the navigation button."
+    },
+    "s3": {
+      "title": "Find a page quickly",
+      "body": "Search opens the command palette. Use it to find an available page or action without scanning the sidebar."
+    },
+    "s4": {
+      "title": "Account and help",
+      "body": "The tutorial button starts the guide for the current page. Your account menu holds all tutorials, language and theme settings, the changelog, password settings, and sign out."
+    }
+  },
+  "features": {
+    "home": {
+      "s1": { "title": "Your overview", "body": "Home is the starting point for the plan, the roadmap, delivery deviations, and the work connected to you." },
+      "s2": { "title": "Read the plan at a glance", "body": "The cards summarize the size and health of the current plan. Open a card to investigate the same information on its full page." },
+      "s3": { "title": "Find your work", "body": "When your login is linked to a person, Yours lists the teams you manage and the plan items you own. Administrators link accounts and people on the People page." }
+    },
+    "plan": {
+      "s1": { "title": "Build the planning hierarchy", "body": "The Plan organizes work streams, programs, projects, and their milestones. Expand the tree to follow the structure and open a project from its name." },
+      "s2": { "title": "From strategy to delivery", "body": "A work stream contains programs, a program contains projects, and a project contains milestones. Owners can manage their part of the tree and its descendants. Milestone scheduling follows the assigned team’s permissions." },
+      "s3": { "title": "Arrange and focus the plan", "body": "Use row actions to add child records or edit a row if you have permission. Reorder work streams and programs with their handles or menu. Use Pin to keep a branch at the top of the Plan." }
+    },
+    "roadmap": {
+      "s1": { "title": "Prioritize the portfolio", "body": "Prioritization ranks every project on one timeline. Project bars span their milestones, shaded bands are target windows, and flags call out schedule or integration warnings." },
+      "s2": { "title": "Dependencies warn, they do not move work", "body": "A successor waits for its predecessor. A broken dependency adds a warning and can reveal a critical chain, but Astrolabe never reschedules work automatically." },
+      "s3": { "title": "Explore and test a schedule", "body": "Switch to Overview to group projects by program, filter the portfolio, inspect dependencies, or preview a cross-team schedule proposal. Dashed proposal bars are only a preview until an authorized user accepts them." }
+    },
+    "projects": {
+      "s1": { "title": "Choose a project", "body": "The Projects page remembers the project you last opened. Pick one to see its scheduled milestones on the timeline and unscheduled milestones below it." },
+      "s2": { "title": "Plan milestones and links", "body": "Use a milestone’s row menu to edit its details or manage dependencies when you have access. Team managers and administrators can schedule it or move or resize its bar. Link warnings describe conflicts without moving any dates." },
+      "s3": { "title": "Understand the delivery path", "body": "Use the project view to inspect slack, the critical chain, target-window drift, Jira markers, and baseline changes. Propose previews possible dates for everyone; nothing changes until the proposal is accepted." }
+    },
+    "baselines": {
+      "s1": { "title": "Freeze a point in time", "body": "A baseline is a named snapshot of milestone dates, estimates and teams, project spans, ranking and target windows. Newer baselines also include dependency links and team capacity periods." },
+      "s2": { "title": "Compare then with now", "body": "Open a baseline to compare its frozen plan with the current plan, or with another baseline. The comparison lists only changed plan rows, links, and capacity ranges." },
+      "s3": { "title": "Use a stable reference", "body": "Everyone can read baselines and apply one as a timeline overlay. Administrators and roadmap editors can take, rename, and delete snapshots." }
+    },
+    "teams": {
+      "s1": { "title": "See delivery load by team", "body": "The Teams table summarizes scheduled and unscheduled milestones plus weeks that are overloaded, over the WIP limit, or have no capacity." },
+      "s2": { "title": "Open the team timeline", "body": "Select a team to inspect its milestones, weekly load, capacity periods, critical links, and schedule proposals. Warning counts lead directly to the affected weeks." },
+      "s3": { "title": "Warnings preserve control", "body": "Overload and WIP warnings explain pressure on the plan; they never move milestones. Everyone can read teams, team managers control their team where allowed, and administrators maintain the team registry." }
+    },
+    "capacityPools": {
+      "s1": { "title": "Divide capacity by purpose", "body": "Capacity pools name the kinds of work that share every team's capacity, such as Product and Maintenance. Each project has a pool that its milestones inherit unless you assign a milestone its own pool." },
+      "s2": { "title": "From team capacity to project work", "body": "A team's capacity period is split between pools by percentage. The shares add up to 100%, and the planning views compare a project's demand with the share assigned to its pool." },
+      "s3": { "title": "Keep the default meaningful", "body": "Everyone can read the pool registry. Administrators add, rename, and delete pools and choose the default used when a new project does not name one." }
+    },
+    "people": {
+      "s1": { "title": "People connect ownership", "body": "The directory lists the people you can assign as owners or team managers. Everyone can read their names and listed email addresses." },
+      "s2": { "title": "Open a person's work", "body": "Select a person to see the plan items they own and the teams they manage. This creates a useful route from responsibility to delivery details." },
+      "s3": { "title": "Link planning identity to sign-in", "body": "A person record and a user account are separate. Administrators maintain people and link a person to a login so Home can show that person's work." }
+    },
+    "publicHolidays": {
+      "s1": { "title": "Maintain the shared calendar", "body": "Public holidays are non-working days for every team. Browse by year to see the calendar Astrolabe applies to the plan." },
+      "s2": { "title": "Know what a holiday changes", "body": "Holidays are shaded on timelines and excluded from working-day calculations, dependency checks, weekly load, and capacity. Adding one can therefore change plan figures." },
+      "s3": { "title": "Use a preset or add individual days", "body": "Administrators can add or remove individual holidays, or add the Polish holiday preset for the selected year. Everyone else has the same read-only calendar context." }
+    },
+    "deviations": {
+      "s1": { "title": "Compare the plan with Jira and Flow", "body": "The Jira list compares linked items with the plan. If Flow is connected, Capacity from Flow compares observed sprint capacity with the team’s planned capacity. Check the source’s latest result before acting on a difference." },
+      "s2": { "title": "Planned and observed values", "body": "A deviation pairs the value stored in the plan with the value observed in Jira, such as dates, estimates, status, hierarchy, or a missing item. Astrolabe only reads Jira." },
+      "s3": { "title": "Investigate, correct, acknowledge", "body": "Filter to the differences that matter, open the affected plan item, and correct the plan when appropriate. Authorized users can acknowledge a known difference; a later change makes it visible again." }
+    },
+    "jira": {
+      "s1": { "title": "Connect Jira as an observed source", "body": "Jira connections tell Astrolabe which Jira Cloud sites and projects to read. They are available to administrators, and Astrolabe never writes changes back to Jira." },
+      "s2": { "title": "Test, map, then refresh", "body": "After adding a connection, test its credentials, map Jira hierarchy and fields to the plan, then refresh it. The status and latest run show whether the stored observation is current." },
+      "s3": { "title": "Link or import with a preview", "body": "Use the connection page to inspect coverage, peek at an issue, and link Jira items to plan records. Import previews every create, link, and skip before anything changes in Astrolabe." }
+    },
+    "flow": {
+      "s1": { "title": "Connect Flow capacity data", "body": "Flow connections let Astrolabe read team rosters, sprints, and capacity. They are available to administrators, and nothing is written back to Flow." },
+      "s2": { "title": "Test, refresh, and match teams", "body": "Test the connection, refresh its data, then link each Flow team to the Astrolabe team it represents. Unique name matches can be linked together after review." },
+      "s3": { "title": "Use observed rosters and capacity", "body": "A linked team shows Flow's roster and can preview capacity derived from sprints. Selected periods are imported into Astrolabe; hand-entered capacity is preserved." }
+    },
+    "users": {
+      "s1": { "title": "Manage sign-in accounts", "body": "Users are the accounts that can sign in to Astrolabe. This administration page filters them by name, email, role, and Okta link state." },
+      "s2": { "title": "Control identity and access", "body": "Administrators create and edit accounts, assign roles and permissions, reset passwords, and delete eligible accounts. Generated passwords are shown once and must be copied before closing the reveal." },
+      "s3": { "title": "Keep users and people distinct", "body": "A user controls sign-in; a person carries planning ownership and team membership. Link the two on the People page when an account should see its work on Home." }
+    },
+    "featureFlags": {
+      "s1": { "title": "Stage access to a feature", "body": "Feature flags control which optional capabilities each account can use. Choose a feature, then filter the account list by name, email, or current state." },
+      "s2": { "title": "Change one account or a group", "body": "Toggle a single row, or apply the chosen state to every account matching the current filters. Bulk changes show the affected count for confirmation." },
+      "s3": { "title": "Require a code at sign-in", "body": "Use the MFA flag to require an email verification code on the account’s next password sign-in. Only administrators can change flags." }
+    }
+  },
+  "illustrations": {
+    "plan": { "caption": "The planning hierarchy", "workStream": "Work stream", "program": "Program", "project": "Project", "milestone": "Milestone" },
+    "roadmap": { "caption": "A dependency link", "predecessor": "Predecessor", "link": "precedes", "successor": "Successor", "warning": "Warns only" },
+    "baselines": { "caption": "Baseline comparison", "baseline": "Frozen baseline", "compare": "compare", "current": "Current plan" },
+    "capacityPools": { "caption": "Example capacity split", "capacity": "Team capacity · 100%", "product": "Product · 70%", "maintenance": "Maintenance · 30%" },
+    "deviations": { "caption": "A deviation", "plan": "Plan", "observed": "Observed in Jira", "review": "Review the difference" }
+  }
+}

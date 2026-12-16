@@ -69,7 +69,7 @@ jobs:
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
-    # ubuntu-24.04 ships a Docker daemon — Testcontainers starts the pinned PostgreSQL 18 image on it.
+    # ubuntu-24.04 ships a Docker daemon for the pinned PostgreSQL image used by Testcontainers.
     runs-on: ubuntu-24.04
     # The timeout is headroom for runner variance, not a target (`.claude/docs/build-times.md`); the job's own
     # budget (`ci.server` in `scripts/timings/budgets.json`, re-baselined from measured runs in 1.26 G5) sits well under it. 35, not 25, since 2.8.0:
@@ -110,12 +110,16 @@ jobs:
           path: ~/gradle-build-cache
           key: gradle-build-cache-${{ runner.os }}-${{ hashFiles('core/src/**', 'server/src/**', '**/*.gradle.kts', 'gradle/libs.versions.toml', '**/*gradle.lockfile') }}
           restore-keys: gradle-build-cache-${{ runner.os }}-
+      - name: Configure the Docker Hub mirror
+        run: sh scripts/configure-ci-docker-mirror.sh
       # The test Postgres image downloads while Gradle compiles instead of inside the first fork's container
       # start (the `postgres` fixture cost was 12-15 s per fork on CI against ~4 s with a cached image, measured in Flow).
       # Backgrounded on purpose: the runner reaps it at job end, and the Docker daemon joins Testcontainers'
       # pull of the same image if the forks start first. The image is read from its one pin (`PostgresTestSupport.IMAGE`).
       - name: Pre-pull the test Postgres image (background)
-        run: (docker pull --quiet "$(grep -o 'postgres:[^"]*' server/src/test/kotlin/PostgresTestSupport.kt)" >/dev/null 2>&1 &)
+        run: |
+          image=$(grep -o 'postgres:[^"]*' server/src/test/kotlin/PostgresTestSupport.kt)
+          (docker pull --quiet "${TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX:-}$image" >/dev/null 2>&1 &)
       - name: Check lockfiles and verification metadata are present
         run: |
           for state in gradle/verification-metadata.xml gradle.lockfile settings-gradle.lockfile buildscript-gradle.lockfile core/gradle.lockfile core/buildscript-gradle.lockfile server/gradle.lockfile server/buildscript-gradle.lockfile; do
@@ -502,6 +506,8 @@ jobs:
           mem=$(free -m | awk '/^Mem:/ {print $2}')
           echo "runner: ${cpu}; $(nproc) logical CPUs; ${mem} MB memory"
           echo "- Runner: \`${cpu}\`, $(nproc) logical CPUs, ${mem} MB memory" >> "$GITHUB_STEP_SUMMARY"
+      - name: Configure the Docker Hub mirror
+        run: sh scripts/configure-ci-docker-mirror.sh
       - name: Build images
         run: docker compose build
       # The AppCDS archive in the image (see `.claude/docs/ci.md` "AppCDS") is only ever validated at JVM start, and a mismatch (a changed

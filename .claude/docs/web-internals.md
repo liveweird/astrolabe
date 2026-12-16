@@ -54,22 +54,14 @@ Rules: `web/CLAUDE.md` "Layout conventions"; the route of every page: its "Pages
 
 ### Navigation
 
-The model is `utils/navigation.ts`, shared by the sidebar and the command palette (the rules: `web/CLAUDE.md` "Layout conventions").
-
-- `NAV_SECTIONS` is the labelled sections of `NavLeaf`s (`label`, `adminOnly?`: the rules): `keywords?` adds raw palette search terms (a renamed page's old name),
-  and `visibleSections(isAdmin())` drops an emptied section.
-- `ACCOUNT_NAV` (Change password, Changelog) is rendered by the header `UserMenu` and the palette, never by the sidebar.
-- Leaf clicks close mobile navigation. `activeNavPath` picks the longest prefix and highlights Projects on a project's page.
-- Planning groups plan views and lists. Teams and capacity groups staffing and scheduling. Integrations holds deviations and connection
-  settings. Administration holds account controls and appears for administrators.
-- **The icon rail** (Lettuce's): a header `ActionIcon` beside the Burger (`appShell.toggleNav`, `data-expanded` while expanded) narrows the desktop navbar from
-  232 to 64 px (the mobile overlay is 248 px wide). `rail = navCollapsed && !opened`, remembered under `astrolabe.viewSettings.appShell.navCollapsed`.
-  In rail mode each leaf is an icon-only `NavLink` (`classes.railLink`) whose `aria-label` IS the label, inside a right-hand `Tooltip`; section captions
-  become hairline `Divider`s. The mobile overlay always shows full labels.
+`utils/navigation.ts` supplies sidebar sections, palette actions and tutorial groups. `visibleSections` drops empty groups after filtering admin leaves.
+`ACCOUNT_NAV` supplies Change password and Changelog to the account menu and palette. Leaf clicks close mobile navigation. `activeNavPath` picks the
+longest route prefix so details keep their sidebar item active. The desktop toggle (`appShell.toggleNav`) narrows the navbar from 232 to 64 px and saves
+`astrolabe.viewSettings.appShell.navCollapsed`. The rail uses tooltips and accessible link labels. The 248 px mobile overlay shows full labels.
 
 ### The header and the palette
 
-- The header holds the brand, `CommandPalette` and `UserMenu`.
+- The header holds the brand, `TutorialButton`, `CommandPalette` and `UserMenu`.
 - `UserMenu`: the avatar (identity from `GET /users/{id}` under the `["user", id]` key), language, theme, Change password, Changelog with the what's-new badge,
   for an ADMIN a "Telemetry panel" toggle, Sign out. The version stamp stays in the sidebar footer.
 - Theme is three `Menu.Item`s (Light / Dark / System): the chosen one carries `IconCheck` + `aria-current`, and `closeMenuOnClick={false}` keeps the menu open.
@@ -81,6 +73,12 @@ The model is `utils/navigation.ts`, shared by the sidebar and the command palett
   session's pages, plus an ADMIN-only show/hide action for the telemetry panel. No `highlightQuery`: it splits labels into `<mark>` fragments that
   role/name locators cannot match. The filter is `utils/paletteFilter.ts`: a page matches on its folded name or a keyword, and a NAME match lists before a keyword match (a prefix before a substring, the nav order breaks ties), so "team" opens Teams, not Roadmap through "cross-team".
 - **A non-admin on an admin page** (`RequireAdmin`) is sent to Home with `ADMIN_ONLY_STATE` in the location state; Home's `components/AdminOnlyNotice.tsx` reads it once, drops the state from the history entry and shows a closable gray `role="note"` ("That page is for administrators, so Home opened instead.").
+
+### Guided tutorials
+
+The button before Search opens the current guide or the library. The account menu and **All tutorials** open the same library. The quick tour stays on the page.
+`TutorialRunner` lazy-loads Joyride and waits for the destination heading. Use stable `data-tour` anchors and centered steps for data-dependent UI.
+`TutorialIllustration` supplies localized examples. A launch survives query normalization. Browser Back, Done and Escape dismiss the guide and restore launcher focus.
 
 ### Page chrome
 
@@ -2284,7 +2282,7 @@ pull the bilingual entries into the main bundle (the entries ride the lazy Chang
 
 - `pages/Changelog.tsx` (`/changelog`, authenticated, lazy) renders the entries as a Mantine `Timeline` with `MarkdownView` bodies in the viewer's language and calls `markChangelogSeen()` on mount.
   **Bodies are authored EN+PL only, by policy:** a new shipped UI language does NOT add changelog fields; non-authored languages read the English body (`AUTHORED_LANGUAGES` in the page).
-  `MarkdownView` (Typography + react-markdown + remark-gfm/gemoji, all lazy-chunk-only deps) is the one markdown renderer: reuse it for future markdown content.
+  `MarkdownView` renders markdown with lazy Typography, react-markdown and remark-gfm/gemoji. Prose links have a persistent underline.
 - `VersionStamp` shows `v<APP_VERSION> · <sha> · <time>`; its optional `to` prop renders it as a router link: the navbar footer instance links to `/changelog`, the Login/AuthCard instance deliberately
   stays plain (the route is behind auth). The "Changelog" entry is an `ACCOUNT_NAV` leaf (the `UserMenu` and the palette), not a sidebar item.
 - The **"what's new" dot** is a red Mantine `Indicator` around the header `UserMenu` trigger (it carries the `title="What's new"` e2e locates; the Changelog menu item shows a text badge instead of a

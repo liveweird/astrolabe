@@ -44,6 +44,10 @@ On 2026-12-13 Maven Central answered HTTP 429 for a `.pom` in the `server` job, 
   Used for `./gradlew help resolveDependencies` in the `server` job's "Resolve Gradle plugins and dependencies (retried)" step, so the long "Build and test (Gradle)" step finds every artifact cached; for `./gradlew help resolveDependencies -PresolveScope=installDist` in its own Dockerfile layer before the sources are copied; and for `gradle-vulnerability-scan`'s `:verifySettingsPluginAudit`.
   It is never put around a build or a test run, where a deterministic failure would only repeat; `e2e.yml` builds the image through compose, so the Dockerfile layer covers it.
 
+On 2026-12-16 GitHub runners received Docker Hub 401 and 429 responses during the image builds, the Testcontainers cleanup image pull and the Okta stub pull.
+The `server`, `images` and `e2e` jobs set `mirror.gcr.io` as the first Docker Hub mirror on GitHub-hosted runners with `scripts/configure-ci-docker-mirror.sh`.
+BuildKit falls back to Docker Hub on a cache miss. Hosted Testcontainers and browser test stacks address the mirror directly for their runtime pulls, since those pulls can still reach Docker Hub with the daemon mirror set. The browser job derives its test-only image overrides from the resolved Compose files with the original digests. Check cache availability when updating test image pins. [Google's mirror documentation](https://docs.cloud.google.com/artifact-registry/docs/pull-cached-dockerhub-images)
+
 ## Concurrency
 
 `ci.yml` cancels a superseded run only for `pull_request` events; a push to `master` runs in a group of its own (the run id), because a shared group keeps one pending run and drops the older one, so every master commit (every release commit) is fully verified. `e2e.yml` declares no `concurrency`.

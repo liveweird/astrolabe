@@ -17,6 +17,28 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.10.0",
+    date: "2026-12-16",
+    en: `**Guided tutorials**
+
+- Click the question mark next to Search for a walkthrough of the current page. Open **All tutorials** or **Account menu → Tutorials** to browse the guides for every section you can access.
+- Take a quick tour of the workspace or explore a page in more depth. Guides are available in English and Polish, with diagrams for the plan hierarchy, dependencies, baselines, capacity pools, and deviations.
+- Proven against a built-in Jira stub; not yet tested against a real Jira site. Proven against the built-in Flow stub; not yet compared with a real Flow.
+
+**PostgreSQL 19 upgrade**
+
+Deployments that still use a PostgreSQL 18 volume must back it up and complete the [one-time documented migration](https://github.com/liveweird/astrolabe/blob/v2.10.0/scripts/postgres-19-upgrade.md) before starting the new database. Tutorials require no database migration; the application schema remains V39.`,
+    pl: `**Samouczki**
+
+- Kliknij znak zapytania obok wyszukiwarki, aby zobaczyć samouczek bieżącej strony. Wybierz **Wszystkie samouczki** lub **Menu konta → Samouczki**, aby przejrzeć przewodniki po sekcjach, do których masz dostęp.
+- Zacznij od szybkiej prezentacji aplikacji albo poznaj dokładniej wybraną stronę. Samouczki są po polsku i angielsku, a diagramy pokazują hierarchię planu, zależności, bazy odniesienia, pule przepustowości i odchylenia.
+- Sprawdzone na wbudowanej atrapie Jiry; jeszcze nie przetestowane na prawdziwej witrynie Jira. Sprawdzone na wbudowanej atrapie Flow; jeszcze nie porównane z prawdziwym Flow.
+
+**Aktualizacja do PostgreSQL 19**
+
+Wdrożenia, które nadal używają woluminu PostgreSQL 18, muszą wykonać kopię zapasową i [jednorazową udokumentowaną migrację](https://github.com/liveweird/astrolabe/blob/v2.10.0/scripts/postgres-19-upgrade.md) przed uruchomieniem nowej bazy. Samouczki nie wymagają migracji bazy danych; schemat aplikacji pozostaje w wersji V39.`,
+  },
+  {
     version: "2.9.0",
     date: "2026-12-14",
     en: `**The way to a driven end**
