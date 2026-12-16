@@ -2282,7 +2282,7 @@ pull the bilingual entries into the main bundle (the entries ride the lazy Chang
 
 - `pages/Changelog.tsx` (`/changelog`, authenticated, lazy) renders the entries as a Mantine `Timeline` with `MarkdownView` bodies in the viewer's language and calls `markChangelogSeen()` on mount.
   **Bodies are authored EN+PL only, by policy:** a new shipped UI language does NOT add changelog fields; non-authored languages read the English body (`AUTHORED_LANGUAGES` in the page).
-  `MarkdownView` (Typography + react-markdown + remark-gfm/gemoji, all lazy-chunk-only deps) is the one markdown renderer: reuse it for future markdown content.
+  `MarkdownView` renders markdown with lazy Typography, react-markdown and remark-gfm/gemoji. Prose links have a persistent underline.
 - `VersionStamp` shows `v<APP_VERSION> · <sha> · <time>`; its optional `to` prop renders it as a router link: the navbar footer instance links to `/changelog`, the Login/AuthCard instance deliberately
   stays plain (the route is behind auth). The "Changelog" entry is an `ACCOUNT_NAV` leaf (the `UserMenu` and the palette), not a sidebar item.
 - The **"what's new" dot** is a red Mantine `Indicator` around the header `UserMenu` trigger (it carries the `title="What's new"` e2e locates; the Changelog menu item shows a text badge instead of a
