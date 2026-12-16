@@ -46,7 +46,7 @@ On 2026-12-13 Maven Central answered HTTP 429 for a `.pom` in the `server` job, 
 
 On 2026-12-16 GitHub runners received Docker Hub 401 and 429 responses during the image builds, the Testcontainers cleanup image pull and the Okta stub pull.
 The `server`, `images` and `e2e` jobs set `mirror.gcr.io` as the first Docker Hub mirror on GitHub-hosted runners with `scripts/configure-ci-docker-mirror.sh`.
-Docker falls back to Docker Hub on a cache miss. All image pins and build, test and scan steps still apply. [Google's mirror documentation](https://docs.cloud.google.com/artifact-registry/docs/pull-cached-dockerhub-images)
+BuildKit falls back to Docker Hub on a cache miss. Hosted Testcontainers and browser test stacks address the mirror directly for their runtime pulls, since those pulls can still reach Docker Hub with the daemon mirror set. The browser job derives its test-only image overrides from the resolved Compose files with the original digests. Check cache availability when updating test image pins. [Google's mirror documentation](https://docs.cloud.google.com/artifact-registry/docs/pull-cached-dockerhub-images)
 
 ## Concurrency
 

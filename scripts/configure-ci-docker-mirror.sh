@@ -31,3 +31,7 @@ if ! docker info --format '{{json .RegistryConfig.Mirrors}}' |
   exit 1
 fi
 echo "Docker Hub mirror active: $mirror"
+{
+  printf 'ASTROLABE_CI_DOCKER_HUB_PREFIX=%s/\n' "${mirror#https://}"
+  printf 'TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX=%s/\n' "${mirror#https://}"
+} >> "$GITHUB_ENV"

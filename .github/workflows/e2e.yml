@@ -92,6 +92,20 @@ jobs:
       - name: Configure the Docker Hub mirror
         run: sh scripts/configure-ci-docker-mirror.sh
 
+      # Some runtime pulls still go directly to Docker Hub with the daemon mirror set. Derive a test-only
+      # override from the resolved Compose images so the registry changes without duplicating any pins.
+      - name: Resolve test service images through the mirror
+        shell: bash
+        run: |
+          for stack in main sso; do
+            files=(-f docker-compose.yaml)
+            if [ "$stack" = sso ]; then files+=(-f e2e/compose.sso.yaml); fi
+            docker compose "${files[@]}" config --format json |
+              jq --arg prefix "${ASTROLABE_CI_DOCKER_HUB_PREFIX:-}" \
+                '{services: (.services | with_entries(select(.key | IN("postgres", "mailpit", "sso-stub")) | .value |= {image: ($prefix + .image)}))}' \
+              > "$RUNNER_TEMP/$stack-image-mirror.json"
+          done
+
       # A plain build, the same as ci.yml's `images` job: the BuildKit layer cache this step used to restore cost more than
       # it saved (every nightly rebuilt the Gradle installDist layer, where dependency download and compile share one
       # layer, so a key hit saved ~20 s and the ~1 GB restore/export and the repo cache quota cost more; the same held for `images`).
@@ -104,7 +118,7 @@ jobs:
       # the failing service named) instead of leaving the wait to the first Playwright step.
       - name: Start the stack
         id: stack
-        run: docker compose up -d --wait --wait-timeout 300
+        run: docker compose -f docker-compose.yaml -f "$RUNNER_TEMP/main-image-mirror.json" up -d --wait --wait-timeout 300
 
       - name: Run E2E
         working-directory: e2e
@@ -128,7 +142,9 @@ jobs:
       - name: Start the SSO stack
         id: sso-stack
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.stack.outcome == 'success' }}
-        run: docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml up -d --build --wait --wait-timeout 300
+        run: |
+          docker compose -p astrolabe-sso -f docker-compose.yaml -f e2e/compose.sso.yaml \
+            -f "$RUNNER_TEMP/sso-image-mirror.json" up -d --build --wait --wait-timeout 300
 
       # Only that one spec, on the SSO stack's ports, only when that stack came up. Its evidence is kept apart from the main run's: its own HTML
       # report folder (`playwright-report-sso`, uploaded with the main one below; `--reporter` replaces the config's list, so no JSON report

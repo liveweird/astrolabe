@@ -117,7 +117,9 @@ jobs:
       # Backgrounded on purpose: the runner reaps it at job end, and the Docker daemon joins Testcontainers'
       # pull of the same image if the forks start first. The image is read from its one pin (`PostgresTestSupport.IMAGE`).
       - name: Pre-pull the test Postgres image (background)
-        run: (docker pull --quiet "$(grep -o 'postgres:[^"]*' server/src/test/kotlin/PostgresTestSupport.kt)" >/dev/null 2>&1 &)
+        run: |
+          image=$(grep -o 'postgres:[^"]*' server/src/test/kotlin/PostgresTestSupport.kt)
+          (docker pull --quiet "${TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX:-}$image" >/dev/null 2>&1 &)
       - name: Check lockfiles and verification metadata are present
         run: |
           for state in gradle/verification-metadata.xml gradle.lockfile settings-gradle.lockfile buildscript-gradle.lockfile core/gradle.lockfile core/buildscript-gradle.lockfile server/gradle.lockfile server/buildscript-gradle.lockfile; do
