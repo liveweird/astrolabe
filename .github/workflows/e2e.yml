@@ -89,6 +89,9 @@ jobs:
             npx playwright install --with-deps chromium
           fi
 
+      - name: Configure the Docker Hub mirror
+        run: sh scripts/configure-ci-docker-mirror.sh
+
       # A plain build, the same as ci.yml's `images` job: the BuildKit layer cache this step used to restore cost more than
       # it saved (every nightly rebuilt the Gradle installDist layer, where dependency download and compile share one
       # layer, so a key hit saved ~20 s and the ~1 GB restore/export and the repo cache quota cost more; the same held for `images`).

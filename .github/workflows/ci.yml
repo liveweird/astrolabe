@@ -110,6 +110,8 @@ jobs:
           path: ~/gradle-build-cache
           key: gradle-build-cache-${{ runner.os }}-${{ hashFiles('core/src/**', 'server/src/**', '**/*.gradle.kts', 'gradle/libs.versions.toml', '**/*gradle.lockfile') }}
           restore-keys: gradle-build-cache-${{ runner.os }}-
+      - name: Configure the Docker Hub mirror
+        run: sh scripts/configure-ci-docker-mirror.sh
       # The test Postgres image downloads while Gradle compiles instead of inside the first fork's container
       # start (the `postgres` fixture cost was 12-15 s per fork on CI against ~4 s with a cached image, measured in Flow).
       # Backgrounded on purpose: the runner reaps it at job end, and the Docker daemon joins Testcontainers'
@@ -502,6 +504,8 @@ jobs:
           mem=$(free -m | awk '/^Mem:/ {print $2}')
           echo "runner: ${cpu}; $(nproc) logical CPUs; ${mem} MB memory"
           echo "- Runner: \`${cpu}\`, $(nproc) logical CPUs, ${mem} MB memory" >> "$GITHUB_STEP_SUMMARY"
+      - name: Configure the Docker Hub mirror
+        run: sh scripts/configure-ci-docker-mirror.sh
       - name: Build images
         run: docker compose build
       # The AppCDS archive in the image (see `.claude/docs/ci.md` "AppCDS") is only ever validated at JVM start, and a mismatch (a changed
