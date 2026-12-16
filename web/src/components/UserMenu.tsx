@@ -1,3 +1,4 @@
+import { useContext } from "react";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ import {
   useMantineColorScheme,
   VisuallyHidden,
 } from "@mantine/core";
-import { IconActivity, IconCheck, IconChevronDown, IconHistory, IconKey, IconLogout } from "@tabler/icons-react";
+import { IconActivity, IconCheck, IconChevronDown, IconHelpCircle, IconHistory, IconKey, IconLogout } from "@tabler/icons-react";
 import { logout } from "../api/auth";
 import { getUserId } from "../api/session";
 import { getUser, setUserLanguage } from "../api/users";
@@ -22,6 +23,8 @@ import { asSupportedLanguage, NATIVE_LANGUAGE_NAMES, SUPPORTED_LANGUAGES } from 
 import { useMenuTabExit } from "../hooks/useMenuTabExit";
 import { useChangelogUnseen } from "../hooks/useChangelogSeen";
 import { setTelemetryPanelOpen, useTelemetryPanelOpen } from "../hooks/useTelemetryPanel";
+import { TutorialContext } from "./tutorialContext";
+import { menuTriggerOf } from "../utils/menuOpener";
 import DestructiveMenuItem from "./DestructiveMenuItem";
 
 const IDENTITY_STALE_MS = 5 * 60_000;
@@ -68,6 +71,7 @@ export default function UserMenu() {
   const userId = getUserId();
   const tabExit = useMenuTabExit();
   const current = asSupportedLanguage(i18n.resolvedLanguage);
+  const tutorials = useContext(TutorialContext);
 
   const identity = useQuery({
     queryKey: ["user", userId],
@@ -107,7 +111,7 @@ export default function UserMenu() {
         <Menu.Target>
           {/* No aria-label: the name is the visible name plus a visually hidden "Account menu" (WCAG 2.5.3 Label in Name — a label
               that replaces the visible words fails axe's label-content-name-mismatch). The initials are decoration for the name beside them. */}
-          <UnstyledButton px={4} py={2}>
+          <UnstyledButton px={4} py={2} data-tour="user-menu">
             <Group gap={6} wrap="nowrap">
               <Avatar size={28} radius="xl" color="astrolabe" variant="light" aria-hidden>
                 {initials(name)}
@@ -188,6 +192,14 @@ export default function UserMenu() {
         >
           {t("appShell.nav.changelog")}
         </Menu.Item>
+        {tutorials && (
+          <Menu.Item
+            leftSection={<IconHelpCircle size={14} aria-hidden="true" />}
+            onClick={(event) => tutorials.openLibrary(menuTriggerOf(event.currentTarget))}
+          >
+            {t("tutorials.label")}
+          </Menu.Item>
+        )}
         {admin && (
           // ADMIN only. A toggle: the check mark says it is on (aria-current, the language items' idiom: Mantine fixes the role).
           <Menu.Item

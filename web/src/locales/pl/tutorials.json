@@ -1,0 +1,108 @@
+{
+  "label": "Samouczki",
+  "launch": "Uruchom samouczek",
+  "quickTour": "Szybka prezentacja aplikacji",
+  "progress": "Krok {{current}} z {{total}}",
+  "all": "Wszystkie samouczki",
+  "loading": "Wczytywanie samouczka…",
+  "back": "Wstecz",
+  "next": "Dalej",
+  "done": "Gotowe",
+  "quick": {
+    "s1": {
+      "title": "Witaj w Astrolabe",
+      "body": "Astrolabe łączy plan, terminy realizacji, przepustowość, zależności i zaobserwowane dane o realizacji w jednym obszarze roboczym. Ta krótka prezentacja pokazuje, gdzie znaleźć każdą część."
+    },
+    "s2": {
+      "title": "Poruszaj się po obszarze roboczym",
+      "body": "Pasek boczny grupuje przegląd, planowanie, zespoły i przepustowość, integracje oraz administrację. Widoczne strony zależą od Twojej roli. Na małym ekranie otwórz pasek boczny przyciskiem nawigacji."
+    },
+    "s3": {
+      "title": "Szybko znajdź stronę",
+      "body": "Wyszukiwarka otwiera paletę poleceń. Użyj jej, aby znaleźć dostępną stronę lub działanie bez przeglądania paska bocznego."
+    },
+    "s4": {
+      "title": "Konto i pomoc",
+      "body": "Przycisk samouczka uruchamia przewodnik po bieżącej stronie. Menu konta zawiera wszystkie samouczki, ustawienia języka i motywu, listę zmian, ustawienia hasła oraz wylogowanie."
+    }
+  },
+  "features": {
+    "home": {
+      "s1": { "title": "Twój przegląd", "body": "Strona główna jest punktem wyjścia do planu, harmonogramu projektów, odchyleń realizacji i pracy powiązanej z Tobą." },
+      "s2": { "title": "Oceń plan jednym spojrzeniem", "body": "Karty podsumowują rozmiar i stan bieżącego planu. Otwórz kartę, aby zbadać te same informacje na pełnej stronie." },
+      "s3": { "title": "Znajdź swoją pracę", "body": "Gdy Twój login jest powiązany z osobą, sekcja Twoje pokazuje zarządzane przez Ciebie zespoły i elementy planu, których jesteś właścicielem/właścicielką. Osoby z rolą administratora łączą konta z osobami na stronie Osoby." }
+    },
+    "plan": {
+      "s1": { "title": "Buduj hierarchię planu", "body": "Plan porządkuje strumienie prac, programy, projekty i ich kamienie milowe. Rozwiń drzewo, aby prześledzić strukturę, i otwórz projekt przez jego nazwę." },
+      "s2": { "title": "Od strategii do realizacji", "body": "Strumień prac zawiera programy, program zawiera projekty, a projekt zawiera kamienie milowe. Właściciele/ki mogą zarządzać swoją częścią drzewa oraz jej elementami podrzędnymi. Uprawnienia do planowania terminów kamienia milowego wynikają z przypisanego zespołu." },
+      "s3": { "title": "Porządkuj i zawężaj plan", "body": "Z menu wiersza dodaj element podrzędny lub edytuj wiersz, jeśli masz uprawnienia. Zmieniaj kolejność strumieni prac i programów za pomocą uchwytów lub menu. Wybierz Przypnij, aby zachować gałąź u góry Planu." }
+    },
+    "roadmap": {
+      "s1": { "title": "Ustalaj priorytety portfela", "body": "Priorytetyzacja szereguje wszystkie projekty na jednej osi czasu. Pasek projektu obejmuje jego kamienie milowe, zacienione pasmo oznacza okno docelowe, a flagi wskazują ostrzeżenia harmonogramu lub integracji." },
+      "s2": { "title": "Zależności ostrzegają i nie przesuwają pracy", "body": "Następnik czeka na poprzednika. Niespełniona zależność dodaje ostrzeżenie i może ujawnić łańcuch krytyczny, ale Astrolabe nigdy nie zmienia harmonogramu automatycznie." },
+      "s3": { "title": "Badaj i sprawdzaj harmonogram", "body": "Włącz Przegląd roadmapy, aby pogrupować projekty według programów, przefiltrować portfel, zbadać zależności lub podejrzeć propozycję harmonogramu między zespołami. Przerywane paski propozycji są tylko podglądem do chwili zaakceptowania przez uprawnioną osobę." }
+    },
+    "projects": {
+      "s1": { "title": "Wybierz projekt", "body": "Strona Projekty pamięta ostatnio otwarty projekt. Wybierz projekt, aby zobaczyć jego zaplanowane kamienie milowe na osi czasu i niezaplanowane poniżej niej." },
+      "s2": { "title": "Planuj kamienie milowe i zależności", "body": "Z menu wiersza edytuj szczegóły kamienia milowego lub zarządzaj zależnościami, jeśli masz uprawnienia. Kierownicy/czki zespołów i administratorzy/rki mogą planować jego terminy, przesuwać pasek i zmieniać jego długość. Ostrzeżenia wskazują konflikty bez zmiany terminów." },
+      "s3": { "title": "Poznaj drogę do realizacji", "body": "W widoku projektu sprawdź luz, łańcuch krytyczny, odchylenia od okna docelowego, oznaczenia Jiry i zmiany względem bazy odniesienia. Każda osoba może podejrzeć proponowane terminy. Plan zmienia się po przyjęciu propozycji." }
+    },
+    "baselines": {
+      "s1": { "title": "Zachowaj stan planu", "body": "Baza odniesienia to nazwana kopia terminów, szacunków i zespołów kamieni milowych oraz okresów projektów, rankingu i okien docelowych. Nowsze bazy obejmują też zależności i okresy przepustowości zespołów." },
+      "s2": { "title": "Porównaj zapisany stan z bieżącym", "body": "Otwórz bazę odniesienia i porównaj ją z bieżącym planem lub z inną bazą. Porównanie pokazuje zmiany w planie, zależnościach i okresach przepustowości." },
+      "s3": { "title": "Korzystaj ze stabilnego odniesienia", "body": "Każda osoba może czytać bazy odniesienia i nakładać je na oś czasu. Administratorzy/rki i edytorzy/rki roadmapy mogą zapisywać bazy, zmieniać ich nazwy i je usuwać." }
+    },
+    "teams": {
+      "s1": { "title": "Sprawdzaj obciążenie zespołów", "body": "Tabela Zespoły podsumowuje zaplanowane i niezaplanowane kamienie milowe oraz tygodnie z przeciążeniem, przekroczonym limitem WIP lub bez przepustowości." },
+      "s2": { "title": "Otwórz oś czasu zespołu", "body": "Wybierz zespół, aby zbadać jego kamienie milowe, tygodniowe obciążenie, okresy przepustowości, łącza krytyczne i propozycje harmonogramu. Liczby ostrzeżeń prowadzą bezpośrednio do tygodni, których dotyczą." },
+      "s3": { "title": "Ostrzeżenia pozostawiają kontrolę Tobie", "body": "Ostrzeżenia o przeciążeniu i WIP opisują presję na plan i nigdy nie przesuwają kamieni milowych. Każda osoba może odczytywać zespoły, menedżerowie/ki zarządzają swoim zespołem w dozwolonym zakresie, a osoby z rolą administratora utrzymują rejestr zespołów." }
+    },
+    "capacityPools": {
+      "s1": { "title": "Podziel przepustowość według rodzaju pracy", "body": "Pule przepustowości przypisują część przepustowości zespołu do rodzaju pracy, na przykład produktu lub utrzymania. Każdy projekt ma pulę, którą dziedziczą jego kamienie milowe, chyba że przydzielisz kamieniowi własną pulę." },
+      "s2": { "title": "Od przepustowości zespołu do pracy projektu", "body": "W każdym okresie podziel przepustowość zespołu procentowo między pule. Udziały sumują się do 100%. Widoki planowania porównują zapotrzebowanie z przepustowością przydzieloną danej puli." },
+      "s3": { "title": "Nadaj sens puli domyślnej", "body": "Każda osoba może odczytywać rejestr pul. Osoby z rolą administratora dodają pule, zmieniają ich nazwy, usuwają je i wybierają domyślną pulę dla nowego projektu, który nie wskazuje innej." }
+    },
+    "people": {
+      "s1": { "title": "Osoby łączą odpowiedzialność", "body": "W katalogu znajdziesz osoby, które możesz wskazać jako właścicieli/ki lub kierowników/czki zespołów. Każda osoba może zobaczyć ich nazwy i podane adresy e-mail." },
+      "s2": { "title": "Otwórz pracę wybranej osoby", "body": "Wybierz osobę, aby zobaczyć należące do niej elementy planu oraz zespoły, którymi zarządza. W ten sposób przejdziesz od odpowiedzialności do szczegółów realizacji." },
+      "s3": { "title": "Połącz tożsamość w planie z logowaniem", "body": "Rekord osoby i konto użytkownika/użytkowniczki są oddzielne. Osoby z rolą administratora utrzymują osoby i łączą osobę z loginem, aby strona główna mogła pokazać jej pracę." }
+    },
+    "publicHolidays": {
+      "s1": { "title": "Utrzymuj wspólny kalendarz", "body": "Dni ustawowo wolne od pracy są dniami wolnymi dla każdego zespołu. Przeglądaj lata, aby zobaczyć kalendarz stosowany przez Astrolabe do planu." },
+      "s2": { "title": "Sprawdź wpływ dnia wolnego", "body": "Dni wolne są zacienione na osiach czasu i wyłączone z obliczeń dni roboczych, kontroli zależności, tygodniowego obciążenia i przepustowości. Dodanie dnia może więc zmienić wartości planu." },
+      "s3": { "title": "Użyj zestawu lub dodaj pojedyncze dni", "body": "Administratorzy/rki mogą dodawać lub usuwać pojedyncze święta albo dodać polskie święta państwowe dla wybranego roku. Pozostałe osoby korzystają z tego samego kalendarza tylko do odczytu." }
+    },
+    "deviations": {
+      "s1": { "title": "Porównaj plan z Jirą i Flow", "body": "Lista Jiry porównuje powiązane elementy z planem. Jeśli połączysz Flow, sekcja Przepustowość z Flow zestawi zaobserwowaną przepustowość sprintu z zaplanowaną przepustowością zespołu. Zanim zareagujesz na różnicę, sprawdź wynik ostatniego odczytu." },
+      "s2": { "title": "Wartości planowane i zaobserwowane", "body": "Odchylenie zestawia wartość zapisaną w planie z wartością zaobserwowaną w Jira, na przykład terminy, szacunki, stan, hierarchię albo brakujący element. Astrolabe tylko odczytuje Jira." },
+      "s3": { "title": "Zbadaj, popraw, potwierdź", "body": "Przefiltruj istotne różnice, otwórz element planu, którego dotyczą, i w razie potrzeby popraw plan. Uprawnione osoby mogą potwierdzić znaną różnicę; późniejsza zmiana ponownie ją ujawni." }
+    },
+    "jira": {
+      "s1": { "title": "Podłącz Jira jako źródło obserwacji", "body": "Połączenia Jira wskazują witryny Jira Cloud i projekty odczytywane przez Astrolabe. Są dostępne dla osób z rolą administratora, a Astrolabe nigdy nie zapisuje zmian w Jira." },
+      "s2": { "title": "Przetestuj, zmapuj, potem odśwież", "body": "Po dodaniu połączenia przetestuj dane logowania, zmapuj hierarchię i pola Jira na plan, a następnie odśwież połączenie. Stan i ostatnie uruchomienie pokazują aktualność zapisanej obserwacji." },
+      "s3": { "title": "Łącz lub importuj po podglądzie", "body": "Na stronie połączenia zbadaj pokrycie, podejrzyj zgłoszenie i połącz elementy Jira z rekordami planu. Import pokazuje każde utworzenie, połączenie i pominięcie, zanim cokolwiek zmieni się w Astrolabe." }
+    },
+    "flow": {
+      "s1": { "title": "Podłącz dane o przepustowości z Flow", "body": "Połączenia Flow pozwalają Astrolabe odczytywać składy zespołów, sprinty i przepustowość. Są dostępne dla osób z rolą administratora i niczego nie zapisują w Flow." },
+      "s2": { "title": "Przetestuj, odśwież i dopasuj zespoły", "body": "Przetestuj połączenie, odśwież jego dane, a następnie połącz każdy zespół Flow z odpowiadającym mu zespołem Astrolabe. Jednoznaczne dopasowania nazw można po sprawdzeniu połączyć razem." },
+      "s3": { "title": "Sprawdź skład i przepustowość zespołu", "body": "Powiązany zespół pokazuje skład z Flow i pozwala podejrzeć przepustowość wyliczoną ze sprintów. Zaimportuj wybrane okresy do Astrolabe. Dane wprowadzone ręcznie pozostają bez zmian." }
+    },
+    "users": {
+      "s1": { "title": "Zarządzaj kontami logowania", "body": "Użytkownicy/czki to konta, które mogą logować się do Astrolabe. Ta strona administracyjna filtruje je według nazwy, adresu e-mail, roli i stanu powiązania z Okta." },
+      "s2": { "title": "Kontroluj tożsamość i dostęp", "body": "Osoby z rolą administratora tworzą i edytują konta, przypisują role i uprawnienia, resetują hasła oraz usuwają dozwolone konta. Wygenerowane hasła są pokazywane raz i trzeba je skopiować przed zamknięciem okna." },
+      "s3": { "title": "Rozróżniaj użytkowników/czki i osoby", "body": "Użytkownik/czka odpowiada za logowanie, a osoba za własność planu i członkostwo w zespole. Połącz je na stronie Osoby, jeśli konto ma widzieć swoją pracę na stronie głównej." }
+    },
+    "featureFlags": {
+      "s1": { "title": "Udostępniaj funkcję etapami", "body": "Flagi funkcji określają, z których opcjonalnych możliwości może korzystać każde konto. Wybierz funkcję, a następnie przefiltruj konta według nazwy, adresu e-mail lub bieżącego stanu." },
+      "s2": { "title": "Zmień jedno konto lub grupę", "body": "Przełącz pojedynczy wiersz albo zastosuj wybrany stan do wszystkich kont pasujących do bieżących filtrów. Zmiana zbiorcza przed potwierdzeniem pokazuje liczbę kont, których dotyczy." },
+      "s3": { "title": "Wymagaj kodu przy logowaniu", "body": "Włącz flagę MFA, aby przy następnym logowaniu hasłem konto wymagało kodu weryfikacyjnego z wiadomości e-mail. Flagi zmieniają tylko administratorzy/rki." }
+    }
+  },
+  "illustrations": {
+    "plan": { "caption": "Hierarchia planu", "workStream": "Strumień prac", "program": "Program", "project": "Projekt", "milestone": "Kamień milowy" },
+    "roadmap": { "caption": "Łącze zależności", "predecessor": "Poprzednik", "link": "poprzedza", "successor": "Następnik", "warning": "Tylko ostrzega" },
+    "baselines": { "caption": "Porównanie z bazą odniesienia", "baseline": "Baza odniesienia", "compare": "porównaj", "current": "Bieżący plan" },
+    "capacityPools": { "caption": "Przykładowy podział przepustowości", "capacity": "Przepustowość zespołu · 100%", "product": "Produkt · 70%", "maintenance": "Utrzymanie · 30%" },
+    "deviations": { "caption": "Odchylenie", "plan": "Plan", "observed": "Zaobserwowane w Jira", "review": "Sprawdź różnicę" }
+  }
+}

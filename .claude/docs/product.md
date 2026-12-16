@@ -1,6 +1,6 @@
 # Product, roadmap and donors
 
-Owns: what Astrolabe is, the scope of every version, the decisions the user took, the defaults taken without asking, and what each donor gave. Not here: what each version shipped (`release-history.md`); the binding one-liners (the hierarchy, the current version, "Port, don't reinvent") are in `CLAUDE.md`; the domain model is `planning-model.md`; the timeline component is `timeline.md`; how an area works now is its own doc, and git keeps what happened step by step. The plans of each increment live outside the repository.
+Owns: Astrolabe's purpose, each version's scope, user decisions, unasked defaults and donor contributions. Not here: shipped detail (`release-history.md`); binding one-liners (hierarchy, current version, "Port, don't reinvent") are in `CLAUDE.md`; the domain model is `planning-model.md`; the timeline is `timeline.md`; current mechanics have area docs. Git keeps the steps; increment plans live outside the repository.
 
 Read on demand when you need the product intent, the scope of a version, a decision the user already took or what a donor contributed. A decision recorded here is the user's unless it is filed under "Assumptions" (taken without asking, change on request).
 
@@ -15,7 +15,7 @@ Scale assumed: about 15 teams, 5 work streams, 20 programs, 100 projects, 1,000 
 
 ## Roadmap
 
-Each increment gets its own plan (architect) before implementation; only v0.1.0 was specified up front. **Current version: 2.9.0**. Version numbers are not strictly roadmap milestones (`app-releases.md`): a user-visible fix between two increments is a patch bump. One row a version (patches ride their minor's row); the scope only, the detail is in `release-history.md`.
+Each increment gets an architect's plan before implementation; only v0.1.0 was specified up front. **Current version: 2.10.0**. A user-visible fix between increments is a patch bump (`app-releases.md`). One row a version (patches ride their minor's row); scope only, with detail in `release-history.md`.
 
 ### 0.1 to 0.9: the plan
 
@@ -95,6 +95,7 @@ Each increment gets its own plan (architect) before implementation; only v0.1.0 
 | **2.7.0 Polish numbers and weeks** | Polish figures read "7,5" (inputs too), weeks "T48"; no migration |
 | **2.8.0 Sort, start, contrast** | Teams sorts by any column; a project's own start as a driver; high-contrast Gantts |
 | **2.9.0 The way to a driven end** | Team and project pages draw the critical way to a driven project's end |
+| **2.10.0 Guided tutorials, PostgreSQL 19** | Fourteen permission-filtered EN/PL read-only guides and a quick tour, with five figures; PostgreSQL 19 runtime; no Flyway migration |
 
 ## Domain decisions taken with the user
 

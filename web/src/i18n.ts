@@ -32,6 +32,7 @@ import enTeamLoad from "./locales/en/teamLoad.json";
 import enTeams from "./locales/en/teams.json";
 import enTelemetry from "./locales/en/telemetry.json";
 import enTimeline from "./locales/en/timeline.json";
+import enTutorials from "./locales/en/tutorials.json";
 
 /**
  * The build-time supported-language set. Adding a language: a complete `locales/<lang>/`
@@ -93,6 +94,7 @@ export const en = {
   teams: enTeams,
   telemetry: enTelemetry,
   timeline: enTimeline,
+  tutorials: enTutorials,
 };
 
 // Every non-EN bundle is assembled from its locales/<lang>/ folder — adding a language never

@@ -69,7 +69,7 @@ jobs:
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
-    # ubuntu-24.04 ships a Docker daemon — Testcontainers starts the pinned PostgreSQL 18 image on it.
+    # ubuntu-24.04 ships a Docker daemon for the pinned PostgreSQL image used by Testcontainers.
     runs-on: ubuntu-24.04
     # The timeout is headroom for runner variance, not a target (`.claude/docs/build-times.md`); the job's own
     # budget (`ci.server` in `scripts/timings/budgets.json`, re-baselined from measured runs in 1.26 G5) sits well under it. 35, not 25, since 2.8.0:

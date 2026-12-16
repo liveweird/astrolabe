@@ -13,11 +13,13 @@ import LegacyRedirect from "./components/LegacyRedirect";
 import LegacySavedProposalRedirect from "./components/LegacySavedProposalRedirect";
 import LoadingBlock from "./components/LoadingBlock";
 import TelemetryPanelCrash from "./components/TelemetryPanelCrash";
+import TutorialButton from "./components/TutorialButton";
+import TutorialProvider from "./components/TutorialProvider";
 import UpdateBanner from "./components/UpdateBanner";
 import UserMenu from "./components/UserMenu";
 import VersionStamp from "./components/VersionStamp";
 import ErrorBoundary, { RouteErrorBoundary } from "./components/ErrorBoundary";
-import { activeNavPath, visibleSections, type NavLeaf } from "./utils/navigation";
+import { activeNavPath, visibleSections, type NavLeaf, type NavSection } from "./utils/navigation";
 import { roadmapPath } from "./utils/planLinks";
 import { teamsPath } from "./utils/teamLinks";
 import { useFocusMainOnNavigation } from "./hooks/useFocusMainOnNavigation";
@@ -70,8 +72,18 @@ function RouteFallback() {
 const SHELL_HEADER_HEIGHT = 56;
 
 function Shell() {
-  const { t } = useTranslation();
   const admin = useAdmin();
+  // The sidebar and tutorial library share the same ordered, permission-filtered sections.
+  const sections = visibleSections(admin);
+  return (
+    <TutorialProvider sections={sections}>
+      <ShellLayout admin={admin} sections={sections} />
+    </TutorialProvider>
+  );
+}
+
+function ShellLayout({ admin, sections }: { admin: boolean; sections: readonly NavSection[] }) {
+  const { t } = useTranslation();
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
   // Every page prints in the light scheme (the print-aware provider in main.tsx reads what this reports).
@@ -87,10 +99,6 @@ function Shell() {
   const showPanel = admin && panelStored;
   const closePanel = () => setTelemetryPanelOpen(false);
 
-  // The nav model lives in utils/navigation.ts (shared with the command palette): sections
-  // of always-present leaves, admin-only ones filtered per session (the routes are guarded
-  // too), an empty section disappearing with them.
-  const sections = visibleSections(admin);
   const activeTo = activeNavPath(
     pathname,
     sections.flatMap((section) => section.items),
@@ -145,8 +153,8 @@ function Shell() {
         <a href="#main-content" className="skip-link">
           {t("appShell.skipToContent")}
         </a>
-        <Group h={SHELL_HEADER_HEIGHT} px="md" justify="space-between" wrap="nowrap">
-          <Group gap="sm" wrap="nowrap">
+        <Group h={SHELL_HEADER_HEIGHT} px={{ base: 8, sm: "md" }} justify="space-between" wrap="nowrap" gap={8}>
+          <Group gap={8} wrap="nowrap" miw={0}>
             <Burger
               opened={opened}
               onClick={toggle}
@@ -155,6 +163,7 @@ function Shell() {
               aria-label={t("appShell.toggleMobileNav")}
               aria-expanded={opened}
               aria-controls="primary-navigation"
+              data-tour="navigation"
             />
             {/* Sits beside the Burger, where the nav it toggles lives. */}
             <Tooltip label={t("appShell.toggleNav")} position="right" withinPortal>
@@ -172,18 +181,19 @@ function Shell() {
               </ActionIcon>
             </Tooltip>
             <BrandLogo />
-            <Text fw={600} size="md" className={classes.brandText}>
+            <Text fw={600} size="md" truncate className={classes.brandText}>
               {t("appShell.brand")}
             </Text>
           </Group>
-          <Group gap="sm" wrap="nowrap">
+          <Group gap={8} wrap="nowrap" style={{ flexShrink: 0 }}>
+            <TutorialButton />
             <CommandPalette />
             <UserMenu />
           </Group>
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar id="primary-navigation" p="xs">
+      <AppShell.Navbar id="primary-navigation" p="xs" data-tour="navigation">
         {/* The link list scrolls when it outgrows the viewport; the version stamp stays pinned. */}
         <AppShell.Section grow component={ScrollArea} type="hover" scrollbarSize={6} offsetScrollbars>
           {sections.map((section, index) => (

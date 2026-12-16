@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ActionIcon, Kbd, Text, UnstyledButton } from "@mantine/core";
@@ -6,6 +6,7 @@ import { useOs } from "@mantine/hooks";
 import { Spotlight, type SpotlightActionGroupData } from "@mantine/spotlight";
 import { IconActivity, IconSearch } from "@tabler/icons-react";
 import { useAdmin } from "../auth";
+import { TutorialContext } from "./tutorialContext";
 import { ACCOUNT_NAV, visibleSections } from "../utils/navigation";
 import { setTelemetryPanelOpen, useTelemetryPanelOpen } from "../hooks/useTelemetryPanel";
 import { palette, paletteStore } from "../utils/commandPalette";
@@ -26,6 +27,7 @@ export default function CommandPalette() {
   const os = useOs();
   const [query, setQuery] = useState("");
   const telemetryOpen = useTelemetryPanelOpen();
+  const tutorials = useContext(TutorialContext);
 
   const go = (to: string) => {
     palette.close();
@@ -65,19 +67,19 @@ export default function CommandPalette() {
   return (
     <>
       {/* No aria-label on the wide trigger: its name is its visible words (WCAG 2.5.3 Label in Name); only the icon-only one needs a label. */}
-      <UnstyledButton className={classes.paletteTrigger} visibleFrom="sm" onClick={palette.open}>
+      <UnstyledButton className={classes.paletteTrigger} visibleFrom="sm" onClick={palette.open} data-tour="search">
         <IconSearch size={16} />
         <Text component="span" size="sm" inherit>
           {t("appShell.palette.placeholder")}
         </Text>
         <Kbd size="xs">{shortcut}</Kbd>
       </UnstyledButton>
-      <ActionIcon hiddenFrom="sm" size="lg" aria-label={t("appShell.palette.open")} onClick={palette.open}>
+      <ActionIcon hiddenFrom="sm" size="lg" aria-label={t("appShell.palette.open")} onClick={palette.open} data-tour="search">
         <IconSearch size={18} />
       </ActionIcon>
       <Spotlight
         store={paletteStore}
-        shortcut="mod + K"
+        shortcut={tutorials?.active ? null : "mod + K"}
         query={query}
         onQueryChange={setQuery}
         actions={admin ? [pages, actions] : [pages]}

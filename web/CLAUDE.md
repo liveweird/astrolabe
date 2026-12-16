@@ -34,6 +34,7 @@ Read the page's section before changing the page; a new how-it-works paragraph g
   `adminOnly?` gates admin leaves, a new leaf also needs its `utils/<area>Links.ts` path. Sections are static captions (`role="group"` + `aria-label`), never
   toggles: every leaf is always in the DOM, so tests and e2e address the links directly, and in the icon rail a leaf's `aria-label` IS its label so by-name
   locators keep working. Keep every `@mantine/*` package on one version; the palette uses no `highlightQuery`.
+- Give each sidebar leaf a bilingual guide in `utils/tutorials.ts` (web-internals "Guided tutorials").
 - **Focus on navigation**: `hooks/useFocusMainOnNavigation.ts` owns the focus of `#main-content` when the PATHNAME changes (never for a query/filter change,
   never on the first render, never over a focus already inside main); a page's own `autoFocus` must keep working.
 - **Page chrome**: every page is a `Stack gap="md"` starting with `components/PageHeader.tsx` (`title` is the `order={2}` heading tests locate; `actions?` is

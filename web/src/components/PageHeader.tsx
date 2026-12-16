@@ -2,7 +2,7 @@ import { type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { ActionIcon, Anchor, Box, Group, Popover, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft, IconInfoCircle } from "@tabler/icons-react";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import { usePageTitle } from "../hooks/usePageTitle";
 import classes from "../theme.module.css";
 
@@ -47,6 +47,7 @@ export default function PageHeader({
   titleLead?: ReactNode;
   switcher?: ReactNode;
 }) {
+  const { pathname } = useLocation();
   usePageTitle(title);
   return (
     <Stack gap="xs" className={classes.pageHeader}>
@@ -68,7 +69,7 @@ export default function PageHeader({
           <Group gap="xs" align="center" wrap="wrap" mih={actions ? 36 : undefined}>
             <Group gap={4} align="center" wrap="nowrap" maw="100%" miw={0}>
               {titleLead}
-              <Title order={2} ref={titleRef} tabIndex={-1} className={classes.pageHeading}>
+              <Title order={2} ref={titleRef} tabIndex={-1} className={classes.pageHeading} data-tour="page-heading" data-tour-path={pathname}>
                 {title}
               </Title>
               {description && <PageDescription title={title}>{description}</PageDescription>}

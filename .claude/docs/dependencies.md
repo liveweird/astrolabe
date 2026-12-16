@@ -193,6 +193,7 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
+- 2026-12-16 (2.10.0; ported from Toadie). **Taken:** `react-joyride` 3.2.0 as an exact web pin and its npm lock resolution. No Gradle dependency, lock or verification-metadata change.
 - 2026-12-15 (after 2.9.0; Dependabot PR #51 superseded by one hand-assembled change). **Taken:** PostgreSQL 19.0 in the Compose, Kubernetes and Testcontainers pins; the multi-platform digest `5ff02674…` was read from the registry and the image reports PostgreSQL 19.0, uid/gid 70 and
   `PGDATA=/var/lib/postgresql/19/docker`. The existing PostgreSQL 18 directory stays in the same volume or PVC; `scripts/restore-postgres-19.sh` restores a stopped-writer custom-format dump into a new sibling directory, and `scripts/postgres-19-upgrade.md` gives the Compose and Kubernetes cutovers
   and pre-write rollback. No Gradle dependency, lock or verification-metadata change.

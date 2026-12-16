@@ -13,6 +13,17 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.10.0 — guided tutorials and PostgreSQL 19
+
+Asked 2026-12-16: port the newer Toadie tutorial pattern, cover every left-side section, then ship it. The release also includes the PostgreSQL 19 runtime upgrade merged after 2.9.0. **No Flyway migration: schema 39.**
+
+- **Entry points and library:** the question-mark tutorial control is in the header immediately left of Search and opens the current page's guide. "All tutorials" and Account menu → Tutorials open a library filtered by the same permissions as navigation; inaccessible sections are neither offered nor launchable. A quick app tour introduces the workspace.
+- **Coverage:** fourteen read-only section guides, each in English and Polish, cover every left-side destination. The plan hierarchy, dependencies, baselines, capacity pools and deviations steps have purpose-built figures; all five remain explanatory rather than interactive plan writes.
+- **Pattern and dependency:** ported from Toadie's newer placement and illustrated-step pattern, adapted to Astrolabe's routes and authorization. `react-joyride` 3.2.0 is exact-pinned in the web dependency and npm lock only (`dependencies.md` "Dependency history").
+- **Connector caveat:** the Jira tutorial is proven against the built-in Jira stub, not yet against a real Jira site; the Flow tutorial is proven against the built-in Flow stub, not yet compared with a real Flow. Nothing is written to either connector.
+- **Operator action — PostgreSQL 19:** an installation retaining a PostgreSQL 18 volume must back it up and complete the [one-time upgrade runbook](https://github.com/liveweird/astrolabe/blob/v2.10.0/scripts/postgres-19-upgrade.md) **before** starting the new PostgreSQL 19 database. The old versioned directory remains available for pre-write rollback as documented. The local development database is already PostgreSQL 19. This engine migration is separate from Flyway; the tutorials themselves need no database migration.
+- **Not built:** tutorial progress is not persisted and the guides do not perform plan changes.
+
 ### v2.9.0 — the way to a driven project's end, on the team and project pages
 
 Asked 2026-12-14 ("plan the chain rows", then "then 2.9.0"); planned by the architect (brief in the session tools); BACKLOG "Chain rows toward a driven project's end" (2.5.0 D3 b, 2.6.0 Q5 b). Also ships the proposal-hook core (`useProposalCore`, built for 2.8.0, merged unreleased). No migration (schema 39).

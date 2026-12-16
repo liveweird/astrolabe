@@ -121,7 +121,7 @@ side on one machine; host ports bind to 127.0.0.1:
      (the password never enters an argv: `printf` is a shell builtin and jq reads it from stdin).
   6. With the token (`-H "Authorization: Bearer $TOKEN"`): `GET /api/v1/views/plan`, `/api/v1/views/roadmap` and `/api/v1/baselines`
      answer 200 (`curl -fsS -o /dev/null -w '%{http_code}\n'`).
-  7. `kubectl -n astrolabe logs deploy/app | grep -i flyway` shows the schema up to date (V21).
+  7. `kubectl -n astrolabe logs deploy/app | grep -i flyway` shows the schema up to date (V39).
   8. The navbar stamp `v<APP_VERSION> · <sha>` read with a Playwright one-liner (the `verify` skill) against `http://$LB:8086`.
   **Secrets:** the deployment consumes the `astrolabe-secrets` Secret via `secretKeyRef` (`JWT_SECRET`,
   `POSTGRES_USER`/`POSTGRES_PASSWORD`, `DATA_ENCRYPTION_KEY`, `ADMIN_INITIAL_PASSWORD`, optional
@@ -138,11 +138,12 @@ perl-base, libssl3t64, libbrotli1 and glibc from Noble's signed repositories and
 Temurin image includes them. Every external base uses an exact tag and reviewed multi-platform
 manifest digest. The `app` Compose service points the `POSTGRES_*` env vars at the `postgres`
 service host (`postgres:5432` in-network) and waits on its healthcheck. Compose and
-Testcontainers share PostgreSQL 18.7's reviewed digest; Mailpit is pinned to a reviewed
+Testcontainers share PostgreSQL 19.0's reviewed digest; an existing PostgreSQL 18 volume needs the backup and one-time migration in
+[`scripts/postgres-19-upgrade.md`](../../../scripts/postgres-19-upgrade.md) before the new database starts. Mailpit is pinned to a reviewed
 image digest. `.dockerignore` keeps build outputs, every `node_modules`, `.claude/` (in a primary
 checkout that includes each git worktree under `.claude/worktrees/`: the context is ~18 MB instead of ~3.8 GB),
 coverage/Playwright output and `.kotlin/` out of the build context; `.git` is **included** on purpose — the SPA build stage reads the commit sha/timestamp
 from it for the version stamp (see "Quality gates and the build stamp" in `.claude/docs/web-internals.md`). Note the volume
-mount: postgres 18+ images keep data in a versioned subdir of `/var/lib/postgresql`, so the
+mount: PostgreSQL 18+ images keep data in a versioned subdir of `/var/lib/postgresql`, so the
 compose volume mounts that path (the pre-18 `/var/lib/postgresql/data` path makes the container
 unhealthy).
