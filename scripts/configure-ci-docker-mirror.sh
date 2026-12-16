@@ -19,10 +19,15 @@ else
 fi
 
 printf '%s\n' "$existing_config" | jq --arg mirror "$mirror" \
-  '.["registry-mirrors"] = ([$mirror] + ((.["registry-mirrors"] // []) | map(select(. != $mirror))))' \
+  '.["registry-mirrors"] = ([$mirror] + ((.["registry-mirrors"] // []) | map(select(rtrimstr("/") != $mirror))))' \
   > "$updated_config"
 
 sudo dockerd --validate --config-file "$updated_config"
 sudo install -D -m 0600 "$updated_config" "$daemon_config"
 sudo systemctl restart docker
-docker info --format '{{json .RegistryConfig.Mirrors}}' | jq -e --arg mirror "$mirror" '.[0] == $mirror' >/dev/null
+if ! docker info --format '{{json .RegistryConfig.Mirrors}}' |
+  jq -e --arg mirror "$mirror" '(.[0] // "" | rtrimstr("/")) == $mirror' >/dev/null; then
+  echo "Docker did not report $mirror as its first mirror after restart." >&2
+  exit 1
+fi
+echo "Docker Hub mirror active: $mirror"
