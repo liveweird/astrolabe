@@ -14,7 +14,7 @@ detekt = "1.23.8"
 # grows by about a fifth (jcmd GC.class_histogram at the same point of the suite: 2.79M vs 2.05M LinkedHashMap entries, 546k vs 385k Strings),
 # so at the default 512 MiB test-worker heap the Kover agent runs out of memory merging the two forks' reports at shutdown and koverVerify
 # reads 0.8-95% instead of 99.2%. It passes with `maxHeapSize = "1g"` on the test task. Revisit with 1.6.2, or raise the heap deliberately.
-exposed = "1.6.0"
+exposed = "1.6.2"
 flyway = "13.13.0"
 kotlin = "2.5.0"
 kover = "0.9.11"
