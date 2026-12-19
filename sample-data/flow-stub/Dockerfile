@@ -9,7 +9,7 @@
 # sample-data/flow/README.md; switch the `flow-day2` scenario with:
 #   curl -X PUT http://localhost:8097/__admin/scenarios/flow-day2/state -d '{"state":"day2"}'
 # and simulate an outage (both endpoints answer 500) with the `flow-outage` scenario, state `down`.
-FROM wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+FROM wiremock/wiremock:3.13.3-1@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
 # --chmod=a+rX: a checkout made under `umask 077` has 0600/0700 files, which the non-root user the stack runs this image as (uid 10001) could not read.
 COPY --chmod=a+rX mappings /home/wiremock/mappings
 COPY --chmod=a+rX __files /home/wiremock/__files
