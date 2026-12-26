@@ -15,7 +15,7 @@ Scale assumed: about 15 teams, 5 work streams, 20 programs, 100 projects, 1,000 
 
 ## Roadmap
 
-Each increment gets an architect's plan before implementation; only v0.1.0 was specified up front. **Current version: 2.10.0**. A user-visible fix between increments is a patch bump (`app-releases.md`). One row a version (patches ride their minor's row); scope only, with detail in `release-history.md`.
+Each increment gets an architect's plan before implementation; only v0.1.0 was specified up front. **Current version: 2.10.1**. A user-visible fix between increments is a patch bump (`app-releases.md`). One row a version (patches ride their minor's row); scope only, with detail in `release-history.md`.
 
 ### 0.1 to 0.9: the plan
 
@@ -95,7 +95,7 @@ Each increment gets an architect's plan before implementation; only v0.1.0 was s
 | **2.7.0 Polish numbers and weeks** | Polish figures read "7,5" (inputs too), weeks "T48"; no migration |
 | **2.8.0 Sort, start, contrast** | Teams sorts by any column; a project's own start as a driver; high-contrast Gantts |
 | **2.9.0 The way to a driven end** | Team and project pages draw the critical way to a driven project's end |
-| **2.10.0 Guided tutorials, PostgreSQL 19** | Fourteen permission-filtered EN/PL read-only guides and a quick tour, with five figures; PostgreSQL 19 runtime; no Flyway migration |
+| **2.10.0 Guided tutorials, PostgreSQL 19** | 14 permission-filtered EN/PL read-only guides, a quick tour, five figures; PostgreSQL 19; no migration; 2.10.1: deps, CVE fix |
 
 ## Domain decisions taken with the user
 

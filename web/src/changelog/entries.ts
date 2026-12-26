@@ -17,6 +17,18 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "2.10.1",
+    date: "2026-12-26",
+    en: `**Updated foundations**
+
+- **Security fix:** the server image now includes a patched sign-in package from its base system.
+- **Updated foundations:** newer database, logging and web libraries, and newer PostgreSQL 19 and Node images. Nothing changes in how you use Astrolabe.`,
+    pl: `**Zaktualizowane podstawy**
+
+- **Poprawka bezpieczeństwa:** obraz serwera zawiera teraz poprawiony pakiet logowania z systemu bazowego.
+- **Zaktualizowane podstawy:** nowsze biblioteki bazy danych, logowania i aplikacji webowej oraz nowsze obrazy PostgreSQL 19 i Node. Sposób korzystania z Astrolabe się nie zmienia.`,
+  },
+  {
     version: "2.10.0",
     date: "2026-12-16",
     en: `**Guided tutorials**

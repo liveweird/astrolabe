@@ -13,6 +13,15 @@ Owns: what each version shipped, newest first: its scope, the user's answers, th
 
 Newest first. Each version: its scope, the user's answers, the defaults that still bind and what was not built; the commits, the plans (they live outside the repository) and the test runs are in git. "No migration" means the preceding schema still applies. Every release leaves "nothing is written to Jira or Flow" true.
 
+### v2.10.1 — the 2026-12-26 dependency round and the `login` CVE fix
+
+The user's request of 2026-12-26 ("Any Dependabot MRs to merge?", then "go-go", then "tag, release, redeploy"): the runtime image upgrades `login` past CVE-2026-150246 (every Dependabot PR's Trivy step failed on it), and one hand-assembled round supersedes Dependabot PRs #79–#82, #87–#89, #91 and #92 (`dependencies.md` "Dependency history"). No migration (schema 39); PostgreSQL stays 19.0 (a newer image digest, same major).
+
+- **Image:** `login` joins the runtime stage's `--only-upgrade` list with a version floor (1:4.13+dfsg1-4ubuntu3.4); Trivy clean.
+- **Dependencies:** Exposed 1.6.2, Flyway 13.15.0, logback 1.6.10, r2dbc-postgresql 1.1.4, r2dbc-pool 1.0.3, Reactor 2026.0.1, Ktor 3.6.3, Jackson 2.23.1, kotlinx-datetime 0.9.1, WireMock 3.13.3, Gradle 9.9.4; the postgres, node and Mailpit image digests; the web and e2e npm groups.
+- **API:** none (`info.version` only).
+- **Not built (BACKLOG):** OpenTelemetry 1.69.1 (#90, held until an instrumentation release pairs with it); deleting `LeakedSocketGuard`, a no-op since r2dbc-postgresql 1.1.4 closes the socket itself (`[new]`).
+
 ### v2.10.0 — guided tutorials and PostgreSQL 19
 
 Asked 2026-12-16: port the newer Toadie tutorial pattern, cover every left-side section, then ship it. The release also includes the PostgreSQL 19 runtime upgrade merged after 2.9.0. **No Flyway migration: schema 39.**
