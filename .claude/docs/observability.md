@@ -411,7 +411,7 @@ design is multi-process-safe (two replicas, a rolling deploy) and kept so. `conf
 ### Seams
 
 - Lower layers publish, `telemetry/` reads; nothing imports it (`PackageBoundaryTest`): `plugins/Monitoring.kt`'s `MetricRegistryKey`
-  and `infra/db/ConnectionPool.kt`'s `PoolStatsKey` (pinned present for r2dbc-pool 1.0.2 by `PoolStatsTest`); the test seams are
+  and `infra/db/ConnectionPool.kt`'s `PoolStatsKey` (pinned present for r2dbc-pool 1.0.3 by `PoolStatsTest`); the test seams are
   `TelemetryOverridesKey` (clock, probes, identity, first-tick delay) and `TelemetrySamplerKey` (the running sampler).
 - **Registry bound:** the `TelemetryRegistry` never registers a `ktor.calls.` name containing `?` and registers at most 2,000 `ktor.calls.` names (security.md "Telemetry"); the Slf4jReporter filters `?` names.
 

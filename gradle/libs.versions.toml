@@ -52,7 +52,7 @@ r2dbc-pool = "1.0.3.RELEASE"
 # carry DIFFERENT version numbers, so no one-version-per-family rule fits them. The Reactor BOM IS
 # upstream's pairing table: the platform pins every io.projectreactor* module to its release train,
 # and `:server:checkDependencyAlignment` fails when any of them resolves to a version other than the
-# one this BOM declares (e.g. a transitive request above it) — r2dbc-pool 1.0.2 alone would pull
+# one this BOM declares (e.g. a transitive request above it) — r2dbc-pool 1.0.3 alone would pull
 # reactor-pool 1.0.8 (a reactor-core 3.5-era pairing, NOT the release train reactor-core actually
 # resolves to). Moving this line moves reactor-netty, so keep it in step with the `netty` pin above
 # (read reactor-netty's Netty version off its published pom). 2026.0.0 (2026-12-06, a major train: reactor-core 3.9.0, reactor-netty 1.4.0,

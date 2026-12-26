@@ -22,7 +22,7 @@ data class PoolSnapshot(val acquired: Int, val idle: Int, val pendingAcquire: In
 /**
  * The pool's live figures, for the telemetry sampler (`telemetry/`, which sits above `infra/` and so reads them through this
  * key): a function, because the numbers change per call. Null when the pool reports no metrics (pinned present for
- * r2dbc-pool 1.0.2 by `PoolStatsTest`) - the sampler then simply records none.
+ * r2dbc-pool 1.0.3 by `PoolStatsTest`) - the sampler then simply records none.
  */
 val PoolStatsKey = AttributeKey<() -> PoolSnapshot?>("PoolStats")
 
@@ -242,7 +242,7 @@ internal fun connectPooledDatabase(
         ConnectionPoolConfiguration.builder(rawFactory)
             .maxSize(maxSize)
             .initialSize(initialSize)
-            // r2dbc-pool 1.0.2 builds create() as `Mono.defer { acquire.timeout(maxAcquireTime) }.retry(acquireRetry)`
+            // r2dbc-pool 1.0.3 builds create() as `Mono.defer { acquire.timeout(maxAcquireTime) }.retry(acquireRetry)`
             // with acquireRetry defaulting to 1, so the effective acquire deadline is ~2x maxAcquireTime (the
             // retried waiter re-queues). Kept deliberately: the same retry transparently replaces a connection that
             // fails LOCAL validation (closed by a Postgres/pod restart). `.claude/docs/persistence.md`.
