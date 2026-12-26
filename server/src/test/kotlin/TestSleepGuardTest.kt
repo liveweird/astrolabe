@@ -86,9 +86,8 @@ class TestSleepGuardTest {
             ),
             "LatencyCollectorTest.kt" to Allowed(1, "the synthetic route's handler delay IS the latency the collector is measuring"),
             "LeakedSocketGuardTest.kt" to Allowed(
-                3,
-                "a 100 ms poll for a backend to end; a 300 ms settle to prove the unguarded driver LEAKS (a negative proof); and the " +
-                    "idle-in-transaction wait, which is the server-side timeout under test",
+                2,
+                "a 100 ms poll for a backend to end and the idle-in-transaction wait, which is the server-side timeout under test",
             ),
             "PermitContentionTest.kt" to Allowed(
                 1,

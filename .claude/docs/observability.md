@@ -30,8 +30,8 @@ The rules that bind every change in this area. The sections below hold the mecha
 WARN logs, no audit event (`persistence.md` "Connection pool").
 
 Logger `ch.nokillswit.infra.db.LeakedSocketGuard`: `closed the socket of a broken database connection the driver had left open (backend pid
-<pid>; its transaction rolls back)` each time the guard disposes a socket r2dbc-postgresql gave up on without closing (the r2dbc-postgresql
-1.1.3 driver bug; it follows the driver's own `Connection Error` ERROR, e.g. "Response queue is full"); `leaked-socket guard disabled:
+<pid>; its transaction rolls back)` each time the guard disposes a socket r2dbc-postgresql gave up on without closing (an r2dbc-postgresql
+bug up to 1.1.3, fixed in 1.1.4; it follows the driver's own `Connection Error` ERROR, e.g. "Response queue is full"); `leaked-socket guard disabled:
 r2dbc-postgresql internals not found` once at boot (pool setup), if a driver upgrade renamed the internals it reads. A pooled session
 the server ends under `idle_in_transaction_session_timeout` surfaces in Astrolabe only as a generic connection-closed error on its next
 statement (in its own request or job); the `FATAL 25P03` naming the idle timeout is in the PostgreSQL log only. A statement the pool's

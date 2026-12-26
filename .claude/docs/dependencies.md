@@ -193,6 +193,15 @@ Flow's batch-by-batch bump log (2026-09 .. 2026-10) is not carried over: Astrola
 Jira/GitLab-only clients), and its own rounds are recorded below, newest first, as they happen. The v0.1.0 lockfiles and `gradle/verification-metadata.xml` were
 regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`.
 
+- 2026-12-26 (after 2.10.0; Dependabot PRs #79 to #82, #87 to #89, #91 and #92 superseded by one hand-assembled change, #90 held). **Taken:** `login` 1:4.13+dfsg1-4ubuntu3.4 as a runtime-stage upgrade floor
+  (`0c408665`, a HIGH shadow-utils advisory in the Temurin base failed every PR's `images` job); Flyway 13.15.0, logback 1.6.10, r2dbc-postgresql 1.1.4 (fixes the leaked socket upstream, so
+  `LeakedSocketGuard` finds nothing to close and its test now pins the driver's own close), r2dbc-pool 1.0.3, the Reactor 2026.0.1 train (reactor-netty 1.4.1 on Netty 4.2.22), Exposed 1.6.2
+  (the 1.6.1 heap growth is by design, held by the 1 GB test heap), the Ktor catalog 3.6.3, Jackson 2.23.1, kotlinx-datetime 0.9.1-0.6.x-compat (bytecode scan: only exposed-core references it, every
+  reference resolves), WireMock 3.13.3 with both stub images, Gradle 9.9.4 (checksum equal to the published `.sha256`); PostgreSQL 19.0's new digest `6b82e2d3…` in its three pins, Node 24.24.0's
+  `deb5d667…` in its two image pins, Mailpit 1.35.1, the web and e2e minor-patch groups (one Mantine 9.9.1, react-virtual 3.15.4 exact) plus `npm audit fix` (postcss-selector-parser 7.2.1, semver 6.3.2).
+  **Held:** OpenTelemetry 1.69.1 (#90): no instrumentation line pairs with it yet (2.34.0 imports 1.68.0). **Locks and metadata:** server, server buildscript and settings locks; 567 components, 140 added,
+  140 dropped, no existing checksum changed; commons-lang3 restored to 3.21.0. **Provenance:** the 216 new artifacts equal Maven Central's (41 `.sha256`, 172 `.sha1`) and the Plugin Portal's (3) checksum
+  files; every image digest equals the registry's. **Audit:** `web` and `e2e` 0.
 - 2026-12-16 (2.10.0; ported from Toadie). **Taken:** `react-joyride` 3.2.0 as an exact web pin and its npm lock resolution. No Gradle dependency, lock or verification-metadata change.
 - 2026-12-15 (after 2.9.0; Dependabot PR #51 superseded by one hand-assembled change). **Taken:** PostgreSQL 19.0 in the Compose, Kubernetes and Testcontainers pins; the multi-platform digest `5ff02674…` was read from the registry and the image reports PostgreSQL 19.0, uid/gid 70 and
   `PGDATA=/var/lib/postgresql/19/docker`. The existing PostgreSQL 18 directory stays in the same volume or PVC; `scripts/restore-postgres-19.sh` restores a stopped-writer custom-format dump into a new sibling directory, and `scripts/postgres-19-upgrade.md` gives the Compose and Kubernetes cutovers
@@ -208,6 +217,9 @@ regenerated from an empty `GRADLE_USER_HOME` per `dependency-reproducibility.md`
   lock moves the Netty family only, the buildscript lock plexus-utils only (`commons-lang3` 3.22.0 put back to 3.21.0 again); a clean regeneration (file deleted, empty `GRADLE_USER_HOME`; the locks were
   written with `--dependency-verification lenient`, as the new artifacts had no checksums yet) swaps 30 components (Netty 4.2.21 → 4.2.22, `plexus` 27 → 28, plexus-utils 4.2.0 → 4.3.0), adds and drops
   nothing else and changes no existing checksum; a strict cold build passes. `npm audit`: runtime 0, e2e 0, the web dev-tree `glob` advisory unchanged.
+
+### Rounds of early 2026-12 (2.3.1 to 2.3.3)
+
 - 2026-12-11 (2.3.3). **Taken:** glibc 2.39-0ubuntu8.13 (`libc6`, `libc-bin`, `locales`) as runtime-stage upgrade floors in the root `Dockerfile`: a HIGH glibc advisory in the pinned Temurin base failed the nightly Trivy scan. No lock or metadata change; the base digest is unchanged.
 - 2026-12-06 (after 2.3.1; PR #67 superseded). **Taken:** the web-minor-patch group, all 23 updates at the PR's versions: every `@mantine/*` on 9.8.3 (the lockfile holds one Mantine version,
   `@mantine/store` too), `@tabler/icons-react` 3.55.0, `@tanstack/react-query` 5.108.4, `@tanstack/react-virtual` 3.14.31, `i18next` 27.2.10, `react-router-dom` 7.18.7, `recharts` 3.11.3,
@@ -292,6 +304,6 @@ Installed with `npm install --legacy-peer-deps` (the existing web exception: rec
 - `@dnd-kit/core` 6.3.1, `@dnd-kit/utilities` 3.2.2 (**both exact**, `npm install --legacy-peer-deps --save-exact`) — the shared `Timeline*` component's bar, row and draw drags (`timeline.md`; the project, team and roadmap pages). `utilities` is shared by `core`'s
   consumers, so **move the two together and check the lockfile resolves one copy of each** (`npm ls @dnd-kit/core @dnd-kit/utilities`). `@dnd-kit/sortable` was removed in v0.6.0 with the Roadmap's sortable list: the timeline's row drag is its own (`kind: "row"`, no row transform, `timeline.md` "Row drag"),
   so do not add it back. The 0.x `@dnd-kit/dom`/`@dnd-kit/react` rewrite is a different, incompatible API and is NOT what these are — do not mix it in. They ride only the lazy chunks of the pages that use the Timeline (`npm run build`; the main `index-*.js` stays free of them).
-- `@tanstack/react-virtual` 3.14.28 (**exact**, `npm install --legacy-peer-deps --save-exact`) — row virtualisation of the shared `Timeline*` component (`components/Timeline.tsx`, `timeline.md`), active only above `virtualizeFrom` rows (default 80).
+- `@tanstack/react-virtual` 3.15.4 (**exact**, `npm install --legacy-peer-deps --save-exact`) — row virtualisation of the shared `Timeline*` component (`components/Timeline.tsx`, `timeline.md`), active only above `virtualizeFrom` rows (default 80).
   It brings `@tanstack/virtual-core` (resolved by its own pin in the lockfile). It rides only the chunk of the page that imports `Timeline` (lazy, like every page): `npm run build` must show no `react-virtual` code in
   `index-*.js`. Its `useVirtualizer` is flagged by `react-hooks/incompatible-library`; the one disable in `Timeline.tsx` carries the reason.

@@ -80,6 +80,6 @@ Two WireMock scenarios, both starting at `Started` (flip with `PUT /__admin/scen
 - **In the server suite**: `FlowStubServer` (test sources, an instance of the shared `StubServer`) starts WireMock in-JVM over `sample-data/flow-stub` on a dynamic port with a
   50-entry request journal; `FlowStubFixture.warm()` warms it in a `@BeforeClass` (`StubWarmupGuardTest` fails a class that forgets). `FlowStubFixtureTest` replays the
   contract above over HTTP against `expected.json`.
-- **On the stacks**: `flow-stub/Dockerfile` builds a `wiremock/wiremock` image (the same 3.13.2 pin and digest as the Jira stub and the test dependency); compose runs it on
+- **On the stacks**: `flow-stub/Dockerfile` builds a `wiremock/wiremock` image (the same 3.13.3 pin and digest as the Jira stub and the test dependency); compose runs it on
   host port **8097** (loopback; the app reaches it as `http://flow-stub:8080`), the Kubernetes overlay as the `flow-stub` Service (`k8s/local/flow-stub.yaml`).
   The app learns its origin from `FLOW_INSECURE_ORIGINS` (development mode only; the 1.5.0 plan, section 3.2).

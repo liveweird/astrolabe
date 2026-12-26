@@ -26,10 +26,10 @@ buildscript {
         constraints {
             // Ktor's Gradle plugin loads these via its Shadow and Jib integrations during the
             // build. Keep the script classpath above the reviewed advisory floors too.
-            classpath("com.fasterxml.jackson.core:jackson-core:2.23.0")
-            classpath("com.fasterxml.jackson.core:jackson-databind:2.23.0")
+            classpath("com.fasterxml.jackson.core:jackson-core:2.23.1")
+            classpath("com.fasterxml.jackson.core:jackson-databind:2.23.1")
             classpath("com.fasterxml.jackson.core:jackson-annotations:2.23")
-            classpath("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.0")
+            classpath("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1")
             classpath("org.apache.logging.log4j:log4j-api:2.26.1")
             classpath("org.apache.logging.log4j:log4j-core:2.26.1")
             classpath("org.codehaus.plexus:plexus-utils:4.3.0")
@@ -147,7 +147,7 @@ dependencies {
         implementation(libs.scram.common)
         // Security floor for Guava (jwks-rsa at runtime, swagger-core in tests): see the catalog note.
         implementation(libs.guava)
-        // One kotlinx-datetime on the compile AND runtime classpaths (Exposed's api asks 0.7.1, Ktor's openapi-schema asks 0.8.0 at
+        // One kotlinx-datetime on the compile AND runtime classpaths (Exposed's api asks 0.7.1, Ktor's openapi-schema once asked 0.8.0 at
         // runtime only): see the catalog note. Both coordinates, the module and its -jvm variant; guarded by checkDependencyAlignment.
         implementation(libs.kotlinx.datetime)
         implementation(libs.kotlinx.datetime.jvm)

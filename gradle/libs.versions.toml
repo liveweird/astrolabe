@@ -10,15 +10,18 @@ detekt = "1.23.8"
 # 1.5.1 (2026-10-17) is the EXPOSED-1093 security patch (string arguments of locate/concat/groupConcat/match/
 # JSON functions are now bound parameters); Astrolabe uses none of them, the full suite passed on it.
 # 1.6.0 (2026-10-24): R2DBC DAO + bug fixes, no breaking changes listed, no transitive moves; full suite passed twice.
-# 1.6.1 (2026-11) is NOT taken (Dependabot PR #21, held 2026-11-25): it compiles and passes all 2,870 tests, but the live heap of the test JVMs
+# 1.6.1 (2026-11) was not taken (Dependabot PR #21, held 2026-11-25): it compiles and passes all 2,870 tests, but the live heap of the test JVMs
 # grows by about a fifth (jcmd GC.class_histogram at the same point of the suite: 2.79M vs 2.05M LinkedHashMap entries, 546k vs 385k Strings),
 # so at the default 512 MiB test-worker heap the Kover agent runs out of memory merging the two forks' reports at shutdown and koverVerify
 # reads 0.8-95% instead of 99.2%. It passes with `maxHeapSize = "1g"` on the test task. Revisit with 1.6.2, or raise the heap deliberately.
-exposed = "1.6.0"
-flyway = "13.13.0"
+# 1.6.2 (2026-12-26): taken. The growth is by design since 1.6.1 (Exposed PR #2972): each R2dbcDatabase resolves its own identifierManager
+# (keywords, identifier caches) instead of sharing one per database name - one instance in production, one per booted app in a test JVM,
+# which the test forks' 1 GB heap (server/build.gradle.kts) holds. 1.6.2 itself is bug and SQL-escaping fixes.
+exposed = "1.6.2"
+flyway = "13.15.0"
 kotlin = "2.5.0"
 kover = "0.9.11"
-logback = "1.6.8"
+logback = "1.6.10"
 opentelemetry = "1.68.0"
 # Netty alignment (2026-09-04, Lettuce): Ktor's engine ships Netty 4.2 while r2dbc-postgresql 1.1.2
 # asks for reactor-netty 1.1.22 (built on 4.1.112) — Gradle lifted the shared modules to 4.2 and left
@@ -36,13 +39,15 @@ netty = "4.2.22.Final"
 # read the SDK version off the instrumentation BOM's pom before bumping either). The alpha BOM
 # imported in core pins every io.opentelemetry artifact, incubator/alpha ones included, to that
 # pair; `:server:checkDependencyAlignment` fails on drift.
+# SDK 1.69.1 is HELD (2026-12-26, Dependabot PR #90): no instrumentation line pairs with it - 2.34.0, the newest, imports
+# opentelemetry-bom 1.68.0 (1.69.0 also changes declarative config's result type). Take it with the instrumentation line that does.
 opentelemetry-ktor = "2.34.0-alpha"
 opentelemetry-semconv = "1.45.0"
-r2dbc-postgresql = "1.1.3.RELEASE"
+r2dbc-postgresql = "1.1.4.RELEASE"
 # Bounded pooling over the plain R2DBC factory (`infra/db/ConnectionPool.kt`, `.claude/docs/persistence.md`
 # "Connection pool"), ported from Lettuce; r2dbc-spi 1.0.0.RELEASE is already transitive via
 # r2dbc-postgresql.
-r2dbc-pool = "1.0.2.RELEASE"
+r2dbc-pool = "1.0.3.RELEASE"
 # Reactor alignment (ported from Lettuce): reactor-core, reactor-pool and reactor-netty legitimately
 # carry DIFFERENT version numbers, so no one-version-per-family rule fits them. The Reactor BOM IS
 # upstream's pairing table: the platform pins every io.projectreactor* module to its release train,
@@ -52,14 +57,15 @@ r2dbc-pool = "1.0.2.RELEASE"
 # resolves to). Moving this line moves reactor-netty, so keep it in step with the `netty` pin above
 # (read reactor-netty's Netty version off its published pom). 2026.0.0 (2026-12-06, a major train: reactor-core 3.9.0, reactor-netty 1.4.0,
 # reactor-pool 1.3.0) carries r2dbc-postgresql 1.1.3, r2dbc-pool 1.0.2 and Exposed's R2DBC; the whole suite passed on it.
-reactor-bom = "2026.0.0"
+# 2026.0.1 (2026-12-26: core 3.9.1, netty 1.4.1 built on Netty 4.2.22 = the pin above, pool 1.3.1).
+reactor-bom = "2026.0.1"
 swagger-request-validator = "3.0.0"
 testcontainers = "2.0.5"
 # Test-only (the Jira sync, v1.1.0): the in-JVM stub fixture (JiraStubServer.kt) runs the real sample-data/jira-stub mappings through the
 # SAME mapping/response engine as the compose/Kubernetes `jira-stub` image, which pins this exact tag (sample-data/jira-stub/Dockerfile) -
 # move the two together. The `-standalone` shaded artifact bundles its own Jackson/Jetty under relocated packages, so it never drags a second
 # Jackson family onto the test classpath for `:server:checkDependencyAlignment` to trip over (that gate reads the runtime classpath only).
-wiremock = "3.13.2"
+wiremock = "3.13.3"
 # Runtime security floor (Trivy scan, 2026-09-24): scram-client is a transitive implementation
 # detail of r2dbc-postgresql (its SCRAM auth mechanism); the constraint selects the first fixed
 # release without forcing a coordinated r2dbc-postgresql upgrade.
@@ -69,17 +75,19 @@ scram = "3.4"
 # swagger-core 1.6.16 (the OpenAPI request validator) which asks for the 32.1.3-android flavour. The constraint
 # lifts every flavour to the -jre fix; server/build.gradle.kts carries the matching buildscript constraint.
 guava = "33.8.0-jre"
-# Compile/runtime skew (found 2026-11-12): kotlinx-datetime is transitive only. Exposed 1.6.0 declares kotlinx-datetime-jvm 0.7.1-0.6.x-compat in its
-# API scope (the compile classpath), while ktor-openapi-schema 3.6.1 (ktor-server-routing-openapi, via ktor-serialization-kotlinx) declares 0.8.0-0.6.x-compat
-# in its RUNTIME scope only - so compileClasspath resolved 0.7.1 and runtimeClasspath 0.8.0. The runtime already ran 0.8.0, so the constraint pins that
-# (the `-0.6.x-compat` build keeps the 0.6.x API Exposed was compiled against); `checkDependencyAlignment` now fails when the two classpaths disagree.
-# Revisit when Exposed moves: drop the constraint once Exposed itself asks for 0.8.0 or later (1.6.1's POM still asks 0.7.1-0.6.x-compat, read 2026-11-25).
-kotlinx-datetime = "0.8.0-0.6.x-compat"
+# Compile/runtime skew (found 2026-11-12): kotlinx-datetime is transitive only. Exposed declares kotlinx-datetime-jvm 0.7.1-0.6.x-compat in its
+# API scope (the compile classpath), while ktor-openapi-schema 3.6.1 declared 0.8.0-0.6.x-compat in its RUNTIME scope only - so
+# compileClasspath resolved 0.7.1 and runtimeClasspath 0.8.0. The constraint pins one version on both; `checkDependencyAlignment` fails when
+# the two classpaths disagree. Revisit: nothing asks above 0.7.1 any more (Ktor 3.6.3 asks 0.6.2, Exposed 1.6.2 0.7.1, read 2026-12-26).
+# 0.9.1 (2026-12-26): despite its name the compat build drops the 0.6.x binary bridges (`LocalDate.parse(String)`, `getDayOfWeek()` as
+# java.time, the `TimeZone` Instant conversions). Of the locked runtime and test jars only exposed-core references the library, and all of
+# those references resolve - repeat that bytecode scan before moving it again or adding a library compiled against 0.6.x.
+kotlinx-datetime = "0.9.1-0.6.x-compat"
 
-# Jackson 2.23.0; the jackson-bom platform pins the whole com.fasterxml.jackson family to it and
+# Jackson 2.23.1; the jackson-bom platform pins the whole com.fasterxml.jackson family to it and
 # checkDependencyAlignment guards the family. (Flyway 13 itself rides Jackson 3 — a separate
 # package, coexisting; checkDependencyAlignment logs it.)
-jackson = "2.23.0"
+jackson = "2.23.1"
 # swagger-parser-v3 only (OpenAPI 3.x): the `swagger-parser` aggregator drags in the Swagger 2.0
 # converter that this test-only OpenAPI-conformance/spec-validation harness never needs.
 swagger-parser = "2.1.49"

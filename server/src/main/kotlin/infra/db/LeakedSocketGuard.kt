@@ -13,13 +13,14 @@ private val log = LoggerFactory.getLogger("ch.nokillswit.infra.db.LeakedSocketGu
 
 /**
  * Closes the socket r2dbc-postgresql leaves OPEN after a protocol-level connection error (`.claude/docs/persistence.md`
- * "Connection pool"). In r2dbc-postgresql 1.1.3, `ReactorNettyClient.BackendMessageSubscriber.onError`
+ * "Connection pool"). In r2dbc-postgresql up to 1.1.3, `ReactorNettyClient.BackendMessageSubscriber.onError`
  * (reached by "Response queue is full", ReactorNettyClient.java:884) completes the request sink, whose `doAfterTerminate`
  * runs `handleClose()` synchronously and sets `isClosed`; the `close()` it calls next then sees `isClosed` already set and
  * does nothing, and so does every later `Connection.close()` (the pool's destroy included). The channel stays open with
  * nobody reading it, so the backend keeps its transaction and every lock it took: `idle in transaction` when the rest of
  * the result fit in the socket buffers, `active` in `ClientWrite` otherwise (no server-side timeout ends that one) — for
- * as long as the process lives. Reproduced in `LeakedSocketGuardTest`.
+ * as long as the process lives. 1.1.4 fixed it upstream (pgjdbc/r2dbc-postgresql#759: the driver closes the connection
+ * itself, pinned in `LeakedSocketGuardTest`), so on the current driver this finds no open channel and does nothing.
  *
  * The decorator sits on the RAW factory (below the pool), so the pool's destroy of an invalid connection (a failed
  * `LOCAL` validation on release, which a closed client always fails) reaches it: after the driver's own close it disposes
@@ -28,8 +29,7 @@ private val log = LoggerFactory.getLogger("ch.nokillswit.infra.db.LeakedSocketGu
  *
  * Reflection, because the driver keeps both handles private (`PostgresqlConnection.client`, `ReactorNettyClient.connection`).
  * If a driver upgrade renames them the guard switches itself off with one WARN at first use; `LeakedSocketGuardTest` pins
- * both the handles and the driver bug itself (when the bug test fails after an upgrade, the upstream fix landed and this
- * file can go).
+ * both the handles and the driver's own close. With the upstream fix in, this file can go.
  */
 internal class LeakedSocketClosingConnectionFactory(
     private val delegate: ConnectionFactory,

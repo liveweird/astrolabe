@@ -435,7 +435,7 @@ Pinned by: `JiraFlagSourceTest` (each kind, the roll-up, acknowledged, partly ac
 
 ## The stub on each stack
 
-Files: `sample-data/jira-stub` (`FROM wiremock/wiremock:3.13.2`), `sample-data/jira/mappings.mjs` (the generator), `expected.json` (what the server must make of each project). The data and the project tables are `sample-data/jira/README.md`'s; the ports and carriers of the stub are `ci.md` "Running the full stack".
+Files: `sample-data/jira-stub` (`FROM wiremock/wiremock:3.13.3`), `sample-data/jira/mappings.mjs` (the generator), `expected.json` (what the server must make of each project). The data and the project tables are `sample-data/jira/README.md`'s; the ports and carriers of the stub are `ci.md` "Running the full stack".
 
 - **One image on every stack:** compose (`127.0.0.1:8096`, `JIRA_STUB_BASE_URL=http://jira-stub:8080` on `app`) and the OrbStack overlay (`k8s/local/jira-stub.yaml`, Service `jira-stub:8080`, a NetworkPolicy pair). The server suite starts the same files in-JVM (`JiraStubServer`, warmed in a `@BeforeClass`). Production has neither the service nor the variable.
 - **Connecting:** cloud id `b3f1a2c4-5d6e-4f7a-8b9c-0d1e2f3a4b5c`; site `https://stub-sample.atlassian.net`, any email, any token except `wrong-token` (`401` everywhere: `auth-wrong-token-401`).
